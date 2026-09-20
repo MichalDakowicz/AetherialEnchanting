@@ -116,8 +116,29 @@ result does not depend on the order a scan found things in, and a component can 
 between §2's blanket dimming rule and §14's "count shelves and know their capacity"; the user settled it by
 narrowing the rule rather than excepting it, because a shelf always stores the same amount and dimming that
 would mean nothing. **Dimming is about power; storage is not that kind of quantity.** Both sections now say so.
-Nothing scans the world yet, so nothing calls this; the radius, the dimming factor and books-per-shelf are
-still-open 10–13.
+The radius, the dimming factor and books-per-shelf are still-open 10–13.
+
+Also **the scan itself**, so `StructureCurve` finally has a caller. **Free placement in a cube of radius 8**
+around the altar (still-open 10, provisional) — a cube rather than a sphere, because that is the shape a player
+builds a room in and "inside these walls" is a rule that can be seen. Components are **found by tag**, and a
+block in two roles counts for both rather than letting enum order pick a winner silently.
+
+**Still-open 12 is settled: a full solid cube obstructs, and nothing else does.** So every decoration is free —
+carpets, torches, chandeliers, fences, chains, slabs, stairs, glass — and only a real wall dims anything. That
+is the answer that matches what free placement is *for*; a rule that taxed decoration would fight the detailed
+building the whole design exists to encourage. The test is `isCollisionShapeFullBlock`, not `isSolidRender`, so
+it asks what a wall *is* rather than how it draws.
+
+`Obstruction` walks the line with **Amanatides–Woo rather than a 3D Bresenham or fixed-step sampling**, because
+both of those miss a wall crossed at a shallow angle — and a player who built that wall being told it costs
+nothing is a bug they would never think to report. **Both endpoints are excluded**: a Brazier is a full cube, so
+without that it would dim itself to the floor in every room, invisibly. Each wall halves a component's
+contribution (still-open 11, provisional) with `MIN_WEIGHT` as the floor, so a walled-in component still counts
+for a tenth — section 2 requires dimming never to disable.
+
+`RoomSurvey` is the immutable result, and it **throws rather than answering** if you ask a storage role for power
+or a power role for capacity. `ComponentRole` already makes that choice visible at compile time; this keeps it
+visible at runtime, because the one place it went wrong before was a spec sentence, not a type.
 
 | Path | What it is |
 | --- | --- |
@@ -151,6 +172,9 @@ still-open 10–13.
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
+| `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
+| `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
+| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — nothing caches it yet. |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |

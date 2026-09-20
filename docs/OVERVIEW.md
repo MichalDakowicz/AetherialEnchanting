@@ -109,7 +109,10 @@ load-bearing rather than optional:
 ### How it is implemented
 
 **A radius scan must never run per tick.** The structure is a **cached aggregate, invalidated by block updates
-inside the radius**, recomputed only when something actually changes.
+inside the radius**, recomputed only when something actually changes. The scan itself is built — `AltarScan`
+produces a `RoomSurvey` — but **the cache is not**, because there is no altar block entity to hold it yet. Until
+there is, the class's own javadoc carries the warning, since a caller reaching for it from a tick handler is the
+one way this goes wrong quietly.
 
 The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and
 capacities — is **pure arithmetic with no `net.minecraft` imports**, in line with the workspace rule. The
@@ -907,9 +910,21 @@ line carries the decision and the question it left behind.
 
 **The structure**
 
-10. The radius, as a number.
-11. The diminishing-returns curve, and the dimming factor for an obstructed component.
-12. What actually counts as obstruction — any non-air block, any full cube, or something narrower.
+10. The radius, as a number. *(Provisional at **8**, in `AltarScan.RADIUS` and nowhere else. Measured as a
+    **cube rather than a sphere**: a cube is the shape a player builds a room in, and a sphere would make the
+    corners of a square room mysteriously not count. The cost of the scan grows with its cube, which is the
+    practical argument against generosity — 4,913 positions at 8, 35,937 at 16.)*
+11. The diminishing-returns curve, and the dimming factor for an obstructed component. *(The dimming factor is
+    provisional in `Obstruction.DIM_PER_WALL`: **each wall halves** what a component contributes, floored by
+    `StructureCurve.MIN_WEIGHT` so a walled-in component still counts for a tenth. Geometric rather than
+    subtractive so the floor is approached and never crossed by the arithmetic itself.)*
+12. ~~What actually counts as obstruction — any non-air block, any full cube, or something narrower.~~
+    **Decided: a full solid cube, and nothing else.** So a carpet, a torch, a chandelier, a fence, a chain, a
+    slab, a stair and a pane of glass are all **free**, and only a real wall dims anything. This is the answer
+    that matches what free placement is for: a rule that taxed decoration would fight the detailed building
+    the design exists to encourage, which is the same reason vanilla's bookshelf line-of-sight check was
+    rejected. The test is `isCollisionShapeFullBlock` rather than `isSolidRender`, so it asks what a wall *is*
+    rather than how it draws — a full cube of tinted glass is a wall.
 13. Books per Aetherial Shelf, as a number.
 14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
     gets any warning.
