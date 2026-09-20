@@ -31,13 +31,20 @@ public final class IntegrityTooltip {
             return;
         }
 
-        // Red at zero rather than a separate line saying so. The penalty at zero needs to be findable in the
-        // half-second a player spends on a tooltip, and a colour change on a line they are already reading
-        // beats a second line they have to notice first.
         int colour = integrity.isDepleted() ? AeIntegrityDisplay.DEPLETED_COLOUR : AeIntegrityDisplay.BAR_COLOUR;
 
         event.getToolTip().add(Component.translatable("tooltip.aetherial.integrity",
                 integrity.current(), integrity.max())
             .setStyle(Style.EMPTY.withColor(TextColor.fromRgb(colour))));
+
+        // A second line at zero, and only at zero. Colouring the figure red was the first attempt on its own
+        // and it is not enough: "Integrity 0 / 40" states a number, and a player who has never run one dry has
+        // no way to know what the number costs them. The line says the consequence instead, because that is
+        // the part they can act on -- and it deliberately does not put a figure on the chance, which is the
+        // open half of still-open 23.
+        if (integrity.isDepleted()) {
+            event.getToolTip().add(Component.translatable("tooltip.aetherial.integrity.depleted")
+                .setStyle(Style.EMPTY.withColor(TextColor.fromRgb(AeIntegrityDisplay.DEPLETED_COLOUR))));
+        }
     }
 }

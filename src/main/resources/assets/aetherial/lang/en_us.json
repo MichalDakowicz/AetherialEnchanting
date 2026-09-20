@@ -1,4 +1,5 @@
 {
   "itemGroup.aetherial": "Aetherial Enchanting",
-  "tooltip.aetherial.integrity": "Integrity %s / %s"
+  "tooltip.aetherial.integrity": "Integrity %s / %s",
+  "tooltip.aetherial.integrity.depleted": "Integrity spent — this item will often fail in use"
 }

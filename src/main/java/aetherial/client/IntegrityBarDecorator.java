@@ -31,12 +31,21 @@ public final class IntegrityBarDecorator implements IItemDecorator {
 
         int left = xOffset + AeIntegrityDisplay.BAR_LEFT_INSET;
         int top = yOffset + AeIntegrityDisplay.BAR_TOP_INSET;
-        int filled = integrity.barWidth(AeIntegrityDisplay.BAR_PIXELS);
+        int right = left + AeIntegrityDisplay.BAR_PIXELS;
 
-        guiGraphics.fill(left, top, left + AeIntegrityDisplay.BAR_PIXELS, top + 1, AeIntegrityDisplay.BAR_BACKDROP);
-        if (filled > 0) {
-            guiGraphics.fill(left, top, left + filled, top + 1, AeIntegrityDisplay.BAR_COLOUR);
+        // Zero is a state, not the absence of one, and it has to look like it. Draining the violet to nothing
+        // leaves a black row that reads as "no bar" from across a full inventory -- the first client test said
+        // so -- which is exactly backwards for the one value that carries a penalty. So at zero the whole row
+        // goes red: the signal arrives by something appearing rather than by something having disappeared,
+        // which is the only version a player catches without looking for it.
+        if (integrity.isDepleted()) {
+            guiGraphics.fill(left, top, right, top + 1, AeIntegrityDisplay.DEPLETED_COLOUR);
+            return false;
         }
+
+        guiGraphics.fill(left, top, right, top + 1, AeIntegrityDisplay.BAR_BACKDROP);
+        guiGraphics.fill(left, top, left + integrity.barWidth(AeIntegrityDisplay.BAR_PIXELS), top + 1,
+            AeIntegrityDisplay.BAR_COLOUR);
 
         // Nothing here changes blending, depth or the bound texture -- these are two plain fills -- so the
         // handler does not have to reset state for whatever decorator runs after ours.

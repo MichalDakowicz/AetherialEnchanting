@@ -18,21 +18,30 @@ public final class AeIntegrityDisplay {
     /** The unfilled remainder, matching the black vanilla lays under the durability bar. */
     public static final int BAR_BACKDROP = 0xFF000000;
 
-    /** Zero integrity, on the tooltip. A warning colour, because at zero the item is under a penalty. */
+    /**
+     * Zero integrity, on both surfaces: the whole bar and the tooltip figure. One constant rather than two,
+     * because the bar and the tooltip are describing the same state and a player who saw two different reds
+     * would reasonably assume they meant two different things.
+     */
     public static final int DEPLETED_COLOUR = 0xFFD44A4A;
 
     /**
      * The bar's geometry inside the 16x16 item cell, taken from {@code GuiGraphicsExtractor#itemBar}: vanilla's
-     * durability bar puts its two rows at {@code y + 13} and {@code y + 14}, leaving exactly one row before the
-     * cell ends.
+     * durability bar fills rows {@code y + 13} and {@code y + 14} with black, then draws its coloured row over
+     * the first of the two. <b>Row {@code y + 14} is therefore only a shadow</b> — 13 pixels wide, at the same
+     * left inset, and carrying no information.
      *
-     * <p><b>So this bar is one pixel tall, not two.</b> The alternative — matching vanilla's bar-plus-shadow and
-     * accepting that the second row falls outside the cell onto the slot border — was rejected: the overflow
-     * lands on a different background in every screen that draws a slot, and a row that changes colour with the
-     * GUI behind it is worse than no shadow at all. The backdrop and the fill therefore share the single row.
+     * <p><b>This bar takes that row, rather than the free row below it.</b> Sitting at {@code y + 15} was the
+     * first attempt and read as detached — a stray line near the bottom edge of the cell rather than a second
+     * bar belonging to the first. Overdrawing the shadow costs nothing, because our fill covers it exactly:
+     * same width, same inset, one row. The two bars now touch, which is what makes them read as a pair.
+     *
+     * <p>One pixel tall, not two, and that part is forced: a two-row bar starting here would run to
+     * {@code y + 16}, outside the cell and onto the slot border — a different colour in every screen that draws
+     * a slot. The backdrop and the fill share the single row instead.
      */
     public static final int BAR_LEFT_INSET = 2;
-    public static final int BAR_TOP_INSET = 15;
+    public static final int BAR_TOP_INSET = 14;
     public static final int BAR_PIXELS = 13;
 
     private AeIntegrityDisplay() {}
