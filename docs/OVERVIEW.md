@@ -1,0 +1,893 @@
+# Aetherial Enchanting — overview
+
+Decided across the design sessions of 2026-09-20. Everything on this page is confirmed by the user unless it
+sits under **Still open**. The Cellar entries for this repo are the *work items*; this file is the reasoning
+behind them, so a Cellar line should stay one sentence and point here.
+
+> **Find sections by title, not by number.** This page was restructured once already and the numbers moved;
+> several Cellar lines written before that still quote the old ones. New sections are appended at the end
+> rather than inserted, so existing numbers stay put from here on — but the title is the reliable reference.
+
+---
+
+## 1. What the mod is
+
+**Everything to do with enchantments, under one verb: *transfer*.**
+
+The mod's premise is that an enchantment is a **substance** — a thing with a location, which can be moved out
+of an item, held somewhere, and put into something else. That single idea is what stops this being a toolbox of
+unrelated blocks, and every feature is the same verb at a different setting:
+
+| Feature | The same verb |
+| --- | --- |
+| Strip an enchantment to a book | extract: item → library |
+| Split a multi-enchantment book | extract, one at a time |
+| Enchantment storage | the library is *where extracted enchantments live* |
+| Apply a stored enchantment | inject: library → item |
+| **Extended levels past the cap** | inject *past what the item can hold* |
+| **Curse removal** | forced extraction — the curse resists |
+
+**Instability is not the spine; it is the consequence of the spine.** An item has a capacity for enchantment,
+and pushing past it is what makes power unstable. That is why over-cap levels backlash and why curses fight
+being pulled out: both are the material being forced. If a proposed feature does not involve moving
+enchantment substance around, it probably belongs in a different mod.
+
+The mod must **feel magical**. That is a design constraint with teeth, not a polish note — see section 3.
+
+**Tier means the enchantment level itself.** Sharpness VI is tier VI. There is no second per-item axis; that
+idea was raised, liked, and deliberately parked in [IDEAS.md](IDEAS.md).
+
+---
+
+## 2. The altar, and the structure around it
+
+**One block the player interacts with, and components placed around it that unlock what it can do.** This is
+vanilla's enchanting-table-and-bookshelves logic scaled up, and it was chosen over both a set of separate
+specialised blocks and a single mode-switching block.
+
+- Separate blocks per job would read as a toolbox, and the magical staging would have to be rebuilt for each.
+- One block with a dropdown makes the mod a menu, which is precisely what it must not be.
+
+The surroundings — pedestals, pillars, shelves, braziers — are also **what lights up and channels during a
+ritual**, so the structure earns its keep twice: as progression, and as the stage the spectacle plays out on.
+
+### It is not a fixed pattern
+
+**Components may be placed anywhere within a radius of the altar.** There is no required arrangement, no
+offsets to memorise, no schematic. The stated goal is that players build **beautiful enchanting rooms**, and a
+fixed pattern defeats that completely — it makes every player's altar room identical, and turns architecture
+into a chore of reproducing a diagram.
+
+Free placement also *improves* the spectacle rather than complicating it: the ritual beams travel to wherever
+the components actually are, so a room the player designed produces a light show nobody else has.
+
+Three rules follow, and they interlock:
+
+**Obstruction dims a component, it never disables one.** A pedestal behind a wall still counts, for less. This
+is the middle path between ignoring geometry entirely and vanilla's bookshelf line-of-sight rule. Ignoring
+geometry would make room shape meaningless; requiring clear line would mean a decorative railing or a
+chandelier silently kills a component, which punishes exactly the detailed building this is meant to encourage.
+Dimming means **decoration has a price but never a failure** — the player is always told what a choice costs
+rather than discovering later that it cost everything.
+
+**Diminishing returns, and no hard cap.** Each further component of a type adds less than the last, forever. A
+cathedral genuinely is better than a closet, and there is no single number to min-max toward — which matters,
+because a hard cap would mean every serious player builds to exactly N and stops. The cost accepted here is
+that there is never a point at which a player can be certain they are done.
+
+**Because of those two, feedback is mandatory, not a nicety.** A free-placement structure has no "pattern
+complete" moment, and a structure where contribution varies by obstruction has no way for a player to reason
+about it unaided. So the mod ships **both**:
+
+- **In-world**: looking at the altar, or sneaking near it, makes every component in range show a visible tether
+  or pulse back to it — **dimmed components visibly dimmer**. You diagnose the room by standing in it and
+  looking, which is how you built it. It is also another excuse for magical visuals.
+- **In the GUI**: a panel listing what is detected, what each type contributes, and what is still missing for
+  the next capability. This answers the question in-world highlighting cannot — *what do I not have yet*.
+
+### Progression: component types unlock operations
+
+**A capability exists only once the components that grant it are present.** No extraction until the player has
+built the thing that extracts; no curse purging until the thing that purges. Progression is legible, and each
+new component is an event with a visible payoff rather than a number going up.
+
+The known cost of this choice: **a bare altar does very little**, which is a poor first impression, and a
+player can hit a wall without knowing which block they are missing. Two things answer that, and both are
+load-bearing rather than optional:
+
+- **The GUI panel** (above) must name what is missing for the next capability, not merely what is present.
+- **The magician performs rituals the player cannot yet** (section 12). A player who cannot purge a curse at
+  home can pay him to do it. He is the reason a bare altar is a beginning rather than a dead end — which makes
+  him part of the onboarding path, and therefore **he cannot be rare or hard to find.**
+
+### How it is implemented
+
+**A radius scan must never run per tick.** The structure is a **cached aggregate, invalidated by block updates
+inside the radius**, recomputed only when something actually changes.
+
+The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and
+capacities — is **pure arithmetic with no `net.minecraft` imports**, in line with the workspace rule. The
+diminishing-returns curve and the dimming factor are exactly the kind of thing that must be unit-testable
+without a game, because every balance complaint the mod ever receives will be about those two numbers.
+
+---
+
+## 3. Rituals: the GUI decides, the world performs
+
+**The GUI is for the decision. The world is for the drama.** The player opens the altar, chooses what to
+extract or inject, and commits — then **the GUI closes and the ritual runs in the world over several seconds**:
+the item floating and turning, light travelling between pedestals, the enchantment visibly leaving one object
+and entering another.
+
+This is a structural decision, not a cosmetic one, and it constrains the implementation:
+
+- An operation is **staged over ticks with server-authoritative progress that clients render**. It is not an
+  instant GUI transaction with particles bolted on.
+- **The wait is part of the cost.** A ritual you must stand near and protect is a different thing from a button.
+- **Failure is visible** — it happens in the world, where the player can see what went wrong.
+- The ritual can be **interrupted**, which is only meaningful because it takes time.
+
+A progress bar in an open GUI was rejected: it makes the player stare at a menu while the spectacle happens
+behind it, wasting the animation entirely. A ritual with no GUI at all was rejected too — choosing *which* of
+six enchantments to pull off an item cannot be expressed by arranging blocks, and players would guess wrong and
+lose things.
+
+---
+
+## 4. The library
+
+**Enchantments are stored as searchable data, not as stacks of books.** This matches the essence pool being
+GUI-stored rather than an item, and it is what makes storage a *system* instead of a container.
+
+A book is the **transport format, not the storage format** — minted on demand when the player wants to carry an
+enchantment out or hand it to someone. A library holding a thousand enchantments is a list that can be searched
+and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
+
+---
+
+## 5. Extraction
+
+**Lossless.** The player gets exactly what was on the item, and the price is paid in **essence and XP** rather
+than in degradation. Lossy extraction was rejected: it reads as punitive, and players respond by never
+extracting anything, which kills the feature and the library with it.
+
+The risk this accepts, and which the numbers must watch: enchantments become fully liquid, and the vanilla
+enchanting table stops mattering once a player's library is stocked.
+
+### Extracting over-cap levels
+
+Over-cap levels **can** be moved — but doing so is **an expensive ritual with a real failure chance**, not a
+routine operation.
+
+**On failure, nothing is removed and nothing is destroyed. The player loses the XP and essence the ritual
+cost, and that is all.** The item and its enchantments come through untouched.
+
+This is the shape that gates over-cap trade without forbidding it. Forbidding extraction entirely was
+considered and rejected as too blunt; free extraction was rejected because over-cap books would become the
+server economy and bypass the altar's cost curve — the thing gating the whole mod — by trade. A costly,
+fallible ritual keeps the curve meaningful while still letting a player move a hard-won enchantment onto better
+gear if they are willing to gamble resources on it.
+
+Failure costing resources but never the item is deliberate: it is a gamble the player can afford to lose, so
+they will actually take it.
+
+---
+
+## 6. Curse removal
+
+Curses come off by **forced extraction — the curse resists being pulled.** This is not a new mechanic; it is
+the instability system pointed backwards. Vanilla's grindstone strips every enchantment and leaves curses
+behind, so "a way to grind off curses" is a real gap, and the transfer frame already contains the answer.
+
+**The player chooses the fate of the curse before the ritual runs: moved, or destroyed.**
+
+- **Moved** is the on-spine option — the curse comes off into a book, because in this mod things are relocated
+  rather than annihilated. The player is then holding a cursed book to bury, sell to the magician, or put on
+  something they do not care about.
+- **Destroyed** is available, but it is a *deliberate choice the player makes*, not the default outcome. The
+  mod's rule is that enchantment substance is conserved unless someone decides otherwise and pays for it.
+
+**The ritual can fail.** Failure follows the pattern established for over-cap extraction: resources are lost,
+the item is not.
+
+**And there is a very small chance the curse is locked onto the item permanently** — no further ritual will
+ever remove it. This is the harshest outcome anywhere in the mod, and it is deliberate: a curse should be
+something a player is genuinely afraid of rather than a chore with a known price.
+
+Two things follow from that, and both are requirements rather than suggestions:
+
+- **It is disablable in config.** Not every server or player wants a permanent-loss outcome, and this one is
+  severe enough that forcing it would cost the mod users.
+- **It must be stated plainly in the ritual GUI before the player commits**, with the current odds shown. A
+  rare permanent loss that the player was warned about is tense; the same loss unannounced is a trap, and
+  players never forgive a trap.
+
+---
+
+## 7. Over-cap levels
+
+Each enchantment **declares its own ceiling** in data. There is no global "+3" rule: an extra Fortune level is
+worth far more than an extra Sharpness level, so one global rule would either waste Sharpness or break Fortune.
+The cost is that players get no one-sentence summary of the mod's limits; that was accepted.
+
+**No datapack override of the vanilla enchantment entry, and no parallel registry entry either.** This is not a
+preference — it is what the sources permit. Verified and written up as section 36 of
+`../VanillaStorage/docs/API-NOTES-26.2.md`:
+
+- `ItemEnchantments.Mutable` clamps stored levels to **255 and nothing else**. `max_level` governs the
+  *generation* paths — enchanting table, loot, anvil — not what a level may legally be. A mod that writes the
+  component itself is not a generation path.
+- Vanilla effect values are `LevelBasedValue`, an unbounded `float calculate(int level)`. `Linear`,
+  `LevelsSquared` and `Exponent` keep scaling past the cap on their own, with no datapack work.
+
+So the extension half touches **no vanilla file**, making it compatible with every other enchantment mod by
+construction. An override would have been one file two mods fight over.
+
+WARNING: the exception is `LevelBasedValue.Lookup` with a constant fallback, which silently flatlines past the
+end of its table. **Every candidate enchantment must have its effect checked before it is promised as
+scaling** — a flatlined enchant would take the player's tome and give nothing, and would look like a balance
+choice rather than a bug.
+
+### The first set
+
+Ten, combat and tools together, chosen by one rule: **an enchantment earns extension only if its backlash
+writes itself.** If there is no legible way for it to go wrong, it is not a candidate. Riptide, Depth Strider
+and Feather Falling all fail that rule cleanly, which is the sign the rule is doing work.
+
+| Enchantment | Backlash |
+| --- | --- |
+| Sharpness / Smite / Bane of Arthropods | the blow lands on the wielder instead of the target |
+| Fire Aspect | the wielder ignites |
+| Knockback | the wielder is launched, not the target |
+| Power / Punch | the bow misfires and the arrow is consumed |
+| Thorns | the thorns turn inward |
+| Efficiency | a burst of mining fatigue, and the block survives |
+| Fortune / Looting | the drop is consumed — nothing falls |
+| Protection | the incoming hit lands unreduced |
+| Unbreaking | ironic: integrity drains double for that tick |
+| Mending | **excluded by construction** — it is the thing the integrity pool routes around |
+
+The altar takes an item **already at its vanilla cap**, an **aetherial tome**, and **XP**, and pushes **one
+chosen enchantment up one level**. Deterministic and targetable, unlike the enchanting table. Cost rises with
+each level, and the rising cost is the gate — level-only tier has no gate of its own.
+
+### The ceilings
+
+These ship as datapack entries under `data/minecraft/aetherial/enchantment_ceiling/`, one file per enchantment
+holding one number. The numbers have not been played yet, so question 20 stays open for tuning — but the
+*shape* below is decided, and two of the numbers are decided for reasons that are not taste.
+
+| Enchantment | Vanilla | Ceiling | Why this number |
+| --- | --- | --- | --- |
+| Sharpness | 5 | 7 | The reference ladder. Linear at +0.5/level, so VII is +4 damage against V's +3. |
+| Smite | 5 | 7 | Same shape but +2.5/level, so it grows faster from the same ceiling. Its target set is narrow enough to carry that. |
+| Bane of Arthropods | 5 | 7 | As Smite. Note the slowness half does **not** scale — the amplifier is a constant (§37). |
+| Power | 5 | 7 | Mirrors Sharpness deliberately; the same linear at the same rate on the other weapon. |
+| Efficiency | 5 | 7 | `level² + 1`, so VII is 50 against V's 26. The hard flatline is at 32 (§37), far above this. |
+| Fire Aspect | 2 | 3 | Duration is 4s/level, so III burns for 12s; past that the fire outlives anything it is applied to. |
+| Knockback | 2 | 4 | Doubling a short ladder, and the backlash reads perfectly — the wielder is the one launched. |
+| Punch | 2 | 4 | Mirrors Knockback for the same reason. |
+| **Fortune** | 3 | **5** | The ore multiplier grows fast and unbounded through the loot tables, and this is the ore economy. **V is to be punishingly hard to reach** — the gate is cost, not the ceiling. |
+| **Looting** | 3 | **5** | Same shape and the same gate. Per-loot-table `limit` values make the gain uneven between mobs in a way we do not control (§37). |
+| **Unbreaking** | 3 | **10** | **X is meant to be genuinely unbreakable**, which vanilla's own curve does not deliver — see below. |
+| **Protection** | 4 | **6** | V saturates a full set; VI is for everyone not wearing one. See below. |
+| **Thorns** | 3 | **5** | Below the level at which its chance saturates. See below. |
+
+**Protection goes to 6, and what that buys depends on how many pieces you wear.** Protection contributes its
+level, the values sum across armour pieces unclamped, and the total is then clamped to `MAX_ARMOR = 20` (§37).
+That clamp binds at different levels depending on the set:
+
+| Pieces with Protection | at IV (vanilla) | at V | at VI |
+| --- | --- | --- | --- |
+| 4 | 16 | **20 — clamped** | 24 → **20, no gain over V** |
+| 3 | 12 | 15 | **18** |
+| 2 | 8 | 10 | **12** |
+
+So **V is the last level a full four-piece Protection set can use, and VI is for everybody else** — a set mixing
+in Fire, Blast or Projectile Protection, which share the same clamped pool; anyone still assembling a set;
+anyone who has given up a slot for something other than raw damage reduction.
+
+*(An elytra player was the obvious case for VI until the altar gained the ability to enchant items vanilla
+refuses — see below. With Protection placeable on an elytra, that player has four pieces again and V saturates
+them too. The case for VI is narrower than it first looked, and it is the mixed and partial sets that carry it.)*
+
+The honest way to describe it on a tooltip is therefore **not** "more protection" but "more protection per
+piece" — and it is worth remembering that the flat number is what the clamp counts, so a player who reaches
+20 has finished regardless of how they got there.
+
+**Protection needs no mod-side scaling**, at either ceiling: every level here comes from vanilla's own linear
+value, and the earlier plan to reach past the clamp is dropped as unnecessary.
+
+**Thorns stops at 5 because its chance saturates at 7.** Thorns is the odd one in the set: its *damage* is a
+bare constant of 1–5 at every level and never scales, while its *chance* is linear at 0.15 per level (§37). At
+V that is a 75% chance against vanilla III's 45% — a real gain, and honestly described as **more often, not
+harder**. Stopping at V leaves the saturation point unreached, so no level in the range is dead. Like
+Protection, this means **Thorns needs no mod-side scaling either**; the constant damage is a known property of
+the enchantment rather than a bug to route around.
+
+**Unbreaking is the one that needs code.** Vanilla's curve is a `fraction` of two linears that approaches a
+ceiling without reaching it — at level X a tool is at 10/11 ≈ 91% and a *piece of armour* is at 20/55 ≈ 36%
+(§37). Neither is "unbreakable", and the armour number is barely above vanilla III's 30%. So Unbreaking X
+meaning what it says is a mod-side behaviour, not a datapack number, and the last five levels are gated by
+reagents rather than only by rising cost. Both are open — see the Still open list.
+
+An enchantment with no file here gets its vanilla maximum as its ceiling, which reads as *not extendable*. That
+is the safe default in both directions: a half-written pack cannot hand out levels nobody designed, and this
+mod changes nothing it was not asked to.
+
+### The altar places enchantments vanilla refuses to place
+
+**Protection on an elytra, Efficiency on shears, Fortune on a hoe — the altar can put an enchantment on an item
+the anvil and the enchanting table will not.** This is the second half of the same discovery that makes
+over-cap levels possible, and it costs no more code: `supported_items` is a *generation* gate, exactly as
+`max_level` is. It reaches gameplay only through NeoForge's `supportsEnchantment`, which the enchanting table
+and the anvil call and nothing on the effect path does. A mod writing the component directly is not a
+generation path. Verified as §39 of the workspace API notes.
+
+It fits the spine without stretching it: the mod's one verb is *transfer*, an enchantment is a substance with a
+location, and "this item will not accept it" was never a property of the substance — it was a property of the
+machine doing the moving. The altar is a better machine.
+
+**Which pairings are allowed is a curated list, not a rule.** The mod declares them as datapack entries beside
+the ceilings, one file per enchantment naming the extra items it may go on. Protection onto elytra is the first.
+
+Curation rather than an automatic predicate is the decision, and the reason is that **no automatic predicate
+exists**. The obvious one — "allow it when the enchantment's `slots` can line up with the item" — does not
+work, because `slots` only gates half the effects. There are two dispatch families (§39):
+
+- Effects that fire **because you are wearing the item** — protection, thorns, mob XP — go through the
+  per-slot path and *are* gated by `slots`.
+- Effects that fire **because you are using the item** — weapon damage, knockback, durability, block XP,
+  projectiles — are dispatched straight off the stack with **no slot check at all**.
+
+So Sharpness on a helmet is not blocked by anything: it contributes nothing while the helmet is worn, and it
+genuinely does apply if the player swings the helmet. The game will honour almost any pairing *somewhere*.
+Whether a pairing is worth selling is therefore a design judgement, and a curated list is what a design
+judgement looks like when it has to be written down.
+
+The cost accepted: every new pairing is a file somebody authors, and players will ask for ones that are not
+there. The gain is that every pairing in the mod was looked at by someone, and none of them is a purchase that
+quietly does nothing.
+
+**The test a pairing has to pass** is not "is it legal" — almost everything is — but **"does this enchantment
+do its job in the way a player actually uses this item"**. Sharpness on a helmet fails it: the enchantment
+technically applies, but only if the player swings the helmet, which nobody does. Every pairing below fires in
+normal use, and each one exists because vanilla's refusal is drawn by *tag membership* rather than by anything
+about the item.
+
+**Elytra takes the armour enchantments** — Protection, Fire Protection, Blast Protection, Projectile
+Protection, Thorns.
+
+An elytra is armour you wear in the chest slot. It is excluded only because it is not in
+`#minecraft:chest_armor`, and therefore not in `#minecraft:enchantable/armor` — it sits in
+`enchantable/durability` and `enchantable/equippable` instead. All five enchantments are `slots: ["armor"]` or
+`["any"]`, the elytra occupies `CHEST`, and `CHEST.isArmor()` is true, so all five fire on the equipment path.
+
+**Axes take the melee enchantments swords already get** — Knockback, Fire Aspect, Looting.
+
+Axes are in `enchantable/sharp_weapon`, which is why Sharpness, Smite and Bane of Arthropods already work on
+them. They are *not* in `enchantable/melee_weapon`, which is what Knockback, Fire Aspect and Looting require.
+That is the whole of vanilla's objection to a Looting axe. Knockback fires off the held stack; Fire Aspect and
+Looting are `slots: ["mainhand"]`, satisfied by an axe in the main hand — including Looting's loot-table path,
+which reads the mainhand through `getSlotItems`.
+
+**Tridents take the damage enchantments** — Sharpness, Smite, Bane of Arthropods.
+
+A trident is in `enchantable/durability` but in neither `weapon` nor `sharp_weapon`, so it can carry Mending
+but not Sharpness. It fires on both the melee stab and the thrown hit: `modifyDamage` runs off the weapon stack
+with no slot check, and a thrown trident carries itself as `firedFromWeapon` — which is exactly how Impaling
+already works.
+
+**Crossbows take the bow enchantments** — Power, Punch, Flame, Infinity.
+
+`enchantable/bow` is the single item `bow`, while a crossbow fires the same arrows at the same things. The
+fired arrow carries the crossbow as `firedFromWeapon`, and `AbstractArrow` calls
+`EnchantmentHelper.modifyDamage(level, this.getWeaponItem(), …)` on hit, so Power and Punch apply; Flame runs at
+fire time through `onProjectileSpawned`.
+
+Infinity was refused on a first pass and that was wrong. `CrossbowItem extends ProjectileWeaponItem`, whose
+`draw` calls `useAmmo`, which calls `EnchantmentHelper.processAmmoUse(level, weapon, projectile, 1)` with the
+crossbow as the weapon — the same hook the bow uses. Infinity sets ammo use to zero there and the arrow comes
+back marked `INTANGIBLE_PROJECTILE`, exactly as with a bow. It fires. Note that it stacks harmlessly with
+Multishot, whose extra arrows were already free.
+
+**Deliberately refused, as the shape of what does not qualify:**
+
+| Pairing | Why not |
+| --- | --- |
+| Sharpness on a helmet | Applies only if the helmet is swung. The canonical failure. |
+| Feather Falling on an elytra | `slots: ["feet"]` against a chest-slot item — it would write, show on the tooltip and **never fire**. |
+| Efficiency on a sword | Would work, but swords already break cobweb and bamboo instantly. Power creep with no fantasy behind it. |
+| Fortune or Silk Touch on shears | `enchantable/mining_loot` excludes shears on purpose; shear drops respond to neither. |
+
+### The altar combines enchantments vanilla keeps apart
+
+**Infinity with Mending, Sharpness with Smite, Multishot with Piercing.** This is the third of vanilla's three
+generation gates falling to the same argument. `exclusive_set` is consulted in exactly three places —
+`AnvilMenu`, and the two helpers serving the enchanting table's roll and the loot paths — and none of them is on
+the effect path (§40 of the workspace API notes). An item carrying both Infinity and Mending simply has both,
+and both work.
+
+**It is a capability the structure grants, not a property of the altar.** Per section 2, a bare altar does
+little and each component unlocks an operation; combining exclusives is one of those operations, and it should
+be among the later ones. Making it free from the first altar would flatten the one genuine build tension the
+enchanting game has — that an item has a limited number of things it can be good at.
+
+**Which pairs are pardoned is curated**, in a registry beside the ceilings and the widenings, and it is the
+same test as before asked of a pair: *does each enchantment still do its job with the other present?*
+
+| Vanilla's exclusive group | Pardoned | Why |
+| --- | --- | --- |
+| bow — Infinity, Mending | **yes** | Unrelated effects: one zeroes ammo use, the other repairs from XP. The single most-asked-for combination in the game. |
+| crossbow — Multishot, Piercing | **yes** | Unrelated: arrow count against pass-through. |
+| boots — Frost Walker, Depth Strider | **yes** | Unrelated: one freezes the surface, the other speeds movement through liquid. |
+| damage — Sharpness, Smite, Bane, Impaling, Density, Breach | **yes** | All separate `damage` effects with different requirements, so they genuinely stack rather than overwrite. Smite still only fires against the undead. |
+| armor — Protection, Fire, Blast, Projectile | **yes** | All feed the same pool, so the clamp at 20 keeps this honest — it buys coverage across damage types, not a higher ceiling. |
+| **mining — Fortune, Silk Touch** | **no** | Legal and pointless. Block loot tables branch on a Silk Touch `match_tool` condition first, so the Fortune branch is never reached: it would sit on the tool, read correctly, and do nothing. |
+| **riptide — Riptide, Loyalty, Channeling** | **no** | These genuinely conflict in use rather than in data. Riptide means the trident is never thrown, and both Loyalty and Channeling only mean anything to a thrown trident. |
+
+The two refusals matter more than the five pardons: they are what keeps this from being "the altar ignores the
+rules" and makes it "the altar knows which rules were bookkeeping".
+
+### The cost curve changes shape past a threshold, per enchantment
+
+Section 3 says cost rises with each level. That is not enough on its own for the enchantments whose top levels
+are meant to be landmarks rather than purchases: **past a per-enchantment threshold the altar demands
+different reagents, not merely more of the same**. Unbreaking past V is the stated case, and Fortune V and
+Looting V are meant to be reached rarely by anyone.
+
+This is what stops a player with a large essence bank buying every ceiling in an afternoon, and it gives the
+tome tiers in section 10 — rarer tomes only in deeper structures — something to gate that is worth the trip.
+The threshold and the reagents are per enchantment and undecided.
+
+---
+
+## 8. Instability, backlash and integrity
+
+An over-cap enchantment has a **chance of backlash per use**, scaling with how far past the cap it sits.
+
+A backlash does three things:
+
+1. **Spends integrity** — never durability.
+2. **Fizzles the action.** The swing deals no damage; the block does not break. Tempo is the currency that
+   reads clearest in the moment.
+3. **Applies that enchantment's own flavoured consequence**, from the table in section 7 — Sharpness makes it
+   look like the player struck themselves.
+
+Per-enchantment backlash is the mod's content, not a generic penalty, and it is what lets the new enchantments
+be designed around the same spine instead of bolted beside it.
+
+### Aetherial integrity
+
+A **second pool on the stack, in its own data component**, entirely separate from durability.
+
+Backlash spends integrity and never durability, so **Mending and Unbreaking are structurally blind to it**.
+This is the point: without it, a Mending item makes the entire instability system free and the mod's spine
+snaps. Routing around Mending by construction beats special-casing it.
+
+Integrity is refilled **only at the altar**, from the essence pool.
+
+**At zero integrity the item becomes hardly usable — it never goes dormant and it never breaks.** All three
+alternatives were considered and rejected for stated reasons:
+
+- *Dormant* (over-cap levels stop applying until repaired) reframes a permanent upgrade as a rented one. The
+  over-cap level is bought, not leased.
+- *Breaking* deletes hours of investment; players respond by never touching the mechanic.
+- *An endless escalating spiral* is untunable and cannot be explained on a tooltip.
+
+**"Hardly usable" is backlash turned permanent: at zero integrity, every use has a high chance to fizzle.** It
+is not a separate penalty with its own rules — no attack-speed modifier, no mining-speed modifier, nothing new
+for a player to learn. It is the backlash roll of this same section with its chance pushed near certainty,
+which means the punishment for running dry is exactly the thing the player has been avoiding all along, only
+now unavoidable.
+
+Three consequences follow, and they are the reason this is written here rather than left as a number:
+
+- **The item still works, occasionally.** A fizzle costs the swing, not the sword. Walking home on a
+  hardly-usable pickaxe is slow and infuriating and entirely possible, which is what separates this from
+  breaking.
+- **There is nothing extra to implement.** The zero state is a branch in the backlash chance function, so it
+  cannot be built before backlash is, and it cannot drift away from it afterwards.
+- **The tooltip already says it.** An enchantment that can backlash has to declare so (section 9); at zero, the
+  same sentence is simply always true.
+
+**Display:** a second durability-style bar in the inventory slot, plus an exact figure on the tooltip. The bar
+exists because the punishment for ignoring integrity is severe, and a tooltip-only number is precisely what
+players do not read until it is too late.
+
+---
+
+## 9. New enchantments
+
+Three groups, all registered normally as this mod's own entries.
+
+**Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
+There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
+power, others exist only through the altar, and which is which is a data field rather than a global policy.
+
+This is what makes discovery work without weakening the altar. A player who pulls a strangely coloured
+enchantment off an ordinary table has a reason to go and find out what it is — and the ones that never appear
+on a table stay unmistakably the mod's own.
+
+**Backlash-native powers** — designed so the backlash is the power inverted, which means each gets its
+consequence for free:
+
+| Enchantment | Effect | Backlash |
+| --- | --- | --- |
+| Siphon | hits heal the wielder for a fraction | the heal reverses onto the wielder |
+| Echo | the strike repeats at reduced damage | the echo lands on the wielder |
+| Arcing | damage chains to nearby mobs | the chain earths through the wielder |
+| Stasis (armour) | nullifies one otherwise-fatal hit | it fails, and the hit lands doubled |
+
+**Utility powers** — vein mining, auto-smelt, soulbound and similar. These drift from the enchanting fantasy
+and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
+consumed, nothing drops") is punchy enough to earn its place.
+
+**The stabiliser** — an aetherial enchantment that lowers backlash chance or slows integrity drain. It competes
+for the same item slots as everything else, creating the mod's central build tension: spend a slot on power, or
+on not being punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
+
+**Passive integrity repair** — a later enchantment that slowly restores integrity from the player's stored
+essence, without a visit to the altar. This is deliberately **Mending's analogue**: Mending repairs durability
+from XP orbs, this repairs integrity from essence. The parallel is the point — a player already understands the
+shape, and it gives the essence pool a second job beyond ritual payments.
+
+It is **distinct from the stabiliser**: one prevents damage, the other repairs it, and a player should be able
+to choose between them or spend two slots to have both. Its name is not settled.
+
+### When an enchantment backlashes is declared per enchantment
+
+Some aetherial enchantments are dangerous from level one; others only once pushed past their cap. **This is a
+data field**, like the ceiling (section 7) and the source (above), not a global rule.
+
+The cost of that flexibility is real and was accepted: **"backlash means over-cap" stops being a rule that can
+be taught**, and a player cannot tell whether an enchantment is safe without checking it. The tooltip therefore
+has to carry that information — an enchantment that can turn on you must say so.
+
+**Any enchantment that can backlash at base level requires a Brazier to create or apply** — the rule that keeps
+integrity drain and integrity refill gated behind the same block. See section 14.
+
+---
+
+## 10. Economy
+
+Two different needs, and conflating them is the mistake to avoid: **tomes are a one-time cost that gates
+progression; essence is recurring upkeep and must therefore never dead-end.**
+
+### Aetherial tomes — three sources
+
+Deliberately not a single source, and deliberately **no new bosses**: the three vanilla bosses do not fit this
+mod, and building new ones is a second project.
+
+- **Structure loot, tiered by danger** — rarer tomes only in deeper, more dangerous structures, so the ceiling
+  a player can reach is gated by where they have actually been.
+- **Worldgen material** — mined and refined into tomes; renewable, dimension-gateable.
+- **Crafted from XP and existing rares** — a floor that does not depend on luck.
+
+### Essence — the upkeep resource
+
+Renewable. It pays for integrity refills and for extraction, and it is **a per-player pool, not an item and not
+a per-altar tank.**
+
+The player banks essence from world one; any altar they build simply spends from that personal pool, and the
+altar's GUI is where the pool is *viewed and spent*, not where it lives. This was the resolution to a genuine
+contradiction in the earlier design: essence was to be GUI-stored **and** collectable before an altar existed,
+and those cannot both be true of something the altar holds.
+
+Making the pool player-bound settles it completely — "you arrive at your first altar with a bank already
+accumulated" becomes literally true, and essence can never be lost to an altar that was broken, griefed or
+forgotten.
+
+Two costs were accepted knowingly:
+
+- An invisible personal resource is **less tangible** than an item or a tank you can look at.
+- It **cannot be automated, piped or shared** between players on a server. Essence is something a player earns,
+  not something a base produces.
+
+---
+
+## 11. Tooltip
+
+`Enchantment.getFullname(Holder<Enchantment>, int level)` is **static** and hardcodes its colour — red for
+`EnchantmentTags.CURSE`, gray otherwise — and `ItemEnchantments.addToTooltip` calls it directly at both call
+sites with no NeoForge hook between. So **the tier colour needs a Mixin on `getFullname`**: one method, both
+call sites. Rewriting the component from a tooltip event afterwards would mean string-matching a translated
+name, which breaks in every locale.
+
+**Name and numeral are coloured separately** — this is what "separate tier and enchant color" asked for, given
+that tier is the level:
+
+- **Name** — vanilla gray for extended vanilla enchantments, an aetherial colour for this mod's own, so a
+  player can see at a glance which enchantments are ours.
+- **Numeral** — coloured by depth past the cap, deepening the further it goes. VI pale, VIII vivid. The number
+  carries the danger.
+
+The numeral is `Component.translatable("enchantment.level." + level)`, and **vanilla ships those keys only
+through `enchantment.level.10`**. Any ceiling reaching 11 or beyond must ship its own lang entries, or the
+tooltip renders a raw translation key.
+
+---
+
+## 12. The magician — a new villager profession
+
+A new villager profession, and he carries **four jobs at once**. All four were chosen deliberately; he is not
+decoration.
+
+**He sells tomes and reagents.** A renewable trade floor for the mod's currency, so a player who has exhausted
+every structure within reach still has a path forward rather than a dead end. This sits beside the three tome
+sources in section 10 — and it raises a question about whether the XP craft is still needed, since a trader is
+a more interesting floor than a recipe.
+
+**He buys extracted enchantments.** This gives the library an outlet: an enchantment you stripped and do not
+want becomes emeralds. It makes stripping junk gear worth doing from the very first enchanted drop a player
+finds, which is far earlier than anything else in this mod becomes relevant, and it turns the library from a
+warehouse into a business. **Its prices need watching** — this is the obvious route to an infinite emerald
+faucet.
+
+**He is the early-game essence source.** Villagers exist from world one, which is exactly the property the
+essence design needed: a player can bank essence long before an altar exists, because the pool is theirs rather
+than the altar's (section 10).
+
+**He performs rituals the player cannot yet.** For a steep price he will run an over-cap extraction — the
+expensive, fallible ritual from section 5 — giving a reason to *travel to him* rather than only buy from him,
+and letting a player witness the mod's spectacle before they can build a structure capable of it. This is the
+most work of the four: ritual logic that runs at a villager rather than at an altar.
+
+⚠ **The service role is the balance risk.** If his ritual is strictly better than a player's own altar, the
+altar becomes pointless; if it is strictly worse, nobody uses him twice. Whether he is *better* or merely
+*earlier* is not decided.
+
+⚠ **He is on the onboarding path.** Because operations are gated behind structure components (section 2), a
+bare altar cannot do much, and the magician is what keeps that from being a dead end — a player pays him to do
+what they cannot yet do themselves, and *sees* the ritual they are working toward. **That makes his rarity a
+design constraint, not a flavour choice: he cannot be hard to find.**
+
+He needs a **workstation block**, as every profession does. That block should double as a structure component
+(section 2) rather than being a seventh lonely block — free placement means it can sit anywhere in the altar's
+radius, so a magician's workshop and an enchanting room can be the same room.
+
+---
+
+## 13. The in-game guide
+
+The mod needs a **Ponder-style setup guide**. This is not polish: a structure with free placement, obstruction
+dimming and diminishing returns cannot be explained in prose, and a player who does not understand it will
+build a room that quietly underperforms and blame the mod.
+
+**It is built by extending the structure renderer, not by writing a scene engine.** The mod already needs
+in-world component tethers and a GUI panel for diagnostics. The guide extends that into a **hologram**: "show
+me a working room" renders a translucent example *around the player's own altar*, and stepping through it
+introduces one component type at a time with a caption.
+
+Two reasons this beats the alternatives:
+
+- It is **far smaller** than a scripted scene system, because the renderer it needs already has to exist. A
+  real Ponder clone — off-world schematic, timeline, camera moves, highlights — is realistically comparable in
+  size to the rest of this mod, and would delay everything else.
+- It teaches **in the player's actual room**, not on a stage set. The player sees where their own components
+  should go, which is the question they actually have.
+
+A static guidebook (Patchouli or similar) was rejected for the same reason the guide exists at all: pictures
+and prose are exactly what explains dimming and diminishing returns badly.
+
+**Architectural consequence.** The structure renderer is now load-bearing for three separate features —
+diagnostics (tethers), the guide (holograms), and the ritual visuals (beams travelling to components). It
+should be designed once, properly, as a first-class part of the mod rather than grown three times.
+
+---
+
+## 14. The component roster
+
+Seven blocks including the altar, plus a tag that costs nothing to build.
+
+### Core
+
+| Block | Role |
+| --- | --- |
+| **Aetherial Altar** | the only thing the player opens. Everything is measured from it, and it holds the worked item, floating above it during a ritual |
+
+### Operation components — each unlocks a capability
+
+| Block | Unlocks | Scales with count | Ritual role |
+| --- | --- | --- | --- |
+| **Unbinding Stone** | extraction | how many enchantments come off per ritual | the item's glyphs unravel and stream away to the altar |
+| **Pedestal** | application — an item or book placed on it is fused into the altar's item | how many offerings fuse per ritual | holds the offering; light travels pedestal → altar |
+| **Aetherial Shelf** | the library | **a fixed number of books each — linear, see below** | pages turn, glyphs lift off and fly to the altar |
+| **Brazier** | over-cap injection **and integrity refill** | **how far past the cap you can reach**, and refill rate and essence efficiency | flares on backlash risk, the fire worsening the deeper you push; pours liquid light onto the item when refilling |
+| **Warding Obelisk** | curse purging | purge odds, and **cuts the permanent-lock chance** | forms a cage of light around the altar during a purge |
+
+**Extraction and application are separate blocks**, and they are the two halves of the mod's one verb. The
+Unbinding Stone takes an enchantment *off*; the Pedestal puts one *on*, by holding an item or book that is
+fused into whatever sits on the altar. Naming them as opposites is deliberate — a player should be able to
+guess what the second one does after using the first.
+
+**Integrity refill rides on the Brazier** rather than having a block of its own. A drafted Essence Font was cut:
+refilling is upkeep, and gating upkeep behind a block a player might not have built risks stranding them with a
+nearly unusable item and no way to fix it. The Brazier avoids that in the normal case by construction — anyone
+holding an over-capped item necessarily built Braziers to make it, so the block is already there. It is also
+thematically tight: the thing that lets you go deeper is the thing that maintains what you made.
+
+That guarantee is only airtight because **everything that can drain integrity also requires a Brazier** — see
+the end of this section.
+
+### The two ideas the roster is built around
+
+**Brazier count gates over-cap depth.** Sharpness VIII is not unlocked by a recipe — it is unlocked by a
+visibly bigger, hotter room. **The room is the progression**, which is what makes the whole free-placement
+design pay for itself. A player's power is legible from the doorway.
+
+**Warding Obelisk count cuts the permanent-curse-lock chance.** The harshest mechanic in the mod (section 6)
+becomes answerable by investment rather than by luck. A player who fears it can build against it.
+
+### Storage capacity is linear — the one exception to diminishing returns
+
+**Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+
+This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
+
+- **Power diminishes** — the tenth Brazier should be worth less than the second, or rooms become an arms race.
+- **Storage is linear** — a player must be able to count shelves and know their capacity, exactly as they can
+  with chests. Diminishing storage would be incomprehensible and would make a large library feel broken.
+
+It also gives the best-looking outcome: a big library genuinely *is* a wall of shelves, rather than three
+shelves quietly doing all the work.
+
+⚠ **This means the aggregation code has two curve types, not one.** Whatever computes structure contribution
+must treat capacity and power differently — worth knowing before it is written, not after.
+
+### The magician's desk is not a component — the magician is
+
+The desk on its own contributes **nothing**. The bonus comes from **an employed magician villager living and
+working there**. He is the tool the structure gains, not the furniture.
+
+This is a better idea than the block version: it gives a reason to house a villager inside your enchanting
+room, and it ties the mod's NPC to the mod's architecture rather than leaving him in a village somewhere.
+
+Consequences that follow, and are not yet resolved:
+
+- The player must transport and house him by ordinary villager means — bed, workstation, the usual.
+- **If he dies or is zombified, the bonus is lost.** Flavourful, and a real risk to a player's investment.
+- He is already on the onboarding path (section 12), so he now has two distinct jobs: the one you travel to,
+  and the one you move in.
+
+### The free tier is a tag, not a block
+
+Cheap decorative components are handled by an **item/block tag** rather than a bespoke block: **amethyst block,
+budding amethyst and amethyst clusters**, plus vanilla candles and lanterns. Each contributes a little.
+
+Amethyst earns this on flavour — it is already the game's own magical-looking mineral, it is renewable through
+budding amethyst, and geodes become a reason to go and look for something.
+
+Two things this buys for free:
+
+- **Big rooms become affordable.** Filling a hall no longer means placing expensive functional blocks nobody
+  needs. That was the original reason a cheap tier existed at all.
+- **Decoration a player already placed starts counting.** Nothing is wasted, and no new block has to be
+  learned.
+
+A custom candle/sconce block was drafted and then dropped: amethyst does the same job, is already in the game,
+and is better themed.
+
+### Anything that can backlash needs a Brazier to create or apply
+
+**Integrity refill is gated behind the Brazier, and so is everything that drains integrity.** That symmetry is
+a rule, not a coincidence, and it is what makes the gating safe.
+
+The obvious case is over-cap injection, which requires a Brazier already. The case that needed stating is the
+other one: whether one of this mod's own enchantments backlashes at normal levels is **declared per
+enchantment** (section 9), so some are dangerous at level I with no over-cap involved.
+
+**Those enchantments also require a Brazier to create or apply.** Without that rule a player could pick up a
+base-level backlashing enchantment — from a Pedestal, from loot, from the magician — while owning no Brazier,
+and end up with a draining integrity bar and no way to refill it.
+
+With it, "anyone holding an item that drains integrity has a Brazier" is **true by construction**, which is the
+only kind of guarantee worth relying on. It also reads correctly in fiction: you need the fire to bind
+something that can turn on you.
+
+The side effect, accepted: base-level dangerous enchantments become mid-game rather than early, because the
+Brazier is.
+
+### Loot is a deliberate exception, and it is the mod's teaser
+
+The Brazier rule governs what a player **makes**. **Looted and traded gear is exempt** — it can carry
+base-level backlashing enchantments, and a player who has never built anything can find one.
+
+That item will run its integrity down and become hardly usable. **This is the intended outcome, not the gap the
+rule was written to close.** It is the best onboarding the mod has:
+
+- The player finds something strong and strange, with a colour and a second bar they have never seen.
+- It is excellent for a while.
+- It fades, and the tooltip tells them exactly why and what would fix it.
+- They now know what the altar is *for*, before they ever build one — which is the problem
+  operation-gating created in the first place (section 2).
+
+Two properties keep this generous rather than cruel, and both are requirements:
+
+- **Nothing is destroyed.** The item goes hardly usable, never broken (section 8). Every point of integrity is
+  recoverable the moment the player builds a Brazier, so the prize is deferred, not lost.
+- **It must be legible while it happens.** A bar visibly draining, a tooltip naming the cause, and a guide
+  entry that explains it. An item that silently gets worse reads as a bug, and players uninstall over that.
+
+---
+
+## Still open
+
+Nothing below has been decided unless it says so. Do not pick an answer silently; a struck-through
+line carries the decision and the question it left behind.
+
+**The magician**
+
+1. His workstation block: what it is, and what it contributes as a structure component.
+2. Whether his ritual service is *better* than the player's own altar or merely *available earlier* — see the
+   warning above.
+3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
+   an emerald faucet.
+4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
+5. Whether trading him is the *only* early essence source, or one of several.
+
+**Rituals and operations**
+
+6. What resisting costs a curse removal — whether it consumes integrity, and the failure odds.
+7. The permanent-curse-lock chance, as a number, and the config key that disables it.
+8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals.
+9. Whether this mod's own enchantments have over-cap levels of their own, on top of their base range. (Their
+   *source* is settled: declared per enchantment — section 9.)
+
+**The structure**
+
+10. The radius, as a number.
+11. The diminishing-returns curve, and the dimming factor for an obstructed component.
+12. What actually counts as obstruction — any non-air block, any full cube, or something narrower.
+13. Books per Aetherial Shelf, as a number.
+14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
+    gets any warning.
+15. The exact contents of the cheap-tier tag, and what each member is worth.
+16. The name of the passive integrity-repair enchantment, and how fast it repairs.
+17. How much integrity a looted dangerous item carries — it sets how long the teaser window lasts before the
+    item fades, which is the first impression the mod makes on most players.
+
+**The guide**
+
+18. How the guide is opened — a keybind, an item, or a button in the altar GUI.
+19. Whether a hologram can teach obstruction dimming at all, or whether that one rule needs the GUI panel to
+    carry it.
+
+**Numbers**
+
+20. The per-enchantment ceilings. *(All thirteen now ship as datapack entries — see the table in section 7.
+    Protection's 5 and Thorns' 5 are settled by the game's own limits rather than by taste; the rest are open
+    to tuning once they have been played.)*
+21. The backlash chance curve — what chance at one level past cap, and how it scales.
+22. Integrity pool size, drain per backlash, and essence cost per point refilled.
+23. ~~What "hardly usable" means mechanically at zero integrity — attack cooldown, mining speed, something
+    else.~~ **Decided: every use has a high chance to fizzle — backlash turned permanent.** No new penalty
+    mechanic; the zero state is a branch in the backlash chance function, which is why it cannot be built
+    before backlash is. See section 8. Still open underneath it: *how* high that chance is, and whether it is
+    flat or still scales with how far past the cap the item sits — it belongs with the curve in 21.
+24. The aetherial colour, as concrete values, for both tooltip halves.
+25. Whether the stabiliser reduces backlash *chance*, *severity*, or *integrity drain* — they play very
+    differently.
+
+**Over-cap levels and the altar's reach** *(26 and 29 are decided; they are kept here with their
+answers because each leaves a smaller question behind)*
+
+26. ~~What Unbreaking X does that vanilla's curve does not.~~ **Decided: reaching X writes vanilla's own
+    `Unbreakable` data component.** Vanilla's curve only reaches ~91% on a tool and ~36% on a piece of armour at
+    X, so the name had to be made true rather than approached. Using vanilla's component rather than a mod-side
+    100% skip means the item reads as unbreakable to every other mod and to the tooltip without being taught to.
+    Still open underneath it: whether extracting the level back out removes the component again, and what the
+    durability bar shows in the meantime.
+27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
+    the library if possible" falls back to when there is no library, no room, or no altar in reach.
+28. The per-enchantment threshold past which the altar demands different reagents rather than more of the
+    same, and what those reagents are. Unbreaking past V, Fortune V and Looting V are the stated cases.
+29. ~~How wide the altar's permission to ignore `supported_items` goes.~~ **Decided: a curated list**, declared
+    as datapack entries beside the ceilings, and the first fourteen pairings are written — see section 7. There
+    is no automatic predicate to use instead: `slots` gates only the worn-item effects, so the game honours most
+    pairings somewhere and "does this do its job in the way the item is used" stays a judgement. Open
+    underneath it: what else earns a place, and whether any pairing should cost more than a legal one.
+30. Which structure component grants the combine-exclusives capability, and where it sits in the unlock order.
+    It should be a later one — see section 7 — but "later" is not a component.
+31. Whether a combined pair costs more than an ordinary application, and whether the cost scales with how many
+    exclusives an item already carries.

@@ -1,0 +1,5 @@
+{
+  "with": [
+    "minecraft:projectile_protection"
+  ]
+}

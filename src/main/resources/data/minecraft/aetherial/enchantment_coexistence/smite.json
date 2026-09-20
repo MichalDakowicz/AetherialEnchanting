@@ -1,0 +1,8 @@
+{
+  "with": [
+    "minecraft:bane_of_arthropods",
+    "minecraft:impaling",
+    "minecraft:density",
+    "minecraft:breach"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "with": [
+    "minecraft:impaling",
+    "minecraft:density",
+    "minecraft:breach"
+  ]
+}
