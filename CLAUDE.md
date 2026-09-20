@@ -74,6 +74,18 @@ read correctly. **Still-open 24 is settled** — `#B27BFF` aetherial violet, `#D
 three levels past the cap — and `AeColours` is the only file a retune touches. Lang for level 11+ turned out to be unnecessary — the user
 settled that ten levels is the ceiling, and vanilla ships keys through `enchantment.level.10`.
 
+Also **backlash timing**, §9's per-enchantment "dangerous from level one, or only over cap". A **fourth
+datapack registry**, `enchantment_backlash`, holding one value; **absent means `over_cap`**, so only the
+dangerous ones say anything and a half-written pack cannot make one newly dangerous. It is its own registry
+rather than a field on `EnchantmentCeiling` — which is where an earlier note in that file promised it — because
+the ceiling registry treats *an entry exists* as a fact in itself, so a field there could not be declared
+without also filing a ceiling. `BacklashTiming.canBacklash` is the **one predicate** the roll, the tooltip and
+§14's Brazier rule all ask, so they cannot disagree about an edge. **Nothing declares a timing yet** — the mod
+has no enchantments of its own — and **nothing consumes the predicate yet**. The surface question is settled and
+went the other way: **the warning is not on the tooltip.** Spelling an enchantment's effects out there is too
+many lines, so it goes on the altar while you are applying it, and in a lookup screen on a shortcut afterwards.
+Neither exists, so `canBacklash` has no caller until the altar GUI does. §9 and §11 both say so now.
+
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
 components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
@@ -99,6 +111,9 @@ still-open 10–13.
 | `enchant/AeCeilings.java` | Ceiling lookup. Absent entry means "not extendable". |
 | `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
 | `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
+| `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
+| `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
+| `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |

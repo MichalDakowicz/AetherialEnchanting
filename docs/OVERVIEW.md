@@ -546,9 +546,30 @@ to choose between them or spend two slots to have both. Its name is not settled.
 Some aetherial enchantments are dangerous from level one; others only once pushed past their cap. **This is a
 data field**, like the ceiling (section 7) and the source (above), not a global rule.
 
+It ships as a **fourth datapack registry**, `data/<namespace>/aetherial/enchantment_backlash/<enchantment>.json`,
+holding one value: `"timing": "base"` or `"timing": "over_cap"`. **Absent means `over_cap`** — the ordinary
+borrowed-power rule — so only the dangerous ones have to say anything, and a half-written pack can never make
+an enchantment newly dangerous. It is a registry of its own rather than a field on the ceiling entry because
+the ceiling registry treats *an entry exists* as meaningful in itself; a field there could not be declared
+without also declaring a ceiling, and an enchantment dangerous at level one with no over-cap levels would have
+to file a decoy number.
+
 The cost of that flexibility is real and was accepted: **"backlash means over-cap" stops being a rule that can
-be taught**, and a player cannot tell whether an enchantment is safe without checking it. The tooltip therefore
+be taught**, and a player cannot tell whether an enchantment is safe without checking it. Something therefore
 has to carry that information — an enchantment that can turn on you must say so.
+
+**And it is not the tooltip.** This section used to say it was, and that was overruled once there was something
+to weigh it against: spelling an enchantment's effects out on the tooltip is too many lines, and a tooltip that
+grows a paragraph per enchantment is worse than one that says less. The warning lives in two places instead:
+
+- **On the altar, while you are applying it.** This is the moment the information is actually load-bearing —
+  the player is choosing to take the enchantment on, and the GUI has the room to say what it does and what it
+  costs in full sentences rather than in a word.
+- **In a lookup screen, on a shortcut**, for afterwards. Applying it is one moment and owning it is the rest of
+  the game, so there has to be a way back to the same text without visiting an altar.
+
+Section 11's tooltip therefore keeps doing only what it already does: colour by depth past the cap, and name the
+enchantment as ours or vanilla's. It does not grow a danger line.
 
 **Any enchantment that can backlash at base level requires a Brazier to create or apply** — the rule that keeps
 integrity drain and integrity refill gated behind the same block. See section 14.
@@ -614,6 +635,10 @@ this, which is a more urgent warning than ours, and painting over it hides the w
 news.
 
 Both values are settled (still-open 24) and live in `AeColours`, which the integrity bar reads too.
+
+**The tooltip deliberately does not say whether an enchantment can backlash.** That was section 9's original
+plan and it was overruled: the effects belong on the altar while you are applying them, and in a lookup screen
+on a shortcut afterwards, because listing them here would cost too many lines. See section 9.
 
 The numeral is `Component.translatable("enchantment.level." + level)`, and **vanilla ships those keys only
 through `enchantment.level.10`**. That is not a constraint in practice: **ten levels is the ceiling for this

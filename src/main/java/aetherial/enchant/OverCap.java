@@ -44,7 +44,14 @@ public final class OverCap {
         return Math.min(ABSOLUTE_MAX, Math.max(declaredCeiling, vanillaMaxLevel));
     }
 
-    /** Whether this level is one vanilla would never grant, and therefore one that can backlash. */
+    /**
+     * Whether this level is one vanilla would never grant.
+     *
+     * <p>This used to say "and therefore one that can backlash", which section 9 has since made untrue in one
+     * direction: an enchantment may declare itself dangerous from level one, so over-cap is sufficient for
+     * backlash but not necessary. {@link BacklashTiming#canBacklash} is the predicate that knows both cases and
+     * the one every consumer should ask; this stays the plain arithmetic question it always was.
+     */
     public static boolean isOverCap(int level, int vanillaMaxLevel) {
         return level > vanillaMaxLevel;
     }
