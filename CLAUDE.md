@@ -68,8 +68,10 @@ API notes has the whole setup, including the `compatibilityLevel` trap that make
 stays gray however far past cap it is pushed; ours take the aetherial colour), the numeral says how far past
 the cap it sits, ramping violet → red and saturating at depth 3. **Curses are handed straight back to vanilla**
 — that red is a different warning. The mixin returns without cancelling for any line the mod has nothing to say
-about, so it does not fight other enchantment mods. **Verified applied** via `runGameTestServer`; that the
-colours actually *look* right still needs a client. Lang for level 11+ turned out to be unnecessary — the user
+about, so it does not fight other enchantment mods. **Verified applying** under `runGameTestServer`, and
+**confirmed in a live client** — the ramp, the curse passthrough and vanilla's single-level numeral rule all
+read correctly. The palette is *accepted*, not *chosen*: still-open 24 is still open, and when it is answered
+`AeColours` is the only file that changes. Lang for level 11+ turned out to be unnecessary — the user
 settled that ten levels is the ceiling, and vanilla ships keys through `enchantment.level.10`.
 
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
