@@ -61,6 +61,26 @@ The pool is also **shown**: a one-pixel bar in the slot directly under the durab
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
 
+Also **the tooltip tint**, and with it the mod's first and so far only mixin. `Enchantment.getFullname` is
+static and hardcodes every enchantment line's colour, so §11 is unreachable without one — §42 of the workspace
+API notes has the whole setup, including the `compatibilityLevel` trap that makes a wrong number fail
+*silently*. **Name and numeral are coloured separately**: the name says whose enchantment it is (vanilla gray
+stays gray however far past cap it is pushed; ours take the aetherial colour), the numeral says how far past
+the cap it sits, ramping violet → red and saturating at depth 3. **Curses are handed straight back to vanilla**
+— that red is a different warning. The mixin returns without cancelling for any line the mod has nothing to say
+about, so it does not fight other enchantment mods. **Verified applied** via `runGameTestServer`; that the
+colours actually *look* right still needs a client. Lang for level 11+ turned out to be unnecessary — the user
+settled that ten levels is the ceiling, and vanilla ships keys through `enchantment.level.10`.
+
+Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
+that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
+components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
+result does not depend on the order a scan found things in, and a component can be dimmed but never disabled.
+**Capacity is counted, not weighed** — the one place §2's blanket dimming rule is not applied, because §14
+requires a player to count shelves and know their capacity. That tension between the two sections is a genuine
+spec defect and is filed as its own Cellar question, not settled here. Nothing scans the world yet, so nothing
+calls this; the radius, the dimming factor and books-per-shelf are still-open 10–13.
+
 | Path | What it is |
 | --- | --- |
 | `AetherialEnchanting.java` | `@Mod` entry point. Registration only — anything needing a live level goes on an event handler. |
@@ -76,9 +96,13 @@ command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is
 | `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
 | `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
+| `AeColours.java` | The mod's palette, RGB without alpha. **One home for still-open 24**, because it lands on more than one surface. |
+| `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
+| `mixin/EnchantmentFullnameMixin.java` | The mod's **only mixin**. Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
+| `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The colours and the bar geometry the slot bar and the tooltip line share. Colour is provisional — still-open 24. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
