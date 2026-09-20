@@ -24,8 +24,8 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
  * costs four lines and buys a single place to read what this mod listens to.
  *
  * <p><b>26.2 note:</b> the block-break hook is {@code net.neoforged.neoforge.event.level.block.BreakBlockEvent}.
- * {@code BlockEvent.BreakEvent}, which every 1.21-era guide names, does not exist at this version — see §44 of
- * the workspace API notes.
+ * {@code BlockEvent.BreakEvent}, which every 1.21-era guide names, does not exist at this version — see
+ * {@code docs/API-NOTES-26.2.md}.
  *
  * <h2>What is not built</h2>
  *

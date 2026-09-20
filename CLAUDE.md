@@ -48,7 +48,7 @@ taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR
 and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
 seemed to force. **Unbreaking 10 does**, and that is now **built**: vanilla's curve reaches only ~91% on a tool
 and ~36% on armour at X, so reaching the *declared ceiling* writes vanilla's own `unbreakable` component
-(§43 of the API notes — it is a `Unit` at 26.2, not the 1.21 record), repairs the item to full, and remembers
+(`docs/API-NOTES-26.2.md`, *the unbreakable component is a `Unit`* — not the 1.21 record), repairs the item to full, and remembers
 the damage in `aetherial:sealed_damage` so extraction can take the unbreakability back and hand the wear over
 with it. **The seal is a loan, not a gift.** The marker component's *presence is the mod's signature*: an item
 already unbreakable for some other reason is never sealed and so can never be stripped. Keyed on the declared
@@ -92,7 +92,7 @@ already chose, and nothing a player was mining for is deleted.
 **Thorns is half-built and says so in its own javadoc.** The wearer takes the damage, but vanilla still fires
 the outgoing thorns at the attacker, so they go both ways rather than inward. Suppressing vanilla's half needs a
 mixin on `EnchantmentHelper.doPostAttackEffectsWithItemSource` — the effect is data-driven and there is no event
-between the roll and it — plus per-hit state. §44 of the API notes has the target.
+between the roll and it — plus per-hit state. `docs/API-NOTES-26.2.md` has the target.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
@@ -204,7 +204,7 @@ The over-cap half rests on four sections of the workspace API notes rather than 
 - **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
 - **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
   refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
-- **§43** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
+- **`docs/API-NOTES-26.2.md`** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
   seal needs a marker component of its own.
 - **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
   apart. Also carries the table that ties all three together.

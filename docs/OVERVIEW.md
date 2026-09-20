@@ -246,7 +246,7 @@ and Feather Falling all fail that rule cleanly, which is the sign the rule is do
 | Fire Aspect | the wielder ignites |
 | Knockback | the wielder is launched, not the target |
 | Power / Punch | the bow misfires and the arrow is consumed |
-| Thorns | the thorns turn inward. **Half-built**: the wearer takes the damage, but vanilla still fires the outgoing thorns, so at present they go both ways. Suppression needs a mixin — §44 of the API notes has the target. |
+| Thorns | the thorns turn inward. **Half-built**: the wearer takes the damage, but vanilla still fires the outgoing thorns, so at present they go both ways. Suppression needs a mixin — `docs/API-NOTES-26.2.md` has the target. |
 | Efficiency | a burst of mining fatigue, and the block survives |
 | Fortune / Looting | the drop is consumed — nothing falls. **For Fortune this is now a slip: the block does not break, its mining progress is lost, and the tool takes a brief cooldown.** The earlier wording had the block break and destroy its own drop, which contradicts section 8 and deletes what the player was mining for. Looting needs nothing extra — a cancelled swing kills nothing. |
 | Protection | the incoming hit lands unreduced |
