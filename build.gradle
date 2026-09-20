@@ -1,0 +1,232 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.144'
+    id 'idea'
+}
+
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Mojang ships Java 25 to end users in 26.2, so mods target Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Two generated roots, not one, and the reason is a trap rather than tidiness: NeoForge's data generator
+// deletes any previously-generated file under its output directory that the current run did not produce. The
+// client and server generators have to be separate JVM runs (GatherDataEvent is split by side), so pointing
+// both at one directory makes each run silently delete the other's output -- whichever ran last wins, and the
+// models simply vanish. Separate roots give each run its own territory.
+sourceSets.main.resources {
+    srcDir('src/generated/client')
+    srcDir('src/generated/server')
+    exclude('**/*.bbmodel')
+    exclude('src/generated/**/.cache')
+}
+
+repositories {
+    mavenCentral()
+    // No JEI or Sophisticated maven here, unlike VanillaStorage. Add the repo and the compileOnly dependency
+    // in the same commit as the first class that names the API -- a repo declared "for later" is a resolution
+    // every contributor pays for and nobody uses.
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        // Data generation is split because the model/blockstate providers are client assets and the tag, recipe
+        // and loot providers are server data; NeoForge fires a separate GatherDataEvent for each side. Run both
+        // with `gradlew runData runServerData`.
+        data {
+            clientData()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/client/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        serverData {
+            serverData()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/server/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', ''
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    // Unit tests are deliberately Minecraft-free so they stay instant: level arithmetic, the tier table and
+    // tooltip ordering are written without game imports and tested here, while anything that needs a live
+    // world is covered by a gametest under the `gameTestServer` run instead. fastutil is declared explicitly
+    // because it reaches main only transitively through the Minecraft artifact, which the test classpath does
+    // not carry.
+    testImplementation platform("org.junit:junit-bom:${junit_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "it.unimi.dsi:fastutil:${fastutil_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+    }
+}
+
+/**
+ * Puts a folder of third-party jars into the dev run's mods folder.
+ *
+ * A mod loaded off the dev client's classpath takes a different loading path from a mod in a mods folder, and
+ * the mods worth testing against ship mixins -- so the classpath is not a place their interaction with this
+ * mod can be honestly tested. This brings a real profile's mods in instead: they land in `run/mods` and load
+ * through the ordinary mod-folder path, mixins and all.
+ *
+ * The source is `devModsDir` from gradle.properties, which points at the workspace's one set of 26.2 jars
+ * (see C:\mc\CLAUDE.md) rather than at a copy per mod -- two dev clients on two JEI builds is a wasted test
+ * round. A local `mods/` folder wins over it, for when this mod needs something the shared set does not have.
+ *
+ * A {@code Sync}, not a {@code Copy}: `run/mods` is made to *match* the source, so removing a jar there removes
+ * it from the next run rather than leaving a version of it behind to be puzzled over.
+ *
+ * **Wired to the client and server runs only.** Not to `runGameTestServer`, deliberately -- a gametest result
+ * that depended on which third-party mods happened to be in a folder would not be a test of this mod. Not to
+ * the datagen runs either, for the stronger version of the same reason: another mod's data providers joining
+ * the run would write files into `src/generated/`.
+ */
+var syncDevMods = tasks.register('syncDevMods', Sync) {
+    description = 'Copies third-party jars into the dev run folder so the client boots with them.'
+    group = 'aetherial enchanting'
+
+    def local = file('mods')
+    def shared = providers.gradleProperty('devModsDir').map { file(it) }.getOrNull()
+    def source = local.isDirectory() ? local : shared
+    onlyIf { source != null && source.isDirectory() }
+
+    from(source == null ? [] : source) { include '*.jar' }
+    into layout.projectDirectory.dir('run/mods')
+}
+
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+    dependsOn syncDevMods
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
+
+/**
+ * Copies the built jar into an external launcher profile.
+ *
+ * The dev client is the fast loop, but it is a lonely one. A real profile has the rest of the pack, which is
+ * where rendering and interaction-with-other-mods problems actually show up.
+ *
+ * Opt-in and local: set aetherialDeployDir in gradle.properties or pass -PaetherialDeployDir=... on the
+ * command line. With it unset the task is skipped rather than failing, so a clean checkout builds without it.
+ */
+tasks.register('deployJar', Copy) {
+    description = 'Copies the mod jar into the launcher profile named by aetherialDeployDir.'
+    group = 'aetherial enchanting'
+
+    def target = providers.gradleProperty('aetherialDeployDir')
+    onlyIf { target.isPresent() }
+
+    // Refuses to overwrite the jar while the game that loaded it is still running, and this is not a
+    // convenience check. A JVM classloads lazily out of the jar for the whole session, so replacing the file
+    // under a live client does not "not take effect" -- it corrupts every class the game has not touched yet.
+    // The symptoms are wild and look nothing like a stale build: NoClassDefFoundError for our own inner
+    // classes, `ZipException: invalid LOC header`, features that report nonsense. A whole round of testing was
+    // reported against a jar in that state in the sibling project. The tell is the launcher log: the game
+    // writes to it constantly, so a recent mtime means a running game, and unlike a file lock it is something
+    // Windows will actually tell us about.
+    def force = providers.gradleProperty('aetherialForceDeploy').isPresent()
+    doFirst {
+        if (!target.isPresent() || force) {
+            return
+        }
+        def log = new File(new File(target.get()).parentFile, 'logs/latest.log')
+        if (log.isFile()) {
+            def idleSeconds = (System.currentTimeMillis() - log.lastModified()) / 1000
+            if (idleSeconds < 60) {
+                throw new GradleException(
+                        "The game looks like it is running: ${log} was written ${idleSeconds as int}s ago.\n" +
+                        'Overwriting the jar now would corrupt the classes it has not loaded yet, which shows ' +
+                        'up as NoClassDefFoundError and features that report nonsense.\n' +
+                        'Quit the game and run this again, or pass -PaetherialForceDeploy to overrule it.')
+            }
+        }
+    }
+
+    from tasks.named('jar')
+    into target.orElse(layout.buildDirectory.dir('libs').map { it.asFile.absolutePath })
+
+    // Captured outside the action: a Copy task has no archivesName of its own, and reaching for the project's
+    // during execution is the configuration-cache mistake as well as a missing property.
+    def jarName = "${base.archivesName.get()}-${version}.jar"
+    doLast {
+        if (target.isPresent()) {
+            logger.lifecycle("Deployed ${jarName} to ${target.get()}")
+        }
+    }
+}

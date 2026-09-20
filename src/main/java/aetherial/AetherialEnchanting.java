@@ -1,0 +1,39 @@
+package aetherial;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
+import aetherial.data.AeDataGeneration;
+import aetherial.registry.AeRegistries;
+
+/**
+ * Entry point for Aetherial Enchanting.
+ *
+ * <p>The mod raises the ceiling on a chosen set of vanilla enchantments and gives the extra levels a visible
+ * identity on the tooltip, without introducing a parallel enchanting system players have to learn first. See
+ * {@code CLAUDE.md} for what is decided and what is still an open question.
+ *
+ * <p>The constructor's job is registration and nothing else. Anything that needs a live level belongs on an
+ * event handler, not here: this runs during mod construction, before any registry is frozen and long before a
+ * world exists.
+ */
+@Mod(AetherialEnchanting.MOD_ID)
+public class AetherialEnchanting {
+    public static final String MOD_ID = "aetherial";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public AetherialEnchanting(IEventBus modBus, ModContainer container) {
+        AeRegistries.register(modBus);
+        AeDataGeneration.register(modBus);
+
+        LOGGER.info("Aetherial Enchanting loading");
+    }
+
+    /** Builds an {@link Identifier} in this mod's namespace. */
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+}
