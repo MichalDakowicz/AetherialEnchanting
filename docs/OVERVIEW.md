@@ -472,6 +472,19 @@ A backlash does three things:
 Per-enchantment backlash is the mod's content, not a generic penalty, and it is what lets the new enchantments
 be designed around the same spine instead of bolted beside it.
 
+**The roll is per enchantment, not per item, and the third consequence is why.** A single combined roll is the
+tidier probability, and it was rejected because it has nothing to attribute the flavoured consequence to — an
+item carrying two borrowed enchantments would backlash without the mod being able to say which one did it. The
+cost of rolling separately is that a use can fire twice; that is accepted and bounded, because **the action
+fizzles once however many fired** — tempo cannot be spent twice — while the integrity drain is charged per
+firing, so an item borrowing from two enchantments genuinely does run dry faster. The single combined figure
+still exists, but only as something a *surface* states: the altar's warning panel and the lookup screen need one
+number for the item, and a player shown only the larger of two chances would be told something false.
+
+**Every roll is taken before any integrity is spent.** Charging each firing as it is found would make the result
+depend on the order the enchantment component happened to iterate in once the pool ran low, which is not an
+order this mod controls and not one a player could ever see.
+
 ### Aetherial integrity
 
 A **second pool on the stack, in its own data component**, entirely separate from durability.
@@ -933,13 +946,25 @@ line carries the decision and the question it left behind.
     Protection's 6 and Thorns' 5 are settled by the game's own limits rather than by taste — `MAX_ARMOR` and
     the chance saturation respectively, and neither needs mod-side scaling to reach its number. The rest are
     open to tuning once they have been played.)*
-21. The backlash chance curve — what chance at one level past cap, and how it scales.
-22. Integrity pool size, drain per backlash, and essence cost per point refilled.
+21. The backlash chance curve — what chance at one level past cap, and how it scales. *(The **shape** is now
+    built and the numbers are provisional, all of them in `BacklashChance` and at no call site: a floor term
+    plus a linear slope in depth, capped below certainty. Linear was chosen over compounding — `1 - (1 - p)^d`
+    is the more natural probability but approaches certainty asymptotically and never reaches a number a player
+    can be told. The floor term is not a tuning choice: section 9's backlash-native enchantments sit at depth
+    zero, so a curve that was purely a multiple of depth would make declaring them dangerous mean nothing.)*
+22. Integrity pool size, drain per backlash, and essence cost per point refilled. *(Drain is provisional in
+    `BacklashChance` and is **flat rather than scaling with depth**, which the question's own phrasing asks for
+    — one number. Depth already pays for itself twice, in a higher chance and in what it cost to reach, and
+    charging more per event as well would compound the two.)*
 23. ~~What "hardly usable" means mechanically at zero integrity — attack cooldown, mining speed, something
     else.~~ **Decided: every use has a high chance to fizzle — backlash turned permanent.** No new penalty
     mechanic; the zero state is a branch in the backlash chance function, which is why it cannot be built
-    before backlash is. See section 8. Still open underneath it: *how* high that chance is, and whether it is
-    flat or still scales with how far past the cap the item sits — it belongs with the curve in 21.
+    before backlash is. See section 8. **The branch is now built**, so the zero state exists. Still open
+    underneath it: *how* high that chance is, and whether it is flat or still scales with how far past the cap
+    the item sits — it belongs with the curve in 21. **Until that is answered the branch takes the greater of
+    the two**, which is the reading that cannot be wrong in the direction that matters: a deeply borrowed item
+    at zero is never safer than a shallow one at zero. A "flat" answer makes it a plain return of the constant;
+    a "scales" answer leaves it as it is. Either is a one-line edit to `BacklashChance`.
 24. ~~The aetherial colour, as concrete values, for both tooltip halves.~~ **Decided, after looking at it in a
     client: `#B27BFF` aetherial violet and `#D44A4A` danger red, with the numeral ramping between them and
     saturating three levels past the cap.** The values live in `AeColours` and nowhere else, because they land

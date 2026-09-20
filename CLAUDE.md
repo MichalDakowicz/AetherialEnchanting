@@ -59,8 +59,22 @@ The component and the rules over it are built; **the numbers are not, and neithe
 size, drain per backlash and essence per point refilled are still-open 22, and `AeIntegrity.ensurePool` takes
 the size from its caller rather than picking one. **Zero integrity is settled** (still-open 23): it is backlash
 turned permanent — a high chance to fizzle on every use, which is a branch in the backlash chance function and
-not a penalty of its own, so it cannot be built before backlash is. Nothing yet reads `isDepleted` but the
-tooltip colour.
+not a penalty of its own. **That branch now exists**, so the zero state is built and reads `isDepleted`
+alongside the tooltip colour.
+
+Also **the backlash roll**, §8's three consequences split by which layer can own them. `BacklashChance` is the
+curve, game-free and unit-tested: a **floor term plus a slope term**, because §9's backlash-native enchantments
+are dangerous at depth zero and a curve that was purely a multiple of depth would give them a chance of exactly
+nothing. `MAX_CHANCE` is the **one constant here that is not a tuning number** — §8 requires that an item at
+zero integrity still works occasionally, which is what separates the zero state from breaking, so certainty is
+out of range everywhere. `AeBacklashRoll` takes the roll and spends the integrity, and **rolls per enchantment
+rather than per item**: that is forced by the third consequence, since a single combined roll would have nothing
+to attribute the flavour hit to. `BacklashChance.anyOf` is the one number a surface *states*, and is a display
+of the roll, not a second implementation. **Every roll is taken before any integrity is spent**, so a nearly
+empty pool cannot make the result depend on the order the enchantment map happened to iterate in. The roll reads
+`DataComponents.ENCHANTMENTS` directly rather than `getEnchantmentsForCrafting`, which routes an enchanted book
+to `STORED_ENCHANTMENTS` — a book is cargo, and nothing on it is in use. **Nothing calls it yet**: the fizzle
+needs an attack/mining hook and the flavour hits are §7 content the mod has no enchantments for.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
@@ -141,6 +155,8 @@ still-open 10–13.
 | `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
 | `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
+| `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail). |
+| `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Names which enchantment fired so the caller can apply its flavour. **No caller yet.** |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
