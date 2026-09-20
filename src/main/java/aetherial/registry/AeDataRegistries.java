@@ -6,6 +6,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import aetherial.AetherialEnchanting;
 import aetherial.enchant.EnchantmentCeiling;
+import aetherial.enchant.EnchantmentWidening;
 
 /**
  * The mod's datapack registries.
@@ -24,6 +25,15 @@ public final class AeDataRegistries {
     public static final ResourceKey<Registry<EnchantmentCeiling>> ENCHANTMENT_CEILING =
         ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_ceiling"));
 
+    /**
+     * Per-enchantment widenings: the items the altar may place an enchantment on beyond vanilla's own list.
+     *
+     * <p>Same keying as the ceilings — the entry's id is the enchantment's id — and deliberately a separate
+     * registry, because widening and extending are independent decisions about the same enchantment.
+     */
+    public static final ResourceKey<Registry<EnchantmentWidening>> ENCHANTMENT_WIDENING =
+        ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_widening"));
+
     private AeDataRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -37,5 +47,6 @@ public final class AeDataRegistries {
         // null would mean the tooltip had to guess how far past the cap a level sits, and guess differently
         // from the server.
         event.dataPackRegistry(ENCHANTMENT_CEILING, EnchantmentCeiling.CODEC, EnchantmentCeiling.CODEC);
+        event.dataPackRegistry(ENCHANTMENT_WIDENING, EnchantmentWidening.CODEC, EnchantmentWidening.CODEC);
     }
 }
