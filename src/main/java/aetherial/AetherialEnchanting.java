@@ -5,8 +5,10 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
+import aetherial.enchant.AeBacklashHandler;
 import aetherial.registry.AeRegistries;
 
 /**
@@ -28,6 +30,11 @@ public class AetherialEnchanting {
     public AetherialEnchanting(IEventBus modBus, ModContainer container) {
         AeRegistries.register(modBus);
         AeDataGeneration.register(modBus);
+
+        // The game bus, not the mod bus: a backlash happens to a player in a running world, so its listeners
+        // belong to the game's lifecycle rather than to loading. Added explicitly rather than by annotation so
+        // that this constructor stays the one place that says what the mod listens to.
+        AeBacklashHandler.register(NeoForge.EVENT_BUS);
 
         LOGGER.info("Aetherial Enchanting loading");
     }

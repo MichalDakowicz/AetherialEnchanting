@@ -84,6 +84,26 @@ public final class BacklashChance {
     private BacklashChance() {}
 
     /**
+     * What a use costs in integrity, given how many enchantments fired on it.
+     *
+     * <p>Charged per firing, so an item borrowing from two enchantments genuinely runs dry faster than one
+     * borrowing from a single enchantment — which is the only place the extra roll is allowed to show up, since
+     * section 8 makes the fizzle happen once however many fired.
+     *
+     * @param doubled whether any of the firings was Unbreaking, whose section 7 consequence is that integrity
+     *                drains double for that tick. It is resolved here rather than by whatever applies the other
+     *                consequences in the world, because it is the one flavour that is arithmetic — leaving it
+     *                out there would make the reported cost and the actual cost disagree.
+     */
+    public static int drain(int firings, boolean doubled) {
+        if (firings <= 0) {
+            return 0;
+        }
+        int base = firings * DRAIN_PER_BACKLASH;
+        return doubled ? base * 2 : base;
+    }
+
+    /**
      * The chance for one enchantment, given how far past its cap it sits and whether the item has run dry.
      *
      * <p>The depleted branch takes the <em>greater</em> of the two rather than replacing the curve. That is the

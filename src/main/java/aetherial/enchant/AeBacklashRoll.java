@@ -2,6 +2,7 @@ package aetherial.enchant;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -14,15 +15,21 @@ import aetherial.integrity.AeIntegrity;
 /**
  * Rolls one use of one item against the backlash curve, and takes the integrity it costs.
  *
- * <p>Section 8 of the spec gives a backlash three consequences, and this class owns exactly one and a half of
- * them: it <b>spends integrity</b>, and it reports whether the action <b>fizzles</b>. The third — that
- * enchantment's own flavoured consequence, from the table in section 7 — is named in the outcome and applied by
- * the caller, because a flavour hit is a thing done to a player in a world and this class touches neither.
+ * <p>Section 8 of the spec gives a backlash three consequences, and this class owns two and names the third: it
+ * <b>spends integrity</b>, it reports whether the action <b>fizzles</b>, and it says which enchantment fired so
+ * the caller can apply <b>that enchantment's own flavoured consequence</b> from section 7's table. The
+ * consequence itself is a thing done to a player in a world, and this class touches neither.
  *
- * <p><b>Rolled per enchantment, not per item.</b> That is forced by the third consequence rather than chosen:
- * a single combined roll would be the tidier probability and would have nothing to attribute the flavour to.
+ * <p><b>Rolled per enchantment, not per item.</b> That is forced by the third consequence rather than chosen: a
+ * single combined roll would be the tidier probability and would have nothing to attribute the flavour to.
  * {@link BacklashChance#anyOf} exists for the surfaces that need to <i>state</i> one number for a whole item,
  * and it is a display of this, not a second implementation of it.
+ *
+ * <p><b>Scoped to the action.</b> An enchantment is rolled only when its backlash belongs to the use in hand —
+ * see {@link BacklashAction}, which exists because Protection's consequence is about an incoming hit and a
+ * chestplate is not swung. An enchantment whose action does not match is skipped rather than rolled and left
+ * without a consequence, because a firing with no flavour still fizzles and still drains: the punishment
+ * without the explanation.
  *
  * <p><b>Every roll is taken before any integrity is spent.</b> An item can carry several borrowed enchantments,
  * and charging each firing as it is found would make the result depend on the order the enchantment map
@@ -39,13 +46,13 @@ public final class AeBacklashRoll {
     /**
      * One enchantment that backlashed on this use.
      *
-     * @param enchantment  which one, so the caller can apply its flavoured consequence and name it to the
-     *                     player.
+     * @param enchantment  which one, so the caller can name it to the player.
      * @param level        the level it sits at on the item.
      * @param depthPastCap how far past its vanilla cap that is. Zero for a backlash-native enchantment, which
      *                     is dangerous at levels vanilla would grant — see {@link BacklashTiming#BASE}.
+     * @param flavour      the consequence to apply, from section 7's table.
      */
-    public record Firing(Holder<Enchantment> enchantment, int level, int depthPastCap) {}
+    public record Firing(Holder<Enchantment> enchantment, int level, int depthPastCap, BacklashFlavour flavour) {}
 
     /**
      * What one use came to.
@@ -71,10 +78,15 @@ public final class AeBacklashRoll {
         public boolean fizzles() {
             return !this.firings.isEmpty();
         }
+
+        /** Whether any firing carries this consequence, for a caller applying them one kind at a time. */
+        public boolean has(BacklashFlavour flavour) {
+            return this.firings.stream().anyMatch(firing -> firing.flavour() == flavour);
+        }
     }
 
     /**
-     * Rolls every enchantment on {@code stack} that is capable of backlashing, and spends what fired.
+     * Rolls every enchantment on {@code stack} whose backlash belongs to {@code action}, and spends what fired.
      *
      * <p>Reads {@link DataComponents#ENCHANTMENTS} directly rather than going through
      * {@code EnchantmentHelper.getEnchantmentsForCrafting}, and the difference is not cosmetic: that helper
@@ -85,71 +97,87 @@ public final class AeBacklashRoll {
      * @param random the source to roll against. Passed in rather than taken from the level, so a gametest can
      *               make a backlash certain instead of swinging until one happens.
      */
-    public static Outcome roll(RegistryAccess access, ItemStack stack, RandomSource random) {
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (enchantments.isEmpty()) {
-            return Outcome.nothing();
-        }
-
-        // An item with no pool at all still rolls. It is reachable today only through a command -- the altar
-        // grants a pool with the level -- and the alternative reading, that a missing pool means immunity,
-        // would make "over-cap is dangerous" false for exactly the items a player built by hand to test it.
-        // The spend below reports zero and nothing pretends otherwise.
+    public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, RandomSource random) {
+        List<Firing> firings = new ArrayList<>();
         boolean depleted = AeIntegrity.isDepleted(stack);
 
-        List<Firing> firings = new ArrayList<>();
-        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-            int level = enchantments.getLevel(enchantment);
-
-            // The gate, and it comes first for a reason: BacklashChance has a non-zero floor term for the
-            // enchantments that are dangerous from level one, so anything reaching the curve without this
-            // check would give an ordinary vanilla-legal Sharpness V a chance of fizzling.
-            if (!AeBacklash.canBacklash(access, enchantment, level)) {
-                continue;
-            }
-
-            int depth = OverCap.depthPastCap(level, enchantment.value().getMaxLevel());
+        forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
             if (BacklashChance.fires(BacklashChance.chance(depth, depleted), random.nextDouble())) {
-                firings.add(new Firing(enchantment, level, depth));
+                firings.add(new Firing(enchantment, level, depth, flavour));
             }
-        }
+        });
 
         if (firings.isEmpty()) {
             return Outcome.nothing();
         }
 
-        int spent = AeIntegrity.spend(stack, firings.size() * BacklashChance.DRAIN_PER_BACKLASH);
+        boolean doubled = firings.stream().anyMatch(firing -> firing.flavour() == BacklashFlavour.DOUBLE_DRAIN);
+        int spent = AeIntegrity.spend(stack, BacklashChance.drain(firings.size(), doubled));
         return new Outcome(List.copyOf(firings), spent);
     }
 
     /**
-     * The single figure a surface states for this item: the chance that this use backlashes at all.
+     * The single figure a surface states for this item on this kind of use: the chance it backlashes at all.
      *
      * <p>For the altar's warning panel and the lookup screen of section 9. Takes no random source and changes
      * nothing, so it is safe on either logical side — the client has the enchantment component and the
      * integrity component, which is everything the answer needs.
      */
-    public static double chanceFor(RegistryAccess access, ItemStack stack) {
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (enchantments.isEmpty()) {
-            return 0.0;
-        }
-
+    public static double chanceFor(RegistryAccess access, ItemStack stack, BacklashAction action) {
         boolean depleted = AeIntegrity.isDepleted(stack);
         List<Double> chances = new ArrayList<>();
-        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-            int level = enchantments.getLevel(enchantment);
-            if (!AeBacklash.canBacklash(access, enchantment, level)) {
-                continue;
-            }
-            int depth = OverCap.depthPastCap(level, enchantment.value().getMaxLevel());
-            chances.add(BacklashChance.chance(depth, depleted));
-        }
+
+        forEachDangerous(access, stack, action,
+            (enchantment, level, depth, flavour) -> chances.add(BacklashChance.chance(depth, depleted)));
 
         double[] values = new double[chances.size()];
         for (int i = 0; i < values.length; i++) {
             values[i] = chances.get(i);
         }
         return BacklashChance.anyOf(values);
+    }
+
+    /** What {@link #forEachDangerous} hands back for each enchantment that could backlash on this use. */
+    @FunctionalInterface
+    private interface DangerousEnchantment {
+        void accept(Holder<Enchantment> enchantment, int level, int depthPastCap, BacklashFlavour flavour);
+    }
+
+    /**
+     * Walks the enchantments that could backlash on this use — the two gates, applied in one place.
+     *
+     * <p>Shared by the roll and the figure it displays <b>so that they cannot disagree</b>. A panel that
+     * warned about an enchantment the roll then skipped, or stayed silent about one that fizzled the swing,
+     * would be the kind of bug that is only ever found by a player who does not believe the tooltip.
+     */
+    private static void forEachDangerous(RegistryAccess access, ItemStack stack, BacklashAction action,
+                                         DangerousEnchantment consumer) {
+        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        if (enchantments.isEmpty()) {
+            return;
+        }
+
+        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
+            int level = enchantments.getLevel(enchantment);
+
+            // The first gate, and it comes first for a reason: BacklashChance has a non-zero floor term for the
+            // enchantments that are dangerous from level one, so anything reaching the curve without this check
+            // would give an ordinary vanilla-legal Sharpness V a chance of fizzling.
+            if (!AeBacklash.canBacklash(access, enchantment, level)) {
+                continue;
+            }
+
+            // The second gate: this enchantment's consequence has to belong to the use in hand. An enchantment
+            // with no row in section 7's table is refused here too, which is the safe direction -- an
+            // enchantment the mod cannot explain to a player must not fizzle their swing.
+            Optional<BacklashFlavour.Effect> effect = enchantment.unwrapKey()
+                .flatMap(key -> BacklashFlavour.forEnchantment(key.identifier().toString()));
+            if (effect.isEmpty() || !effect.get().appliesTo(action)) {
+                continue;
+            }
+
+            int depth = OverCap.depthPastCap(level, enchantment.value().getMaxLevel());
+            consumer.accept(enchantment, level, depth, effect.get().flavour());
+        }
     }
 }

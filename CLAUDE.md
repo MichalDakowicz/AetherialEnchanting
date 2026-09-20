@@ -73,8 +73,26 @@ to attribute the flavour hit to. `BacklashChance.anyOf` is the one number a surf
 of the roll, not a second implementation. **Every roll is taken before any integrity is spent**, so a nearly
 empty pool cannot make the result depend on the order the enchantment map happened to iterate in. The roll reads
 `DataComponents.ENCHANTMENTS` directly rather than `getEnchantmentsForCrafting`, which routes an enchanted book
-to `STORED_ENCHANTMENTS` — a book is cargo, and nothing on it is in use. **Nothing calls it yet**: the fizzle
-needs an attack/mining hook and the flavour hits are §7 content the mod has no enchantments for.
+to `STORED_ENCHANTMENTS` — a book is cargo, and nothing on it is in use.
+
+And **the roll is now wired to the world**, which is where §7's table stopped being decoration. "Per use" turned
+out to be **too coarse**: Protection's consequence is about an incoming hit and a chestplate is not swung, so
+every enchantment declares which of four `BacklashAction`s its backlash belongs to, and one whose action does
+not match is **not rolled at all** rather than rolled and left without a consequence — a firing with no flavour
+still fizzles and still drains, which is the punishment without the explanation. The same rule refuses an
+enchantment the table has never heard of, so a datapack can file a ceiling without making something dangerous.
+**Fortune and Looting are why the action sits on the row rather than on the flavour**: same consequence, and one
+comes off a block while the other comes off a mob.
+
+**The mining backlash is a slip**, and that is a spec fix rather than a reading. §8 said the block does not
+break; §7's Fortune row said the drop is consumed, which only makes sense if it does. The user settled it: the
+block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
+already chose, and nothing a player was mining for is deleted.
+
+**Thorns is half-built and says so in its own javadoc.** The wearer takes the damage, but vanilla still fires
+the outgoing thorns at the attacker, so they go both ways rather than inward. Suppressing vanilla's half needs a
+mixin on `EnchantmentHelper.doPostAttackEffectsWithItemSource` — the effect is data-driven and there is no event
+between the roll and it — plus per-hit state. §44 of the API notes has the target.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
@@ -156,7 +174,11 @@ still-open 10–13.
 | `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
 | `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail). |
-| `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Names which enchantment fired so the caller can apply its flavour. **No caller yet.** |
+| `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
+| `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
+| `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
+| `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
+| `enchant/AeBacklashHandler.java` | The four game-bus listeners. **Thorns is half-built** — the javadoc says exactly what is missing and where. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
