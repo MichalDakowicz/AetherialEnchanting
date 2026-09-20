@@ -7,37 +7,47 @@ where the shared 26.2 API knowledge lives. This file is about *this repo*.
 
 A NeoForge mod, id `aetherial`, for **Minecraft 26.2 / NeoForge 26.2.x**, Java 25.
 
-**The spec does not exist yet.** As of 2026-09-20 the mod is three one-line thoughts in Cellar (project
-`aetherial enchanting`) plus the base mod layer in this repo. The thoughts, verbatim:
+**The spec is [`docs/OVERVIEW.md`](docs/OVERVIEW.md). Read it before proposing anything.** It was written in
+the design session of 2026-09-20 and everything in it is confirmed by the user except its own *Still open*
+list. Ideas that were raised, liked and deliberately set aside live in [`docs/IDEAS.md`](docs/IDEAS.md) — they
+are not scope, and reviving one needs the user to say so.
 
-- *tier up magical enchant system that allows for extended enchant levels for certain enchants*
-- *custom vanilla feel powerful enchants (separate tier and enchant color on tooltip)*
-- `https://www.youtube.com/shorts/2ATNsC-CJ68` — a reference the user dumped; nobody has watched it in a
-  session yet, and its content is not recorded anywhere.
+The mod has **two halves, and both are in scope**:
 
-So the direction is: **raise the level ceiling on chosen vanilla enchantments, and make the extra levels legible
-on the tooltip** — a tier, shown separately from the enchantment name, with its own colour. Everything past that
-sentence is undecided. These are `idea` entries in Cellar, which means *ask before building*, not *guess*.
+- **Extended levels** on existing enchantments, past the vanilla cap.
+- **New enchantments of our own** that still read as vanilla.
 
-Open questions, none of them answered yet — do not pick an answer silently:
+They share one spine: **instability**. Power past what vanilla will grant is borrowed, and the mod is about the
+price of the loan. If a proposal does not interact with that sentence, it probably belongs in another mod.
 
-1. Which enchantments get extra levels, and how far past the vanilla maximum.
-2. How a player gets a tiered enchantment: the enchanting table at high bookshelf counts, the anvil, a new
-   block, a treasure-only drop, or some combination.
-3. What "tier" means mechanically — is it the level past vanilla's cap, or a separate axis that multiplies a
-   normal level?
-4. Whether tiered enchantments are new registry entries or the vanilla ones with a raised `max_level`. This one
-   decides most of the codebase, and it decides compatibility with every other enchantment mod.
-5. Whether the tooltip colour is per-tier or per-enchantment, and whether it replaces the vanilla enchantment
-   name colour or sits beside it.
+The four load-bearing decisions, so a session does not have to open the spec to avoid contradicting it:
 
-When one of these gets answered, write it down — in `docs/OVERVIEW.md` once there is one, and back into the
-Cellar entry with `cellar_answer_question` so the entry keeps the question and the answer together.
+- **Tier is the enchantment level itself** — Sharpness VI is tier VI. There is no separate per-item axis.
+- **No vanilla file is overridden.** Over-cap levels are written straight to the enchantment component;
+  `max_level` only gates the generation paths. See §36 of the workspace API notes for the proof.
+- **Backlash spends *integrity*, a second pool in its own data component**, never durability — which is what
+  keeps Mending from making the whole system free.
+- **Each enchantment declares its own ceiling.** There is no global "+N" rule.
+
+Still-open questions are the numbered list at the bottom of `docs/OVERVIEW.md`. **Do not pick an answer to one
+silently** — ask, then write the answer into the spec *and* back into the Cellar entry it belongs to.
+
+The Cellar project `aetherial enchanting` holds one entry per codeable subsystem, each pointing at a section of
+the spec. The two original `idea` entries keep the design decisions as appended lines. One `research` entry is
+still unread: `https://www.youtube.com/shorts/2ATNsC-CJ68`, a reference the user dumped — **Claude cannot watch
+video**, so it stays open until the user summarises it.
 
 ## What is in the repo right now
 
-The base mod layer and nothing else. It compiles, it boots, it registers an empty item registry and one
-creative tab.
+The base mod layer, plus the over-cap level plumbing — the mechanism by which a level past the vanilla cap
+exists at all, the altar's two permissions to ignore vanilla's own gates, and the data for all three — the
+**ceiling values** for thirteen enchantments, **fifteen widenings** in four families, and **five pardons** from
+`exclusive_set`. The table and the
+reasoning behind each number are in §7 of the spec. Two are shaped by the game's own limits rather than by
+taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR`, so VI is for the three-piece
+and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
+seemed to force. **Unbreaking 10 does** — vanilla's curve reaches ~91% on a tool and ~36% on armour there, not
+"unbreakable".
 
 | Path | What it is |
 | --- | --- |
@@ -45,8 +55,37 @@ creative tab.
 | `registry/AeRegistries.java` | The one place deferred registers meet the mod bus. Add new holders here. |
 | `registry/AeItems.java` | Empty `DeferredRegister.Items`. The creative tab already reads from it. |
 | `registry/AeCreativeTab.java` | One tab, fed from `AeItems.ITEMS.getEntries()`, icon borrowed from vanilla until the mod has a signature item. |
+| `registry/AeDataRegistries.java` | The three datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`. |
+| `enchant/OverCap.java` | The level arithmetic, **game-free and unit-tested**. Vanilla cap vs declared ceiling, depth past cap, what the altar will raise. |
+| `enchant/EnchantmentCeiling.java` | How far one enchantment may be pushed. Keyed by the enchantment's own id. |
+| `enchant/EnchantmentWidening.java` | Which extra items one enchantment may go on, past `supported_items`. |
+| `enchant/EnchantmentCoexistence.java` | Which enchantments one may sit beside, past `exclusive_set`. Read symmetrically. |
+| `enchant/AeCeilings.java` | Ceiling lookup. Absent entry means "not extendable". |
+| `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
+| `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
+| `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
+
+- **§36** — enchantment levels are not clamped to `max_level`; only the generation paths respect it.
+- **§37** — the census of which vanilla enchantments genuinely keep scaling past the cap. Read it before adding
+  a ceiling for one. Three flatline modes, and `Lookup` is not the one that bites.
+- **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
+- **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
+  refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
+- **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
+  apart. Also carries the table that ties all three together.
+
+**The rule the four sections add up to, and the one worth memorising:** everything in an enchantment definition
+that sounds like a restriction — `max_level`, `supported_items`, `exclusive_set` — describes how vanilla *hands
+the enchantment out*. A mod writing the component is not handing it out, so none of it binds. What binds is
+`slots` (worn-item effects only) and the effect values themselves. **The game will run any enchantment on any
+item at any level in any combination; the restraint has to come from this mod's design.**
+
+That is why the three datapack registries are curated by hand rather than by a rule, and why §37's census is
+the section to read before promising anything: *legal* and *functional* are different questions everywhere here.
 
 Class prefix is `Ae`. Not `AE` — in this corner of modding that reads as Applied Energistics.
 
