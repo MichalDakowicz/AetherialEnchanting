@@ -13,6 +13,9 @@ public final class AeRegistries {
     private AeRegistries() {}
 
     public static void register(IEventBus modBus) {
+        // Before the items, because each block registers its own BlockItem into AeItems.ITEMS as a side effect
+        // of being declared. Touching AeBlocks first is what fills the item register with them.
+        AeBlocks.BLOCKS.register(modBus);
         AeItems.ITEMS.register(modBus);
         AeDataComponents.DATA_COMPONENTS.register(modBus);
         // Not a DeferredRegister: a datapack registry is declared by listening for an event rather than by

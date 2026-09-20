@@ -91,6 +91,23 @@ went the other way: **the warning is not on the tooltip.** Spelling an enchantme
 many lines, so it goes on the altar while you are applying it, and in a lookup screen on a shortcut afterwards.
 Neither exists, so `canBacklash` has no caller until the altar GUI does. §9 and §11 both say so now.
 
+Also **the roster as blocks**, §14's six: the Aetherial Altar and the five component types. **Plain `Block`s
+with no behaviour and no block entities** — nothing scans the world, so a component has nothing to do but exist
+and be found. **Found by tag, not by identity**: each role's block sits in `aetherial:components/<role>`, which
+is what §14's cheap tier already forces (amethyst and candles are blocks this mod cannot own) and what lets a
+datapack add another mod's block to a role. `ComponentRole` is the game-free pairing of role to capability to
+what it feeds, unit-tested because getting it wrong fails silently in both directions. **Three contributions,
+not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four operation components, diminishing
+and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
+ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
+rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **No textures or models are
+authored**: datagen emits `cube_all` placeholders against textures that do not exist, so the dev client renders
+the whole roster as missing-texture blocks. That is deliberate — none of these blocks wants to be a full cube,
+and their shapes are an unmade design decision. **No recipes either**, for the same reason. Datagen has been run
+(`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
+shelf, which is axe and needs no tool, matching vanilla's bookshelf.
+
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
 components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
@@ -108,7 +125,12 @@ still-open 10–13.
 | `registry/AeRegistries.java` | The one place deferred registers meet the mod bus. Add new holders here. |
 | `registry/AeItems.java` | Empty `DeferredRegister.Items`. The creative tab already reads from it. |
 | `registry/AeCreativeTab.java` | One tab, fed from `AeItems.ITEMS.getEntries()`, icon borrowed from vanilla until the mod has a signature item. |
-| `registry/AeDataRegistries.java` | The three datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`. |
+| `registry/AeBlocks.java` | The altar and the five component blocks, each registered with its `BlockItem`. `BY_ROLE` is the map the datagen providers walk. |
+| `registry/AeBlockTags.java` | One tag per role, derived from the enum. **The scan will read tags, not block identity** — the javadoc says why. |
+| `structure/ComponentRole.java` | The six roles, each naming what it feeds: power, capacity or process. **Game-free and unit-tested.** No altar — the javadoc says why not. |
+| `data/AeBlockTagsProvider.java` | Component tags plus the vanilla mining tags. |
+| `data/AeBlockLoot.java` | Drop-self for all six. Revisit when the altar holds an essence pool. |
+| `registry/AeDataRegistries.java` | The four datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`, `enchantment_backlash`. |
 | `enchant/OverCap.java` | The level arithmetic, **game-free and unit-tested**. Vanilla cap vs declared ceiling, depth past cap, what the altar will raise. |
 | `enchant/EnchantmentCeiling.java` | How far one enchantment may be pushed. Keyed by the enchantment's own id. |
 | `enchant/EnchantmentWidening.java` | Which extra items one enchantment may go on, past `supported_items`. |

@@ -815,6 +815,20 @@ budding amethyst and amethyst clusters**, plus vanilla candles and lanterns. Eac
 Amethyst earns this on flavour — it is already the game's own magical-looking mineral, it is renewable through
 budding amethyst, and geodes become a reason to go and look for something.
 
+**What it contributes is the process, not the power.** Every operation component above grants a capability and
+scales it; the cheap tier grants none. What it does instead is make the rituals you can already perform go
+better — **faster, cheaper, and with whatever quirks refine the process** — so a beautiful room is rewarded
+without ever becoming a requirement, and a player who has not decorated is slower rather than blocked.
+
+That separation is load-bearing rather than tidy: **a hall of candles must never stand in for a Brazier.** If
+ambience fed the same pool as the operation components, the progression this section is built on — build the
+thing that does the job — would be buyable with decoration. It is on the same diminishing curve as power and is
+dimmed the same way, for the same reasons; only what it feeds is different.
+
+The tag ships as `aetherial:components/ambience`: the amethyst block, budding amethyst and every cluster stage
+including the three buds, plus vanilla's own `#minecraft:candles` and `#minecraft:lanterns` so every dyed candle
+is covered without listing them. What each member is *worth* is still question 15.
+
 Two things this buys for free:
 
 - **Big rooms become affordable.** Filling a hall no longer means placing expensive functional blocks nobody
@@ -899,7 +913,10 @@ line carries the decision and the question it left behind.
 13. Books per Aetherial Shelf, as a number.
 14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
     gets any warning.
-15. The exact contents of the cheap-tier tag, and what each member is worth.
+15. ~~The exact contents of the cheap-tier tag~~ **— shipped as `aetherial:components/ambience`: amethyst
+    block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
+    `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
+    contributions ambience makes — speed, cost, quirks — are one number or three.
 16. The name of the passive integrity-repair enchantment, and how fast it repairs.
 17. How much integrity a looted dangerous item carries — it sets how long the teaser window lasts before the
     item fades, which is the first impression the mod makes on most players.

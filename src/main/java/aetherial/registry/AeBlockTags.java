@@ -1,0 +1,45 @@
+package aetherial.registry;
+
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
+import aetherial.AetherialEnchanting;
+import aetherial.structure.ComponentRole;
+
+/**
+ * The tags the structure scan will read.
+ *
+ * <p><b>A component is identified by tag rather than by block identity</b>, and that is the decision this class
+ * exists to hold. Section 14 already forces it for the cheap tier — amethyst, candles and lanterns are vanilla
+ * blocks this mod cannot own — so the scan has to be able to ask "is this a component" of a block the mod never
+ * registered. Having the mod's own blocks answer the same way costs nothing and means a datapack can make
+ * another mod's brazier count as one without either mod knowing the other exists.
+ *
+ * <p>The alternative, a {@code Map<Block, ComponentRole>} built from {@link AeBlocks#BY_ROLE}, would be a
+ * little faster per block and would close the door the paragraph above opens. Free placement is scanned rarely
+ * — the aggregate is cached and invalidated by block updates, never recomputed per tick (section 2) — so the
+ * speed was not worth the door.
+ */
+public final class AeBlockTags {
+    /**
+     * One tag per role, keyed by the role, at {@code aetherial:components/<role>}.
+     *
+     * <p>Derived from the enum rather than written out, so adding a role cannot produce a tag key that no
+     * provider generates and no scan ever matches.
+     */
+    public static final Map<ComponentRole, TagKey<Block>> COMPONENTS = java.util.Arrays
+            .stream(ComponentRole.values())
+            .collect(Collectors.toUnmodifiableMap(
+                    Function.identity(),
+                    role -> BlockTags.create(AetherialEnchanting.id("components/" + role.componentName()))));
+
+    private AeBlockTags() {}
+
+    /** The tag naming every block that fills this role. */
+    public static TagKey<Block> of(ComponentRole role) {
+        return COMPONENTS.get(role);
+    }
+}
