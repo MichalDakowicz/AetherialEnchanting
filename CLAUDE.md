@@ -247,6 +247,6 @@ of any kind** on commits or PR bodies. The history is the user's.
 
 Branch named for the work, one fix or feature per commit, build passes before committing.
 
-**Claude asks before committing in this repo.** VanillaStorage grants standing authorisation to branch and
-commit; a new project does not inherit it (`C:\mc\CLAUDE.md`). Replace this paragraph with the standing grant
-once the user says so.
+**Standing authorisation to branch, commit and open PRs in this repo**, granted 2026-09-20 — the same grant
+VanillaStorage carries. No need to ask per commit. **Force-push, hard reset and history rewriting always need
+asking**, and so does anything that would discard work that is not Claude's own.
