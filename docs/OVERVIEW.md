@@ -315,7 +315,16 @@ the enchantment rather than a bug to route around.
 ceiling without reaching it — at level X a tool is at 10/11 ≈ 91% and a *piece of armour* is at 20/55 ≈ 36%
 (§37). Neither is "unbreakable", and the armour number is barely above vanilla III's 30%. So Unbreaking X
 meaning what it says is a mod-side behaviour, not a datapack number, and the last five levels are gated by
-reagents rather than only by rising cost. Both are open — see the Still open list.
+reagents rather than only by rising cost. The first is **built** (still-open 26): reaching the declared ceiling
+writes vanilla's own `unbreakable` component, repairs the item to full, and remembers the damage it was
+carrying, so extraction can take the unbreakability back and hand the wear over with it. The reagents are still
+open — see question 28.
+
+Two details of that worth stating here, because both are about not lying to the player. It keys on the
+**declared ceiling**, not on the literal ten, so a datapack that stops Unbreaking at VIII means VIII to be the
+level that delivers on the name. And an item that was **already unbreakable** for some other reason — an
+operator handed it out that way, another mod made it so — is left alone entirely: it gets no seal, so a later
+extraction cannot strip a property the altar never granted.
 
 An enchantment with no file here gets its vanilla maximum as its ceiling, which reads as *not extendable*. That
 is the safe default in both directions: a half-written pack cannot hand out levels nobody designed, and this
@@ -931,8 +940,13 @@ answers because each leaves a smaller question behind)*
     `Unbreakable` data component.** Vanilla's curve only reaches ~91% on a tool and ~36% on a piece of armour at
     X, so the name had to be made true rather than approached. Using vanilla's component rather than a mod-side
     100% skip means the item reads as unbreakable to every other mod and to the tooltip without being taught to.
-    Still open underneath it: whether extracting the level back out removes the component again, and what the
-    durability bar shows in the meantime.
+    **The two questions underneath it are now decided too, and they are a pair: reaching X repairs the item to
+    full**, so unbreakable and pristine arrive together rather than freezing a half-worn bar that can never move
+    again, **and extraction gives the damage back** — the item returns exactly as worn as it was when it was
+    sealed. Together they make the seal a loan rather than a gift: the wear is held, not forgiven, and the only
+    way to keep the repair is to keep the level. The stored figure lives in an `aetherial:sealed_damage`
+    component whose *presence is the mod's signature* on the vanilla one, so an item that was already
+    unbreakable for some other reason is never sealed and never stripped.
 27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
     the library if possible" falls back to when there is no library, no room, or no altar in reach.
 28. The per-enchantment threshold past which the altar demands different reagents rather than more of the

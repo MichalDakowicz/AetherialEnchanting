@@ -46,8 +46,13 @@ exists at all, the altar's two permissions to ignore vanilla's own gates, and th
 reasoning behind each number are in §7 of the spec. Two are shaped by the game's own limits rather than by
 taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR`, so VI is for the three-piece
 and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
-seemed to force. **Unbreaking 10 does** — vanilla's curve reaches ~91% on a tool and ~36% on armour there, not
-"unbreakable".
+seemed to force. **Unbreaking 10 does**, and that is now **built**: vanilla's curve reaches only ~91% on a tool
+and ~36% on armour at X, so reaching the *declared ceiling* writes vanilla's own `unbreakable` component
+(§43 of the API notes — it is a `Unit` at 26.2, not the 1.21 record), repairs the item to full, and remembers
+the damage in `aetherial:sealed_damage` so extraction can take the unbreakability back and hand the wear over
+with it. **The seal is a loan, not a gift.** The marker component's *presence is the mod's signature*: an item
+already unbreakable for some other reason is never sealed and so can never be stripped. Keyed on the declared
+ceiling rather than the literal ten, and on Unbreaking alone — Sharpness VII must not make a sword unbreakable.
 
 Also **the integrity pool**, as its own data component and its own arithmetic — the thing backlash will spend.
 The component and the rules over it are built; **the numbers are not, and neither is the zero state**. Pool
@@ -114,6 +119,8 @@ still-open 10–13.
 | `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
 | `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
+| `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
+| `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
@@ -137,6 +144,8 @@ The over-cap half rests on four sections of the workspace API notes rather than 
 - **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
 - **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
   refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
+- **§43** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
+  seal needs a marker component of its own.
 - **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
   apart. Also carries the table that ties all three together.
 

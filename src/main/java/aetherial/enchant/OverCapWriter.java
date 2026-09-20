@@ -5,6 +5,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 /**
  * Pushes one enchantment on one stack up one level.
@@ -48,14 +49,28 @@ public final class OverCapWriter {
         }
 
         int vanillaMax = enchantment.value().getMaxLevel();
-        if (!OverCap.isAltarEligible(current, vanillaMax, AeCeilings.ceilingFor(access, enchantment))) {
+        int ceiling = AeCeilings.ceilingFor(access, enchantment);
+        if (!OverCap.isAltarEligible(current, vanillaMax, ceiling)) {
             return false;
         }
+
+        int raised = current + 1;
 
         // set, not upgrade: upgrade merges with Integer::max, which would quietly do nothing if the level ever
         // arrived here lower than what is on the stack. set makes a disagreement visible instead of absorbing
         // it, and we have already established the level we mean.
-        EnchantmentHelper.updateEnchantments(stack, mutable -> mutable.set(enchantment, current + 1));
+        EnchantmentHelper.updateEnchantments(stack, mutable -> mutable.set(enchantment, raised));
+
+        // Unbreaking alone, and only at the top of its ladder: reaching the ceiling writes vanilla's own
+        // unbreakable component and repairs the item, because vanilla's curve never actually gets there (§37,
+        // and section 7 of the spec). Keyed on the enchantment rather than on every enchantment reaching its
+        // ceiling -- Sharpness VII must not make a sword unbreakable -- and on the declared ceiling rather than
+        // on the literal ten, so a datapack that stops Unbreaking at VIII means VIII to be the level that
+        // delivers on the name.
+        if (enchantment.is(Enchantments.UNBREAKING) && UnbreakableSeal.sealsAt(raised, vanillaMax, ceiling)) {
+            AeUnbreakable.seal(stack);
+        }
+
         return true;
     }
 }

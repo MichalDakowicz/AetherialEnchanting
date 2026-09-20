@@ -64,5 +64,26 @@ public final class AeDataComponents {
             .persistent(INTEGRITY_CODEC)
             .networkSynchronized(INTEGRITY_STREAM_CODEC));
 
+    /**
+     * Section 7 — the damage an item was carrying when Unbreaking X sealed it, so extraction can hand it back.
+     *
+     * <p><b>Its presence is the mod's signature on the vanilla {@code unbreakable} component</b>, and that is
+     * the load-bearing part rather than the number. An item may already be unbreakable for reasons that have
+     * nothing to do with this mod — an operator gave it out that way, another mod made it so — and stripping
+     * that on extraction would destroy a property the altar never granted. Only a stack carrying this component
+     * had its {@code unbreakable} written here, so only that stack has it taken away again.
+     *
+     * <p>A bare int rather than a record, because there is exactly one number and a record would invite a
+     * second field to be added to it without anyone asking whether extraction should restore that too.
+     *
+     * <p><b>Not network-synchronised.</b> Nothing client-side draws it: while the seal is on, the item is
+     * unbreakable and has no damage to show, and the moment extraction removes it the restored damage arrives
+     * as the ordinary vanilla {@code damage} component, which syncs itself. Syncing it anyway would put a
+     * number on the client that nothing is allowed to render.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SEALED_DAMAGE =
+        DATA_COMPONENTS.registerComponentType("sealed_damage", builder -> builder
+            .persistent(ExtraCodecs.NON_NEGATIVE_INT));
+
     private AeDataComponents() {}
 }
