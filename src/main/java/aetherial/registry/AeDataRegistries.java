@@ -6,6 +6,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import aetherial.AetherialEnchanting;
 import aetherial.enchant.EnchantmentCeiling;
+import aetherial.enchant.EnchantmentCoexistence;
 import aetherial.enchant.EnchantmentWidening;
 
 /**
@@ -34,6 +35,16 @@ public final class AeDataRegistries {
     public static final ResourceKey<Registry<EnchantmentWidening>> ENCHANTMENT_WIDENING =
         ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_widening"));
 
+    /**
+     * Per-enchantment pardons from vanilla's {@code exclusive_set}: which otherwise-incompatible enchantments
+     * the altar may place alongside this one.
+     *
+     * <p>Third registry rather than a field on either of the others, for the same reason they are separate —
+     * extending, widening and reconciling are three independent decisions about one enchantment.
+     */
+    public static final ResourceKey<Registry<EnchantmentCoexistence>> ENCHANTMENT_COEXISTENCE =
+        ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_coexistence"));
+
     private AeDataRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -48,5 +59,6 @@ public final class AeDataRegistries {
         // from the server.
         event.dataPackRegistry(ENCHANTMENT_CEILING, EnchantmentCeiling.CODEC, EnchantmentCeiling.CODEC);
         event.dataPackRegistry(ENCHANTMENT_WIDENING, EnchantmentWidening.CODEC, EnchantmentWidening.CODEC);
+        event.dataPackRegistry(ENCHANTMENT_COEXISTENCE, EnchantmentCoexistence.CODEC, EnchantmentCoexistence.CODEC);
     }
 }

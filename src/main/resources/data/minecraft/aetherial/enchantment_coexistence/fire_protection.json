@@ -1,0 +1,6 @@
+{
+  "with": [
+    "minecraft:blast_protection",
+    "minecraft:projectile_protection"
+  ]
+}
