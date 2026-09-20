@@ -1,19 +1,21 @@
 package aetherial.client;
 
+import aetherial.AeColours;
+
 /**
  * The colours and the geometry the integrity bar and the integrity tooltip line share.
  *
  * <p>One place, because the bar and the figure describe the same pool and a player who saw them disagree would
  * trust neither.
  *
- * <p><b>The colour is provisional.</b> Still-open question 24 asks for the aetherial colour as concrete values,
- * and when it is answered this constant is the thing that changes — it is deliberately not spelled out at the
- * two call sites. What is chosen here is a light violet, away from the green-to-red of the durability bar
- * directly above it, so that the two bars cannot be misread for one another at a glance.
+ * <p><b>The colours are not here.</b> They live in {@link AeColours}, because the tooltip numeral needs the
+ * same two and a second copy is a bug waiting to be found by a player asking why the bar and the numeral
+ * disagree. Still-open 24 settled those values; what this class owns is the geometry, and the decision to route
+ * both surfaces through one constant rather than spelling either out at a call site.
  */
 public final class AeIntegrityDisplay {
     /** Full ARGB, because {@code fill} takes one and a half-specified colour draws invisibly. */
-    public static final int BAR_COLOUR = 0xFFB27BFF;
+    public static final int BAR_COLOUR = AeColours.opaque(AeColours.AETHERIAL);
 
     /** The unfilled remainder, matching the black vanilla lays under the durability bar. */
     public static final int BAR_BACKDROP = 0xFF000000;
@@ -23,7 +25,7 @@ public final class AeIntegrityDisplay {
      * because the bar and the tooltip are describing the same state and a player who saw two different reds
      * would reasonably assume they meant two different things.
      */
-    public static final int DEPLETED_COLOUR = 0xFFD44A4A;
+    public static final int DEPLETED_COLOUR = AeColours.opaque(AeColours.DANGER);
 
     /**
      * The bar's geometry inside the 16x16 item cell, taken from {@code GuiGraphicsExtractor#itemBar}: vanilla's

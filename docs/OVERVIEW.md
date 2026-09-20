@@ -597,14 +597,22 @@ name, which breaks in every locale.
 **Name and numeral are coloured separately** — this is what "separate tier and enchant color" asked for, given
 that tier is the level:
 
-- **Name** — vanilla gray for extended vanilla enchantments, an aetherial colour for this mod's own, so a
-  player can see at a glance which enchantments are ours.
+- **Name** — vanilla gray for extended vanilla enchantments, the aetherial violet `#B27BFF` for this mod's own,
+  so a player can see at a glance which enchantments are ours. Deliberately independent of the level: the name
+  answers *whose enchantment is this*, and that does not change when the altar pushes it further.
 - **Numeral** — coloured by depth past the cap, deepening the further it goes. VI pale, VIII vivid. The number
-  carries the danger.
+  carries the danger. It ramps from `#B27BFF` at one level past the cap to `#D44A4A` at three, and holds there.
+
+**Curses keep vanilla's red, always** — even one of ours, even over cap. That red says the player cannot remove
+this, which is a more urgent warning than ours, and painting over it hides the worse news behind the better
+news.
+
+Both values are settled (still-open 24) and live in `AeColours`, which the integrity bar reads too.
 
 The numeral is `Component.translatable("enchantment.level." + level)`, and **vanilla ships those keys only
-through `enchantment.level.10`**. Any ceiling reaching 11 or beyond must ship its own lang entries, or the
-tooltip renders a raw translation key.
+through `enchantment.level.10`**. That is not a constraint in practice: **ten levels is the ceiling for this
+mod**, so no enchantment here reaches a key vanilla does not ship and no lang entries of our own are needed. A
+third-party datapack declaring a ceiling above 10 would render a raw translation key.
 
 ---
 
@@ -865,7 +873,13 @@ line carries the decision and the question it left behind.
     mechanic; the zero state is a branch in the backlash chance function, which is why it cannot be built
     before backlash is. See section 8. Still open underneath it: *how* high that chance is, and whether it is
     flat or still scales with how far past the cap the item sits — it belongs with the curve in 21.
-24. The aetherial colour, as concrete values, for both tooltip halves.
+24. ~~The aetherial colour, as concrete values, for both tooltip halves.~~ **Decided, after looking at it in a
+    client: `#B27BFF` aetherial violet and `#D44A4A` danger red, with the numeral ramping between them and
+    saturating three levels past the cap.** The values live in `AeColours` and nowhere else, because they land
+    on the tooltip and on the integrity bar and a second copy is how those two end up disagreeing. Saturating
+    rather than normalising each enchantment against its own ceiling is part of the decision: it keeps the same
+    numeral meaning the same danger on two different items, at the price of Unbreaking's depths 4–7 all reading
+    alike.
 25. Whether the stabiliser reduces backlash *chance*, *severity*, or *integrity drain* — they play very
     differently.
 

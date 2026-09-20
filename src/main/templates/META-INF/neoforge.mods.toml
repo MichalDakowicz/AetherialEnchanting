@@ -9,6 +9,12 @@ description='''
 ${mod_description}
 '''
 
+# One mixin, and it is here because the method it needs has no hook: Enchantment.getFullname is static and
+# hardcodes the colour of every enchantment line in the game. EnchantmentFullnameMixin has the full reasoning.
+# Not declared under the config's "client" list, because EnchantCommand calls that method server-side too.
+[[mixins]]
+    config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
