@@ -70,6 +70,12 @@ chandelier silently kills a component, which punishes exactly the detailed build
 Dimming means **decoration has a price but never a failure** — the player is always told what a choice costs
 rather than discovering later that it cost everything.
 
+**Dimming is a rule about power, not about storage.** It scales what a component *contributes*, and storage is
+not a contribution — a shelf holds the books it holds. An obstructed Aetherial Shelf carries its full share of
+library capacity, and no geometry anywhere in the room changes that number. This is not an exception grudgingly
+carved out of the rule above; the two are about different things, and the sentence that makes them one rule is
+the one that is wrong. See section 14, which is where capacity is specified and where the reasoning lives.
+
 **Diminishing returns, and no hard cap.** Each further component of a type adds less than the last, forever. A
 cathedral genuinely is better than a closet, and there is no single number to min-max toward — which matters,
 because a hard cap would mean every serious player builds to exactly N and stops. The cost accepted here is
@@ -740,8 +746,17 @@ This deliberately breaks the global diminishing-returns rule from section 2, and
 It also gives the best-looking outcome: a big library genuinely *is* a wall of shelves, rather than three
 shelves quietly doing all the work.
 
+**And shelves are never dimmed.** Obstruction has no effect on capacity at all: a shelf walled in on every side
+holds exactly as many books as one standing in the open. A shelf always stores the same amount, which is the
+whole reason a player can count them — a library that shrank because a torch was placed near it would be the
+incomprehensible storage this section rules out, and "your library got smaller and some books are now
+inaccessible" has no reading anybody would accept. Section 2's dimming rule is about what a component
+contributes to power, and storage is not that kind of quantity; the blanket wording there has been corrected
+rather than excepted.
+
 ⚠ **This means the aggregation code has two curve types, not one.** Whatever computes structure contribution
-must treat capacity and power differently — worth knowing before it is written, not after.
+must treat capacity and power differently — worth knowing before it is written, not after. Capacity is
+**counted, not weighed**: the obstruction weights never enter it.
 
 ### The magician's desk is not a component — the magician is
 

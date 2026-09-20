@@ -178,16 +178,17 @@ public final class StructureCurve {
      * Storage capacity: <b>linear in whole components</b>, and the one deliberate exception to everything
      * above.
      *
-     * <p>Counted, not weighed — an obstructed shelf holds its full share. This is the one place the dimming
-     * rule of section 2 is not applied, and it is a choice against the letter of that rule in favour of section
-     * 14's requirement that a player can count shelves and know their capacity. A library whose size changed
-     * because a torch was placed near it would be exactly the incomprehensible storage section 14 rules out,
-     * and "your library shrank and some books are inaccessible" has no good reading. Power is where geometry
-     * is allowed to matter.
+     * <p>Counted, not weighed — an obstructed shelf holds its full share, and no geometry in the room changes
+     * that number. A library whose size changed because a torch was placed near it would be exactly the
+     * incomprehensible storage section 14 rules out, and "your library shrank and some books are inaccessible"
+     * has no good reading. Power is where geometry is allowed to matter.
      *
-     * <p>Whether that is the intended reading of the two sections together is a question filed against the
-     * spec rather than answered here; this is the only reading under which both sections describe a game
-     * somebody would want to play.
+     * <p>This was written as a deliberate departure from section 2's blanket dimming rule, and flagged as a
+     * spec defect for the user to settle. <b>They settled it the other way round:</b> a shelf always stores the
+     * same amount, so dimming it would make no sense — the rule is about power, and storage is not that kind of
+     * quantity. So this is not an exception to anything. Both sections now say so, and the weights deliberately
+     * have no parameter to enter by: {@code capacity} takes a count, not an effective count, and a caller
+     * holding weights has nowhere to put them.
      *
      * <p>The arithmetic is done in {@code long} and saturated. A capacity is multiplied by a datapack number
      * and a block count a player controls, and an overflow there would not read as "too many shelves" — it

@@ -183,9 +183,23 @@ class StructureCurveTest {
         @Test
         @DisplayName("is linear, so a player can count shelves and know what they hold")
         void isLinearInComponents() {
-            // The deliberate exception to everything above, from section 14.
+            // Section 14. Written first as a deliberate exception to the diminishing curve above; the user
+            // then settled that it is not an exception at all, because storage is not the kind of quantity
+            // the curve is about.
             assertEquals(60, StructureCurve.capacity(6, 10));
             assertEquals(2 * StructureCurve.capacity(3, 10), StructureCurve.capacity(6, 10));
+        }
+
+        @Test
+        @DisplayName("ignores obstruction entirely — a walled-in shelf holds its full share")
+        void isUnaffectedByObstruction() {
+            // The settled rule, and the reason it is worth a test with no assertion about weights in it:
+            // the protection is the *shape of the signature*. capacity takes a count, so a future refactor
+            // that unified the two curves would have to change this call to break the rule, and changing
+            // this call fails here. Three of these six shelves are buried and the library does not care.
+            double buried = StructureCurve.effectiveCount(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+            assertTrue(buried < 6.0, "the weighed count is genuinely reduced by obstruction");
+            assertEquals(60, StructureCurve.capacity(6, 10), "but capacity counts all six shelves whole");
         }
 
         @Test

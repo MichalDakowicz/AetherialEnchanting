@@ -78,10 +78,12 @@ Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
 components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
 result does not depend on the order a scan found things in, and a component can be dimmed but never disabled.
-**Capacity is counted, not weighed** — the one place §2's blanket dimming rule is not applied, because §14
-requires a player to count shelves and know their capacity. That tension between the two sections is a genuine
-spec defect and is filed as its own Cellar question, not settled here. Nothing scans the world yet, so nothing
-calls this; the radius, the dimming factor and books-per-shelf are still-open 10–13.
+**Capacity is counted, not weighed** — obstruction has no effect on it whatsoever. This read as a defect
+between §2's blanket dimming rule and §14's "count shelves and know their capacity"; the user settled it by
+narrowing the rule rather than excepting it, because a shelf always stores the same amount and dimming that
+would mean nothing. **Dimming is about power; storage is not that kind of quantity.** Both sections now say so.
+Nothing scans the world yet, so nothing calls this; the radius, the dimming factor and books-per-shelf are
+still-open 10–13.
 
 | Path | What it is |
 | --- | --- |
