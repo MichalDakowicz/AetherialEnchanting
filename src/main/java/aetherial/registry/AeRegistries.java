@@ -14,6 +14,7 @@ public final class AeRegistries {
 
     public static void register(IEventBus modBus) {
         AeItems.ITEMS.register(modBus);
+        AeDataComponents.DATA_COMPONENTS.register(modBus);
         // Not a DeferredRegister: a datapack registry is declared by listening for an event rather than by
         // attaching a register, and its contents arrive from datapacks at world load. Listed here anyway so
         // that this method stays the one honest answer to "what does this mod register".

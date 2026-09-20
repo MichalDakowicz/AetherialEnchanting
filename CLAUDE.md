@@ -49,6 +49,14 @@ and mixed sets) and **Thorns 5** (below where its chance saturates). Neither nee
 seemed to force. **Unbreaking 10 does** — vanilla's curve reaches ~91% on a tool and ~36% on armour there, not
 "unbreakable".
 
+Also **the integrity pool**, as its own data component and its own arithmetic — the thing backlash will spend.
+The component and the rules over it are built; **the numbers are not, and neither is the zero state**. Pool
+size, drain per backlash and essence per point refilled are still-open 22, and `AeIntegrity.ensurePool` takes
+the size from its caller rather than picking one. **Zero integrity is settled** (still-open 23): it is backlash
+turned permanent — a high chance to fizzle on every use, which is a branch in the backlash chance function and
+not a penalty of its own, so it cannot be built before backlash is. Nothing yet reads `isDepleted` but the
+tooltip colour.
+
 | Path | What it is |
 | --- | --- |
 | `AetherialEnchanting.java` | `@Mod` entry point. Registration only — anything needing a live level goes on an event handler. |
@@ -64,6 +72,9 @@ seemed to force. **Unbreaking 10 does** — vanilla's curve reaches ~91% on a to
 | `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
 | `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
+| `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
+| `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
+| `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
 
