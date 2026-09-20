@@ -46,8 +46,13 @@ exists at all, the altar's two permissions to ignore vanilla's own gates, and th
 reasoning behind each number are in §7 of the spec. Two are shaped by the game's own limits rather than by
 taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR`, so VI is for the three-piece
 and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
-seemed to force. **Unbreaking 10 does** — vanilla's curve reaches ~91% on a tool and ~36% on armour there, not
-"unbreakable".
+seemed to force. **Unbreaking 10 does**, and that is now **built**: vanilla's curve reaches only ~91% on a tool
+and ~36% on armour at X, so reaching the *declared ceiling* writes vanilla's own `unbreakable` component
+(§43 of the API notes — it is a `Unit` at 26.2, not the 1.21 record), repairs the item to full, and remembers
+the damage in `aetherial:sealed_damage` so extraction can take the unbreakability back and hand the wear over
+with it. **The seal is a loan, not a gift.** The marker component's *presence is the mod's signature*: an item
+already unbreakable for some other reason is never sealed and so can never be stripped. Keyed on the declared
+ceiling rather than the literal ten, and on Unbreaking alone — Sharpness VII must not make a sword unbreakable.
 
 Also **the integrity pool**, as its own data component and its own arithmetic — the thing backlash will spend.
 The component and the rules over it are built; **the numbers are not, and neither is the zero state**. Pool
@@ -74,14 +79,45 @@ read correctly. **Still-open 24 is settled** — `#B27BFF` aetherial violet, `#D
 three levels past the cap — and `AeColours` is the only file a retune touches. Lang for level 11+ turned out to be unnecessary — the user
 settled that ten levels is the ceiling, and vanilla ships keys through `enchantment.level.10`.
 
+Also **backlash timing**, §9's per-enchantment "dangerous from level one, or only over cap". A **fourth
+datapack registry**, `enchantment_backlash`, holding one value; **absent means `over_cap`**, so only the
+dangerous ones say anything and a half-written pack cannot make one newly dangerous. It is its own registry
+rather than a field on `EnchantmentCeiling` — which is where an earlier note in that file promised it — because
+the ceiling registry treats *an entry exists* as a fact in itself, so a field there could not be declared
+without also filing a ceiling. `BacklashTiming.canBacklash` is the **one predicate** the roll, the tooltip and
+§14's Brazier rule all ask, so they cannot disagree about an edge. **Nothing declares a timing yet** — the mod
+has no enchantments of its own — and **nothing consumes the predicate yet**. The surface question is settled and
+went the other way: **the warning is not on the tooltip.** Spelling an enchantment's effects out there is too
+many lines, so it goes on the altar while you are applying it, and in a lookup screen on a shortcut afterwards.
+Neither exists, so `canBacklash` has no caller until the altar GUI does. §9 and §11 both say so now.
+
+Also **the roster as blocks**, §14's six: the Aetherial Altar and the five component types. **Plain `Block`s
+with no behaviour and no block entities** — nothing scans the world, so a component has nothing to do but exist
+and be found. **Found by tag, not by identity**: each role's block sits in `aetherial:components/<role>`, which
+is what §14's cheap tier already forces (amethyst and candles are blocks this mod cannot own) and what lets a
+datapack add another mod's block to a role. `ComponentRole` is the game-free pairing of role to capability to
+what it feeds, unit-tested because getting it wrong fails silently in both directions. **Three contributions,
+not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four operation components, diminishing
+and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
+ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
+rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **No textures or models are
+authored**: datagen emits `cube_all` placeholders against textures that do not exist, so the dev client renders
+the whole roster as missing-texture blocks. That is deliberate — none of these blocks wants to be a full cube,
+and their shapes are an unmade design decision. **No recipes either**, for the same reason. Datagen has been run
+(`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
+shelf, which is axe and needs no tool, matching vanilla's bookshelf.
+
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
 components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
 result does not depend on the order a scan found things in, and a component can be dimmed but never disabled.
-**Capacity is counted, not weighed** — the one place §2's blanket dimming rule is not applied, because §14
-requires a player to count shelves and know their capacity. That tension between the two sections is a genuine
-spec defect and is filed as its own Cellar question, not settled here. Nothing scans the world yet, so nothing
-calls this; the radius, the dimming factor and books-per-shelf are still-open 10–13.
+**Capacity is counted, not weighed** — obstruction has no effect on it whatsoever. This read as a defect
+between §2's blanket dimming rule and §14's "count shelves and know their capacity"; the user settled it by
+narrowing the rule rather than excepting it, because a shelf always stores the same amount and dimming that
+would mean nothing. **Dimming is about power; storage is not that kind of quantity.** Both sections now say so.
+Nothing scans the world yet, so nothing calls this; the radius, the dimming factor and books-per-shelf are
+still-open 10–13.
 
 | Path | What it is |
 | --- | --- |
@@ -89,7 +125,12 @@ calls this; the radius, the dimming factor and books-per-shelf are still-open 10
 | `registry/AeRegistries.java` | The one place deferred registers meet the mod bus. Add new holders here. |
 | `registry/AeItems.java` | Empty `DeferredRegister.Items`. The creative tab already reads from it. |
 | `registry/AeCreativeTab.java` | One tab, fed from `AeItems.ITEMS.getEntries()`, icon borrowed from vanilla until the mod has a signature item. |
-| `registry/AeDataRegistries.java` | The three datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`. |
+| `registry/AeBlocks.java` | The altar and the five component blocks, each registered with its `BlockItem`. `BY_ROLE` is the map the datagen providers walk. |
+| `registry/AeBlockTags.java` | One tag per role, derived from the enum. **The scan will read tags, not block identity** — the javadoc says why. |
+| `structure/ComponentRole.java` | The six roles, each naming what it feeds: power, capacity or process. **Game-free and unit-tested.** No altar — the javadoc says why not. |
+| `data/AeBlockTagsProvider.java` | Component tags plus the vanilla mining tags. |
+| `data/AeBlockLoot.java` | Drop-self for all six. Revisit when the altar holds an essence pool. |
+| `registry/AeDataRegistries.java` | The four datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`, `enchantment_backlash`. |
 | `enchant/OverCap.java` | The level arithmetic, **game-free and unit-tested**. Vanilla cap vs declared ceiling, depth past cap, what the altar will raise. |
 | `enchant/EnchantmentCeiling.java` | How far one enchantment may be pushed. Keyed by the enchantment's own id. |
 | `enchant/EnchantmentWidening.java` | Which extra items one enchantment may go on, past `supported_items`. |
@@ -97,6 +138,11 @@ calls this; the radius, the dimming factor and books-per-shelf are still-open 10
 | `enchant/AeCeilings.java` | Ceiling lookup. Absent entry means "not extendable". |
 | `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
 | `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
+| `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
+| `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
+| `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
+| `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
+| `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
@@ -120,6 +166,8 @@ The over-cap half rests on four sections of the workspace API notes rather than 
 - **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
 - **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
   refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
+- **§43** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
+  seal needs a marker component of its own.
 - **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
   apart. Also carries the table that ties all three together.
 

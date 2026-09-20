@@ -5,13 +5,20 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.data.PackOutput;
 import aetherial.AetherialEnchanting;
+import aetherial.registry.AeBlocks;
 
 /**
  * Blockstates and item models.
  *
- * <p>Empty while the mod has no blocks or items. It exists already because the alternative — adding the
- * provider at the same time as the first item — is how a mod ends up with a hand-written model JSON that then
- * never gets regenerated.
+ * <p><b>Every block here is a {@code cube_all} placeholder against a texture that does not exist</b>, so the
+ * dev client renders the whole roster as missing-texture blocks. That is the honest state rather than an
+ * oversight: none of these blocks wants to be a full cube — a pedestal, a brazier and an obelisk are three
+ * different silhouettes — and their shapes are a design decision nobody has made. A placeholder that is
+ * obviously a placeholder is better than a plausible cube that quietly becomes the final model because it
+ * looked finished enough.
+ *
+ * <p>Generating them anyway is still worth it: it keeps every block reachable in a creative tab and in a world
+ * from the moment it is registered, which is what makes the next decision about them testable.
  */
 public class AeModels extends ModelProvider {
     public AeModels(PackOutput output) {
@@ -20,6 +27,7 @@ public class AeModels extends ModelProvider {
 
     @Override
     protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
-        // Nothing registered yet.
+        blockModels.createTrivialCube(AeBlocks.ALTAR.get());
+        AeBlocks.BY_ROLE.values().forEach(block -> blockModels.createTrivialCube(block.get()));
     }
 }

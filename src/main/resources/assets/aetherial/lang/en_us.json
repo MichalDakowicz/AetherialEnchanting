@@ -1,5 +1,12 @@
 {
   "itemGroup.aetherial": "Aetherial Enchanting",
   "tooltip.aetherial.integrity": "Integrity %s / %s",
-  "tooltip.aetherial.integrity.depleted": "Integrity spent — this item will often fail in use"
+  "tooltip.aetherial.integrity.depleted": "Integrity spent — this item will often fail in use",
+
+  "block.aetherial.aetherial_altar": "Aetherial Altar",
+  "block.aetherial.unbinding_stone": "Unbinding Stone",
+  "block.aetherial.pedestal": "Pedestal",
+  "block.aetherial.shelf": "Aetherial Shelf",
+  "block.aetherial.brazier": "Brazier",
+  "block.aetherial.warding_obelisk": "Warding Obelisk"
 }

@@ -70,6 +70,12 @@ chandelier silently kills a component, which punishes exactly the detailed build
 Dimming means **decoration has a price but never a failure** — the player is always told what a choice costs
 rather than discovering later that it cost everything.
 
+**Dimming is a rule about power, not about storage.** It scales what a component *contributes*, and storage is
+not a contribution — a shelf holds the books it holds. An obstructed Aetherial Shelf carries its full share of
+library capacity, and no geometry anywhere in the room changes that number. This is not an exception grudgingly
+carved out of the rule above; the two are about different things, and the sentence that makes them one rule is
+the one that is wrong. See section 14, which is where capacity is specified and where the reasoning lives.
+
 **Diminishing returns, and no hard cap.** Each further component of a type adds less than the last, forever. A
 cathedral genuinely is better than a closet, and there is no single number to min-max toward — which matters,
 because a hard cap would mean every serious player builds to exactly N and stops. The cost accepted here is
@@ -309,7 +315,16 @@ the enchantment rather than a bug to route around.
 ceiling without reaching it — at level X a tool is at 10/11 ≈ 91% and a *piece of armour* is at 20/55 ≈ 36%
 (§37). Neither is "unbreakable", and the armour number is barely above vanilla III's 30%. So Unbreaking X
 meaning what it says is a mod-side behaviour, not a datapack number, and the last five levels are gated by
-reagents rather than only by rising cost. Both are open — see the Still open list.
+reagents rather than only by rising cost. The first is **built** (still-open 26): reaching the declared ceiling
+writes vanilla's own `unbreakable` component, repairs the item to full, and remembers the damage it was
+carrying, so extraction can take the unbreakability back and hand the wear over with it. The reagents are still
+open — see question 28.
+
+Two details of that worth stating here, because both are about not lying to the player. It keys on the
+**declared ceiling**, not on the literal ten, so a datapack that stops Unbreaking at VIII means VIII to be the
+level that delivers on the name. And an item that was **already unbreakable** for some other reason — an
+operator handed it out that way, another mod made it so — is left alone entirely: it gets no seal, so a later
+extraction cannot strip a property the altar never granted.
 
 An enchantment with no file here gets its vanilla maximum as its ceiling, which reads as *not extendable*. That
 is the safe default in both directions: a half-written pack cannot hand out levels nobody designed, and this
@@ -540,9 +555,30 @@ to choose between them or spend two slots to have both. Its name is not settled.
 Some aetherial enchantments are dangerous from level one; others only once pushed past their cap. **This is a
 data field**, like the ceiling (section 7) and the source (above), not a global rule.
 
+It ships as a **fourth datapack registry**, `data/<namespace>/aetherial/enchantment_backlash/<enchantment>.json`,
+holding one value: `"timing": "base"` or `"timing": "over_cap"`. **Absent means `over_cap`** — the ordinary
+borrowed-power rule — so only the dangerous ones have to say anything, and a half-written pack can never make
+an enchantment newly dangerous. It is a registry of its own rather than a field on the ceiling entry because
+the ceiling registry treats *an entry exists* as meaningful in itself; a field there could not be declared
+without also declaring a ceiling, and an enchantment dangerous at level one with no over-cap levels would have
+to file a decoy number.
+
 The cost of that flexibility is real and was accepted: **"backlash means over-cap" stops being a rule that can
-be taught**, and a player cannot tell whether an enchantment is safe without checking it. The tooltip therefore
+be taught**, and a player cannot tell whether an enchantment is safe without checking it. Something therefore
 has to carry that information — an enchantment that can turn on you must say so.
+
+**And it is not the tooltip.** This section used to say it was, and that was overruled once there was something
+to weigh it against: spelling an enchantment's effects out on the tooltip is too many lines, and a tooltip that
+grows a paragraph per enchantment is worse than one that says less. The warning lives in two places instead:
+
+- **On the altar, while you are applying it.** This is the moment the information is actually load-bearing —
+  the player is choosing to take the enchantment on, and the GUI has the room to say what it does and what it
+  costs in full sentences rather than in a word.
+- **In a lookup screen, on a shortcut**, for afterwards. Applying it is one moment and owning it is the rest of
+  the game, so there has to be a way back to the same text without visiting an altar.
+
+Section 11's tooltip therefore keeps doing only what it already does: colour by depth past the cap, and name the
+enchantment as ours or vanilla's. It does not grow a danger line.
 
 **Any enchantment that can backlash at base level requires a Brazier to create or apply** — the rule that keeps
 integrity drain and integrity refill gated behind the same block. See section 14.
@@ -608,6 +644,10 @@ this, which is a more urgent warning than ours, and painting over it hides the w
 news.
 
 Both values are settled (still-open 24) and live in `AeColours`, which the integrity bar reads too.
+
+**The tooltip deliberately does not say whether an enchantment can backlash.** That was section 9's original
+plan and it was overruled: the effects belong on the altar while you are applying them, and in a lookup screen
+on a shortcut afterwards, because listing them here would cost too many lines. See section 9.
 
 The numeral is `Component.translatable("enchantment.level." + level)`, and **vanilla ships those keys only
 through `enchantment.level.10`**. That is not a constraint in practice: **ten levels is the ceiling for this
@@ -740,8 +780,17 @@ This deliberately breaks the global diminishing-returns rule from section 2, and
 It also gives the best-looking outcome: a big library genuinely *is* a wall of shelves, rather than three
 shelves quietly doing all the work.
 
+**And shelves are never dimmed.** Obstruction has no effect on capacity at all: a shelf walled in on every side
+holds exactly as many books as one standing in the open. A shelf always stores the same amount, which is the
+whole reason a player can count them — a library that shrank because a torch was placed near it would be the
+incomprehensible storage this section rules out, and "your library got smaller and some books are now
+inaccessible" has no reading anybody would accept. Section 2's dimming rule is about what a component
+contributes to power, and storage is not that kind of quantity; the blanket wording there has been corrected
+rather than excepted.
+
 ⚠ **This means the aggregation code has two curve types, not one.** Whatever computes structure contribution
-must treat capacity and power differently — worth knowing before it is written, not after.
+must treat capacity and power differently — worth knowing before it is written, not after. Capacity is
+**counted, not weighed**: the obstruction weights never enter it.
 
 ### The magician's desk is not a component — the magician is
 
@@ -765,6 +814,20 @@ budding amethyst and amethyst clusters**, plus vanilla candles and lanterns. Eac
 
 Amethyst earns this on flavour — it is already the game's own magical-looking mineral, it is renewable through
 budding amethyst, and geodes become a reason to go and look for something.
+
+**What it contributes is the process, not the power.** Every operation component above grants a capability and
+scales it; the cheap tier grants none. What it does instead is make the rituals you can already perform go
+better — **faster, cheaper, and with whatever quirks refine the process** — so a beautiful room is rewarded
+without ever becoming a requirement, and a player who has not decorated is slower rather than blocked.
+
+That separation is load-bearing rather than tidy: **a hall of candles must never stand in for a Brazier.** If
+ambience fed the same pool as the operation components, the progression this section is built on — build the
+thing that does the job — would be buyable with decoration. It is on the same diminishing curve as power and is
+dimmed the same way, for the same reasons; only what it feeds is different.
+
+The tag ships as `aetherial:components/ambience`: the amethyst block, budding amethyst and every cluster stage
+including the three buds, plus vanilla's own `#minecraft:candles` and `#minecraft:lanterns` so every dyed candle
+is covered without listing them. What each member is *worth* is still question 15.
 
 Two things this buys for free:
 
@@ -850,7 +913,10 @@ line carries the decision and the question it left behind.
 13. Books per Aetherial Shelf, as a number.
 14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
     gets any warning.
-15. The exact contents of the cheap-tier tag, and what each member is worth.
+15. ~~The exact contents of the cheap-tier tag~~ **— shipped as `aetherial:components/ambience`: amethyst
+    block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
+    `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
+    contributions ambience makes — speed, cost, quirks — are one number or three.
 16. The name of the passive integrity-repair enchantment, and how fast it repairs.
 17. How much integrity a looted dangerous item carries — it sets how long the teaser window lasts before the
     item fades, which is the first impression the mod makes on most players.
@@ -864,8 +930,9 @@ line carries the decision and the question it left behind.
 **Numbers**
 
 20. The per-enchantment ceilings. *(All thirteen now ship as datapack entries — see the table in section 7.
-    Protection's 5 and Thorns' 5 are settled by the game's own limits rather than by taste; the rest are open
-    to tuning once they have been played.)*
+    Protection's 6 and Thorns' 5 are settled by the game's own limits rather than by taste — `MAX_ARMOR` and
+    the chance saturation respectively, and neither needs mod-side scaling to reach its number. The rest are
+    open to tuning once they have been played.)*
 21. The backlash chance curve — what chance at one level past cap, and how it scales.
 22. Integrity pool size, drain per backlash, and essence cost per point refilled.
 23. ~~What "hardly usable" means mechanically at zero integrity — attack cooldown, mining speed, something
@@ -890,8 +957,13 @@ answers because each leaves a smaller question behind)*
     `Unbreakable` data component.** Vanilla's curve only reaches ~91% on a tool and ~36% on a piece of armour at
     X, so the name had to be made true rather than approached. Using vanilla's component rather than a mod-side
     100% skip means the item reads as unbreakable to every other mod and to the tooltip without being taught to.
-    Still open underneath it: whether extracting the level back out removes the component again, and what the
-    durability bar shows in the meantime.
+    **The two questions underneath it are now decided too, and they are a pair: reaching X repairs the item to
+    full**, so unbreakable and pristine arrive together rather than freezing a half-worn bar that can never move
+    again, **and extraction gives the damage back** — the item returns exactly as worn as it was when it was
+    sealed. Together they make the seal a loan rather than a gift: the wear is held, not forgiven, and the only
+    way to keep the repair is to keep the level. The stored figure lives in an `aetherial:sealed_damage`
+    component whose *presence is the mod's signature* on the vanilla one, so an item that was already
+    unbreakable for some other reason is never sealed and never stripped.
 27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
     the library if possible" falls back to when there is no library, no room, or no altar in reach.
 28. The per-enchantment threshold past which the altar demands different reagents rather than more of the

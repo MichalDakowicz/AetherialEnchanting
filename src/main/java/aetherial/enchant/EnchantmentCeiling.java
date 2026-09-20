@@ -17,9 +17,14 @@ import net.minecraft.util.ExtraCodecs;
  *
  * <p>Another mod's enchantment is extended the same way, under its own namespace, with no coordination needed.
  *
- * <p>This record is expected to grow: section 9 of the spec declares a per-enchantment "does this backlash at
- * base level, or only over cap" field, and section 9 again a per-enchantment source. Both belong here when
- * they are built, as optional fields, so an existing datapack keeps loading.
+ * <p><b>This record was expected to grow, and the first thing that was going to grow into it did not.</b> An
+ * earlier note here said section 9's per-enchantment "does this backlash at base level, or only over cap"
+ * field belonged here as an optional field. It does not, and {@link EnchantmentBacklash} is a registry of its
+ * own instead. The reason is {@link AeCeilings#declaredFor}: this registry treats <i>an entry exists</i> as a
+ * fact in itself, so a field hung off it cannot be declared without also declaring a ceiling, and an
+ * enchantment that is dangerous at level one but has no over-cap levels would have to file a decoy number
+ * that then reads as a real answer. Section 9's per-enchantment <em>source</em> is still expected here, and
+ * the test to apply to the next candidate is that one: does declaring it also force a ceiling to be declared.
  */
 public record EnchantmentCeiling(int ceiling) {
     /**

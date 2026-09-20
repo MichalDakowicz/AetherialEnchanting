@@ -1,5 +1,9 @@
 package aetherial.data;
 
+import java.util.List;
+import java.util.Set;
+import net.minecraft.data.loot.LootTableProvider;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
@@ -33,8 +37,16 @@ public final class AeDataGeneration {
     }
 
     private static void onGatherServerData(GatherDataEvent.Server event) {
-        // Nothing yet. Tags, recipes and loot are created here; the enchantment definitions themselves are
-        // datapack registry entries, so when they arrive they are generated on this side too rather than
-        // written by hand.
+        event.createProvider(AeBlockTagsProvider::new);
+
+        event.createProvider((output, registries) -> new LootTableProvider(
+                output,
+                Set.of(),
+                List.of(new LootTableProvider.SubProviderEntry(AeBlockLoot::new, LootContextParamSets.BLOCK)),
+                registries));
+
+        // Recipes are deliberately absent: what the roster costs is an economy decision nobody has made, and a
+        // placeholder recipe is the kind of thing that ships. The enchantment definitions are datapack registry
+        // entries and will be generated on this side too rather than written by hand.
     }
 }

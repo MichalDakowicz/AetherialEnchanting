@@ -5,6 +5,7 @@ import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import aetherial.AetherialEnchanting;
+import aetherial.enchant.EnchantmentBacklash;
 import aetherial.enchant.EnchantmentCeiling;
 import aetherial.enchant.EnchantmentCoexistence;
 import aetherial.enchant.EnchantmentWidening;
@@ -45,6 +46,17 @@ public final class AeDataRegistries {
     public static final ResourceKey<Registry<EnchantmentCoexistence>> ENCHANTMENT_COEXISTENCE =
         ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_coexistence"));
 
+    /**
+     * Per-enchantment backlash timing: whether an enchantment is dangerous from level one, or only above its
+     * vanilla cap.
+     *
+     * <p>Fourth registry on the same principle as the third — extending, widening, reconciling and endangering
+     * are independent decisions about one enchantment. {@link EnchantmentBacklash} carries the longer form of
+     * why this is not a field on the ceiling record, which is where an earlier note said it would live.
+     */
+    public static final ResourceKey<Registry<EnchantmentBacklash>> ENCHANTMENT_BACKLASH =
+        ResourceKey.createRegistryKey(AetherialEnchanting.id("enchantment_backlash"));
+
     private AeDataRegistries() {}
 
     public static void register(IEventBus modBus) {
@@ -60,5 +72,6 @@ public final class AeDataRegistries {
         event.dataPackRegistry(ENCHANTMENT_CEILING, EnchantmentCeiling.CODEC, EnchantmentCeiling.CODEC);
         event.dataPackRegistry(ENCHANTMENT_WIDENING, EnchantmentWidening.CODEC, EnchantmentWidening.CODEC);
         event.dataPackRegistry(ENCHANTMENT_COEXISTENCE, EnchantmentCoexistence.CODEC, EnchantmentCoexistence.CODEC);
+        event.dataPackRegistry(ENCHANTMENT_BACKLASH, EnchantmentBacklash.CODEC, EnchantmentBacklash.CODEC);
     }
 }
