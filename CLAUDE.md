@@ -57,6 +57,10 @@ turned permanent — a high chance to fizzle on every use, which is a branch in 
 not a penalty of its own, so it cannot be built before backlash is. Nothing yet reads `isDepleted` but the
 tooltip colour.
 
+The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
+on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
+command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
+
 | Path | What it is |
 | --- | --- |
 | `AetherialEnchanting.java` | `@Mod` entry point. Registration only — anything needing a live level goes on an event handler. |
@@ -75,6 +79,10 @@ tooltip colour.
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
+| `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
+| `client/AeIntegrityDisplay.java` | The colours and the bar geometry the slot bar and the tooltip line share. Colour is provisional — still-open 24. |
+| `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
+| `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
 

@@ -1,3 +1,4 @@
 {
-  "itemGroup.aetherial": "Aetherial Enchanting"
+  "itemGroup.aetherial": "Aetherial Enchanting",
+  "tooltip.aetherial.integrity": "Integrity %s / %s"
 }
