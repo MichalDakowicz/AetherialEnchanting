@@ -20,15 +20,16 @@ import aetherial.AeColours;
  * without a game — and necessarily so, because the mixin that calls it runs on a dedicated server as well as
  * on a client.
  *
- * <p><b>The colours are provisional — still-open 24.</b> They live in {@link AeColours}; what is decided here
- * is the shape of the ramp, not its ends.
+ * <p>The colours themselves live in {@link AeColours} and are settled (still-open 24). What is decided here is
+ * the shape of the ramp rather than its ends, which is why a retune of either is a change to one file.
  */
 public final class EnchantmentTint {
     /**
      * The depth past the cap at which the numeral stops deepening.
      *
      * <p>Three, from the spec's own example: "VI pale, VIII vivid". For an enchantment vanilla caps at V that
-     * is depth 1 to depth 3, so the ramp is spent by the third borrowed level.
+     * is depth 1 to depth 3, so the ramp is spent by the third borrowed level. Settled with the colours
+     * themselves under still-open 24, after the ramp was looked at in a client.
      *
      * <p><b>The known cost, and the alternative that lost.</b> Unbreaking is declared to X against a vanilla cap
      * of III, so its depths 4 through 7 all sit at full danger and the colour stops distinguishing them. The

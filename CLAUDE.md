@@ -70,8 +70,8 @@ the cap it sits, ramping violet → red and saturating at depth 3. **Curses are 
 — that red is a different warning. The mixin returns without cancelling for any line the mod has nothing to say
 about, so it does not fight other enchantment mods. **Verified applying** under `runGameTestServer`, and
 **confirmed in a live client** — the ramp, the curse passthrough and vanilla's single-level numeral rule all
-read correctly. The palette is *accepted*, not *chosen*: still-open 24 is still open, and when it is answered
-`AeColours` is the only file that changes. Lang for level 11+ turned out to be unnecessary — the user
+read correctly. **Still-open 24 is settled** — `#B27BFF` aetherial violet, `#D44A4A` danger red, saturating
+three levels past the cap — and `AeColours` is the only file a retune touches. Lang for level 11+ turned out to be unnecessary — the user
 settled that ten levels is the ceiling, and vanilla ships keys through `enchantment.level.10`.
 
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
@@ -98,7 +98,7 @@ calls this; the radius, the dimming factor and books-per-shelf are still-open 10
 | `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
 | `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
-| `AeColours.java` | The mod's palette, RGB without alpha. **One home for still-open 24**, because it lands on more than one surface. |
+| `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | The mod's **only mixin**. Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
@@ -106,7 +106,7 @@ calls this; the radius, the dimming factor and books-per-shelf are still-open 10
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
-| `client/AeIntegrityDisplay.java` | The colours and the bar geometry the slot bar and the tooltip line share. Colour is provisional — still-open 24. |
+| `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |

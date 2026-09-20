@@ -14,10 +14,11 @@ import aetherial.AeColours;
 /**
  * The tooltip tint, tested without a game.
  *
- * <p>The colours themselves are still-open 24 and will be retuned, so almost nothing here asserts a literal
- * value. What is asserted is the <i>shape</i>: that the ramp only ever deepens, that it saturates, that a
- * vanilla enchantment's name is never repainted however far past its cap it is pushed, and that the mod keeps
- * its hands off lines it has nothing to say about. Those outlive any palette.
+ * <p>Almost nothing here asserts a literal colour, even though still-open 24 has now settled them. What is
+ * asserted is the <i>shape</i>: that the ramp only ever deepens, that it saturates, that a vanilla
+ * enchantment's name is never repainted however far past its cap it is pushed, and that the mod keeps its
+ * hands off lines it has nothing to say about. Those are the rules, and they outlive any palette — a retune of
+ * {@code AeColours} should not have to come with a rewrite of this file.
  */
 class EnchantmentTintTest {
     @Nested

@@ -8,11 +8,10 @@ import aetherial.AeColours;
  * <p>One place, because the bar and the figure describe the same pool and a player who saw them disagree would
  * trust neither.
  *
- * <p><b>The colours are provisional.</b> Still-open question 24 asks for the aetherial colour as concrete
- * values; they now live in {@link AeColours} rather than here, because the tooltip numeral needs the same two
- * and a second copy of a provisional colour is a bug waiting to be found by a player asking why the bar and the
- * numeral disagree. What this class still owns is the geometry, and the decision to route both surfaces
- * through one constant rather than spelling either out at a call site.
+ * <p><b>The colours are not here.</b> They live in {@link AeColours}, because the tooltip numeral needs the
+ * same two and a second copy is a bug waiting to be found by a player asking why the bar and the numeral
+ * disagree. Still-open 24 settled those values; what this class owns is the geometry, and the decision to route
+ * both surfaces through one constant rather than spelling either out at a call site.
  */
 public final class AeIntegrityDisplay {
     /** Full ARGB, because {@code fill} takes one and a half-specified colour draws invisibly. */

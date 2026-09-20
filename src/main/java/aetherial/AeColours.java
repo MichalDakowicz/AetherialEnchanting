@@ -1,13 +1,14 @@
 package aetherial;
 
 /**
- * The mod's palette, in one place because <b>still-open question 24 asks for exactly one answer</b> and it has
- * more than one surface to land on.
+ * The mod's palette, in one place because <b>the mod's colour is one decision</b> with more than one surface to
+ * land on. Still-open question 24, now settled: these are the values, chosen after looking at them in a client.
  *
  * <p>Before this existed the aetherial violet was written out at the integrity bar and would have been written
- * out again at the tooltip numeral. Two copies of a provisional colour is the shape of a bug rather than a
- * duplication worth tolerating: when 24 is answered, one of the copies gets changed and the other is found
- * months later by a player asking why the bar and the numeral disagree about what this mod's colour is.
+ * out again at the tooltip numeral. Two copies of one colour is the shape of a bug rather than a duplication
+ * worth tolerating: one of them gets retuned and the other is found months later by a player asking why the bar
+ * and the numeral disagree about what this mod's colour is. Settling 24 does not retire that argument — it is
+ * the reason a future retune stays a one-file change.
  *
  * <p>Deliberately free of {@code net.minecraft} imports, and deliberately <b>not</b> under {@code client/} —
  * {@code Enchantment.getFullname} is called from {@code EnchantCommand} as well as from the tooltip, so the
@@ -22,8 +23,9 @@ public final class AeColours {
     /**
      * The aetherial colour: a light violet, and the mod's own signature.
      *
-     * <p><b>Provisional — still-open 24.</b> Chosen to sit away from the green-to-red of vanilla's durability
-     * bar, so the integrity bar drawn directly beneath that one cannot be misread for it at a glance.
+     * <p>Chosen to sit away from the green-to-red of vanilla's durability bar, so the integrity bar drawn
+     * directly beneath that one cannot be misread for it at a glance, and confirmed legible as tooltip text
+     * against the dark background before being settled.
      */
     public static final int AETHERIAL = 0xB27BFF;
 
