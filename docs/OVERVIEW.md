@@ -879,8 +879,9 @@ line carries the decision and the question it left behind.
 **Numbers**
 
 20. The per-enchantment ceilings. *(All thirteen now ship as datapack entries — see the table in section 7.
-    Protection's 5 and Thorns' 5 are settled by the game's own limits rather than by taste; the rest are open
-    to tuning once they have been played.)*
+    Protection's 6 and Thorns' 5 are settled by the game's own limits rather than by taste — `MAX_ARMOR` and
+    the chance saturation respectively, and neither needs mod-side scaling to reach its number. The rest are
+    open to tuning once they have been played.)*
 21. The backlash chance curve — what chance at one level past cap, and how it scales.
 22. Integrity pool size, drain per backlash, and essence cost per point refilled.
 23. ~~What "hardly usable" means mechanically at zero integrity — attack cooldown, mining speed, something
