@@ -48,7 +48,7 @@ taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR
 and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
 seemed to force. **Unbreaking 10 does**, and that is now **built**: vanilla's curve reaches only ~91% on a tool
 and ~36% on armour at X, so reaching the *declared ceiling* writes vanilla's own `unbreakable` component
-(§43 of the API notes — it is a `Unit` at 26.2, not the 1.21 record), repairs the item to full, and remembers
+(`docs/API-NOTES-26.2.md`, *the unbreakable component is a `Unit`* — not the 1.21 record), repairs the item to full, and remembers
 the damage in `aetherial:sealed_damage` so extraction can take the unbreakability back and hand the wear over
 with it. **The seal is a loan, not a gift.** The marker component's *presence is the mod's signature*: an item
 already unbreakable for some other reason is never sealed and so can never be stripped. Keyed on the declared
@@ -59,8 +59,40 @@ The component and the rules over it are built; **the numbers are not, and neithe
 size, drain per backlash and essence per point refilled are still-open 22, and `AeIntegrity.ensurePool` takes
 the size from its caller rather than picking one. **Zero integrity is settled** (still-open 23): it is backlash
 turned permanent — a high chance to fizzle on every use, which is a branch in the backlash chance function and
-not a penalty of its own, so it cannot be built before backlash is. Nothing yet reads `isDepleted` but the
-tooltip colour.
+not a penalty of its own. **That branch now exists**, so the zero state is built and reads `isDepleted`
+alongside the tooltip colour.
+
+Also **the backlash roll**, §8's three consequences split by which layer can own them. `BacklashChance` is the
+curve, game-free and unit-tested: a **floor term plus a slope term**, because §9's backlash-native enchantments
+are dangerous at depth zero and a curve that was purely a multiple of depth would give them a chance of exactly
+nothing. `MAX_CHANCE` is the **one constant here that is not a tuning number** — §8 requires that an item at
+zero integrity still works occasionally, which is what separates the zero state from breaking, so certainty is
+out of range everywhere. `AeBacklashRoll` takes the roll and spends the integrity, and **rolls per enchantment
+rather than per item**: that is forced by the third consequence, since a single combined roll would have nothing
+to attribute the flavour hit to. `BacklashChance.anyOf` is the one number a surface *states*, and is a display
+of the roll, not a second implementation. **Every roll is taken before any integrity is spent**, so a nearly
+empty pool cannot make the result depend on the order the enchantment map happened to iterate in. The roll reads
+`DataComponents.ENCHANTMENTS` directly rather than `getEnchantmentsForCrafting`, which routes an enchanted book
+to `STORED_ENCHANTMENTS` — a book is cargo, and nothing on it is in use.
+
+And **the roll is now wired to the world**, which is where §7's table stopped being decoration. "Per use" turned
+out to be **too coarse**: Protection's consequence is about an incoming hit and a chestplate is not swung, so
+every enchantment declares which of four `BacklashAction`s its backlash belongs to, and one whose action does
+not match is **not rolled at all** rather than rolled and left without a consequence — a firing with no flavour
+still fizzles and still drains, which is the punishment without the explanation. The same rule refuses an
+enchantment the table has never heard of, so a datapack can file a ceiling without making something dangerous.
+**Fortune and Looting are why the action sits on the row rather than on the flavour**: same consequence, and one
+comes off a block while the other comes off a mob.
+
+**The mining backlash is a slip**, and that is a spec fix rather than a reading. §8 said the block does not
+break; §7's Fortune row said the drop is consumed, which only makes sense if it does. The user settled it: the
+block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
+already chose, and nothing a player was mining for is deleted.
+
+**Thorns is half-built and says so in its own javadoc.** The wearer takes the damage, but vanilla still fires
+the outgoing thorns at the attacker, so they go both ways rather than inward. Suppressing vanilla's half needs a
+mixin on `EnchantmentHelper.doPostAttackEffectsWithItemSource` — the effect is data-driven and there is no event
+between the roll and it — plus per-hit state. `docs/API-NOTES-26.2.md` has the target.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
@@ -141,6 +173,12 @@ still-open 10–13.
 | `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
 | `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
+| `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail). |
+| `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
+| `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
+| `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
+| `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
+| `enchant/AeBacklashHandler.java` | The four game-bus listeners. **Thorns is half-built** — the javadoc says exactly what is missing and where. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
@@ -166,7 +204,7 @@ The over-cap half rests on four sections of the workspace API notes rather than 
 - **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
 - **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
   refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
-- **§43** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
+- **`docs/API-NOTES-26.2.md`** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
   seal needs a marker component of its own.
 - **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
   apart. Also carries the table that ties all three together.
@@ -231,6 +269,6 @@ of any kind** on commits or PR bodies. The history is the user's.
 
 Branch named for the work, one fix or feature per commit, build passes before committing.
 
-**Claude asks before committing in this repo.** VanillaStorage grants standing authorisation to branch and
-commit; a new project does not inherit it (`C:\mc\CLAUDE.md`). Replace this paragraph with the standing grant
-once the user says so.
+**Standing authorisation to branch, commit and open PRs in this repo**, granted 2026-09-20 — the same grant
+VanillaStorage carries. No need to ask per commit. **Force-push, hard reset and history rewriting always need
+asking**, and so does anything that would discard work that is not Claude's own.
