@@ -241,6 +241,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
 | `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail). |
 | `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
+| `enchant/AeBacklashDice.java` | The roll itself, and the one place a test can hold it still. A `DoubleSupplier`, not a `RandomSource` — the javadoc says why, and writes up the intermittent suite failure that came of every caller passing the live random. |
 | `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
 | `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
 | `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
@@ -256,6 +257,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
+| `gametest/BacklashRollTests.java` | Is the coin the one `AeBacklashDice` is holding? Two cases, both falsified. Looting, because it is the one flavour a mock player can survive being hit with. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
@@ -613,6 +615,12 @@ a test row. A behaviour nobody can see is not the same problem as a behaviour no
 **Falsify a gametest before trusting it.** Break the thing it is supposed to catch, watch that exact test
 fail, put it back. Twice now that has caught a test which passed for the wrong reason — see
 `ThornsBacklashTests`, where the identity case only became a real test once the armour was made unbreakable.
+
+**Every gametest runs with the backlash dice held to `NEVER`**, installed by `AeGameTests.onRegisterTests`. Do
+not remove it: before it existed the mod rolled its own 5% coin inside cases about something else, cancelled
+the event they were asserting on, and produced a failure that moved around and never reproduced. A case that
+wants a backlash holds `AeBacklashDice.ALWAYS` itself and restores **what was there before**, not null — see
+`BacklashRollTests`.
 
 ## How to work here
 

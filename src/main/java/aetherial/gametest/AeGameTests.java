@@ -10,6 +10,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 import aetherial.AetherialEnchanting;
+import aetherial.enchant.AeBacklashDice;
 
 /**
  * The one place the mod's gametests meet the game, mirroring {@code AeRegistries} for the ordinary registries.
@@ -86,6 +87,16 @@ public final class AeGameTests {
         if (!ServerModLoader.isGameTestServer()) {
             return;
         }
+
+        // Held before a single test is filed, and the placement is the point: the backlash hangs off events
+        // the runner starts firing as soon as the first case runs, so there is no later hook to do it from.
+        // Almost every case here swings, mines or wears something dangerous -- section 9's enchantments
+        // backlash from level one -- so without this the mod's own coin flip runs inside cases about
+        // something else entirely, cancelling the very event they assert on. That is not hypothetical; it is
+        // the intermittent, never-reproducible failure written up in AeBacklashDice. BacklashRollTests is
+        // where the coin is forced on purpose, and it is the only place that should touch this.
+        AeBacklashDice.hold(AeBacklashDice.NEVER);
+
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
         AltarSurveyTests.register(event);
@@ -95,5 +106,6 @@ public final class AeGameTests {
         LibraryRoomTests.register(event);
         EssenceBankTests.register(event);
         EssenceOrbTests.register(event);
+        BacklashRollTests.register(event);
     }
 }

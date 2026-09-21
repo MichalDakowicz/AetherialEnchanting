@@ -55,7 +55,7 @@ public final class AeBacklashHandler {
 
         ItemStack weapon = player.getMainHandItem();
         AeBacklashRoll.Outcome outcome =
-            AeBacklashRoll.roll(level.registryAccess(), weapon, BacklashAction.MELEE_ATTACK, level.getRandom());
+            AeBacklashRoll.roll(level.registryAccess(), weapon, BacklashAction.MELEE_ATTACK, AeBacklashDice.of(level));
         if (!outcome.fizzles()) {
             return;
         }
@@ -84,7 +84,7 @@ public final class AeBacklashHandler {
 
         ItemStack tool = player.getMainHandItem();
         AeBacklashRoll.Outcome outcome =
-            AeBacklashRoll.roll(level.registryAccess(), tool, BacklashAction.BLOCK_BREAK, level.getRandom());
+            AeBacklashRoll.roll(level.registryAccess(), tool, BacklashAction.BLOCK_BREAK, AeBacklashDice.of(level));
         if (!outcome.fizzles()) {
             return;
         }
@@ -105,7 +105,7 @@ public final class AeBacklashHandler {
 
         ItemStack bow = event.getBow();
         AeBacklashRoll.Outcome outcome =
-            AeBacklashRoll.roll(level.registryAccess(), bow, BacklashAction.PROJECTILE_LOOSE, level.getRandom());
+            AeBacklashRoll.roll(level.registryAccess(), bow, BacklashAction.PROJECTILE_LOOSE, AeBacklashDice.of(level));
         if (!outcome.fizzles()) {
             return;
         }
@@ -162,8 +162,8 @@ public final class AeBacklashHandler {
             }
 
             ItemStack piece = player.getItemBySlot(slot);
-            AeBacklashRoll.Outcome outcome =
-                AeBacklashRoll.roll(level.registryAccess(), piece, BacklashAction.INCOMING_DAMAGE, level.getRandom());
+            AeBacklashRoll.Outcome outcome = AeBacklashRoll.roll(
+                level.registryAccess(), piece, BacklashAction.INCOMING_DAMAGE, AeBacklashDice.of(level));
             if (!outcome.fizzles()) {
                 continue;
             }

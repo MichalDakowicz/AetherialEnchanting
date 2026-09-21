@@ -96,7 +96,7 @@ public final class AeSoulboundHandler {
             }
 
             AeBacklashRoll.Outcome outcome = AeBacklashRoll.roll(
-                level.registryAccess(), stack, BacklashAction.ON_DEATH, level.getRandom());
+                level.registryAccess(), stack, BacklashAction.ON_DEATH, AeBacklashDice.of(level));
 
             // Not cancelled, and there is nothing to cancel: the item is kept either way. What a firing
             // changes is the state it is kept in -- and what that state is belongs to BacklashEffects, beside
