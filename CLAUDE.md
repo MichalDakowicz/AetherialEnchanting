@@ -166,10 +166,12 @@ not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four op
 and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
 ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
 rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
-populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **No textures or models are
-authored**: datagen emits `cube_all` placeholders against textures that do not exist, so the dev client renders
-the whole roster as missing-texture blocks. That is deliberate — none of these blocks wants to be a full cube,
-and their shapes are an unmade design decision. **No recipes either**, for the same reason. Datagen has been run
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **The textures are
+placeholders and the models are `cube_all`**: six flat two-tone squares, one hue and one shape each, so the
+roster can be told apart in a dev client while testing the scan. They are deliberately ugly, and
+`textures/block/README.md` says so and says what each shape means. **What these blocks should look like is
+still an unmade design decision**, and a real one: none of them wants to be a full cube. **No recipes either**,
+for the same reason. Datagen has been run
 (`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
 shelf, which is axe and needs no tool, matching vanilla's bookshelf.
 
@@ -247,6 +249,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
+| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. |
+| `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
@@ -257,13 +261,100 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
-| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — nothing caches it yet. |
+| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
+| `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
+| `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
+| `menu/AltarMenu.java` | The panel's menu. **No slots at all.** Carries a survey snapshot; the wire format lives here so `RoomSurvey` stays game-free. |
+| `client/screen/AltarScreen.java` | Section 2's structure panel. Drawn, not textured. **The dimmed figure is the line it exists for.** |
+| `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
+| `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
+| `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+Also **the altar as a real block**, which is what §2 said was missing: `AltarScan` could survey a room from the
+day it was written and had **no caller**, because the spec requires the aggregate to be cached and there was
+nowhere to keep a cache. There is now — `AltarBlockEntity`. **It does not tick and it saves nothing**: a survey
+is derived from blocks that are themselves saved, so persisting it would be persisting a cache, and a cache
+restored from disk is one that can be wrong at the worst moment.
+
+**§2's invalidation rule turned out to be undeliverable and the spec was corrected rather than approximated.**
+It said the aggregate is "invalidated by block updates inside the radius"; at 26.2 there is **no hook on
+`Level.setBlock`**, only `BreakBlockEvent`, `EntityPlaceEvent`, `PistonEvent` and `ExplosionEvent` — so a
+command, a falling block or another mod's builder would leave the cache confidently wrong forever. Staleness is
+therefore bounded by **age**, which nothing can bypass, with `invalidateSurvey()` on top for callers that know
+something changed. **The age is the correctness guarantee; the signal is only responsiveness.** The signal is
+not wired to those events yet, deliberately — nothing consumes a survey, so it would be a mechanism with no
+observer.
+
+Three gametests cover it, each falsified: disabling the cache fails exactly *is cached between asks*, making
+`invalidateSurvey` a no-op fails exactly the other two, and making the scan find nothing fails those same two —
+which is what separates "the plumbing works" from "the scan works". **Every assertion is on a delta**, because
+the radius is 8 and the gametest runner lays structures close enough that one test's altar sees another test's
+blocks. This is also `AltarScan`'s first coverage of any kind.
+
+And **the altar's permission rule**, which is what the survey was for. `UpgradeVerdict` answers "will you raise
+this, here" with a **reason** rather than a boolean — `OverCapWriter` already had the boolean, and a GUI cannot
+show one. **The precedence between the refusals is the whole of the class**, because several are true at once
+for almost every failing item and the surface shows one sentence: *what is true of the item before what is true
+of the room*, since only the second kind sounds like a promise. **`AT_CEILING` beats `NEEDS_BRAZIER`** — both
+hold for a maxed Sharpness in a bare room, and "build a Brazier" would be a lie there. `AltarUpgrade` gathers
+the facts and is the first consumer of a `RoomSurvey`, because §14's *anything that can backlash needs a
+Brazier* is a fact about the room. **The Brazier is tested against the raised level, never the current one** —
+this operation is what turns a safe at-cap enchantment into a dangerous over-cap one.
+
+**Neither the cost nor the widening and coexistence gates are there.** The cost needs a tome item, an essence
+pool and still-open 28, none of which exist. `AeWidenings` and `AeCoexistence` stay unreached on purpose: both
+are about *applying* an enchantment an item does not have, and raising a level cannot change what an item
+carries — a check that can never fail is one nobody maintains.
+
+And **the altar opens**, which is the first surface of this mod a player can actually stand in front of.
+§2's **structure panel**: one line per role, how many the room has, and — the line the screen exists for —
+**what obstruction has cost them**, in the mod's violet. §2 calls this feedback mandatory rather than a nicety
+and says why: free placement has no "pattern complete" moment and dimming is invisible, so a player who walls a
+Brazier in would conclude the mod was broken rather than that their architecture had a price.
+
+**No slots, not even the player's inventory** — §3's ritual surface needs a tome item and a cost, and a row of
+slots under a read-only panel would be furniture implying an interaction that is not there. **No panel
+texture** either: inventing a GUI sheet before the blocks have a look would be deciding the art style from the
+least important surface, so it is three fills and two bevel lines.
+
+**The survey is a snapshot taken when the screen opens and is not live.** Stated rather than hidden. It rides
+the menu's extra-data buffer, which costs the mod *no networking subsystem at all*; live updates need a
+payload, a handler and a cadence, and the ritual GUI will need those anyway. Build something, reopen the
+screen. The survey is **rebuilt client-side rather than pre-formatted**, so `RoomSurvey`'s own arithmetic is the
+single source of truth for both sides.
+
+**A role the room has none of gets a second line naming what it would unlock** — no extraction, no library, no
+curse purging. That is §14's own table, not an invention; only the *order* components should be built in is
+open (still-open 30), so the panel answers *what do I not have yet* without answering *what should I build
+next*, which is the line it would have to make up. Only absent roles carry it — six reminders would bury the
+figures the screen exists for — so **the panel is a different height per room**, computed before the
+constructor runs because `imageHeight` is final.
+
+**The survey is written from the menu, not taken again for the buffer.** `ServerPlayer.openMenu` calls
+`createMenu` *first* and the extra-data writer second, so a block that scanned for the buffer would take a
+second, later reading — one more full scan per open, and two answers whose agreement depended on callback
+order. NeoForge's `writeClientSideData` is handed the menu, so there is one survey per open.
+
+**Confirmed in a live client**, 2026-09-21: the altar opens, a bare room lists every role with what it is
+going without, placing components raises the counts on reopen, and a walled-off component reads as
+`2 (1.5 after walls)` in violet. The blocks carry placeholder textures now, so the roster can be told apart
+while testing this.
+
+**Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
+from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
+window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is
+still for repeated *machine* asks, which is what it was always for.
+
+Three gametests cover it, all falsified: swapping the two wire fields fails the round-trip, dropping the length
+prefix on an empty survey fails the bare-altar case with a buffer underrun, and serving `surveyForOpening` from
+the cache fails the staleness case. `imageWidth` and
+`imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

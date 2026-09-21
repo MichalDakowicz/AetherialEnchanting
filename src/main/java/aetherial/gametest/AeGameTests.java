@@ -43,5 +43,7 @@ public final class AeGameTests {
     private static void onRegisterTests(RegisterGameTestsEvent event) {
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
+        AltarSurveyTests.register(event);
+        AltarMenuTests.register(event);
     }
 }
