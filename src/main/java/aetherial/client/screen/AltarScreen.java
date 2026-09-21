@@ -47,7 +47,15 @@ import aetherial.structure.RoomSurvey;
  * survey before the constructor runs.
  */
 public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
-    private static final int PANEL_WIDTH = 200;
+    /**
+     * Wide enough for the longest line the panel can produce.
+     *
+     * <p>That line is a dimmed figure — "2 (1.5 after walls)", about 93px — right-aligned against the
+     * margin, beside the longest role name, "Aetherial Shelves" at about 88px. At the original 200 the
+     * two met in the middle and the figure ran off the panel; the case never showed up in a quick test
+     * because it needs a component that has actually been walled in.
+     */
+    private static final int PANEL_WIDTH = 216;
 
     /** Vanilla's own container palette, so an untextured panel still reads as a Minecraft screen. */
     private static final int PANEL_FILL = 0xFFC6C6C6;
@@ -64,7 +72,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     private static final int LEFT_MARGIN = 8;
     private static final int SUB_ROW_INDENT = 14;
-    private static final int FIGURE_COLUMN = 120;
+
+    /**
+     * The figure column's right edge, not its left.
+     *
+     * <p>Figures are right-aligned because their width varies by a factor of five — "2" against
+     * "2 (1.5 after walls)" — and a fixed left edge has to be placed for the longest of them, which then
+     * strands every short one in the middle of the panel. Aligning the right edge puts them all in one column
+     * and lets the long ones grow into the empty space beside the role name instead of off the panel.
+     */
+    private static final int FIGURE_RIGHT = PANEL_WIDTH - LEFT_MARGIN;
     private static final int FIRST_ROW = 22;
 
     /** Matches the gap above the first row, so the panel is not visibly top-heavy. */
@@ -142,8 +159,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         if (count == 0) {
             graphics.text(this.font, name, LEFT_MARGIN, y, TEXT_ABSENT);
-            graphics.text(this.font, Component.translatable("gui.aetherial.altar.none"),
-                LEFT_MARGIN + FIGURE_COLUMN, y, TEXT_ABSENT);
+            this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.none"), y, TEXT_ABSENT);
 
             // What the room is going without. Section 14's table, one key per role -- see the class javadoc for
             // why this is not the same as telling the player what to build next.
@@ -173,8 +189,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // The dimmed figure takes the mod's own violet, because it is the one thing on this panel a player is
         // meant to go and look at. AeColours is the single home for that value -- see still-open 24. The alpha
         // byte is added here because AeColours holds RGB without it, which is what the tooltip tint wants.
-        graphics.text(this.font, figure, LEFT_MARGIN + FIGURE_COLUMN, y,
-            dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+        this.extractFigure(graphics, figure, y, dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
         return y + ROW_HEIGHT;
+    }
+
+    /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */
+    private void extractFigure(GuiGraphicsExtractor graphics, Component figure, int y, int colour) {
+        graphics.text(this.font, figure, FIGURE_RIGHT - this.font.width(figure), y, colour);
     }
 }
