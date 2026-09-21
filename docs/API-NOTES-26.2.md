@@ -356,7 +356,26 @@ predicate overload and narrow it to the holder:
 **What syncing buys is worth knowing:** `AttachmentHolder.setData` calls `syncData(type)` itself, so a synced
 attachment needs **no payload, no handler and no resend cadence of the mod's own** — the client copy is correct
 the instant the server writes. That is a materially better deal than riding a menu's extra-data buffer (see the
-section above), which is a snapshot taken once when a screen opens. Reads (`getData`) do not sync.
+section above), which is a snapshot taken once when a screen opens.
+
+**But `getData` is not a pure read, and this note used to say it was.** Verified against
+`AttachmentHolder.getData` at 26.2: on a *miss* it materialises the default and syncs it.
+
+```java
+public final <T> T getData(AttachmentType<T> type) {
+    T ret = (T) getAttachmentMap().get(type);
+    if (ret == null) {
+        ret = type.defaultValueSupplier.apply(getExposedHolder());
+        attachments.put(type, ret);
+        syncData(type);                                   // the FIRST read writes and syncs
+    }
+    return ret;
+}
+```
+
+So the **first** read of a synced attachment on a holder that has never had one behaves exactly like a write.
+Every read after it is a map hit and syncs nothing. `getExistingDataOrNull` is the read that never
+materialises, and it is the only one that is genuinely free of side effects.
 
 ### The trap this leaves in gametests
 
@@ -379,3 +398,11 @@ calls `playerList.placeNewPlayer(...)` — it puts a fake player into the server
 out, which leaks into every test that runs after it. Not worth it. Keep the `ServerPlayer` signature for the
 compile-time guard, write the arithmetic as a game-free class, and let the gametest cover the read path against
 an attachment set directly on a mock `Player`.
+
+**The trap is wider than it looks, and it cost a gametest to find out.** Because the first `getData` on a
+holder without the attachment materialises the default *and syncs it* (see above), **merely reading a synced
+attachment on a mock `ServerPlayer` throws the same NPE as writing one** — the read is only safe once
+something has already put a value in the map, which on a freshly made mock nothing has. `RenewalTests` was
+written assuming a refusal path that only reads a balance would be reachable on a mock; it is not, and the
+case was dropped rather than worked around. **A code path that so much as asks a synced attachment a question
+is unreachable from a gametest on a mock server player.**
