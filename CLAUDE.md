@@ -270,6 +270,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
+| `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
+| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** **Has no home yet** — see below. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
@@ -424,6 +426,23 @@ them**. Two gametests, both falsified — unregistering the attachment fails exa
 mock throws. `docs/API-NOTES-26.2.md` carries the whole of it. **Persistence across a save and `copyOnDeath`
 across a respawn are untested** — both need a real player through a real disconnect or death, so they are test
 rows, not claims.
+
+Also **§4's library, as far as it can honestly go**: `Library` is a counted multiset of (enchantment, level),
+game-free and unit-tested, with **capacity passed in rather than stored** — capacity is derived from the room's
+shelves through `StructureCurve.capacity`, and a stored copy would be a cache of something already saved, which
+is the mistake `AltarBlockEntity` refuses to make with the survey. **Two identical Sharpness V are one row
+reading ×2**, which is what makes shelves hold *books* the way §14 says. **Level is identity, not quantity** —
+nothing merges two IVs into a V, because §1 is transfer and §5 is lossless. **A library over capacity is legal**:
+break shelves and it keeps everything and only refuses to take more, since destroying the overflow would break
+the conservation rule §6 leans on. Add and remove both refuse rather than clamp, for the same reason
+`Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
+the player's item and file nothing.
+
+⚠ **It has no home, and that is a question rather than an omission.** §14 gives capacity to the *room*'s
+shelves, which reads as one library per altar; §4 compares the library to the essence pool, which turned out
+per-player in §10 — a decision taken *after* §4 was written, so the sentence meant to settle the home now points
+the other way. The two readings persist to different places and behave differently when an altar is broken. The
+structure is identical either way, which is why it is built and the wiring is not. Asked in the cellar.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

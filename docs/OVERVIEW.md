@@ -172,6 +172,22 @@ A book is the **transport format, not the storage format** — minted on demand 
 enchantment out or hand it to someone. A library holding a thousand enchantments is a list that can be searched
 and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
 
+**The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
+of (enchantment, level): two identical Sharpness V are one row reading "×2", not two entries, which is what
+makes capacity mean what section 14 says it means — shelves hold a number of *books*. **Level is part of the
+identity, not a quantity**: nothing merges two IVs into a V, because the mod runs on transfer (section 1) and
+extraction is lossless (section 5). **Capacity is not stored in it**, but passed in at the moment of an add,
+because capacity is derived from the room and holding a copy would be caching something already saved.
+**A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
+take more, since destroying the overflow would break the conservation rule section 6 relies on.
+
+⚠ **Where the library lives is not decided, and this section is why.** Section 14 gives capacity to the
+*room*'s shelves, which reads as one library per altar. But the paragraph above compares the library to the
+essence pool — and that pool turned out to be **per-player** (section 10), which was settled after this section
+was written. So the sentence that was meant to fix the library's home now points the other way, and the two
+readings build different things. The data structure is identical either way; only its home and its persistence
+differ, which is why that half is built and this one is not.
+
 ---
 
 ## 5. Extraction
