@@ -676,6 +676,18 @@ Two costs were accepted knowingly:
 - It **cannot be automated, piped or shared** between players on a server. Essence is something a player earns,
   not something a base produces.
 
+**The bank is built**: a per-player data attachment, persisted, kept across death, and synced to its owner
+alone. The altar's panel shows it under a rule, separated from the room's own figures because it is a fact
+about the player rather than about the altar. Spending is **all-or-nothing** — a price is paid or the ritual
+does not happen, which is the one place essence deliberately behaves unlike integrity, a pool that drains to
+zero. There is **no cap**, because this section does not give one.
+
+**Nothing grants essence yet**, and that is the open half rather than an oversight: this section says only that
+it is renewable and bankable from world one, and never says *from what*. Until a source is chosen the bank is
+reachable in a live game through a command alone — `/data` on the player's `aetherial:essence` attachment —
+exactly where the integrity pool sat before the altar could grant one. Still-open 5 is the narrow form of the
+question; the broad form is that **no first source is decided at all**.
+
 ---
 
 ## 11. Tooltip
@@ -951,7 +963,10 @@ line carries the decision and the question it left behind.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
 4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
-5. Whether trading him is the *only* early essence source, or one of several.
+5. Whether trading him is the *only* early essence source, or one of several. *(The bank itself is now built —
+   see section 10 — so this has stopped being a question about the magician and become the blocking one for
+   essence as a whole: **nothing anywhere grants a single point**. The pool, its arithmetic, its persistence
+   and its display are all done and have no producer in front of them.)*
 
 **Rituals and operations**
 

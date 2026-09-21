@@ -4,8 +4,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 
 import aetherial.AeColours;
+import aetherial.essence.AeEssence;
 import aetherial.menu.AltarMenu;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -73,6 +75,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private static final int LEFT_MARGIN = 8;
     private static final int SUB_ROW_INDENT = 14;
 
+    /** The gap above and below the rule that separates the room from the player. */
+    private static final int SEPARATOR_GAP = 5;
+
+    /** Vanilla's own inset-groove pair, which is what a divider inside a container panel is made of. */
+    private static final int SEPARATOR_DARK = 0xFF8B8B8B;
+    private static final int SEPARATOR_LIGHT = 0xFFFFFFFF;
+
     /**
      * The figure column's right edge, not its left.
      *
@@ -95,13 +104,31 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * by a line for every role the room is missing, and there is no longer a field to correct once the rows
      * have been counted.
      */
+    /**
+     * The player whose bank the essence line shows.
+     *
+     * <p>Taken from the inventory handed to the constructor rather than from {@code Minecraft.getInstance()}:
+     * this is the same player the menu was opened for by construction, where the singleton is only the same
+     * player in practice.
+     */
+    private final Player player;
+
     public AltarScreen(AltarMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, PANEL_WIDTH, heightFor(menu.room()));
+        this.player = inventory.player;
     }
 
-    /** How tall the panel has to be for this room: one row per role, plus a line for each one that is absent. */
+    /**
+     * How tall the panel has to be for this room: one row per role, plus a line for each one that is absent,
+     * plus the separated essence line, which every room has.
+     */
     private static int heightFor(RoomSurvey room) {
-        int height = FIRST_ROW + BOTTOM_MARGIN;
+        return FIRST_ROW + rolesHeight(room) + SEPARATOR_GAP + 1 + SEPARATOR_GAP + ROW_HEIGHT + BOTTOM_MARGIN;
+    }
+
+    /** The role block's own height. Its own method because two other measurements are taken from its bottom. */
+    private static int rolesHeight(RoomSurvey room) {
+        int height = 0;
         for (ComponentRole role : ComponentRole.values()) {
             height += ROW_HEIGHT;
             if (room.count(role) == 0) {
@@ -109,6 +136,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             }
         }
         return height;
+    }
+
+    /** The y of the rule under the role block, panel-relative. */
+    private static int separatorY(RoomSurvey room) {
+        return FIRST_ROW + rolesHeight(room) + SEPARATOR_GAP;
+    }
+
+    /** The y of the essence line, panel-relative. */
+    private static int essenceY(RoomSurvey room) {
+        return separatorY(room) + 1 + SEPARATOR_GAP;
     }
 
     @Override
@@ -125,6 +162,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.verticalLine(left, top, top + height - 1, PANEL_LIGHT);
         graphics.horizontalLine(left, left + PANEL_WIDTH - 1, top + height - 1, PANEL_DARK);
         graphics.verticalLine(left + PANEL_WIDTH - 1, top, top + height - 1, PANEL_DARK);
+
+        // The rule under the role block. Drawn here rather than beside the essence line it belongs to, because
+        // extractBackground is the half of the screen whose coordinates are absolute -- extractLabels runs
+        // inside a pose already translated by leftPos/topPos, and mixing the two conventions in one method is
+        // how a divider ends up one panel-width to the left with nothing to explain it.
+        int separator = top + separatorY(this.menu.room());
+        graphics.horizontalLine(left + LEFT_MARGIN, left + PANEL_WIDTH - LEFT_MARGIN - 1, separator, SEPARATOR_DARK);
+        graphics.horizontalLine(left + LEFT_MARGIN, left + PANEL_WIDTH - LEFT_MARGIN - 1, separator + 1,
+            SEPARATOR_LIGHT);
     }
 
     @Override
@@ -137,6 +183,33 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         for (ComponentRole role : ComponentRole.values()) {
             y = this.extractRoleRow(graphics, room, role, y);
         }
+
+        this.extractEssenceRow(graphics, room);
+    }
+
+    /**
+     * The player's essence bank — section 10's "the altar's GUI is where the pool is viewed and spent".
+     *
+     * <p><b>Below a rule, because it is a different kind of fact from everything above it.</b> Every other line
+     * on this panel describes the room the player is standing in; this one describes the player, and follows
+     * them to every other altar they ever build. Putting it in the same list would invite it to be read as
+     * something this altar holds, which is precisely the misreading section 10 settled against.
+     *
+     * <p><b>Live, unlike the survey above it.</b> The room is a snapshot taken when the screen opened — see
+     * {@code AltarMenu} — but the bank is a synced data attachment, so it is re-read every frame and is correct
+     * the instant the server changes it. That asymmetry is worth knowing rather than hiding: the two figures on
+     * this panel have different freshness, and the reason is that one costs a rescan and the other costs a
+     * field read.
+     *
+     * <p><b>Not in the mod's violet.</b> That colour means "this is the thing to go and look at" and is spent
+     * on the dimmed figure; a second violet number beside it would halve what the first one says. Essence gets
+     * the ordinary text colour until it has something to warn about — which is the moment a ritual is priced
+     * and the player cannot afford it, and no ritual has a price yet (still-open 28).
+     */
+    private void extractEssenceRow(GuiGraphicsExtractor graphics, RoomSurvey room) {
+        int y = essenceY(room);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.essence"), LEFT_MARGIN, y, TEXT);
+        this.extractFigure(graphics, Component.literal(String.valueOf(AeEssence.balance(this.player))), y, TEXT);
     }
 
     /**

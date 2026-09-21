@@ -266,6 +266,10 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
+| `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
+| `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
+| `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
+| `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
@@ -392,6 +396,34 @@ Two tests here passed for the wrong reason before being tightened, which is wort
 assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
 `> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
 bits, so the enchantment got weaker the more absurd the level.
+
+Also **the essence bank**, §10's upkeep resource and the first thing in the mod that belongs to the *player*
+rather than to an item or a block. A **per-player data attachment** — persisted, `copyOnDeath`, and **synced to
+its owner alone**. That last word is the trap: NeoForge's one-argument `sync(StreamCodec)` sends to everyone who
+receives the holding object, which for a player attachment means every other player watching them, so the
+convenient overload would broadcast a private balance across a server. The predicate overload narrows it. What
+the sync buys is that `setData` re-syncs by itself, so the bank needs **no payload, no handler and no cadence** —
+which is why the altar's essence figure is **live** where its structure survey is a snapshot, and that asymmetry
+is written on both surfaces rather than hidden.
+
+**Spending is all-or-nothing, and that is the one place essence deliberately disagrees with integrity.** A pool
+drains and reports what it gave; a *price* is paid or the ritual does not happen, and a partial payment would
+leave the altar deciding what half a ritual means. `Essence.spend` returns an `Optional` so a caller that
+ignores a refusal performs a free ritual rather than an underpaid one — the failure worth making unreachable by
+accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.MAX_VALUE`: plain `+` wraps
+negative, the compact constructor would clamp that to zero, and a bank that empties itself is a bug a player
+quits over rather than reports.
+
+**Nothing grants essence yet**, exactly where the integrity pool sat before the altar could grant one — §10 says
+essence is renewable and bankable from world one and never says *from what*. Still-open 5 has been widened to
+say so: the pool, its arithmetic, its persistence and its display are done and have **no producer in front of
+them**. Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
+`canAfford` from `>=` to `>` fails exactly the boundary case in each of the gametest and the unit tests.
+**The write half is not gametested and the reason is a real 26.2 trap**: `makeMockServerPlayer` returns a
+`ServerPlayer` with a null `connection`, and `AttachmentSync.syncUpdate` dereferences it, so a synced write on a
+mock throws. `docs/API-NOTES-26.2.md` carries the whole of it. **Persistence across a save and `copyOnDeath`
+across a respawn are untested** — both need a real player through a real disconnect or death, so they are test
+rows, not claims.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 
