@@ -547,6 +547,26 @@ consequence for free:
 | Arcing | damage chains to nearby mobs | the chain earths through the wielder |
 | Stasis (armour) | nullifies one otherwise-fatal hit | it fails, and the hit lands doubled |
 
+**All four are built.** Their definitions ship as generated datapack JSON and none of them carries an effects
+component, because **no `post_attack` effect is handed the damage amount** — the dispatch gives an effect the
+victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
+They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
+fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
+all four ship altar-only and adding one to the tag is how that would change.
+
+**Stasis is paid for twice, and that is decided.** It spends **integrity** for the save — the pool is the
+budget, so a dry pool means no save, which is the zero state doing its work rather than a new mechanic — *and*
+it goes on a **cooldown**, because the pool alone would turn a full pool into a short spell of immortality
+rather than a number of second chances spread through a fight. The level buys a shorter wait, not a cheaper
+save: making it do both would mean a higher level is better in every direction at once, which is the shape the
+pool exists to avoid. The wait is held in an `aetherial:stasis_ready_at` component **on the stack**, so two
+pieces of Stasis armour are two independent second chances.
+
+**Their consequences scale with level, not with depth past the cap.** All four are `base`-timed — dangerous at
+levels the game itself would grant, where depth is zero — so a depth-scaled consequence would be no consequence
+at all for the levels most players will ever see. This is the one place section 9's rows differ arithmetically
+from section 7's.
+
 **Utility powers** — vein mining, auto-smelt, soulbound and similar. These drift from the enchanting fantasy
 and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
 consumed, nothing drops") is punchy enough to earn its place.
@@ -916,7 +936,10 @@ line carries the decision and the question it left behind.
 7. The permanent-curse-lock chance, as a number, and the config key that disables it.
 8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals.
 9. Whether this mod's own enchantments have over-cap levels of their own, on top of their base range. (Their
-   *source* is settled: declared per enchantment — section 9.)
+   *source* is settled: declared per enchantment — section 9, and it turned out to need no new mechanism at
+   all, since `#minecraft:in_enchanting_table` already is that field. The four backlash-native powers ship
+   **no ceiling entry**, which already means "not extendable" — shipping nothing is how this question is left
+   open rather than silently answered.)
 
 **The structure**
 

@@ -147,6 +147,10 @@ public final class AeBacklashHandler {
             return;
         }
 
+        // Section 9's Stasis, same shape and a different question: did it turn on its wearer this hit. Tracked
+        // across the slots for the same reason the thorns list is, and armed once at the end.
+        boolean stasisFailed = false;
+
         // Collected across all four slots and armed once at the end, rather than armed as each piece rolls.
         // Arming is a replace, not an add -- that is what makes the last hit's decision stop being true -- so
         // arming inside the loop would leave only the last piece suppressed and let the others retaliate.
@@ -171,6 +175,14 @@ public final class AeBacklashHandler {
                 event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (container, reduction) -> 0.0F);
             }
 
+            if (outcome.has(BacklashFlavour.STASIS_FAILED)) {
+                // Section 9: it fails, and the hit lands doubled. The failure half is carried to
+                // LivingDamageEvent.Pre, where Stasis would otherwise have saved them -- see AeStasisFailure
+                // for why that decision cannot be taken here.
+                stasisFailed = true;
+                event.setAmount(event.getAmount() * NativePowers.STASIS_FAILURE_MULTIPLIER);
+            }
+
             if (outcome.has(BacklashFlavour.THORNS_INWARD)) {
                 // Added to the incoming hit rather than dealt as a second one, so it cannot trigger another
                 // pass through this handler.
@@ -191,5 +203,6 @@ public final class AeBacklashHandler {
         // stops being true. Two hits on the same player in one tick are not rare, and the tick check inside
         // the window cannot separate them.
         AeThornsSuppression.arm(player, level.getGameTime(), inward);
+        AeStasisFailure.arm(player, level.getGameTime(), stasisFailed);
     }
 }

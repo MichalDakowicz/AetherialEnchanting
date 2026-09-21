@@ -45,8 +45,9 @@ public final class AeDataGeneration {
                 List.of(new LootTableProvider.SubProviderEntry(AeBlockLoot::new, LootContextParamSets.BLOCK)),
                 registries));
 
+        event.createProvider(AeEnchantmentProvider::create);
+
         // Recipes are deliberately absent: what the roster costs is an economy decision nobody has made, and a
-        // placeholder recipe is the kind of thing that ships. The enchantment definitions are datapack registry
-        // entries and will be generated on this side too rather than written by hand.
+        // placeholder recipe is the kind of thing that ships.
     }
 }

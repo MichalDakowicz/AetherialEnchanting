@@ -9,6 +9,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
 import aetherial.enchant.AeBacklashHandler;
+import aetherial.enchant.AeNativePowerHandler;
 import aetherial.gametest.AeGameTests;
 import aetherial.registry.AeRegistries;
 
@@ -36,6 +37,11 @@ public class AetherialEnchanting {
         // belong to the game's lifecycle rather than to loading. Added explicitly rather than by annotation so
         // that this constructor stays the one place that says what the mod listens to.
         AeBacklashHandler.register(NeoForge.EVENT_BUS);
+
+        // Section 9's own powers, on the same bus and for the same reason. Separate from the backlash
+        // listeners because one is what these enchantments do and the other is what every enchantment does
+        // when it turns -- and the four powers are the only enchantments that are both.
+        AeNativePowerHandler.register(NeoForge.EVENT_BUS);
 
         // Both buses: the tests themselves are registered on the mod bus, and the seam one of them needs is a
         // game-bus listener. Neither does anything unless gametests are enabled for this namespace.

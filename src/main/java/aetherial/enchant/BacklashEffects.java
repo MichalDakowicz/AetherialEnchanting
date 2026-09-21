@@ -83,7 +83,11 @@ public final class BacklashEffects {
             case LAUNCH_SELF -> launchSelf(player, victim);
             case MINING_FATIGUE -> player.addEffect(
                 new MobEffectInstance(MobEffects.MINING_FATIGUE, FATIGUE_TICKS, FATIGUE_AMPLIFIER), player);
-            case MISFIRE, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD -> {
+            // Section 9's three weapon powers, each the power turned around. One method, because the
+            // difference between them is the sentence a player is told and not the arithmetic -- see
+            // NativePowers.INVERTED_DAMAGE_PER_LEVEL for why that is a decision rather than laziness.
+            case SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED -> invert(level, player, firing);
+            case MISFIRE, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
             }
@@ -112,7 +116,11 @@ public final class BacklashEffects {
             // Both halves live outside this class: the handler adds the damage to the incoming hit, and a
             // mixin cancels the retaliation vanilla would otherwise fire off the same piece.
             case THORNS_INWARD -> true;
-            case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE -> false;
+            // Multiplies the incoming hit, and denies the save that was coming -- both on the damage event,
+            // which is the only place either can happen. AeStasisFailure carries the denial across.
+            case STASIS_FAILED -> true;
+            case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
+                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED -> false;
         };
     }
 
@@ -147,6 +155,22 @@ public final class BacklashEffects {
         // knockback() pushes *away* from the vector it is given, so the vector points from the victim to the
         // player and is negated here to send the player backwards off the victim.
         player.knockback(LAUNCH_POWER, -dx, -dz, player.damageSources().magic(), 0.0F);
+    }
+
+    /**
+     * A weapon power turns on its wielder.
+     *
+     * <p>Scaled by the enchantment's <b>level</b>, not by its depth past the cap, which is the one place these
+     * rows differ arithmetically from section 7's. All four of section 9's powers are
+     * {@link BacklashTiming#BASE} — dangerous at levels the game itself would grant — and at those levels
+     * depth is zero, so a depth-scaled consequence would be no consequence at all.
+     *
+     * <p>Magic rather than the player attacking themselves, for the same reason {@link #strikeSelf} gives:
+     * a self-inflicted {@code playerAttack} reads as a bug in the death message and would run the weapon's own
+     * attacker-side effects — including, for a weapon carrying two of these, the other one.
+     */
+    private static void invert(ServerLevel level, Player player, AeBacklashRoll.Firing firing) {
+        player.hurtServer(level, level.damageSources().magic(), NativePowers.invertedDamage(firing.level()));
     }
 
     /**

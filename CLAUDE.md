@@ -111,6 +111,22 @@ never been made to fail is a gametest that tests nothing. The roll is deliberate
 forbids certainty, so a test that swung until a backlash happened would be a test that sometimes does not; the
 tests arm the decision from a `LOWEST`-priority listener on the same event, which is the only faked step.
 
+**Section 9's four backlash-native powers are built** — Siphon, Echo, Arcing, Stasis — and they are the mod's
+**first enchantments of its own**, so the second half of the scope stops being empty. They are also the first
+users of three things that were built and unused: `BacklashTiming.BASE` had nothing declaring it, the
+`enchantment_backlash` registry shipped empty, and the tint's *ours take the aetherial colour* had nothing of
+ours to colour. **None of them carries an effects component**, and that is forced rather than chosen: **no
+`post_attack` effect is handed the damage amount**, so a power that takes a fraction of a blow cannot be
+data-driven at all. They live on the game bus beside the backlash, on `LivingDamageEvent.Post` (the first
+point at which the damage dealt is final) and `.Pre` (the only point at which *this hit would be fatal* is a
+true statement rather than a guess). **Their source needed no fifth registry**: absence from
+`#minecraft:in_enchanting_table` already means the table will never roll it, so all four ship altar-only.
+**Stasis is paid for twice** — integrity for the save and a cooldown after it, the user's own answer and their
+own added condition — with the wait on the stack, so two pieces are two independent second chances.
+**Consequences scale with level, not depth**, because all four are dangerous at depth zero. Five gametests,
+**each falsified**: unregistering the handler fails exactly those five, and removing the cooldown while leaving
+the pool fails exactly the one that exists for it. **The numbers are provisional and all in `NativePowers`.**
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
@@ -198,9 +214,15 @@ still-open 10–13.
 | `enchant/AeBacklashHandler.java` | The four game-bus listeners. Also arms Thorns' suppression — the one consequence with a half vanilla has to be stopped from doing. |
 | `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
 | `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
+| `enchant/AeStasisFailure.java` | The window's second consumer: Stasis already turned on this hit, so it must not also save. |
+| `enchant/AeEnchantments.java` | The mod's own four. Definitions only — **no effects component**, and the javadoc says why that is forced. |
+| `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
+| `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
+| `data/AeEnchantmentProvider.java` | Emits the four definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
 | `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
+| `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
