@@ -3,33 +3,28 @@
 Where this session stopped, and what it left undone. Written at the user's request on being told to stop.
 **`CLAUDE.md` is still the map of the repo; this file is only the loose ends.** Delete it once they are tied.
 
-## The branch stack
+## The branch stack — merged
 
-Nothing is merged. Four PRs, and three of them are a chain — each one is based on the branch below it, so they
-have to go in bottom-up or be rebased.
+All four PRs are in. The user chose bottom-up on 2026-09-21 and it went in that order, as merge commits:
+**#3** the backlash roll → **#4** the structure scan → **#5** thorns turns inward → **#6** section 9's powers.
+`main` is at `27377d5`.
 
-```
-main
- ├── feat/structure-scan          PR #4   the structure scan, and what counts as a wall   (independent)
- └── feat/backlash-roll           PR #3   the backlash roll + section 7's table wired up
-      └── fix/thorns-turns-inward PR #5   thorns stop going outward, + the first gametests
-           └── feat/backlash-native-powers  PR #6   section 9's four powers   ← the session ended here
-```
-
-`main` is at `fcc92a4`. Both #3 and #4 branch from it cleanly and merge cleanly; #5 and #6 were checked out on
-top rather than rebased, so merging #3 first is the cheap order. **The user has not said what to merge.** It
-was asked once, mid-session, and answered with "start work on next tasks" — so the stack is the state they
-last saw and nothing was merged on an assumption.
+#5 and #6 had been checked out on top of the branch below rather than rebased, so their PR bases pointed at
+that branch rather than at `main`. Merging the parent did **not** retarget them, because the parent branch was
+not deleted — GitHub only auto-retargets when the base branch goes. Each was retargeted to `main` by hand
+before merging; without that, #5 would have merged into `feat/backlash-roll` and landed nothing on `main`.
+Worth knowing the next time a stack is built this way. **The head branches were all kept**, so nothing is lost
+if a merge needs unpicking.
 
 ## What is green, and what that is worth
 
-At `d849ba4`, on `feat/backlash-native-powers`:
+On `main` at `27377d5`, run on the second machine after the merges:
 
 | Check | State |
 | --- | --- |
-| `./gradlew build` | passes, 139 unit tests |
+| `./gradlew build` | passes, **160 unit tests** |
 | `./gradlew runGameTestServer` | **10/10** |
-| `./gradlew runData runServerData` | `removed stale: 0` on both halves |
+| `./gradlew runData runServerData` | `removed stale: 0` on both halves (run pre-merge, on the tip branch) |
 | Live client | **booted once, nothing verified in it** — see below |
 
 Every gametest in the repo has been **falsified**: the thing it is supposed to catch was broken on purpose,
