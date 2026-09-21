@@ -26,30 +26,43 @@ class BacklashFlavourTest {
     @DisplayName("coverage")
     class Coverage {
         /**
-         * Every enchantment that ships a ceiling must have a consequence, and nothing else may have one.
+         * Everything the mod makes dangerous must have a consequence, and nothing else may have one.
          *
-         * <p>Read off the shipped datapack files rather than from a list written here, because a list written
-         * here would be a second copy of the thing being checked and would drift from the resources the mod
-         * actually loads. That is the whole point: the two are meant to be the same thirteen.
+         * <p>There are two ways to become dangerous and the table has to cover both. Section 7's thirteen
+         * ship a <b>ceiling</b> and are dangerous once pushed past it. Section 9's four ship a <b>backlash
+         * timing</b> of {@code base} and are dangerous at levels the game itself would grant. An enchantment
+         * in neither set is not the mod's business; one in either set with no row here is a danger that
+         * silently does not exist, because a firing that cannot be explained is never rolled.
+         *
+         * <p>Both halves are read off the shipped datapack files rather than from a list written here. A list
+         * would be a second copy of the thing being checked, and it would drift.
          */
         @Test
-        @DisplayName("matches the enchantments that ship a ceiling, exactly")
-        void coversEveryExtendedEnchantment() throws Exception {
-            Path ceilings = Path.of("src/main/resources/data/minecraft/aetherial/enchantment_ceiling");
-            assertTrue(Files.isDirectory(ceilings),
-                    "ceiling datapack directory moved; this test reads it to know what must be covered");
+        @DisplayName("matches the enchantments the mod makes dangerous, exactly")
+        void coversEveryDangerousEnchantment() throws Exception {
+            Set<String> dangerous = new TreeSet<>();
+            dangerous.addAll(idsIn("src/main/resources/data/minecraft/aetherial/enchantment_ceiling",
+                    "minecraft"));
+            dangerous.addAll(idsIn("src/main/resources/data/aetherial/aetherial/enchantment_backlash",
+                    "aetherial"));
 
-            Set<String> extended;
-            try (var files = Files.list(ceilings)) {
-                extended = files
-                        .map(path -> path.getFileName().toString())
+            assertEquals(dangerous, new TreeSet<>(BacklashFlavour.covered()),
+                    "the table and the shipped datapack files disagree about what is dangerous");
+        }
+
+        /** The enchantment ids one shipped registry directory declares, taken from the file names. */
+        private static Set<String> idsIn(String directory, String namespace) throws Exception {
+            Path path = Path.of(directory);
+            assertTrue(Files.isDirectory(path),
+                    directory + " moved; this test reads it to know what must be covered");
+
+            try (var files = Files.list(path)) {
+                return files
+                        .map(entry -> entry.getFileName().toString())
                         .filter(name -> name.endsWith(".json"))
-                        .map(name -> "minecraft:" + name.substring(0, name.length() - ".json".length()))
+                        .map(name -> namespace + ":" + name.substring(0, name.length() - ".json".length()))
                         .collect(Collectors.toCollection(TreeSet::new));
             }
-
-            assertEquals(extended, new TreeSet<>(BacklashFlavour.covered()),
-                    "section 7's table and the shipped ceilings disagree about which enchantments are extended");
         }
 
         @Test

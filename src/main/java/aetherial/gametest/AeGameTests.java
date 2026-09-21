@@ -37,9 +37,11 @@ public final class AeGameTests {
         TEST_INSTANCE_TYPES.register(modBus);
         modBus.addListener(AeGameTests::onRegisterTests);
         ThornsBacklashTests.registerSeam(gameBus);
+        NativePowerTests.registerSeam(gameBus);
     }
 
     private static void onRegisterTests(RegisterGameTestsEvent event) {
         ThornsBacklashTests.register(event);
+        NativePowerTests.register(event);
     }
 }

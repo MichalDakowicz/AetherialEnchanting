@@ -125,7 +125,85 @@ identifies the piece and `forTarget` separates the victim's effects from the att
   config sets `defaultRequire` to 1 — loud, unlike the `compatibilityLevel` trap. Worth deliberately
   breaking once: it is the only way to know the injection you *think* applied is not silently absent.
 
+**Thorns is the only vanilla enchantment whose `post_attack` declares `"enchanted": "victim"`.** Checked by
+reading every `data/minecraft/enchantment/*.json`: five carry a `post_attack` at all — `thorns`, `wind_burst`,
+`fire_aspect`, `channeling`, `bane_of_arthropods` — and the other four are attacker-side. So an
+`EnchantmentTarget.VICTIM` check is a cheap first guard that today rules out everything else in the game. It is
+**not** a licence to skip matching the enchantment itself, because a datapack can add a second one, and
+cancelling `doPostAttack` cancels that enchantment's whole `post_attack`.
+
+**The two identities that make per-hit state possible at all**, both load-bearing and neither obvious:
+
+| Claim | Why it holds |
+| --- | --- |
+| `EnchantedItemInUse.itemStack()` **is the same `ItemStack` instance** as `owner.getItemBySlot(slot)` | `runIterationOnEquipment` is literally `for (slot : EquipmentSlot.VALUES) runIterationOnItem(owner.getItemBySlot(slot), slot, owner, method)`. This is what lets a suppression compare stacks by `==`, which is the only comparison that tells two identically-enchanted pieces apart. |
+| `holder.value() == this` inside the mixin | One `Enchantment` instance per registry entry, so a `Holder` captured at roll time and the `this` the mixin sees are the same object. |
+
+Note `EquipmentSlot.VALUES` — the cached array is public at 26.2, and it is what vanilla iterates.
+
+**No `post_attack` effect is handed the damage amount, and that is a design constraint rather than a detail.**
+The signature above is the whole of what a dispatched effect gets: the victim and the `DamageSource`. That is
+enough to set something alight, apply an effect or deal a flat figure, and **not** enough to take a fraction of
+the blow that just landed. An enchantment that needs to know *how hard* the hit was cannot be data-driven at
+this version; it has to live on the game bus instead, against the damage events below. This is the fact that
+decided the architecture of this mod's own enchantments.
+
 ---
+
+## Where in the damage pipeline each NeoForge event sits, and what is knowable at each
+
+Verified against the patched `LivingEntity.actuallyHurt` and `LivingEntity.hurtServer`. Three events, and
+picking the wrong one produces code that is subtly wrong rather than broken:
+
+| Event | Where | What it can do |
+| --- | --- | --- |
+| `LivingIncomingDamageEvent` | before *any* reduction is computed | cancellable; `setAmount`, `setInvulnerabilityTicks`, `addReductionModifier(...)`. The amount here is **what was aimed**, not what will land. |
+| `LivingDamageEvent.Pre` | **after** armour and magic absorption are computed, **before** absorption hearts and before `setHealth` | `getNewDamage()` / `setNewDamage(float)`. The first point at which *"this hit would be fatal"* is a statement rather than a guess, and the last at which a hit can still be nullified. |
+| `LivingDamageEvent.Post` | after health has moved | **read-only — there is no setter on it.** `getHealthDamage()` is the damage actually taken off health; also `getInflictedDamage()`, `getBlockedDamage()`, `getShieldDamage()`, `getReduction(Reduction)`. |
+
+The ordering inside `actuallyHurt`, in vanilla's own comments: set the `ARMOR` reduction, compute magic
+absorption, **fire `Pre`**, capture the inflicted damage, split off absorption hearts, `setHealth`. `Post` is
+fired later, back up in `hurtServer`.
+
+Two traps worth stating outright:
+
+- **Killing the entity during `Pre` throws.** Vanilla asserts `!this.dead` immediately after the hook with a
+  `Preconditions.checkArgument`, and the message names the alternatives: use `LivingIncomingDamageEvent` or
+  `LivingDamageEvent.Post`.
+- **Judging "would this be fatal" on `LivingIncomingDamageEvent` is wrong**, and wrong in the direction that
+  looks like it works: the figure there has not met armour yet, so a save triggered on it fires for hits the
+  player's own plate was going to absorb.
+
+---
+
+## A mod's own enchantments are datapack files — and the "where does it come from" field already exists
+
+Enchantments are a datapack registry at 26.2, so there is **no `DeferredRegister` for them**. A mod's own ship
+as JSON under `data/<modid>/enchantment/`, and generating them beats hand-writing because the item tags and
+slot groups are then resolved against the real registries at generation time — a typo becomes a build failure
+instead of an enchantment that silently applies to nothing.
+
+```java
+// the provider, for the SERVER datagen run
+RegistrySetBuilder builder = new RegistrySetBuilder().add(Registries.ENCHANTMENT, AeEnchantments::bootstrap);
+new DatapackBuiltinEntriesProvider(output, RegistryPatchGenerator.createLookup(registries, builder), Set.of(MOD_ID));
+
+// the bootstrap, per entry -- note build() takes the Identifier, not the ResourceKey
+context.register(SIPHON, Enchantment.enchantment(
+    Enchantment.definition(items.getOrThrow(ItemTags.SWORD_ENCHANTABLE), weight, maxLevel,
+        minCost, maxCost, anvilCost, EquipmentSlotGroup.MAINHAND)).build(SIPHON.identifier()));
+```
+
+`DatapackBuiltinEntriesProvider` is NeoForge's (`net.neoforged.neoforge.common.data`);
+`RegistryPatchGenerator` and `RegistrySetBuilder` are vanilla's.
+
+**`#minecraft:in_enchanting_table` is the per-enchantment source field**, and it already exists — at
+`data/minecraft/tags/enchantment/in_enchanting_table.json`. A design that wants "where each enchantment can be
+obtained, declared per enchantment" does **not** need a registry of its own for it: absence from that tag means
+the enchanting table will never roll it, so an enchantment obtainable only by a mod's own machine simply stays
+out, and making one table-rollable later is one line of a datapack. The sibling tags in the same folder answer
+the neighbouring questions — `treasure`, `non_treasure`, `tradeable`, `on_random_loot`, `on_mob_spawn_equipment`,
+`tooltip_order`, `curse` and the `exclusive_set/*` group.
 
 ## Writing a gametest at 26.2 — registered in code, but not with `@GameTest`
 

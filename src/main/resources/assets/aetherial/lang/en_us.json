@@ -8,5 +8,10 @@
   "block.aetherial.pedestal": "Pedestal",
   "block.aetherial.shelf": "Aetherial Shelf",
   "block.aetherial.brazier": "Brazier",
-  "block.aetherial.warding_obelisk": "Warding Obelisk"
+  "block.aetherial.warding_obelisk": "Warding Obelisk",
+
+  "enchantment.aetherial.siphon": "Siphon",
+  "enchantment.aetherial.echo": "Echo",
+  "enchantment.aetherial.arcing": "Arcing",
+  "enchantment.aetherial.stasis": "Stasis"
 }

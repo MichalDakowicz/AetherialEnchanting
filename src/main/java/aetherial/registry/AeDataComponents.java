@@ -85,5 +85,25 @@ public final class AeDataComponents {
         DATA_COMPONENTS.registerComponentType("sealed_damage", builder -> builder
             .persistent(ExtraCodecs.NON_NEGATIVE_INT));
 
+    /**
+     * Section 9 — the game time at which a piece of Stasis armour may save its wearer again.
+     *
+     * <p>Stasis is paid for twice, at the user's asking: integrity for the save itself, and a wait before the
+     * next one. The pool alone would turn a full pool into a short spell of immortality rather than a number
+     * of second chances spread through a fight.
+     *
+     * <p><b>On the stack rather than on the player.</b> Two pieces of Stasis armour are two independent
+     * second chances, and a cooldown held by the player would silently merge them — which would make the
+     * second piece worth nothing and give no sign of it. {@code Player.getCooldowns()} was the other
+     * candidate and has the same flaw, plus it is keyed for held items and draws an overlay nothing wearing
+     * armour would ever show.
+     *
+     * <p><b>Not network-synchronised.</b> Nothing client-side reads it yet. The lookup screen of section 9
+     * will want to, and that is the moment to add a stream codec rather than now.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> STASIS_READY_AT =
+        DATA_COMPONENTS.registerComponentType("stasis_ready_at", builder -> builder
+            .persistent(Codec.LONG));
+
     private AeDataComponents() {}
 }

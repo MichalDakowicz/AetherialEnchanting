@@ -55,6 +55,31 @@ public enum BacklashFlavour {
     UNREDUCED_HIT,
 
     /**
+     * The heal reverses onto the wielder. Siphon.
+     *
+     * <p>The first of section 9's four, and they are a different kind of row from the thirteen above: each of
+     * these is <b>the power inverted</b> rather than a consequence chosen for it. That is what earned them
+     * their place in the spec, and it is also why their magnitudes scale with level and not with depth past
+     * the cap — see {@link NativePowers}.
+     */
+    SIPHON_REVERSED,
+
+    /** The echo lands on the wielder. Echo. */
+    ECHO_INWARD,
+
+    /** The chain earths through the wielder. Arcing. */
+    ARC_EARTHED,
+
+    /**
+     * Stasis fails, and the hit lands doubled. Stasis.
+     *
+     * <p><b>The second flavour that is not a thing done to the world but a change to an event</b>, like
+     * {@link #UNREDUCED_HIT} beside it — and the two are close cousins: one stops armour's enchantments
+     * helping, this one turns the save that was coming into its opposite.
+     */
+    STASIS_FAILED,
+
+    /**
      * Integrity drains double for that tick. Unbreaking, and section 7 calls it ironic.
      *
      * <p><b>The one flavour that is arithmetic rather than a thing done in the world</b>, which is why it is
@@ -98,6 +123,13 @@ public enum BacklashFlavour {
         // flavour above it.
         Map.entry("minecraft:looting", new Effect(CONSUME_DROP, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("minecraft:protection", new Effect(UNREDUCED_HIT, Set.of(BacklashAction.INCOMING_DAMAGE))),
+        // Section 9's four. They sit in the same table as section 7's thirteen on purpose: the roll asks one
+        // question -- what does this enchantment do when it turns -- and an enchantment of ours that had to be
+        // looked up somewhere else would be an enchantment the roll could forget about.
+        Map.entry("aetherial:siphon", new Effect(SIPHON_REVERSED, Set.of(BacklashAction.MELEE_ATTACK))),
+        Map.entry("aetherial:echo", new Effect(ECHO_INWARD, Set.of(BacklashAction.MELEE_ATTACK))),
+        Map.entry("aetherial:arcing", new Effect(ARC_EARTHED, Set.of(BacklashAction.MELEE_ATTACK))),
+        Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
         // Every action, because Unbreaking is on everything and its consequence is a multiplier rather than an
         // event. A pickaxe with Unbreaking X pays double whether it was mining or swinging.
         Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(BacklashAction.values()))));
