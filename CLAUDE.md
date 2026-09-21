@@ -252,12 +252,15 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/AeEnchantments.java` | The mod's own four. Definitions only — **no effects component**, and the javadoc says why that is forced. |
 | `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
 | `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
+| `enchant/RenewalRepair.java` | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail). |
+| `enchant/AeRenewalHandler.java` | Renewal on the player tick. Equipped items only — narrower than where the enchantment may be placed, and the javadoc argues the gap. |
 | `data/AeEnchantmentProvider.java` | Emits the four definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
 | `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
 | `gametest/BacklashRollTests.java` | Is the coin the one `AeBacklashDice` is holding? Two cases, both falsified. Looting, because it is the one flavour a mock player can survive being hit with. |
+| `gametest/RenewalTests.java` | Does Renewal load? One case, falsified. The repair itself is **not** reachable — reading a synced attachment on a mock throws, and the javadoc records the test that passed for the wrong reason before that was understood. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |

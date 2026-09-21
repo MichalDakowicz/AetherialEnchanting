@@ -107,5 +107,6 @@ public final class AeGameTests {
         EssenceBankTests.register(event);
         EssenceOrbTests.register(event);
         BacklashRollTests.register(event);
+        RenewalTests.register(event);
     }
 }

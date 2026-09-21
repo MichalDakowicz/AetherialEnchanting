@@ -643,7 +643,17 @@ from XP orbs, this repairs integrity from essence. The parallel is the point —
 shape, and it gives the essence pool a second job beyond ritual payments.
 
 It is **distinct from the stabiliser**: one prevents damage, the other repairs it, and a player should be able
-to choose between them or spend two slots to have both. Its name is not settled.
+to choose between them or spend two slots to have both.
+
+**It is called Renewal** (settled 2026-09-21), and it is **built**: `AeRenewalHandler` on the player tick, with
+its arithmetic in `RenewalRepair`. Three things about the build are decisions rather than details. It repairs
+**only what is equipped**, though it may be *placed* on anything with durability — repairing a chest full of
+gear would make integrity a problem solved by owning backpacks, and Mending draws the same line. It **can never
+backlash**: it ships no `enchantment_backlash` entry and no ceiling, so an enchantment whose job is repairing
+instability is never a source of it, and section 14's Brazier rule does not bind it. And **a player who cannot
+pay gets nothing** — not a free point, not a part-paid one. Renewal's model is Mending and Mending is free, so
+that is the rule most likely to be relaxed by a later edit, and it is the one thing here with tests written
+specifically to stop that.
 
 ### When an enchantment backlashes is declared per enchantment
 
@@ -1096,7 +1106,13 @@ line carries the decision and the question it left behind.
     block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
     `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
     contributions ambience makes — speed, cost, quirks — are one number or three.
-16. The name of the passive integrity-repair enchantment, and how fast it repairs.
+16. ~~The name of the passive integrity-repair enchantment~~ **— it is Renewal** (2026-09-21), and it is
+    built. **How fast it repairs is still open**, and so is what a point costs: both are provisional in
+    `RenewalRepair` and at no call site, at one point per level every hundred ticks for one essence each. The
+    cost half is really still-open 22's third part — *essence cost per point refilled* — and `RenewalRepair`
+    is deliberately the file the altar's refill should take that number **from** rather than form a second
+    opinion about. A repair the altar and Renewal priced differently would be an arbitrage a player finds
+    before we do.
 17. How much integrity a looted dangerous item carries — it sets how long the teaser window lasts before the
     item fades, which is the first impression the mod makes on most players.
 
