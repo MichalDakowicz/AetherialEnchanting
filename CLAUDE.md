@@ -341,6 +341,11 @@ constructor runs because `imageHeight` is final.
 second, later reading — one more full scan per open, and two answers whose agreement depended on callback
 order. NeoForge's `writeClientSideData` is handed the menu, so there is one survey per open.
 
+**Confirmed in a live client**, 2026-09-21: the altar opens, a bare room lists every role with what it is
+going without, placing components raises the counts on reopen, and a walled-off component reads as
+`2 (1.5 after walls)` in violet. The blocks carry placeholder textures now, so the roster can be told apart
+while testing this.
+
 **Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
 from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
 window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is
