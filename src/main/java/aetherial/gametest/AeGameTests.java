@@ -94,5 +94,6 @@ public final class AeGameTests {
         LibraryStorageTests.register(event);
         LibraryRoomTests.register(event);
         EssenceBankTests.register(event);
+        EssenceOrbTests.register(event);
     }
 }

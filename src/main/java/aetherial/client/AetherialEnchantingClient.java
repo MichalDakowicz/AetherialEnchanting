@@ -7,11 +7,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
 import aetherial.client.screen.AltarScreen;
+import aetherial.registry.AeEntities;
 import aetherial.registry.AeMenus;
 
 /**
@@ -26,9 +29,27 @@ public class AetherialEnchantingClient {
     public AetherialEnchantingClient(IEventBus modBus, ModContainer container) {
         modBus.addListener(AetherialEnchantingClient::onRegisterItemDecorations);
         modBus.addListener(AetherialEnchantingClient::onRegisterScreens);
+        modBus.addListener(AetherialEnchantingClient::onRegisterRenderers);
+        modBus.addListener(AetherialEnchantingClient::onRegisterGuiLayers);
 
         // The game bus, not the mod bus: a tooltip is built while the game is running, not while it is loading.
         IntegrityTooltip.register(NeoForge.EVENT_BUS);
+    }
+
+    /**
+     * Puts the essence tank on the HUD, above every vanilla layer.
+     *
+     * <p>{@code registerAboveAll} rather than beside a particular vanilla layer: the tank sits in a corner
+     * nothing else uses, so it has no layer to be ordered against, and being last means a resource pack that
+     * reorders vanilla's own layers cannot bury it.
+     */
+    private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(AetherialEnchanting.id("essence_tank"), new EssenceHud());
+    }
+
+    /** Gives the essence mote something to be drawn as. Without this it exists and is invisible. */
+    private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(AeEntities.ESSENCE_ORB.get(), EssenceOrbRenderer::new);
     }
 
     /** Binds the altar's menu to the screen that draws section 2's structure panel. */

@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import aetherial.AeColours;
 import aetherial.essence.AeEssence;
+import aetherial.essence.EssenceLevels;
 import aetherial.library.Library;
 import aetherial.menu.AltarMenu;
 import aetherial.structure.ComponentRole;
@@ -247,11 +248,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * on the dimmed figure; a second violet number beside it would halve what the first one says. Essence gets
      * the ordinary text colour until it has something to warn about — which is the moment a ritual is priced
      * and the player cannot afford it, and no ritual has a price yet (still-open 28).
+     *
+     * <p><b>A level, not a point total</b>, because that is the unit essence is read in (settled 2026-09-21).
+     * The HUD tank shows the same number, and both take it from {@link EssenceLevels} rather than computing it,
+     * so the panel and the corner of the screen cannot disagree.
      */
     private void extractEssenceRow(GuiGraphicsExtractor graphics, RoomSurvey room) {
         int y = essenceY(room);
+        int level = EssenceLevels.levelFor(AeEssence.balance(this.player));
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.essence"), LEFT_MARGIN, y, TEXT);
-        this.extractFigure(graphics, Component.literal(String.valueOf(AeEssence.balance(this.player))), y, TEXT);
+        this.extractFigure(graphics, Component.literal(String.valueOf(level)), y, TEXT);
     }
 
     /**

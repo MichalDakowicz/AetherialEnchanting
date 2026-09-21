@@ -54,10 +54,13 @@ public final class AeAttachments {
      * <i>viewed and spent</i>; a pool an altar held could not be banked before the first altar existed, and
      * could be lost to one that was broken, griefed or forgotten. See {@code AeEssence} for the reading half.
      *
-     * <p><b>{@code copyOnDeath} because a creeper is not a tax.</b> Essence is banked labour, and section 10
-     * puts it in the same class of thing as a skill rather than as cargo — it cannot be piped, shared or
-     * automated, so losing it on death would be losing something the player cannot rebuild by any route except
-     * doing the work again. It is also the same argument the section already accepts for griefing.
+     * <p><b>Deliberately not {@code copyOnDeath}</b>, and that is a reversal worth recording. It was
+     * {@code copyOnDeath} when essence was a hidden balance: losing banked labour to a creeper read as a
+     * strange tax, since essence cannot be piped, shared or automated and can only be rebuilt by doing the work
+     * again. Essence is now a <b>second experience bar</b> (settled 2026-09-21), and a bar that death cannot
+     * touch is not a bar worth protecting — so the default became "lose it" and the exceptions became
+     * explicit. {@code AeEssenceSources.onClone} is where they are, and they are vanilla's own: returning from
+     * the End, and {@code keepInventory}.
      *
      * <p><b>Synced only to its owner</b>, which is the part worth reading twice. The one-argument
      * {@code sync(StreamCodec)} sends to every client that receives the holding object, and for a player
@@ -70,10 +73,9 @@ public final class AeAttachments {
     public static final Supplier<AttachmentType<Essence>> ESSENCE = ATTACHMENTS.register(
         "essence",
         () -> AttachmentType.builder(() -> Essence.EMPTY)
-            // serialize before copyOnDeath, and not for tidiness: copyOnDeath throws outright if no serializer
-            // has been set yet, so the chain only works in this order.
             .serialize(ESSENCE_CODEC)
-            .copyOnDeath()
+            // No copyOnDeath -- see above. Death is handled explicitly so that it can scatter part of the bank
+            // before the rest is lost, which a blanket copy could not express either way.
             .sync((holder, to) -> holder == to, ESSENCE_STREAM_CODEC)
             .build());
 

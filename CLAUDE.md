@@ -270,7 +270,13 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
-| `essence/AeEssenceSources.java` | Where essence comes from. One listener, on `LivingExperienceDropEvent`. Takes nothing from the player, and excludes players as victims. |
+| `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
+| `essence/EssenceLevels.java` | Essence as **levels**. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
+| `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
+| `registry/AeEntities.java` | Entity types. One: the essence mote. |
+| `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |
+| `client/EssenceHud.java` | The essence tank, bottom-right, always on screen. Reads `EssenceLevels`, decides nothing. |
+| `gametest/EssenceOrbTests.java` | Does a scatter add up? Two cases, falsified. Pickup and death are **not** reachable — the mock-player trap. |
 | `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
 | `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
 | `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
@@ -423,17 +429,40 @@ accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.
 negative, the compact constructor would clamp that to zero, and a bank that empties itself is a bug a player
 quits over rather than reports.
 
+**Essence is a second experience bar** (settled 2026-09-21), which replaced the silent balance it started as.
+Points are storage; **levels are the interface**, on vanilla's own curve — mirrored deliberately, because a
+player already knows how fast that bar moves. `EssenceLevels` is game-free and checked against vanilla's
+published totals (352 / 394 / 1628), so a drift there means essence has stopped being a second xp bar. **Only
+the total is stored**: three fields updated by different paths eventually disagree, one derived number cannot.
+
+**It drops and you walk over it.** A kill scatters **motes**, split into several rather than one, because the
+size of a scatter is the only feedback about how much was gained or lost. **`EssenceOrb` is not an
+`ExperienceOrb` subclass**, and that is correctness rather than taste: vanilla's merging is `private`, cannot be
+overridden, and matches on `EntityTypeTest.forClass(ExperienceOrb.class)` — so a subclass would merge with
+vanilla orbs and quietly turn one resource into the other. The physics are written out instead, with no merging
+at all, which is why `award` splits by a cap.
+
+**A tank bottom-right**, vertical, always drawn. Vertical so it is never mistaken for the xp bar; always drawn
+because an empty tank is how a player learns the resource exists, and the mod has no other permanent surface.
+The renderer reuses **vanilla's orb texture in the mod's violet** — no new art before the blocks have a look,
+the same rule `AltarScreen` follows.
+
+**Death costs it**, seven a level capped at a hundred, scattered as motes; **the rest is lost.** That reversed
+`copyOnDeath`, which was right for a hidden balance and wrong for a bar — so the default became "lose it" and
+the exceptions became explicit, and they are vanilla's: returning from the End, and `keepInventory`.
+
 **Essence comes from kills**, the first of the three sources the user named — the others being the magician's
-trades and an experience-to-essence ritual, both sitting behind subsystems that do not exist. The rate **rides
-vanilla's own experience number** rather than a per-mob table of ours: experience is already the game's opinion
-of how significant a kill was, so a chicken is worth almost nothing and a boss a great deal, with no list for
-this mod to own, get wrong, or fail to extend to modded mobs — and §10's *renewable, never dead-ending* falls
-out by construction. **Nothing is taken from the player**: essence is banked beside the experience, never out of
-it, because a cut would quietly tax vanilla enchanting and extraction already charges experience separately.
-**Killing a player grants nothing** — that would make PvP an essence farm. The fraction is paid as a **chance
-rather than floored**, which is the rule worth remembering here: at a quarter-point each, a chicken is worth less
-than one whole essence, and flooring would pay nothing forever for every small mob in the game. All the numbers
-are in `EssenceGain` and at no call site.
+trades and an experience-to-essence ritual, both behind subsystems that do not exist. The rate **rides vanilla's
+own experience number** rather than a per-mob table of ours, so a chicken is worth almost nothing and a boss a
+great deal with nothing for this mod to maintain, and §10's *renewable, never dead-ending* falls out by
+construction. **Nothing is taken from the player's xp.** **Killing a player scatters nothing.** The fraction is
+paid as a **chance rather than floored** — at a quarter-point each a chicken is worth less than one whole
+essence, and flooring would pay nothing forever for every small mob.
+
+**What is not covered by a test, and why.** Pickup, the death scatter and the respawn rules all write the synced
+essence attachment through a `ServerPlayer` — and the only server player a gametest can build has a null
+`connection`, so NeoForge's own sync path throws on it. The scatter arithmetic is gametested and falsified; the
+rest are test rows. `docs/API-NOTES-26.2.md` carries the trap.
 
 Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
 `canAfford` from `>=` to `>` fails exactly the boundary case in each of the gametest and the unit tests.

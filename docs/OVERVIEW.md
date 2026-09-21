@@ -721,6 +721,26 @@ about the player rather than about the altar. Spending is **all-or-nothing** —
 does not happen, which is the one place essence deliberately behaves unlike integrity, a pool that drains to
 zero. There is **no cap**, because this section does not give one.
 
+**Essence is a second experience bar** (settled 2026-09-21), and that shapes everything about it:
+
+- **Read in levels, not points.** Points are storage; levels are the interface. The curve is **vanilla's own**
+  — mirrored deliberately, because a player already knows in their hands how fast that bar moves, and a curve
+  of our own would have to be learned for no gain. What makes essence a different resource is the rate it is
+  *earned* at, not the shape of its levels. Only the total is stored; level and progress are derived every time
+  they are asked for, because three fields updated by different paths eventually disagree and one cannot.
+- **It drops, and you walk over it.** Killing something scatters **motes** on the ground rather than adding a
+  number to a hidden bank — a payout you did not see teaches nobody where essence comes from. A scatter is
+  split into several motes rather than one, because the size of the scatter is the only feedback about how much
+  was just gained or lost. Motes are **not** a subclass of vanilla's experience orb: its merging is private and
+  matches on its own class, so a subclass would merge with vanilla orbs and silently convert one resource into
+  the other. The physics are written out instead and there is no merging at all.
+- **A tank in the corner.** A vertical bar bottom-right, always on screen, filling upwards. Vertical rather
+  than horizontal so it is never mistaken for the experience bar at a glance, and always drawn even at nothing
+  — an empty tank is how a player learns the resource exists, and this mod has no other always-visible surface.
+- **Death costs it.** Seven points a level, capped at a hundred, scattered as motes exactly as vanilla scatters
+  experience; **the rest is lost.** A bar death cannot touch is not a bar worth protecting. The two exceptions
+  are vanilla's: returning from the End, and `keepInventory`.
+
 **Essence comes from killing things**, which is the first of three sources named for it — the other two being
 the magician's trades and a ritual that converts experience to essence. Kills came first because they are the
 only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not
@@ -732,15 +752,14 @@ Experience is already the game's opinion of how significant a kill was, so a chi
 a boss is worth a great deal, with no list for this mod to own, get wrong, or fail to extend to modded mobs. It
 also settles *renewable and never dead-ending* by construction, since experience is infinitely renewable.
 
-**Nothing is taken from the player.** Essence is banked *beside* the experience, not out of it: a cut would
-quietly tax vanilla enchanting, which section 1 is explicit about not doing, and extraction already charges
-experience separately, so experience would be paying twice. **Killing a player grants nothing** — that would
-make PvP an essence farm and put a currency on killing people, which is nowhere in this spec.
+**Nothing is taken from the player's experience.** Essence is scattered *beside* the experience, not out of it:
+a cut would quietly tax vanilla enchanting, which section 1 is explicit about not doing, and extraction already
+charges experience separately, so experience would be paying twice. **Killing a player scatters nothing** — that
+would make PvP an essence farm and put a currency on killing people, which is nowhere in this spec.
 
 The fraction is paid as a **chance rather than floored**, which is vanilla's own idiom and matters more than it
 looks: at a quarter-point each, a chicken is worth less than one whole point, and integer arithmetic would floor
-that to nothing forever for every small mob in the game. A player who killed only chickens would bank nothing
-and have no way to find out why — the dead-end this section forbids.
+that to nothing forever for every small mob in the game.
 
 ---
 

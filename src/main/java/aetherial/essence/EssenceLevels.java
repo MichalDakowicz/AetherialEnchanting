@@ -1,0 +1,151 @@
+package aetherial.essence;
+
+/**
+ * Essence as <b>levels</b>, which is the unit a player deals in (settled 2026-09-21).
+ *
+ * <p>Essence is a second experience bar: it is earned in points, but it is <i>read</i>, spent and lost in
+ * levels, and the bar that shows it fills and empties the way the vanilla one does. Points are storage; levels
+ * are the interface.
+ *
+ * <p><b>Only the total is stored.</b> Level and progress are derived here, every time they are asked for.
+ * Vanilla keeps all three on the player — {@code totalExperience}, {@code experienceLevel},
+ * {@code experienceProgress} — and they are famously able to disagree, because three fields updated by
+ * different code paths eventually will. One number that everything else is computed from cannot.
+ *
+ * <p><b>The curve is vanilla's own.</b> Mirroring it is the decision rather than a shortcut: the brief is that
+ * essence behaves like a second experience bar, and a player already knows in their hands how fast that one
+ * moves — early levels arriving quickly and later ones dragging. A curve of our own would have to be learned
+ * for no gain. The rate essence is <i>earned</i> at is what makes it a different resource, and that lives in
+ * {@link EssenceGain}.
+ *
+ * <p>Deliberately free of {@code net.minecraft} imports, per the workspace rule. All of it is arithmetic, and
+ * every number here is provisional (still-open 5) in the sense that the curve could be retuned — but it is one
+ * of the few sets of numbers in this mod that is not arbitrary, because it is copied from somewhere a player
+ * has already internalised.
+ */
+public final class EssenceLevels {
+    /**
+     * The two points where vanilla's curve changes gear, and the reason this class is piecewise at all.
+     *
+     * <p>Levels below {@link #FIRST_BREAK} cost {@code 2L + 7} each, then {@code 5L - 38}, then
+     * {@code 9L - 158}. Those are vanilla's own constants.
+     */
+    public static final int FIRST_BREAK = 16;
+    public static final int SECOND_BREAK = 31;
+
+    /**
+     * How many points a death scatters, at most.
+     *
+     * <p>Vanilla's own rule, for the same reason the curve is: seven points per level, capped. The cap is what
+     * stops a deep death from being unrecoverable — without it a player who had banked for hours would lose a
+     * pile they could never chase down before it despawned, and section 10 requires essence never to dead-end.
+     */
+    public static final int DROP_PER_LEVEL = 7;
+    public static final int MAX_DROP = 100;
+
+    private EssenceLevels() {}
+
+    /**
+     * How many points it costs to go from {@code level} to the next one.
+     *
+     * <p>Vanilla's {@code Player.getXpNeededForNextLevel}, kept in the same shape so that a reader who knows
+     * that method recognises this one.
+     */
+    public static int pointsToNext(int level) {
+        if (level < 0) {
+            return 7;
+        }
+        if (level >= SECOND_BREAK) {
+            return 112 + (level - 30) * 9;
+        }
+        if (level >= FIRST_BREAK - 1) {
+            return 37 + (level - 15) * 5;
+        }
+        return 7 + level * 2;
+    }
+
+    /**
+     * The running total needed to <b>reach</b> {@code level}.
+     *
+     * <p>Closed form rather than a loop, and that is worth the three cases: this is asked for on every frame the
+     * bar is drawn, and a player with a very large bank would otherwise pay a loop of thousands of iterations
+     * per frame for a number that has an exact expression.
+     *
+     * <p>Each branch is written over a common denominator of two so that it stays <b>integer arithmetic</b> —
+     * the halves in the usual form of these formulas are exact (every numerator below is even), but writing them
+     * as {@code 2.5 * level * level} would introduce floating point into a value that indexes a bar and would
+     * eventually be off by one at some level nobody tests.
+     */
+    public static long pointsForLevel(int level) {
+        if (level <= 0) {
+            return 0;
+        }
+        long l = level;
+        if (level <= FIRST_BREAK) {
+            return l * l + 6 * l;
+        }
+        if (level <= SECOND_BREAK) {
+            return (5 * l * l - 81 * l + 720) / 2;
+        }
+        return (9 * l * l - 325 * l + 4440) / 2;
+    }
+
+    /**
+     * The level a bank of {@code totalPoints} has reached.
+     *
+     * <p>Estimated from the inverse of the curve and then corrected, rather than counted up from zero. The
+     * correction is the part that matters: the inverse involves a square root, and trusting a {@code double}
+     * to land on the right side of an exact integer boundary is how a bar reads one level too high at precisely
+     * the moment a player fills it. The loops below are bounded by a step or two in practice and settle the
+     * answer against {@link #pointsForLevel}, which is exact.
+     */
+    public static int levelFor(long totalPoints) {
+        if (totalPoints <= 0) {
+            return 0;
+        }
+
+        int level = (int) Math.max(0, Math.sqrt(Math.max(0.0, (double) totalPoints)) - 3);
+
+        while (pointsForLevel(level + 1) <= totalPoints) {
+            level++;
+        }
+        while (level > 0 && pointsForLevel(level) > totalPoints) {
+            level--;
+        }
+        return level;
+    }
+
+    /**
+     * How far into the current level a bank sits, in {@code [0, 1)}.
+     *
+     * <p>Never reaches one: a bank exactly on a boundary has <i>started</i> the next level rather than finished
+     * the last, which is what keeps a full bar from ever sitting there unmoving after a gain.
+     */
+    public static float progress(long totalPoints) {
+        if (totalPoints <= 0) {
+            return 0.0F;
+        }
+        int level = levelFor(totalPoints);
+        long into = totalPoints - pointsForLevel(level);
+        int span = pointsToNext(level);
+        if (span <= 0) {
+            return 0.0F;
+        }
+        return Math.clamp((float) into / (float) span, 0.0F, 0.999F);
+    }
+
+    /**
+     * How many points a player carrying {@code totalPoints} scatters when they die.
+     *
+     * <p>Vanilla's rule: seven a level, capped, and never more than they actually have. The last clause is not
+     * in vanilla's version and has to be here, because vanilla computes from a level it is about to clear while
+     * this computes from a total that must not be allowed to go negative.
+     */
+    public static int dropOnDeath(long totalPoints) {
+        if (totalPoints <= 0) {
+            return 0;
+        }
+        long scattered = Math.min((long) levelFor(totalPoints) * DROP_PER_LEVEL, MAX_DROP);
+        return (int) Math.min(scattered, totalPoints);
+    }
+}
