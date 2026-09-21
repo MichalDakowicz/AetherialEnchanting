@@ -46,6 +46,7 @@ public final class AeGameTests {
         AltarSurveyTests.register(event);
         AltarMenuTests.register(event);
         UtilityPowerTests.register(event);
+        LibraryStorageTests.register(event);
         EssenceBankTests.register(event);
     }
 }

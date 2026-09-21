@@ -181,12 +181,28 @@ because capacity is derived from the room and holding a copy would be caching so
 **A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
 take more, since destroying the overflow would break the conservation rule section 6 relies on.
 
-⚠ **Where the library lives is not decided, and this section is why.** Section 14 gives capacity to the
-*room*'s shelves, which reads as one library per altar. But the paragraph above compares the library to the
-essence pool — and that pool turned out to be **per-player** (section 10), which was settled after this section
-was written. So the sentence that was meant to fix the library's home now points the other way, and the two
-readings build different things. The data structure is identical either way; only its home and its persistence
-differ, which is why that half is built and this one is not.
+**The library belongs to the altar** (settled 2026-09-21). Your library room is a place you go to, its capacity
+comes from its own shelves, and what is filed there stays there — break the altar and the books are stranded.
+This section's comparison to the essence pool is therefore about *storage being a system rather than a
+container*, and not about where it lives: essence went the other way and follows the person, because capacity is
+a fact about a room in a way a bank balance is not.
+
+It is stored on the altar's block entity, which is the first state in the mod a player authored — the survey
+beside it is still deliberately unsaved, because a survey is derived from blocks that are themselves saved and a
+cache restored from disk can be wrong on load. **Books per shelf is 16**, provisional (still-open 13), chosen to
+be legible rather than tuned: this section's whole argument for linear storage is that a player can count
+shelves and know their capacity, and 17 would satisfy the arithmetic while defeating the reason for it.
+
+**The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
+and a failed decode reaches the block entity as "nothing stored" — indistinguishable from an altar that never
+held anything, which is the contents gone. One malformed row costs that row.
+
+⚠ **What happens to a stocked library when the altar is broken is not decided.** "Stranded there" settles
+*locality* — the library does not follow you — without saying whether breaking the altar drops the books, keeps
+them in the dropped item, or loses them. Section 6's conservation rule argues against losing them. This is not
+yet reachable: **nothing can file anything into a library**, because the extraction ritual of section 5 does not
+exist, so an altar broken today has an empty library and nothing to lose. It has to be answered before filing
+is built.
 
 ---
 

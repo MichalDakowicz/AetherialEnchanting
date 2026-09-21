@@ -41,6 +41,15 @@ public final class Library {
     public static final Library EMPTY = new Library(Collections.emptyNavigableMap());
 
     /**
+     * How many books one Aetherial Shelf holds — <b>still-open 13, provisional, and this is its one home.</b>
+     *
+     * <p>Chosen to be legible rather than tuned, because section 14's whole argument for linear storage is that
+     * <i>a player must be able to count shelves and know their capacity, exactly as they can with chests</i>. A
+     * round power of two multiplies in the head; 17 would satisfy the arithmetic and defeat the reason for it.
+     */
+    public static final int BOOKS_PER_SHELF = 16;
+
+    /**
      * Kind to how many of it. Sorted by {@link LibraryEntry}'s own order, so iteration is stable and a surface
      * never has to sort — two libraries holding the same things always read the same way round.
      */
@@ -48,6 +57,26 @@ public final class Library {
 
     private Library(Map<LibraryEntry, Integer> counts) {
         this.counts = counts;
+    }
+
+    /**
+     * Rebuilds a library from stored tallies — the load half of persistence.
+     *
+     * <p><b>A row with a count of zero or less is dropped rather than thrown on</b>, and that is the one place
+     * this class is deliberately lenient. Everything else here rejects nonsense because it is constructed by
+     * the mod; these tallies come off disk and can have been edited by hand or written by an older rule. The
+     * alternative is that one malformed row fails the whole decode and an altar loads with an <i>empty</i>
+     * library — which would destroy everything a player had filed, to protect them from one bad entry. Section
+     * 6's conservation rule makes that trade obvious in one direction.
+     */
+    public static Library of(Map<LibraryEntry, Integer> tallies) {
+        TreeMap<LibraryEntry, Integer> kept = new TreeMap<>();
+        tallies.forEach((entry, count) -> {
+            if (entry != null && count != null && count > 0) {
+                kept.merge(entry, count, Integer::sum);
+            }
+        });
+        return kept.isEmpty() ? EMPTY : new Library(Collections.unmodifiableNavigableMap(kept));
     }
 
     /** How many books are held in total. The number capacity is measured against. */

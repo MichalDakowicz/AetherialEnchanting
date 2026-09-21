@@ -271,7 +271,9 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
 | `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
-| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** **Has no home yet** — see below. |
+| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
+| `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
+| `gametest/LibraryStorageTests.java` | Does a filed library survive save and load? Three cases, driven **through the block entity**, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
@@ -460,11 +462,36 @@ the conservation rule §6 leans on. Add and remove both refuse rather than clamp
 `Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
 the player's item and file nothing.
 
-⚠ **It has no home, and that is a question rather than an omission.** §14 gives capacity to the *room*'s
-shelves, which reads as one library per altar; §4 compares the library to the essence pool, which turned out
-per-player in §10 — a decision taken *after* §4 was written, so the sentence meant to settle the home now points
-the other way. The two readings persist to different places and behave differently when an altar is broken. The
-structure is identical either way, which is why it is built and the wiring is not. Asked in the cellar.
+**It lives on the altar** (settled 2026-09-21): a library room is a place you go to, its capacity is its own
+shelves, and what is filed there stays there. §4's comparison to the essence pool is about storage being a
+*system* rather than a container, not about where it lives — essence went the other way, because capacity is a
+fact about a room in a way a bank balance is not. **Books per shelf is 16**, provisional, chosen legible rather
+than tuned: §14's argument for linear storage is that a player can count shelves and know their capacity, and 17
+would satisfy the arithmetic while defeating the point of it.
+
+So `AltarBlockEntity` now has `saveAdditional`/`loadAdditional`, which its javadoc promised it would acquire
+"when the altar acquires state a player authored". **The survey beside it is still unsaved, and that is one rule
+rather than an inconsistency**: a survey is derived from blocks that are themselves saved, so persisting it would
+persist a cache; the library is the opposite, because nothing else in the world records what was filed.
+`setLibrary` exists rather than a bare field purely so `setChanged` cannot be forgotten — a library correct in
+memory and absent after a restart would look like the altar eating books at random.
+
+**The codec is lenient row by row on purpose.** A strict one fails the whole list on one bad entry, and a failed
+decode reaches the block entity as "nothing stored", which is indistinguishable from an altar that never held
+anything — the contents gone, to protect the player from one malformed row. §6's conservation rule makes that
+trade obvious in one direction, and the third gametest holds the decision in place.
+
+**Two process notes worth keeping.** The storage tests first drove the codec directly, passed, and proved
+almost nothing: deleting the block entity's `loadAdditional` left them all green. They now go through
+`saveCustomOnly`/`loadCustomOnly` — the public `final` pair that routes through the protected overrides — and
+that falsification fails exactly two of the three. And the lenient-row test initially asserted the wrong row:
+`Library` keeps its contents sorted, so `aetherial:siphon` is row 0, not the entry added first. Both rows are
+now derived from the library itself.
+
+⚠ **What a broken altar does to a stocked library is not decided.** "Stranded there" settles locality without
+saying whether the books drop, ride the dropped item, or are lost. Not yet reachable — **nothing can file
+anything into a library**, because §5's extraction ritual does not exist — but it has to be answered before
+filing is built.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

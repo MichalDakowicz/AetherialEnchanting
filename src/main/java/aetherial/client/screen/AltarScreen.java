@@ -5,9 +5,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import org.jspecify.annotations.Nullable;
 
 import aetherial.AeColours;
 import aetherial.essence.AeEssence;
+import aetherial.library.Library;
 import aetherial.menu.AltarMenu;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -35,7 +37,7 @@ import aetherial.structure.RoomSurvey;
  * pose already translated by {@code leftPos}/{@code topPos}, so every coordinate below is panel-relative —
  * §8 and §13 of the workspace API notes carry the whole of this.
  *
- * <h2>What a missing role costs you</h2>
+ * <h2>The second line under a row</h2>
  *
  * <p>A role the room has none of gets a second line naming <b>what it would unlock</b> — extraction, the
  * library, curse purging. Those are section 14's own table, not an invention: each operation component's
@@ -43,10 +45,12 @@ import aetherial.structure.RoomSurvey;
  * the panel can answer "what do I not have yet" without answering "what should I build next", which is the
  * line it would have to invent.
  *
- * <p><b>Only the absent roles carry that line.</b> For a role the player already has, the capability is a
- * reminder they do not need and six of them would bury the figures this screen exists to show. The panel is
- * therefore a different height depending on the room, which is why {@link #heightFor} is computed from the
- * survey before the constructor runs.
+ * <p><b>No role the player already has repeats that reminder</b> — six of them would bury the figures this
+ * screen exists to show. Two roles earn a different second line instead, and only because their count does not
+ * answer the question a player actually has: Braziers say how far past the cap they reach, and Shelves say how
+ * many books they hold. {@link #subLineFor} is the single rule for all three, because the panel's height is
+ * computed from it before the constructor runs and two places deciding which rows are tall is how a panel draws
+ * past its own background.
  */
 public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /**
@@ -97,14 +101,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private static final int BOTTOM_MARGIN = 12;
 
     /**
-     * <b>26.2 note:</b> {@code imageWidth} and {@code imageHeight} are {@code final} and are set through the
-     * five-argument constructor. Every 1.21-era guide assigns them in the body, which no longer compiles.
-     *
-     * <p>That is also why the height is computed by a static rather than adjusted afterwards: the panel grows
-     * by a line for every role the room is missing, and there is no longer a field to correct once the rows
-     * have been counted.
-     */
-    /**
      * The player whose bank the essence line shows.
      *
      * <p>Taken from the inventory handed to the constructor rather than from {@code Minecraft.getInstance()}:
@@ -113,6 +109,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private final Player player;
 
+    /**
+     * <b>26.2 note:</b> {@code imageWidth} and {@code imageHeight} are {@code final} and are set through the
+     * five-argument constructor. Every 1.21-era guide assigns them in the body, which no longer compiles.
+     *
+     * <p>That is also why the height is computed by a static rather than adjusted afterwards: the panel grows
+     * by a line for every role that carries a second one, and there is no longer a field to correct once the
+     * rows have been counted.
+     */
     public AltarScreen(AltarMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, PANEL_WIDTH, heightFor(menu.room()));
         this.player = inventory.player;
@@ -131,7 +135,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int height = 0;
         for (ComponentRole role : ComponentRole.values()) {
             height += ROW_HEIGHT;
-            if (room.count(role) == 0 || showsReach(role, room)) {
+            if (subLineFor(role, room) != null) {
                 height += SUB_ROW_HEIGHT;
             }
         }
@@ -139,15 +143,41 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     }
 
     /**
-     * Whether this role's row carries the over-cap reach line.
+     * The second line under a role's row, or {@code null} when it has none.
      *
-     * <p>Braziers only, and only when the room has some — section 14 gives the depth gate to the Brazier alone,
-     * and an absent role is already saying what it costs you. A room with Braziers is the one case where the
-     * count on its own is not the answer a player wants: <b>what they want to know is how far past the cap it
-     * reaches</b>, and the curve between the two is diminishing, so they cannot work it out from the count.
+     * <p>One rule rather than a growing pile of special cases, and the reason to keep it one is that the height
+     * of the panel is computed from it before the constructor runs — two places deciding which rows are tall is
+     * how a panel ends up drawing past its own background.
+     *
+     * <p>Three kinds of line, in order of precedence:
+     *
+     * <ul>
+     *   <li><b>An absent role</b> says what the room is going without. Section 14's own table, and it beats
+     *       everything below because a role you do not have has no figures worth qualifying.</li>
+     *   <li><b>Braziers</b> say how far past the cap they reach. The count alone cannot answer it — the power
+     *       curve diminishes, so four reach two levels and nine reach three, and nobody derives that from a
+     *       tally. A walled-in Brazier reading {@code +0} beside a count of 1 is the whole obstruction lesson
+     *       in one line, which is why it is drawn whatever the reach turns out to be.</li>
+     *   <li><b>Shelves</b> say how many books they hold. Section 14's argument for linear storage is precisely
+     *       that a player can count shelves and know their capacity, so the panel had better do the
+     *       multiplication where they can see it.</li>
+     * </ul>
+     *
+     * <p><b>The shelf line is capacity alone, not "used of capacity".</b> Nothing can file anything into a
+     * library yet — the extraction ritual does not exist — so a used figure would be a permanent zero, and a
+     * zero that cannot change is furniture implying an interaction that is not there. Capacity needs no library
+     * on the client either: it is the shelf count times a constant, both of which the panel already has.
      */
-    private static boolean showsReach(ComponentRole role, RoomSurvey room) {
-        return role == ComponentRole.BRAZIER && room.count(role) > 0;
+    private static @Nullable Component subLineFor(ComponentRole role, RoomSurvey room) {
+        if (room.count(role) == 0) {
+            return Component.translatable("gui.aetherial.altar.unlocks." + role.componentName());
+        }
+        return switch (role) {
+            case BRAZIER -> Component.translatable("gui.aetherial.altar.reach", String.valueOf(room.steps(role)));
+            case SHELF -> Component.translatable("gui.aetherial.altar.shelf_capacity",
+                String.valueOf(room.capacity(role, Library.BOOKS_PER_SHELF)));
+            default -> null;
+        };
     }
 
     /** The y of the rule under the role block, panel-relative. */
@@ -245,13 +275,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (count == 0) {
             graphics.text(this.font, name, LEFT_MARGIN, y, TEXT_ABSENT);
             this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.none"), y, TEXT_ABSENT);
-
-            // What the room is going without. Section 14's table, one key per role -- see the class javadoc for
-            // why this is not the same as telling the player what to build next.
-            graphics.text(this.font,
-                Component.translatable("gui.aetherial.altar.unlocks." + role.componentName()),
-                LEFT_MARGIN + SUB_ROW_INDENT, y + ROW_HEIGHT - 2, TEXT_ABSENT);
-            return y + ROW_HEIGHT + SUB_ROW_HEIGHT;
+            return this.extractSubLine(graphics, role, room, y);
         }
 
         graphics.text(this.font, name, LEFT_MARGIN, y, TEXT);
@@ -275,18 +299,21 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // meant to go and look at. AeColours is the single home for that value -- see still-open 24. The alpha
         // byte is added here because AeColours holds RGB without it, which is what the tooltip tint wants.
         this.extractFigure(graphics, figure, y, dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+        return this.extractSubLine(graphics, role, room, y);
+    }
 
-        if (!showsReach(role, room)) {
+    /**
+     * Draws this role's second line if it has one, and reports where the next row starts.
+     *
+     * <p>The one place a sub-line is drawn, so that it cannot get out of step with {@link #subLineFor}, which
+     * is what the panel's height was computed from before this object existed.
+     */
+    private int extractSubLine(GuiGraphicsExtractor graphics, ComponentRole role, RoomSurvey room, int y) {
+        Component subLine = subLineFor(role, room);
+        if (subLine == null) {
             return y + ROW_HEIGHT;
         }
-
-        // Section 14's "the room is the progression", said as a number. The count alone cannot answer it: the
-        // power curve diminishes, so four Braziers reach two levels and nine reach three, and no player is
-        // going to derive that from a tally. A walled-in Brazier reading "+0" beside a count of 1 is the whole
-        // obstruction lesson in one line, which is why this is drawn whatever the reach turns out to be.
-        graphics.text(this.font,
-            Component.translatable("gui.aetherial.altar.reach", String.valueOf(room.steps(role))),
-            LEFT_MARGIN + SUB_ROW_INDENT, y + ROW_HEIGHT - 2, TEXT_ABSENT);
+        graphics.text(this.font, subLine, LEFT_MARGIN + SUB_ROW_INDENT, y + ROW_HEIGHT - 2, TEXT_ABSENT);
         return y + ROW_HEIGHT + SUB_ROW_HEIGHT;
     }
 

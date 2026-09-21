@@ -26,6 +26,7 @@
   "gui.aetherial.altar.dimmed": "%s (%s after walls)",
   "gui.aetherial.altar.essence": "Essence",
   "gui.aetherial.altar.reach": "over-cap reach +%s",
+  "gui.aetherial.altar.shelf_capacity": "holds %s books",
 
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
