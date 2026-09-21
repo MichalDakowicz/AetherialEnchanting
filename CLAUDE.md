@@ -327,12 +327,21 @@ payload, a handler and a cadence, and the ritual GUI will need those anyway. Bui
 screen. The survey is **rebuilt client-side rather than pre-formatted**, so `RoomSurvey`'s own arithmetic is the
 single source of truth for both sides.
 
-§2's other half — **what is missing for the next capability** — is deliberately absent: which component grants
-which operation is still-open 30, so that line would be inventing the progression rather than showing it. A
-role the room has none of reads as absent, which is the weakest honest form of the question.
+**A role the room has none of gets a second line naming what it would unlock** — no extraction, no library, no
+curse purging. That is §14's own table, not an invention; only the *order* components should be built in is
+open (still-open 30), so the panel answers *what do I not have yet* without answering *what should I build
+next*, which is the line it would have to make up. Only absent roles carry it — six reminders would bury the
+figures the screen exists for — so **the panel is a different height per room**, computed before the
+constructor runs because `imageHeight` is final.
 
-Two gametests cover the wire, both falsified: swapping the two fields' order fails the round-trip, and dropping
-the length prefix on an empty survey fails the bare-altar case with a buffer underrun. `imageWidth` and
+**Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
+from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
+window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is
+still for repeated *machine* asks, which is what it was always for.
+
+Three gametests cover it, all falsified: swapping the two wire fields fails the round-trip, dropping the length
+prefix on an empty survey fails the bare-altar case with a buffer underrun, and serving `surveyForOpening` from
+the cache fails the staleness case. `imageWidth` and
 `imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:

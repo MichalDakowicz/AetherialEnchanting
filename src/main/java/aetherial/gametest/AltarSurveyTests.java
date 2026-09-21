@@ -45,6 +45,8 @@ public final class AltarSurveyTests {
             AltarSurveyTests::isCachedBetweenAsks);
         AeGameTest.register(event, "altar_survey_rescans_after_invalidate",
             AltarSurveyTests::rescansAfterInvalidate);
+        AeGameTest.register(event, "altar_survey_for_opening_is_never_cached",
+            AltarSurveyTests::openingIsNeverCached);
     }
 
     /**
@@ -116,6 +118,33 @@ public final class AltarSurveyTests {
         if (withObelisk - without != 1) {
             helper.fail(Component.literal(
                 "removing the obelisk moved the count by " + (withObelisk - without) + " rather than by 1"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Opening the panel always rescans, whatever the cache holds.
+     *
+     * <p>The sequence a player actually performs: open the altar, notice something is missing, place it, open
+     * the altar again — all of it well inside one cache window. This is the one ask that must never be served
+     * stale, because the answer is being compared against a block the player is standing next to.
+     *
+     * <p>Note that no {@code invalidateSurvey} is called here. That is the test: the second reading is expected
+     * to differ from the first purely because opening is what it is.
+     */
+    private static void openingIsNeverCached(GameTestHelper helper) {
+        AltarBlockEntity altar = placeAltar(helper);
+
+        // Warm the cache through the ordinary path first, so a stale answer is available to be served.
+        int before = altar.surveyForOpening(helper.getLevel()).count(ComponentRole.WARDING_OBELISK);
+
+        helper.setBlock(new BlockPos(2, 1, 0), AeBlocks.WARDING_OBELISK.get());
+
+        int after = altar.surveyForOpening(helper.getLevel()).count(ComponentRole.WARDING_OBELISK);
+        if (after - before != 1) {
+            helper.fail(Component.literal(
+                "opening the altar after placing an obelisk moved the count by " + (after - before)
+                    + " rather than by 1, so the panel would have shown a stale room"));
         }
         helper.succeed();
     }

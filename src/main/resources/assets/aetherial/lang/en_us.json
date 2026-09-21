@@ -17,6 +17,12 @@
   "gui.aetherial.altar.role.warding_obelisk": "Warding Obelisks",
   "gui.aetherial.altar.role.ambience": "Ambience",
   "gui.aetherial.altar.none": "none",
+  "gui.aetherial.altar.unlocks.unbinding_stone": "no extraction",
+  "gui.aetherial.altar.unlocks.pedestal": "nothing can be applied",
+  "gui.aetherial.altar.unlocks.shelf": "no library",
+  "gui.aetherial.altar.unlocks.brazier": "no over-cap levels, no integrity refill",
+  "gui.aetherial.altar.unlocks.warding_obelisk": "no curse purging",
+  "gui.aetherial.altar.unlocks.ambience": "rituals are slower and costlier",
   "gui.aetherial.altar.dimmed": "%s (%s after walls)",
 
   "enchantment.aetherial.siphon": "Siphon",

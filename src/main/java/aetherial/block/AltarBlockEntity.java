@@ -93,8 +93,21 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.survey(serverLevel));
     }
 
-    /** The snapshot the extra-data buffer carries to the client. See {@link #createMenu}. */
+    /**
+     * The snapshot the extra-data buffer carries to the client — <b>always freshly scanned</b>.
+     *
+     * <p>Opening the altar is a player asking "what is my room", and a question a person asked is never
+     * answered from a cache. The sequence that forces this is the ordinary one: open the panel, notice a
+     * Brazier is missing, place it, open the panel again. Both opens land inside one
+     * {@link SurveyCache#MAX_AGE_TICKS} window, so without the invalidation the second would show the room
+     * before the Brazier — and a panel that disagrees with the block the player is standing next to is worse
+     * than no panel.
+     *
+     * <p>The cache is not undermined by this. It exists for <i>repeated</i> asks within one interaction — a
+     * ritual checking its gates, a renderer drawing tethers every frame — not for the one ask a click makes.
+     */
     public RoomSurvey surveyForOpening(ServerLevel level) {
+        this.invalidateSurvey();
         return this.survey(level);
     }
 }
