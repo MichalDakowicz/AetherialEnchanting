@@ -124,3 +124,60 @@ identifies the piece and `forTarget` separates the victim's effects from the att
 - A descriptor that matches nothing is a **FATAL `InvalidInjectionException` at class load** when the mixin
   config sets `defaultRequire` to 1 — loud, unlike the `compatibilityLevel` trap. Worth deliberately
   breaking once: it is the only way to know the injection you *think* applied is not silently absent.
+
+---
+
+## Writing a gametest at 26.2 — registered in code, but not with `@GameTest`
+
+Verified while pinning Aetherial Enchanting's thorns suppression. Every 1.21-era guide says `@GameTest` on a
+static method in a `@GameTestHolder` class. **That is gone.** 26.x made tests a registry, and a mod files its
+own on the mod bus:
+
+```java
+net.neoforged.neoforge.event.RegisterGameTestsEvent   // mod bus; only fired when gametests are enabled
+    .registerEnvironment(Identifier, TestEnvironmentDefinition<?>...)  -> Holder<...>
+    .registerTest(Identifier, GameTestInstance)
+```
+
+A `GameTestInstance` is an abstract class with `run(GameTestHelper)`, a `codec()` and a `TestData` record
+carrying `structure`, `maxTicks`, `padding` and the environment holder. Points that cost time:
+
+- **The environment is what the runner batches by.** Registering one per test gives a batch of one each and a
+  world reset between every test. Register one for the mod and share it.
+- **`GameTestInstance::info` is `protected`**, so `TestData.CODEC.forGetter(GameTestInstance::info)` does not
+  compile from a subclass — the method reference is not through a subclass-typed receiver. Use a lambda whose
+  parameter is typed as your own class.
+- **The codec must be filed in `Registries.TEST_INSTANCE_TYPE`** (a `BuiltInRegistries` registry, so an
+  ordinary `DeferredRegister`), because `GameTestInstance.DIRECT_CODEC` dispatches through it.
+- **A lambda cannot be a codec field**, which is why vanilla's `FunctionGameTestInstance` names its body by
+  key. Mirror that with a name-to-`Consumer` map if you want tests written in Java.
+
+### The structure a test needs, and the one vanilla already ships
+
+`TestData.structure` is required and **a missing structure fails the test** — `TestInstanceBlockEntity
+.placeStructure()` returns false and the runner reports `test.error.structure.failure`. Structures load from
+`data/<ns>/structure/<name>.nbt`; `.snbt` only works from the dev-only `testStructuresSourceDir`.
+
+**`minecraft:empty` already exists** — `data/minecraft/structure/empty.nbt`, 1x1x1 of air. Use it with
+`padding` for room rather than authoring an NBT file for a test that only needs somewhere to stand.
+
+### 26.2 entity renames that bite in a test
+
+| 1.21 | 26.2 |
+| --- | --- |
+| `EntityType.ZOMBIE` | **`EntityTypes.ZOMBIE`** — the holder class is `EntityTypes`, plural; `EntityType` is now only the type itself |
+| `net.minecraft.world.entity.monster.Zombie` | **`net.minecraft.world.entity.monster.zombie.Zombie`** |
+
+### Making a mob attack a player, and the trap in asserting the result
+
+`Mob.doHurtTarget(ServerLevel, Entity)` is the attack path, and it calls `EnchantmentHelper
+.doPostAttackEffects` **only `if (wasHurt)`**. So:
+
+- **`GameTestHelper.makeMockPlayer(GameType.CREATIVE)` is invulnerable**, the hit never lands, and any test
+  asserting "the attacker took no retaliation" passes for the wrong reason. Use `SURVIVAL`.
+- **Assert the return value of `doHurtTarget`.** It is the difference between "the effect was suppressed" and
+  "no effect ever ran", and those look identical from the outside.
+- **Worn armour is damaged by the hit**, between a test copying a stack and the suppression being checked. A
+  test comparing a stack to a copy of it is therefore comparing two stacks that have drifted apart — set
+  `DataComponents.UNBREAKABLE` on the test's armour if the comparison itself is the thing under test.
+

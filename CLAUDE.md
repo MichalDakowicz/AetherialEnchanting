@@ -102,6 +102,15 @@ itself hurt a player, which runs the same listener again from inside the first v
 **Armed per piece and per enchantment**, so one unlucky boot does not stop a helmet retaliating, and **armed
 on every hit**, since an empty arming is what makes the previous hit's decision stop being true.
 
+**It is verified in a running world, not argued for.** Four gametests under `runGameTestServer` — vanilla's
+thorns fires when nothing backlashed, goes quiet on the piece that did, is not fooled by a stack that merely
+*looks* like the one that rolled, and leaves a second thorns piece alone. **Each one was falsified before it
+was trusted**: removing the mixin's `ci.cancel()` fails exactly the second, matching the stack by value rather
+than identity fails exactly the third, and ignoring the stack fails the third and fourth. A gametest that has
+never been made to fail is a gametest that tests nothing. The roll is deliberately left out of them — §8
+forbids certainty, so a test that swung until a backlash happened would be a test that sometimes does not; the
+tests arm the decision from a `LOWEST`-priority listener on the same event, which is the only faked step.
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
@@ -189,6 +198,9 @@ still-open 10–13.
 | `enchant/AeBacklashHandler.java` | The four game-bus listeners. Also arms Thorns' suppression — the one consequence with a half vanilla has to be stopped from doing. |
 | `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
 | `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
+| `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
+| `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
+| `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
@@ -245,6 +257,7 @@ PowerShell for pulling one file out of the sources jar.
 
 ```
 ./gradlew build                 # compiles and runs the unit tests — this must pass before any commit
+./gradlew runGameTestServer     # the in-world tests; headless, ~15s, and the only check a mixin cannot fake
 ./gradlew runClient             # dev client; syncDevMods brings in ../VanillaStorage/mods first
 ./gradlew runData runServerData # BOTH, and never with a client open
 ./gradlew deployJar             # into the launcher profile named by aetherialDeployDir
@@ -258,8 +271,14 @@ jars rather than downloading fresh ones — version skew between two dev clients
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
 
-**Claude has no client.** Anything that needs a live world goes back to the user as a test row, not as a claim
-that it works.
+**Claude has no client.** Anything that needs a *rendered* world — a colour, a bar, a model — goes back to the
+user as a test row, not as a claim that it works. Anything that needs a live world but not a rendered one is a
+**gametest**, and `runGameTestServer` is headless and takes fifteen seconds: reach for it before handing back
+a test row. A behaviour nobody can see is not the same problem as a behaviour nobody can render.
+
+**Falsify a gametest before trusting it.** Break the thing it is supposed to catch, watch that exact test
+fail, put it back. Twice now that has caught a test which passed for the wrong reason — see
+`ThornsBacklashTests`, where the identity case only became a real test once the armour was made unbreakable.
 
 ## How to work here
 
