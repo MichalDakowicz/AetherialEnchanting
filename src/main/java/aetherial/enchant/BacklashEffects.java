@@ -7,6 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import aetherial.integrity.AeIntegrity;
+
 /**
  * Section 7's consequences, done to a player in a world.
  *
@@ -87,6 +89,8 @@ public final class BacklashEffects {
             // difference between them is the sentence a player is told and not the arithmetic -- see
             // NativePowers.INVERTED_DAMAGE_PER_LEVEL for why that is a decision rather than laziness.
             case SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED -> invert(level, player, firing);
+            // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
+            case RETURNED_SPENT -> returnSpent(tool);
             case MISFIRE, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
@@ -120,8 +124,38 @@ public final class BacklashEffects {
             // which is the only place either can happen. AeStasisFailure carries the denial across.
             case STASIS_FAILED -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
-                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED -> false;
+                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT -> false;
         };
+    }
+
+    /**
+     * Soulbound's backlash: the item survives the death and arrives <b>spent</b>.
+     *
+     * <p>The user's own rule, and the better of the two obvious answers. Losing the item would have made a
+     * backlashing Soulbound strictly worse than no Soulbound at all — the only row in section 7's table that
+     * would punish a player for owning an enchantment rather than for leaning on it. This keeps the promise
+     * and charges for it.
+     *
+     * <p><b>The integrity half is the one that matters.</b> Zero integrity is not a number in this mod, it is
+     * a state: {@link BacklashChance} treats it as backlash turned permanent, so the item comes back working
+     * and unreliable — which is precisely what it had been warning its owner about.
+     *
+     * <p>An item with no durability bar takes no damage and keeps only that half, and an item with no pool is
+     * given none. Handing one out here would be inventing a resource for it, and the pool's size is
+     * still-open 22 — there is no honest number to invent.
+     */
+    private static void returnSpent(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        int max = stack.getMaxDamage();
+        if (max > 0) {
+            stack.setDamageValue(UtilityPowers.soulboundDamage(max));
+        }
+        if (AeIntegrity.hasPool(stack)) {
+            AeIntegrity.spend(stack, Integer.MAX_VALUE);
+        }
     }
 
     /**

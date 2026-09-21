@@ -58,6 +58,9 @@ public final class AeEnchantments {
     /** Drops arrive smelted. Backlash: the swing slips and nothing breaks at all. */
     public static final ResourceKey<Enchantment> AUTO_SMELT = key("auto_smelt");
 
+    /** The item survives your death. Backlash: it comes back spent — nearly broken, and at zero integrity. */
+    public static final ResourceKey<Enchantment> SOULBOUND = key("soulbound");
+
     /**
      * How often the table would offer these if they were ever put in it.
      *
@@ -71,14 +74,14 @@ public final class AeEnchantments {
     private static final int MAX_LEVEL = 3;
 
     /**
-     * Auto-smelt's ceiling, and the one enchantment here that is not three.
+     * The ceiling for the two whose effect has no magnitude: auto-smelt and Soulbound.
      *
      * <p><b>One, because the effect has no magnitude.</b> A drop is smelted or it is not; there is no second
      * level of smelted. Giving it three would put a numeral on the tooltip that meant nothing and invite a
      * player to spend two more levels' worth of cost on nothing — and vanilla's own rule hides the numeral
      * entirely for a single-level enchantment, so at one it reads exactly as Silk Touch and Mending do.
      */
-    private static final int AUTO_SMELT_MAX_LEVEL = 1;
+    private static final int SINGLE_LEVEL = 1;
 
     private AeEnchantments() {}
 
@@ -148,9 +151,23 @@ public final class AeEnchantments {
             Enchantment.definition(
                 items.getOrThrow(ItemTags.MINING_ENCHANTABLE),
                 items.getOrThrow(ItemTags.MINING_LOOT_ENCHANTABLE),
-                WEIGHT, AUTO_SMELT_MAX_LEVEL,
+                WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(AUTO_SMELT.identifier()));
+
+        // Soulbound goes on whatever Curse of Vanishing goes on, which is deliberate: it is that curse's exact
+        // opposite, and the set of things worth keeping through a death is the same set as the things worth
+        // taking away. ANY rather than a slot group, because this is about carrying the item at all -- a
+        // soulbound pickaxe in a backpack is the ordinary case, and MAINHAND would have made it a lie.
+        //
+        // One level, like auto-smelt: an item is kept or it is not.
+        context.register(SOULBOUND, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.VANISHING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
+                8, EquipmentSlotGroup.ANY)).build(SOULBOUND.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

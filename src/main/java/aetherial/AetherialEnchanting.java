@@ -9,6 +9,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
 import aetherial.enchant.AeBacklashHandler;
+import aetherial.enchant.AeSoulboundHandler;
 import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
 import aetherial.gametest.AeGameTests;
@@ -41,6 +42,7 @@ public class AetherialEnchanting {
         // After the backlash handler, and that order is load-bearing rather than tidy: a swing that backlashed
         // cancels its BreakBlockEvent, and a cancelled event never reaches a listener registered later.
         AeUtilityHandler.register(NeoForge.EVENT_BUS);
+        AeSoulboundHandler.register(NeoForge.EVENT_BUS);
 
         // Section 9's own powers, on the same bus and for the same reason. Separate from the backlash
         // listeners because one is what these enchantments do and the other is what every enchantment does

@@ -23,7 +23,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
+import aetherial.enchant.AeBacklashRoll;
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.BacklashEffects;
+import aetherial.enchant.BacklashFlavour;
+import aetherial.integrity.AeIntegrity;
 
 /**
  * Do the utility powers actually reach a block in a running world?
@@ -59,6 +63,42 @@ public final class UtilityPowerTests {
         AeGameTest.register(event, "vein_mining_does_nothing_without_the_enchantment",
             UtilityPowerTests::doesNothingUnenchanted);
         AeGameTest.register(event, "auto_smelt_smelts_the_drop", UtilityPowerTests::smeltsTheDrop);
+        AeGameTest.register(event, "soulbound_backlash_returns_the_item_spent",
+            UtilityPowerTests::soulboundReturnsSpent);
+    }
+
+    /**
+     * Soulbound's backlash leaves the item nearly broken and at zero integrity, and <b>still there</b>.
+     *
+     * <p>Drives {@code BacklashEffects.apply} with a firing rather than killing a player, because the death and
+     * respawn cycle is the half a gametest cannot stage — a mock player has no client to press the respawn
+     * button. What this pins is the consequence itself: that the user's rule is what the code does, and in
+     * particular that the item survives it.
+     */
+    private static void soulboundReturnsSpent(GameTestHelper helper) {
+        ItemStack pickaxe = enchanted(helper, AeEnchantments.SOULBOUND, 1);
+        AeIntegrity.ensurePool(pickaxe, 40);
+
+        Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+        Holder<Enchantment> soulbound = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(AeEnchantments.SOULBOUND);
+
+        BacklashEffects.apply(helper.getLevel(), player,
+            new AeBacklashRoll.Firing(soulbound, 1, 0, BacklashFlavour.RETURNED_SPENT), pickaxe, null);
+
+        if (pickaxe.isEmpty()) {
+            helper.fail(Component.literal("the backlash destroyed the item Soulbound promised to keep"));
+        }
+        if (pickaxe.getDamageValue() >= pickaxe.getMaxDamage()) {
+            helper.fail(Component.literal("the item came back broken rather than damaged"));
+        }
+        if (pickaxe.getDamageValue() <= 0) {
+            helper.fail(Component.literal("the item came back undamaged, so the backlash did nothing"));
+        }
+        if (!AeIntegrity.isDepleted(pickaxe)) {
+            helper.fail(Component.literal("the item came back with integrity left"));
+        }
+        helper.succeed();
     }
 
     /** A line of three iron ore: breaking one takes the other two. */
