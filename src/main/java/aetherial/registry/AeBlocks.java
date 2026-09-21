@@ -10,16 +10,17 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
+import aetherial.block.AltarBlock;
 import aetherial.structure.ComponentRole;
 
 /**
  * Block registry — the altar and the five component types of section 14's roster.
  *
- * <p><b>Plain {@code Block}s, with no behaviour and no block entities yet.</b> That is the shape of this layer
- * rather than an omission: nothing scans the world, so a component has nothing to do but exist and be found,
- * and the altar has no GUI to open. Behaviour arrives with the scan and the ritual staging; giving these blocks
- * classes of their own before then would be five empty subclasses and a migration when they turn out to want
- * different bases.
+ * <p><b>The five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they scan
+ * nothing — a component's whole job is to exist somewhere and be found by the altar's survey — so giving them
+ * classes of their own would be five empty subclasses and a migration when they turn out to want different
+ * bases. <b>The altar is not plain any more</b>: it carries {@link aetherial.block.AltarBlockEntity}, which is
+ * where section 2's cached room survey lives.
  *
  * <p><b>The component blocks are found by tag, not by identity.</b> Each role's block is put into a tag named
  * for the role (see {@code AeBlockTags}), and the scan will read tags. It costs nothing here and buys the thing
@@ -40,9 +41,9 @@ public final class AeBlocks {
      * <p>Tougher than the components and immune to nothing: it is the centre of a room a player has invested
      * in, but making it unbreakable would mean a misplaced altar is permanent.
      */
-    public static final DeferredBlock<Block> ALTAR = registerWithItem(
+    public static final DeferredBlock<AltarBlock> ALTAR = registerWithItem(
             "aetherial_altar",
-            Block::new,
+            AltarBlock::new,
             properties -> properties
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(4.0F, 1200.0F)

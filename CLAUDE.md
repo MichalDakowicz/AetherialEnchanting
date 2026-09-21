@@ -257,13 +257,38 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
-| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — nothing caches it yet. |
+| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
+| `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
+| `block/AltarBlock.java` | The altar, now an `EntityBlock`. No `useWithoutItem` — there is no menu to open yet. |
+| `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
+| `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+Also **the altar as a real block**, which is what §2 said was missing: `AltarScan` could survey a room from the
+day it was written and had **no caller**, because the spec requires the aggregate to be cached and there was
+nowhere to keep a cache. There is now — `AltarBlockEntity`. **It does not tick and it saves nothing**: a survey
+is derived from blocks that are themselves saved, so persisting it would be persisting a cache, and a cache
+restored from disk is one that can be wrong at the worst moment.
+
+**§2's invalidation rule turned out to be undeliverable and the spec was corrected rather than approximated.**
+It said the aggregate is "invalidated by block updates inside the radius"; at 26.2 there is **no hook on
+`Level.setBlock`**, only `BreakBlockEvent`, `EntityPlaceEvent`, `PistonEvent` and `ExplosionEvent` — so a
+command, a falling block or another mod's builder would leave the cache confidently wrong forever. Staleness is
+therefore bounded by **age**, which nothing can bypass, with `invalidateSurvey()` on top for callers that know
+something changed. **The age is the correctness guarantee; the signal is only responsiveness.** The signal is
+not wired to those events yet, deliberately — nothing consumes a survey, so it would be a mechanism with no
+observer.
+
+Three gametests cover it, each falsified: disabling the cache fails exactly *is cached between asks*, making
+`invalidateSurvey` a no-op fails exactly the other two, and making the scan find nothing fails those same two —
+which is what separates "the plumbing works" from "the scan works". **Every assertion is on a delta**, because
+the radius is 8 and the gametest runner lays structures close enough that one test's altar sees another test's
+blocks. This is also `AltarScan`'s first coverage of any kind.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

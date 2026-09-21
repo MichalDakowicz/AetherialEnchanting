@@ -108,11 +108,31 @@ load-bearing rather than optional:
 
 ### How it is implemented
 
-**A radius scan must never run per tick.** The structure is a **cached aggregate, invalidated by block updates
-inside the radius**, recomputed only when something actually changes. The scan itself is built — `AltarScan`
-produces a `RoomSurvey` — but **the cache is not**, because there is no altar block entity to hold it yet. Until
-there is, the class's own javadoc carries the warning, since a caller reaching for it from a tick handler is the
-one way this goes wrong quietly.
+**A radius scan must never run per tick.** The structure is a **cached aggregate**, recomputed only when
+somebody asks and the held answer has gone off. Both halves are now built: `AltarScan` produces a `RoomSurvey`,
+`SurveyCache` decides when one has gone off, and `AltarBlockEntity` is where a cache finally had somewhere to
+live. **The altar does not tick** — it answers when asked, which is the whole reason the cache exists.
+
+**What makes a cached survey go off is its age, not only a block update — and that is a correction to this
+section rather than a shortcut.** The earlier wording said "invalidated by block updates inside the radius,
+recomputed only when something actually changes", and that cannot be delivered completely at 26.2. NeoForge
+publishes `BreakBlockEvent`, `BlockEvent.EntityPlaceEvent`, `PistonEvent` and `ExplosionEvent`, but **there is
+no hook on `Level.setBlock` itself**, so a block changed by a command, by a falling block landing, by another
+mod's builder, or by any of the vanilla paths that do not go through a player would leave the cache confidently
+wrong with nothing ever to correct it. A room that counts a brazier somebody removed an hour ago is a worse
+failure than one that takes a moment to notice, and it is the kind that gets reported as "the mod is broken"
+rather than as a stale number.
+
+So the guarantee is **time**, which nothing can bypass: a survey older than `SurveyCache.MAX_AGE_TICKS` is
+rescanned on the next ask. An explicit `invalidateSurvey()` sits on top of that for callers that *do* know the
+room changed and want it seen at once — the GUI panel and the in-world tethers, when they exist. **The age is
+the correctness guarantee; the signal is only responsiveness.** Trusting the signal and treating time as a
+backstop is the arrangement that looks identical until the day it is wrong.
+
+The signal is deliberately **not yet wired to the block events that do exist**. Nothing consumes a survey today,
+so that wiring would be a mechanism with no observer; it belongs with the first surface that would notice the
+difference. If the tethers ever need instant feedback with no gap at all, the honest way to get it is a mixin on
+`Level.setBlock` — which is a real cost and should be paid deliberately, not assumed.
 
 The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and
 capacities — is **pure arithmetic with no `net.minecraft` imports**, in line with the workspace rule. The
