@@ -55,6 +55,20 @@ public enum BacklashFlavour {
     UNREDUCED_HIT,
 
     /**
+     * The item survives the death, and arrives spent: badly damaged and with its integrity at zero. Soulbound.
+     *
+     * <p><b>The user's own answer, and it is a better one than the obvious alternative.</b> "The item is lost"
+     * would have made a backlashing Soulbound strictly worse than no Soulbound at all — the one row in the
+     * table that punishes a player for having the enchantment rather than for leaning on it. Coming back spent
+     * keeps the promise and charges for it: the item is there, and it is in the state the mod already has a
+     * word for, which is the zero that {@link BacklashChance} treats as backlash turned permanent.
+     *
+     * <p>It is applied rather than merely named, so unlike {@link #CONSUME_DROP} this one does reach
+     * {@link BacklashEffects}.
+     */
+    RETURNED_SPENT,
+
+    /**
      * The heal reverses onto the wielder. Siphon.
      *
      * <p>The first of section 9's four, and they are a different kind of row from the thirteen above: each of
@@ -130,6 +144,16 @@ public enum BacklashFlavour {
         Map.entry("aetherial:echo", new Effect(ECHO_INWARD, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:arcing", new Effect(ARC_EARTHED, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
+        // Section 9's utility powers, and the two rows in this table that needed no new consequence at all.
+        // Both are CONSUME_DROP on a block break -- the same row Fortune has -- which the user settled as a
+        // slip: the block survives, its progress is lost, the tool takes a cooldown. That is exactly what
+        // "the vein is consumed, nothing drops" means once section 8's rule that the block does not break is
+        // kept, and it is the reason section 9 says the backlash is what earns these two their place.
+        Map.entry("aetherial:vein_mining", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
+        Map.entry("aetherial:auto_smelt", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
+        // The only row on ON_DEATH, and the only utility power whose backlash is a thing done rather than a
+        // thing withheld. See the flavour: the item comes back, and it comes back spent.
+        Map.entry("aetherial:soulbound", new Effect(RETURNED_SPENT, Set.of(BacklashAction.ON_DEATH))),
         // Every action, because Unbreaking is on everything and its consequence is a multiplier rather than an
         // event. A pickaxe with Unbreaking X pays double whether it was mining or swinging.
         Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(BacklashAction.values()))));

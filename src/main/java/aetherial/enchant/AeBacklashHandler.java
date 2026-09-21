@@ -90,7 +90,7 @@ public final class AeBacklashHandler {
         }
 
         event.setCanceled(true);
-        BacklashEffects.slip(player, tool);
+        BacklashEffects.slip(level, player, tool);
         for (AeBacklashRoll.Firing firing : outcome.firings()) {
             BacklashEffects.apply(level, player, firing, tool, null);
         }

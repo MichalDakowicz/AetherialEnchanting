@@ -38,5 +38,19 @@ public enum BacklashAction {
      * turns inward. "Fizzling" here means the item's protective effect does not fire, not that the damage is
      * cancelled — the hit is the thing that went through.
      */
-    INCOMING_DAMAGE
+    INCOMING_DAMAGE,
+
+    /**
+     * Dying while carrying the item. Soulbound, and so far only Soulbound.
+     *
+     * <p><b>A use the player does not perform, and the fifth action only because one enchantment needed it.</b>
+     * Soulbound has no swing, no shot and no block: the thing it does happens when its owner dies, so that is
+     * the only moment there is to roll on. Without this action the enchantment could not be dangerous at all,
+     * and section 9 makes the backlash the reason a utility power earns its place.
+     *
+     * <p>"Fizzling" here does <b>not</b> mean the item is lost. The user settled what it means instead: the
+     * item still comes back, and it comes back <i>spent</i> — see {@link BacklashFlavour#RETURNED_SPENT}.
+     * Destroying it would make the enchantment worse than not having it, which no other row in the table does.
+     */
+    ON_DEATH
 }

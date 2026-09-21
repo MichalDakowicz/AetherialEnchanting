@@ -28,5 +28,8 @@
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
   "enchantment.aetherial.arcing": "Arcing",
-  "enchantment.aetherial.stasis": "Stasis"
+  "enchantment.aetherial.stasis": "Stasis",
+  "enchantment.aetherial.vein_mining": "Vein Mining",
+  "enchantment.aetherial.auto_smelt": "Auto-Smelt",
+  "enchantment.aetherial.soulbound": "Soulbound"
 }

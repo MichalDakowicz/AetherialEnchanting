@@ -86,8 +86,18 @@ comes off a block while the other comes off a mob.
 
 **The mining backlash is a slip**, and that is a spec fix rather than a reading. §8 said the block does not
 break; §7's Fortune row said the drop is consumed, which only makes sense if it does. The user settled it: the
-block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
-already chose, and nothing a player was mining for is deleted.
+block survives, its mining progress is lost, the tool digs badly for a second and takes a chip. Tempo is the
+currency §8 already chose, and nothing a player was mining for is deleted.
+
+**The cooldown that slip originally used does nothing, and the comment claiming otherwise was wrong.** An item
+cooldown is consulted only on the *use* path — `useItem`, `useItemOn` and their client twins — so on a pickaxe
+it is a sweep across the hotbar icon and no more. The user found it in play; it was then verified in the
+sources. It is **kept as the tell**, because a backlash a player cannot see reads as a dropped input, and the
+real cost is now a **hidden one-second mining fatigue** (no particles, no HUD icon — though
+`EffectsInInventory` filters neither flag, so an inventory opened inside that second still shows it) plus a
+**chip of durability that can never break the tool**. `SlipCost` holds that clamp, game-free and swept across
+every durability, because a slip destroying an over-capped pickaxe would be the worst outcome the mod can
+produce.
 
 **Thorns is the one row that needs vanilla to stop doing something**, and that half is now built too. Every
 other consequence is something the handler does; Thorns' is also the retaliation vanilla fires off the same
@@ -355,6 +365,33 @@ Three gametests cover it, all falsified: swapping the two wire fields fails the 
 prefix on an empty survey fails the bare-altar case with a buffer underrun, and serving `surveyForOpening` from
 the cache fails the staleness case. `imageWidth` and
 `imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
+
+Also **§9's three utility powers** — vein mining, auto-smelt and soulbound. Vein mining and auto-smelt reuse
+Fortune's row, `CONSUME_DROP` on a block break, so neither needed a new consequence; soulbound could not,
+because it has **no use to roll on**, which is why `BacklashAction.ON_DEATH` exists. Its backlash is the user's
+rule: the item comes back **damaged and at zero integrity** rather than lost, since losing it would be the only
+row in §7's table that punishes a player for *owning* an enchantment.
+
+**Both mining powers are gated on `aetherial:ores`** (shipping as `#c:ores`, so modded ores join by
+convention). Without it a vein-mining shovel quarried gravel and auto-smelt turned every cobble into stone.
+**Vein reach doubles per level** — 8, 16, 32 — as `2^(level+2)`, clamped so a command-granted level keeps
+scaling instead of overflowing. **Shift suppresses the vein**, which is the escape hatch an always-on
+enchantment needs. Auto-smelt **pays the smelting experience**, using vanilla's own floor-plus-fraction
+formula; it was paying none.
+
+Four findings from play rather than from tests, all since fixed: the mining slip's **cooldown blocks nothing**
+(item cooldowns gate the *use* path only, so on a pickaxe it is a hotbar sweep — kept as the tell, with a
+hidden one-second mining fatigue at amplifier 2 and a durability chip as the real cost); auto-smelt's missing
+experience; both powers applying to every block; and the vein not being suppressible. **A slip never breaks the
+tool** — `SlipCost` holds that clamp, game-free and swept across every durability.
+
+**Confirmed in a live client**, 2026-09-21, including soulbound's death and respawn cycle — the one path with
+no automated coverage at all, because a gametest cannot press respawn.
+
+Two tests here passed for the wrong reason before being tightened, which is worth remembering: the drop
+assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
+`> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
+bits, so the enchantment got weaker the more absurd the level.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 
