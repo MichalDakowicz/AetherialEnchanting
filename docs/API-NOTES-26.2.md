@@ -91,10 +91,36 @@ a book in a player's hand would answer with the enchantments it is carrying. Rea
 latter is `Set<Object2IntMap.Entry<Holder<Enchantment>>>` and drags **fastutil** in, which the unit-test
 classpath does not carry. `keySet()` keeps a class testable.
 
-### Thorns, and why its backlash is hard
+### Suppressing one enchantment's `post_attack` for one hit — `Enchantment.doPostAttack`
 
-Thorns' damage to the attacker is applied from the enchantment's data-driven `post_attack` effect, through
-`EnchantmentHelper.doPostAttackEffects` → `doPostAttackEffectsWithItemSource`. **There is no event between a
-defender's `LivingIncomingDamageEvent` and that call**, so suppressing vanilla's thorns for one specific hit
-needs a mixin on `doPostAttackEffectsWithItemSource` plus per-hit state to carry the decision. Noted here so
-the next attempt starts from the target rather than from a search.
+Thorns' damage to the attacker is not code: it is a `post_attack` entry in `thorns.json`, `"enchanted":
+"victim"` and `"affected": "attacker"`, rolling 1–5 damage and 2 points of item damage. **There is no event
+between a defender's `LivingIncomingDamageEvent` and the call that applies it**, so replacing it for one
+specific hit needs a mixin plus per-hit state to carry the decision across the gap.
+
+**An earlier version of this section named the wrong target**, and the correction is the useful part:
+
+- `EnchantmentHelper.doPostAttackEffectsWithItemSource` **delegates immediately** to
+  `doPostAttackEffectsWithItemSourceOnBreak(ServerLevel, Entity, DamageSource, @Nullable ItemStack,
+  @Nullable Consumer<Item>)`, and it is the latter that iterates the victim's equipment. A mixin on the
+  former never sees the victim-side loop it was aimed at.
+- **Nineteen classes** call into these effects by their own route — `LivingEntity`, `Player`, `Mob`,
+  `AbstractArrow`, `ThrownTrident`, `EvokerFangs`, the fireballs, the wind charges, `IronGolem`, `Bee` and
+  the rest. Picking any one entry point suppresses the thorns of a sword and not those of an arrow.
+
+The choke point beneath all of them is the enchantment itself:
+
+```java
+// net.minecraft.world.item.enchantment.Enchantment  -- a record, so the mixin is a plain class
+public void doPostAttack(ServerLevel serverLevel, int enchantmentLevel, EnchantedItemInUse item,
+                         EnchantmentTarget forTarget, Entity victim, DamageSource damageSource)
+```
+
+Cancelling it at HEAD suppresses exactly one enchantment, on one item, for one hit — `item.itemStack()`
+identifies the piece and `forTarget` separates the victim's effects from the attacker's. Two traps:
+
+- **`doPostAttack` is overloaded**, the other being a static helper taking a `TargetedConditionalEffect`, so
+  `method = "doPostAttack"` matches both and refuses to apply. Give the full descriptor.
+- A descriptor that matches nothing is a **FATAL `InvalidInjectionException` at class load** when the mixin
+  config sets `defaultRequire` to 1 — loud, unlike the `compatibilityLevel` trap. Worth deliberately
+  breaking once: it is the only way to know the injection you *think* applied is not silently absent.
