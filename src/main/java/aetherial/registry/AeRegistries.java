@@ -20,6 +20,7 @@ public final class AeRegistries {
         // After the blocks, and not only for tidiness: a BlockEntityType is built from the block instances it
         // is valid for, so AeBlocks' holders have to be resolvable by the time the type's supplier runs.
         AeBlockEntities.BLOCK_ENTITIES.register(modBus);
+        AeMenus.MENUS.register(modBus);
         AeDataComponents.DATA_COMPONENTS.register(modBus);
         // Not a DeferredRegister: a datapack registry is declared by listening for an event rather than by
         // attaching a register, and its contents arrive from datapacks at world load. Listed here anyway so

@@ -10,6 +10,15 @@
   "block.aetherial.brazier": "Brazier",
   "block.aetherial.warding_obelisk": "Warding Obelisk",
 
+  "gui.aetherial.altar.role.unbinding_stone": "Unbinding Stones",
+  "gui.aetherial.altar.role.pedestal": "Pedestals",
+  "gui.aetherial.altar.role.shelf": "Aetherial Shelves",
+  "gui.aetherial.altar.role.brazier": "Braziers",
+  "gui.aetherial.altar.role.warding_obelisk": "Warding Obelisks",
+  "gui.aetherial.altar.role.ambience": "Ambience",
+  "gui.aetherial.altar.none": "none",
+  "gui.aetherial.altar.dimmed": "%s (%s after walls)",
+
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
   "enchantment.aetherial.arcing": "Arcing",

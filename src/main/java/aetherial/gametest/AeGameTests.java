@@ -44,5 +44,6 @@ public final class AeGameTests {
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
         AltarSurveyTests.register(event);
+        AltarMenuTests.register(event);
     }
 }

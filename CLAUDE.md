@@ -261,7 +261,10 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
 | `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
-| `block/AltarBlock.java` | The altar, now an `EntityBlock`. No `useWithoutItem` — there is no menu to open yet. |
+| `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
+| `menu/AltarMenu.java` | The panel's menu. **No slots at all.** Carries a survey snapshot; the wire format lives here so `RoomSurvey` stays game-free. |
+| `client/screen/AltarScreen.java` | Section 2's structure panel. Drawn, not textured. **The dimmed figure is the line it exists for.** |
+| `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
@@ -306,6 +309,31 @@ this operation is what turns a safe at-cap enchantment into a dangerous over-cap
 pool and still-open 28, none of which exist. `AeWidenings` and `AeCoexistence` stay unreached on purpose: both
 are about *applying* an enchantment an item does not have, and raising a level cannot change what an item
 carries — a check that can never fail is one nobody maintains.
+
+And **the altar opens**, which is the first surface of this mod a player can actually stand in front of.
+§2's **structure panel**: one line per role, how many the room has, and — the line the screen exists for —
+**what obstruction has cost them**, in the mod's violet. §2 calls this feedback mandatory rather than a nicety
+and says why: free placement has no "pattern complete" moment and dimming is invisible, so a player who walls a
+Brazier in would conclude the mod was broken rather than that their architecture had a price.
+
+**No slots, not even the player's inventory** — §3's ritual surface needs a tome item and a cost, and a row of
+slots under a read-only panel would be furniture implying an interaction that is not there. **No panel
+texture** either: inventing a GUI sheet before the blocks have a look would be deciding the art style from the
+least important surface, so it is three fills and two bevel lines.
+
+**The survey is a snapshot taken when the screen opens and is not live.** Stated rather than hidden. It rides
+the menu's extra-data buffer, which costs the mod *no networking subsystem at all*; live updates need a
+payload, a handler and a cadence, and the ritual GUI will need those anyway. Build something, reopen the
+screen. The survey is **rebuilt client-side rather than pre-formatted**, so `RoomSurvey`'s own arithmetic is the
+single source of truth for both sides.
+
+§2's other half — **what is missing for the next capability** — is deliberately absent: which component grants
+which operation is still-open 30, so that line would be inventing the progression rather than showing it. A
+role the room has none of reads as absent, which is the weakest honest form of the question.
+
+Two gametests cover the wire, both falsified: swapping the two fields' order fails the round-trip, and dropping
+the length prefix on an empty survey fails the bare-altar case with a buffer underrun. `imageWidth` and
+`imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

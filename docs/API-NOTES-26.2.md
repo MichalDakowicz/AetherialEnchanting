@@ -259,3 +259,42 @@ carrying `structure`, `maxTicks`, `padding` and the environment holder. Points t
   test comparing a stack to a copy of it is therefore comparing two stacks that have drifted apart — set
   `DataComponents.UNBREAKABLE` on the test's armour if the comparison itself is the thing under test.
 
+---
+
+## `AbstractContainerScreen.imageWidth` and `imageHeight` are `final` at 26.2
+
+Verified while building the altar's structure panel, and it is a compile error rather than a subtle one — which
+is the only reason it is worth a section: every 1.21-era guide and answer sets them in the constructor body.
+
+```java
+protected final int imageWidth;   // net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+protected final int imageHeight;
+
+public AbstractContainerScreen(T menu, Inventory inventory, Component title)                       // 176 x 166
+public AbstractContainerScreen(T menu, Inventory inventory, Component title, int width, int height)
+```
+
+Pass the size to the five-argument constructor. There are also `getImageWidth()` / `getImageHeight()`, and
+NeoForge's older `getXSize()` / `getYSize()` are deprecated in favour of them.
+
+`inventoryLabelY` is still a mutable field, but a screen that overrides `extractLabels` **without calling
+`super`** never draws vanilla's title or inventory labels at all — so hiding the "Inventory" label by moving it
+off-screen is dead code in that case.
+
+### A menu with no slots is fine, and needs two answers anyway
+
+`quickMoveStack(Player, int)` and `stillValid(Player)` are abstract on `AbstractContainerMenu` whatever the slot
+count. Returning `ItemStack.EMPTY` is correct for the first; the second has a protected static helper,
+`stillValid(ContainerLevelAccess, Player, Block)`, which checks the block is still there and the player still
+near it.
+
+### Sending state to a screen without building a networking subsystem
+
+`ServerPlayer.openMenu(MenuProvider, Consumer<RegistryFriendlyByteBuf>)` writes extra data that the client
+constructor reads, matched by registering the type with `IMenuTypeExtension.create(IContainerFactory)`. That is
+enough for a **snapshot at open** — no payload, no handler, no registration. It buys nothing for state that has
+to change while the screen is open, which still needs a real payload.
+
+The buffer is strictly ordered: the client constructor must read exactly what the opener wrote, in order. A
+field written but not read leaves the reader pointing at the wrong bytes rather than throwing, so the failure is
+wrong values on a screen rather than an exception — worth a round-trip test.

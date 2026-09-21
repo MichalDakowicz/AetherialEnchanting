@@ -1,10 +1,18 @@
 package aetherial.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
+import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlockEntities;
 import aetherial.structure.AltarScan;
 import aetherial.structure.RoomSurvey;
@@ -34,7 +42,7 @@ import aetherial.structure.SurveyCache;
  * it will need them <i>sent</i> to it — a client that scanned for itself would disagree with the server about
  * a room whenever a chunk on the edge of the radius had not arrived.
  */
-public class AltarBlockEntity extends BlockEntity {
+public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
 
     public AltarBlockEntity(BlockPos pos, BlockState state) {
@@ -62,5 +70,31 @@ public class AltarBlockEntity extends BlockEntity {
      */
     public void invalidateSurvey() {
         this.survey.invalidate();
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("block.aetherial.aetherial_altar");
+    }
+
+    /**
+     * Builds the menu for a player opening the altar.
+     *
+     * <p>Reached only on the server — {@code AltarBlock} refuses the client side before it gets here — so the
+     * cast is safe, and taking the survey at this moment is what makes the panel a snapshot of the room as it
+     * was when the screen opened. {@code AltarMenu}'s javadoc says why that is the trade taken for now.
+     */
+    @Override
+    public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+        if (!(this.level instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        return new AltarMenu(containerId, inventory,
+            ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.survey(serverLevel));
+    }
+
+    /** The snapshot the extra-data buffer carries to the client. See {@link #createMenu}. */
+    public RoomSurvey surveyForOpening(ServerLevel level) {
+        return this.survey(level);
     }
 }

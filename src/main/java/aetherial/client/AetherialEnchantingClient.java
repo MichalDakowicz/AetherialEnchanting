@@ -8,8 +8,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
+import aetherial.client.screen.AltarScreen;
+import aetherial.registry.AeMenus;
 
 /**
  * The client half of the mod's registration.
@@ -22,9 +25,15 @@ import aetherial.AetherialEnchanting;
 public class AetherialEnchantingClient {
     public AetherialEnchantingClient(IEventBus modBus, ModContainer container) {
         modBus.addListener(AetherialEnchantingClient::onRegisterItemDecorations);
+        modBus.addListener(AetherialEnchantingClient::onRegisterScreens);
 
         // The game bus, not the mod bus: a tooltip is built while the game is running, not while it is loading.
         IntegrityTooltip.register(NeoForge.EVENT_BUS);
+    }
+
+    /** Binds the altar's menu to the screen that draws section 2's structure panel. */
+    private static void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(AeMenus.ALTAR.get(), AltarScreen::new);
     }
 
     /**
