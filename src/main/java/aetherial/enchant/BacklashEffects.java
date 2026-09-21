@@ -41,11 +41,14 @@ public final class BacklashEffects {
     public static final int FATIGUE_AMPLIFIER = 0;
 
     /**
-     * Extra damage the wearer takes when Thorns turns inward, matching the top of vanilla's own thorns range.
+     * Extra damage the wearer takes when Thorns turns inward, near the top of vanilla's own thorns range.
      *
-     * <p>Provisional, like everything else here. <b>This is only half of section 7's row:</b> vanilla still
-     * fires the outgoing thorns at the attacker, so at present the thorns go both ways rather than inward. The
-     * suppression that would make the row true needs a mixin — see the handler's javadoc.
+     * <p>Vanilla's {@code thorns.json} rolls 1 to 5, so this sits just under the worst the enchantment does to
+     * somebody else. An earlier comment here called it the top of that range, which was simply wrong.
+     *
+     * <p>Provisional, like everything else here. It is the inward half of section 7's row; the outward half —
+     * vanilla not also firing the retaliation off the same piece — is {@link AeThornsSuppression}, without
+     * which this constant would be a bonus rather than a backlash.
      */
     public static final float THORNS_INWARD_DAMAGE = 4.0F;
 
@@ -106,8 +109,8 @@ public final class BacklashEffects {
             case UNREDUCED_HIT -> true;
             // Arithmetic, resolved inside the roll so the reported cost and the actual cost agree.
             case DOUBLE_DRAIN -> true;
-            // Half carried by the handler hurting the wearer; the other half -- suppressing vanilla's outgoing
-            // thorns -- is not built. See the class javadoc on the handler.
+            // Both halves live outside this class: the handler adds the damage to the incoming hit, and a
+            // mixin cancels the retaliation vanilla would otherwise fire off the same piece.
             case THORNS_INWARD -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE -> false;
         };

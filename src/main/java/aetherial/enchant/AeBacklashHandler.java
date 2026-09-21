@@ -1,5 +1,7 @@
 package aetherial.enchant;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,15 +29,11 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
  * {@code BlockEvent.BreakEvent}, which every 1.21-era guide names, does not exist at this version — see
  * {@code docs/API-NOTES-26.2.md}.
  *
- * <h2>What is not built</h2>
- *
- * <p><b>Thorns' backlash is half-built, and knowingly so.</b> Section 7 says the thorns turn inward; at present
- * the wearer takes the damage <em>and vanilla still fires the outgoing thorns at the attacker</em>, so they go
- * both ways rather than inward. Suppressing vanilla's half needs a mixin on
- * {@code EnchantmentHelper.doPostAttackEffectsWithItemSource} — the effect is data-driven from the
- * enchantment's {@code post_attack} component and there is no event between the roll and it — plus a way to
- * carry "this hit's Thorns backlashed" from {@link LivingIncomingDamageEvent} to that call. Until that exists
- * this row of the table is not true, and it is written here rather than left to be discovered in play.
+ * <p><b>Thorns is the one row that needs a second half.</b> Every other consequence is something this handler
+ * does; Thorns' is also something vanilla must stop doing, because the retaliation it fires from the same
+ * piece a moment later would otherwise make "the thorns turn inward" mean "the thorns go both ways". That
+ * half is {@link AeThornsSuppression}, armed here and read by a mixin — the two are joined by the victim and
+ * the tick, and by nothing else the game offers.
  */
 public final class AeBacklashHandler {
     private AeBacklashHandler() {}
@@ -149,6 +147,11 @@ public final class AeBacklashHandler {
             return;
         }
 
+        // Collected across all four slots and armed once at the end, rather than armed as each piece rolls.
+        // Arming is a replace, not an add -- that is what makes the last hit's decision stop being true -- so
+        // arming inside the loop would leave only the last piece suppressed and let the others retaliate.
+        List<AeThornsSuppression.Piece> inward = new ArrayList<>();
+
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             if (!slot.isArmor()) {
                 continue;
@@ -170,10 +173,23 @@ public final class AeBacklashHandler {
 
             if (outcome.has(BacklashFlavour.THORNS_INWARD)) {
                 // Added to the incoming hit rather than dealt as a second one, so it cannot trigger another
-                // pass through this handler. See the class javadoc: vanilla's outgoing thorns is not yet
-                // suppressed, so this row of section 7's table is half true.
+                // pass through this handler.
                 event.setAmount(event.getAmount() + BacklashEffects.THORNS_INWARD_DAMAGE);
+
+                // The other half of the row: this piece must not also retaliate. Recorded per firing rather
+                // than per piece because the suppression names an enchantment, and only the enchantment that
+                // backlashed may lose its effect.
+                for (AeBacklashRoll.Firing firing : outcome.firings()) {
+                    if (firing.flavour() == BacklashFlavour.THORNS_INWARD) {
+                        inward.add(new AeThornsSuppression.Piece(piece, firing.enchantment()));
+                    }
+                }
             }
         }
+
+        // Unconditional, and an empty list is the ordinary case: it is how the previous hit's suppression
+        // stops being true. Two hits on the same player in one tick are not rare, and the tick check inside
+        // the window cannot separate them.
+        AeThornsSuppression.arm(player, level.getGameTime(), inward);
     }
 }

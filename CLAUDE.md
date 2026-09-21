@@ -89,16 +89,33 @@ break; §7's Fortune row said the drop is consumed, which only makes sense if it
 block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
 already chose, and nothing a player was mining for is deleted.
 
-**Thorns is half-built and says so in its own javadoc.** The wearer takes the damage, but vanilla still fires
-the outgoing thorns at the attacker, so they go both ways rather than inward. Suppressing vanilla's half needs a
-mixin on `EnchantmentHelper.doPostAttackEffectsWithItemSource` — the effect is data-driven and there is no event
-between the roll and it — plus per-hit state. `docs/API-NOTES-26.2.md` has the target.
+**Thorns is the one row that needs vanilla to stop doing something**, and that half is now built too. Every
+other consequence is something the handler does; Thorns' is also the retaliation vanilla fires off the same
+piece a moment later, which would make "the thorns turn inward" mean "the thorns go both ways". It is a
+data-driven `post_attack` effect with **no event in front of it**, so the suppression is the mod's **second
+mixin**, on `Enchantment.doPostAttack` — not on `EnchantmentHelper.doPostAttackEffectsWithItemSource`, which an
+earlier note named and which is wrong twice over (it delegates before the victim loop, and nineteen classes
+reach these effects by their own route). The decision is carried from the damage event to the effect by
+**victim and tick**, because the game offers nothing else in the gap: `SuppressionWindow` is that carrier,
+game-free and unit-tested, and **keyed per victim rather than one slot** — the retaliation it suppresses can
+itself hurt a player, which runs the same listener again from inside the first victim's own effect loop.
+**Armed per piece and per enchantment**, so one unlucky boot does not stop a helmet retaliating, and **armed
+on every hit**, since an empty arming is what makes the previous hit's decision stop being true.
+
+**It is verified in a running world, not argued for.** Four gametests under `runGameTestServer` — vanilla's
+thorns fires when nothing backlashed, goes quiet on the piece that did, is not fooled by a stack that merely
+*looks* like the one that rolled, and leaves a second thorns piece alone. **Each one was falsified before it
+was trusted**: removing the mixin's `ci.cancel()` fails exactly the second, matching the stack by value rather
+than identity fails exactly the third, and ignoring the stack fails the third and fourth. A gametest that has
+never been made to fail is a gametest that tests nothing. The roll is deliberately left out of them — §8
+forbids certainty, so a test that swung until a backlash happened would be a test that sometimes does not; the
+tests arm the decision from a `LOWEST`-priority listener on the same event, which is the only faked step.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
 
-Also **the tooltip tint**, and with it the mod's first and so far only mixin. `Enchantment.getFullname` is
+Also **the tooltip tint**, and with it the mod's first mixin. `Enchantment.getFullname` is
 static and hardcodes every enchantment line's colour, so §11 is unreachable without one — §42 of the workspace
 API notes has the whole setup, including the `compatibilityLevel` trap that makes a wrong number fail
 *silently*. **Name and numeral are coloured separately**: the name says whose enchantment it is (vanilla gray
@@ -199,13 +216,19 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
 | `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
 | `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
-| `enchant/AeBacklashHandler.java` | The four game-bus listeners. **Thorns is half-built** — the javadoc says exactly what is missing and where. |
+| `enchant/AeBacklashHandler.java` | The four game-bus listeners. Also arms Thorns' suppression — the one consequence with a half vanilla has to be stopped from doing. |
+| `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
+| `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
+| `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
+| `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
+| `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
-| `mixin/EnchantmentFullnameMixin.java` | The mod's **only mixin**. Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
+| `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
+| `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
@@ -258,6 +281,7 @@ PowerShell for pulling one file out of the sources jar.
 
 ```
 ./gradlew build                 # compiles and runs the unit tests — this must pass before any commit
+./gradlew runGameTestServer     # the in-world tests; headless, ~15s, and the only check a mixin cannot fake
 ./gradlew runClient             # dev client; syncDevMods brings in ../VanillaStorage/mods first
 ./gradlew runData runServerData # BOTH, and never with a client open
 ./gradlew deployJar             # into the launcher profile named by aetherialDeployDir
@@ -271,8 +295,14 @@ jars rather than downloading fresh ones — version skew between two dev clients
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
 
-**Claude has no client.** Anything that needs a live world goes back to the user as a test row, not as a claim
-that it works.
+**Claude has no client.** Anything that needs a *rendered* world — a colour, a bar, a model — goes back to the
+user as a test row, not as a claim that it works. Anything that needs a live world but not a rendered one is a
+**gametest**, and `runGameTestServer` is headless and takes fifteen seconds: reach for it before handing back
+a test row. A behaviour nobody can see is not the same problem as a behaviour nobody can render.
+
+**Falsify a gametest before trusting it.** Break the thing it is supposed to catch, watch that exact test
+fail, put it back. Twice now that has caught a test which passed for the wrong reason — see
+`ThornsBacklashTests`, where the identity case only became a real test once the armour was made unbreakable.
 
 ## How to work here
 

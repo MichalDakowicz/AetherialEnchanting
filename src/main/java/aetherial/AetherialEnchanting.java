@@ -9,6 +9,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
 import aetherial.enchant.AeBacklashHandler;
+import aetherial.gametest.AeGameTests;
 import aetherial.registry.AeRegistries;
 
 /**
@@ -35,6 +36,10 @@ public class AetherialEnchanting {
         // belong to the game's lifecycle rather than to loading. Added explicitly rather than by annotation so
         // that this constructor stays the one place that says what the mod listens to.
         AeBacklashHandler.register(NeoForge.EVENT_BUS);
+
+        // Both buses: the tests themselves are registered on the mod bus, and the seam one of them needs is a
+        // game-bus listener. Neither does anything unless gametests are enabled for this namespace.
+        AeGameTests.register(modBus, NeoForge.EVENT_BUS);
 
         LOGGER.info("Aetherial Enchanting loading");
     }
