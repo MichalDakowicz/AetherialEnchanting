@@ -247,6 +247,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
+| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. |
+| `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
@@ -289,6 +291,21 @@ Three gametests cover it, each falsified: disabling the cache fails exactly *is 
 which is what separates "the plumbing works" from "the scan works". **Every assertion is on a delta**, because
 the radius is 8 and the gametest runner lays structures close enough that one test's altar sees another test's
 blocks. This is also `AltarScan`'s first coverage of any kind.
+
+And **the altar's permission rule**, which is what the survey was for. `UpgradeVerdict` answers "will you raise
+this, here" with a **reason** rather than a boolean — `OverCapWriter` already had the boolean, and a GUI cannot
+show one. **The precedence between the refusals is the whole of the class**, because several are true at once
+for almost every failing item and the surface shows one sentence: *what is true of the item before what is true
+of the room*, since only the second kind sounds like a promise. **`AT_CEILING` beats `NEEDS_BRAZIER`** — both
+hold for a maxed Sharpness in a bare room, and "build a Brazier" would be a lie there. `AltarUpgrade` gathers
+the facts and is the first consumer of a `RoomSurvey`, because §14's *anything that can backlash needs a
+Brazier* is a fact about the room. **The Brazier is tested against the raised level, never the current one** —
+this operation is what turns a safe at-cap enchantment into a dangerous over-cap one.
+
+**Neither the cost nor the widening and coexistence gates are there.** The cost needs a tome item, an essence
+pool and still-open 28, none of which exist. `AeWidenings` and `AeCoexistence` stay unreached on purpose: both
+are about *applying* an enchantment an item does not have, and raising a level cannot change what an item
+carries — a check that can never fail is one nobody maintains.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 
