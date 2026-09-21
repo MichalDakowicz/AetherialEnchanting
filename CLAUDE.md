@@ -86,8 +86,18 @@ comes off a block while the other comes off a mob.
 
 **The mining backlash is a slip**, and that is a spec fix rather than a reading. §8 said the block does not
 break; §7's Fortune row said the drop is consumed, which only makes sense if it does. The user settled it: the
-block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
-already chose, and nothing a player was mining for is deleted.
+block survives, its mining progress is lost, the tool digs badly for a second and takes a chip. Tempo is the
+currency §8 already chose, and nothing a player was mining for is deleted.
+
+**The cooldown that slip originally used does nothing, and the comment claiming otherwise was wrong.** An item
+cooldown is consulted only on the *use* path — `useItem`, `useItemOn` and their client twins — so on a pickaxe
+it is a sweep across the hotbar icon and no more. The user found it in play; it was then verified in the
+sources. It is **kept as the tell**, because a backlash a player cannot see reads as a dropped input, and the
+real cost is now a **hidden one-second mining fatigue** (no particles, no HUD icon — though
+`EffectsInInventory` filters neither flag, so an inventory opened inside that second still shows it) plus a
+**chip of durability that can never break the tool**. `SlipCost` holds that clamp, game-free and swept across
+every durability, because a slip destroying an over-capped pickaxe would be the worst outcome the mod can
+produce.
 
 **Thorns is the one row that needs vanilla to stop doing something**, and that half is now built too. Every
 other consequence is something the handler does; Thorns' is also the retaliation vanilla fires off the same

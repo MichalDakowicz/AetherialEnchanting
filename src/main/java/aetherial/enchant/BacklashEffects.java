@@ -55,13 +55,45 @@ public final class BacklashEffects {
     public static final float THORNS_INWARD_DAMAGE = 4.0F;
 
     /**
-     * How long the tool is unusable after a mining slip, in ticks.
+     * How long the slipped tool shows a cooldown sweep, in ticks.
      *
-     * <p>This is the <b>tempo</b> half of section 8's fizzle, made concrete for mining. A cancelled block break
-     * on its own costs almost nothing — the player simply holds the button down again — so without a delay the
-     * mining backlash would be the one consequence in the table a player could ignore.
+     * <p><b>This blocks nothing, and an earlier version of this comment claimed it did.</b> An item cooldown is
+     * consulted only on the <i>use</i> path — {@code ServerPlayerGameMode.useItem} and {@code useItemOn}, and
+     * their client twins. Nothing in {@code destroyBlock} or the block-break packet handler looks at it, so on
+     * a pickaxe {@code addCooldown} is a sweep across the hotbar icon and nothing more. The user found this in
+     * play; it was verified against the sources afterwards.
+     *
+     * <p>It is kept anyway, as exactly what it turned out to be: <b>the tell</b>. A backlash the player cannot
+     * see is a backlash they will call a dropped input, and the sweep is the one part of a slip that is
+     * unmistakable at the moment it happens. The cost lives in the two constants below.
      */
     public static final int SLIP_COOLDOWN_TICKS = 15;
+
+    /**
+     * How long a slipped tool digs badly for, in ticks. One second.
+     *
+     * <p>The <b>tempo</b> half of section 8's fizzle, and the part the cooldown was wrongly credited with. A
+     * cancelled break on its own costs whatever the block was worth — real on obsidian, nothing on dirt — so
+     * without this the mining backlash would be ignorable in exactly the places mining is already cheap.
+     *
+     * <p><b>Hidden, which is the user's own condition and not a detail.</b> Mining fatigue is a status effect
+     * a player recognises and reads as "something cursed me for a while"; this is a stumble, and a second of it
+     * with an icon would be louder than the thing it is describing. See {@link #slip} for what "hidden" can and
+     * cannot mean at 26.2.
+     */
+    public static final int SLIP_FATIGUE_TICKS = 20;
+
+    /**
+     * Durability a slip costs the tool.
+     *
+     * <p>The tool slipped; it took a chip. Small, and felt across a run of bad luck rather than in one event —
+     * and it scales by itself, since the same chip is a larger share of a wooden pickaxe than of netherite.
+     *
+     * <p><b>A slip never breaks the tool</b>, which {@link #slip} enforces rather than leaves to chance. The
+     * mod destroys nothing: that is the same sentence behind Soulbound's backlash and behind section 14's loot
+     * teaser, and an over-capped tool lost to a coin flip would be the worst thing in the mod.
+     */
+    public static final int SLIP_TOOL_DAMAGE = 2;
 
     private BacklashEffects() {}
 
@@ -208,21 +240,76 @@ public final class BacklashEffects {
     }
 
     /**
-     * The tool slips: mining progress is lost and the tool is briefly unusable.
+     * The tool slips: the break is lost, the tool digs badly for a second, and it takes a chip.
      *
-     * <p>This is the mining fizzle for <em>every</em> enchantment whose backlash lands on a block break, not
-     * just Efficiency's. It replaces the earlier reading of section 7's Fortune row, which had the block break
-     * and destroy its own drop — a punishment that deletes the thing a player was mining for and that section 8
+     * <p>The mining fizzle for <em>every</em> enchantment whose backlash lands on a block break, not just
+     * Efficiency's. It replaces the earlier reading of section 7's Fortune row, which had the block break and
+     * destroy its own drop — a punishment that deletes the thing a player was mining for and that section 8
      * flatly contradicts by saying the block does not break. A slip costs time instead, which is the currency
      * section 8 already chose.
      *
-     * <p>The lost progress needs no code: the break is cancelled, the block is still there, and vanilla makes
-     * the player mine it again from nothing. The cooldown is what stops that being free.
+     * <p><b>Three parts, and only one of them used to be real.</b> The lost progress needs no code — the break
+     * is cancelled and vanilla makes the player start the block again. The cooldown turned out to block nothing
+     * on a mining tool (see {@link #SLIP_COOLDOWN_TICKS}) and is kept as the tell. The fatigue and the chip are
+     * what the slip actually costs.
+     *
+     * <p><b>What "hidden" means here, exactly.</b> {@code visible=false} suppresses the particles,
+     * {@code showIcon=false} keeps it out of the HUD — verified in {@code LivingEntity} and {@code Hud}
+     * respectively. It is <i>not</i> a complete cloak: {@code EffectsInInventory} renders every active effect
+     * without consulting either flag, so a player who opens their inventory inside the one second will see it.
+     * That is as hidden as a mob effect gets without being something other than a mob effect.
+     *
+     * <p><b>Efficiency keeps its own louder version.</b> Its row in section 7 is a five-second visible fatigue,
+     * which simply wins over this one while both are running — a longer, stronger instance replaces a shorter,
+     * weaker one. So the enchantment whose backlash <i>is</i> fatigue still reads differently from every other
+     * block-break backlash, which is what section 7 wants.
      */
-    public static void slip(Player player, ItemStack tool) {
+    public static void slip(ServerLevel level, Player player, ItemStack tool) {
+        slipCost(level, player, tool);
+
+        // The tell, and separated from the cost above rather than inlined because the two are different kinds
+        // of thing -- and because this line is the only part of a slip that cannot be exercised headlessly:
+        // addCooldown sends a packet, so it needs a player with a live connection, which a gametest's mock
+        // player either lacks outright or only gets by being placed in the level, where a third-party mod in
+        // the shared dev mods folder rejects the payload. The cost is testable; the announcement is not.
         if (!tool.isEmpty()) {
             player.getCooldowns().addCooldown(tool, SLIP_COOLDOWN_TICKS);
         }
+    }
+
+    /**
+     * What a slip actually costs: a second of bad digging, and a chip out of the tool.
+     *
+     * <p>Separate from {@link #slip} so it can be asserted without a client connection — see that method for
+     * why the cooldown cannot be. Everything a player loses to a slip is here.
+     */
+    public static void slipCost(ServerLevel level, Player player, ItemStack tool) {
+        // Hidden: ambient false, no particles, no HUD icon. See the javadoc for the one place it still shows.
+        player.addEffect(new MobEffectInstance(
+            MobEffects.MINING_FATIGUE, SLIP_FATIGUE_TICKS, FATIGUE_AMPLIFIER, false, false, false), player);
+
+        if (!tool.isEmpty()) {
+            chip(tool);
+        }
+    }
+
+    /**
+     * Takes a chip out of the tool, and never the last of it.
+     *
+     * <p>{@code hurtAndBreak} would happily finish a tool off, and a slip that destroyed an over-capped pickaxe
+     * on a coin flip would be the worst outcome in the mod — the one place a backlash takes something that
+     * cannot be got back. So the clamp lives in {@link SlipCost}, which is game-free and swept by a test across
+     * every durability, and {@code setDamageValue} is used rather than {@code hurtAndBreak} because it is the
+     * only way to be sure the clamp is what decides.
+     *
+     * <p>An unbreakable tool — including one this mod sealed at Unbreaking X — has no damage to take and is
+     * left alone. That is not a special case here: {@code isDamageableItem} already answers it.
+     */
+    private static void chip(ItemStack tool) {
+        if (!tool.isDamageableItem()) {
+            return;
+        }
+        tool.setDamageValue(SlipCost.chippedDamage(tool.getDamageValue(), tool.getMaxDamage(), SLIP_TOOL_DAMAGE));
     }
 
 }
