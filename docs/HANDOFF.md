@@ -27,6 +27,10 @@ On `main` at `27377d5`, run on the second machine after the merges:
 | `./gradlew runData runServerData` | `removed stale: 0` on both halves (run pre-merge, on the tip branch) |
 | Live client | **booted once, nothing verified in it** — see below |
 
+**Superseded on 2026-09-21 evening.** On `feat/renewal`: **266 unit tests**, **39/39** gametests, datagen clean
+on both halves. `main` is at `8603466`, with two branches open above it — see *Where the branches are* at the
+bottom of this file.
+
 Every gametest in the repo has been **falsified**: the thing it is supposed to catch was broken on purpose,
 the right test failed, and it was put back. That discipline caught one test which passed for the wrong reason
 (`thorns_suppression_matches_the_stack_by_identity` — worn armour is damaged by the hit, so the copy it
@@ -89,8 +93,9 @@ from the spec — section 9 gives four sentences and no figures. The ones most l
 
 Still-open **9** was deliberately left open rather than answered: the four ship **no ceiling entry**, and an
 absent entry already means "not extendable", so shipping nothing is the honest way to leave it. Untouched:
-**16** (the passive-repair enchantment's name and rate), **25** (what the stabiliser reduces), and everything
-about the magician, the rituals and the structure numbers.
+~~**16** (the passive-repair enchantment's name and rate)~~ **— 16's name half is answered: Renewal, built,
+rate still open**; **25** (what the stabiliser reduces), and everything about the magician, the rituals and
+the structure numbers.
 
 **Two things were decided this session and are written into `docs/OVERVIEW.md`:**
 
@@ -113,3 +118,83 @@ cannot watch.
 `InvalidInjectionException` at class load — loud, and verified by breaking it on purpose. The *other* mixin
 trap in this repo is the opposite: a wrong `compatibilityLevel` fails **silently**. Both mixins are common,
 not client.
+
+---
+
+# Picking up on 2026-09-21 evening
+
+Two things landed and one is teed up. Read this section first tomorrow; everything above it is older.
+
+## What landed
+
+| PR | Branch | What |
+| --- | --- | --- |
+| **#10** | `fix/backlash-dice` | The intermittent `runGameTestServer` failure. The mod was rolling its own 5% backlash coin inside other people's gametests. Rolls are now a `DoubleSupplier`, held to `NEVER` for the whole gametest server. |
+| **#11** | `feat/renewal` | **Renewal** — section 9's passive integrity repair. Still-open 16's name half, settled. |
+
+**They are a stack, and #11 is based on #10**, because both touch `AeGameTests.java`. **Retarget #11 to `main`
+by hand once #10 merges** — GitHub only auto-retargets when the base branch is deleted, and the top of this
+file records the last time that bit this repo.
+
+## The stabiliser — teed up, blocked on one answer
+
+This is the natural next build and the groundwork is done, so it should be short once the question is answered.
+
+**The question is already in the cellar** (`db1c0ec2`, blocked with question `aaf6e9a7`) — it is a four-option
+tap, so answering it takes a moment and unblocks the whole thing. It is **still-open 25**.
+
+### What it is
+
+Section 9: *an aetherial enchantment that lowers backlash chance or slows integrity drain. It competes for the
+same item slots as everything else, creating the mod's central build tension: spend a slot on power, or on not
+being punished for it.* That slot competition needs **nothing implemented** — it falls out of items having
+finite enchantment slots already.
+
+It is **Renewal's sibling and deliberately not Renewal**: one prevents the damage, the other repairs it, and a
+player should be able to take either or spend two slots on both. Renewal is now built, so the pair is half
+done and the second half has a worked example to copy.
+
+### The three readings, and what each costs to build
+
+| Reading | Where it lands | Notes |
+| --- | --- | --- |
+| **Chance** | one term in `BacklashChance.chance(depth, depleted)` | Cleanest. That class is already the single home for these numbers and is game-free and unit-tested, so the whole change is testable without a game. |
+| **Drain** | `AeBacklashRoll` spends less; the drain figure is also already in `BacklashChance` | Plays as endurance rather than safety. Note it interacts oddly with the zero state — harder to reach zero, identical once there. |
+| **Both, by level** | both of the above | §9's wording is "chance **or** drain", so this reads it as both. Strictly better than either single axis at the same slot cost, and twice as much to tune. |
+| **Severity** | nowhere clean | **The weakest fit, and worth saying out loud before it is picked.** §7's consequences are binary — the swing is cancelled, the drop is consumed — so there is no magnitude to halve. It would need new partial-consequence rules written per flavour in `BacklashFlavour` / `BacklashEffects` before it could mean anything at all. |
+
+### What the build needs whichever way it goes
+
+- The roll already has the stack in hand — `AeBacklashRoll.forEachDangerous` walks that item's enchantments —
+  so reading a stabiliser level off the same stack costs nothing structurally.
+- An entry in `AeEnchantments` + datagen + a line in `en_us.json`. **Copy Renewal's**, which is the closest
+  shape: `AeEnchantments.RENEWAL` and the comment block above it explain every field choice.
+- **No `enchantment_backlash` entry and no ceiling**, for the same reason Renewal has neither: an enchantment
+  whose job is fighting instability must not be a source of it, and that combination is what makes it
+  impossible rather than merely unlikely.
+- Numbers go in **one home** and at no call site — `BacklashChance` if it is chance or drain. That is the
+  repo's rule and still-open 21/22 are the reason for it.
+- Falsify every gametest. And see below for a trap that will bite this one specifically.
+
+### The trap waiting for it
+
+Anything that reads a **synced attachment** — essence is one — is **unreachable from a gametest** on a
+`makeMockServerPlayer`. Not just writing it: the first `getData` materialises the default and syncs it, so
+reading throws too. That is corrected and written up in `docs/API-NOTES-26.2.md` under *the trap this leaves
+in gametests*, and `RenewalTests` records the two test versions that died on it — including one that
+**passed with its guards deliberately removed**, because it posted a hundred tick events inside a single game
+tick and the clock it depended on reads game time, which does not move mid-tick.
+
+The stabiliser probably touches no attachment at all, in which case it is gametestable in a way Renewal was
+not. Worth checking before assuming either way.
+
+## Cellar state
+
+`aa765d09` (the intermittent gametest glitch) and `2cf9d30c` (Renewal) are **done**. `db1c0ec2` (the
+stabiliser) is **blocked on the question above** — answering it is the one thing that has to happen before
+work restarts. `af4042aa` (essence as a second xp) is still marked *doing* although its PR is merged; it is
+waiting on the rendered half — the tank and the orbs — which needs a client.
+
+**27 other entries are open**, including four fresh ideas dumped on 2026-09-21 that nobody has questioned yet:
+a reach enchantment, a vision enchantment, a glowing chestplate, and essence appearing in lush caves. Each is
+an `idea`, so each needs a question answered before it can be built.
