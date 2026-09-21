@@ -52,6 +52,12 @@ public final class AeEnchantments {
     /** Nullifies one otherwise-fatal hit. Inverted: it fails, and the hit lands doubled. */
     public static final ResourceKey<Enchantment> STASIS = key("stasis");
 
+    /** Breaks the rest of the vein. Backlash: the swing slips and nothing breaks at all. */
+    public static final ResourceKey<Enchantment> VEIN_MINING = key("vein_mining");
+
+    /** Drops arrive smelted. Backlash: the swing slips and nothing breaks at all. */
+    public static final ResourceKey<Enchantment> AUTO_SMELT = key("auto_smelt");
+
     /**
      * How often the table would offer these if they were ever put in it.
      *
@@ -63,6 +69,16 @@ public final class AeEnchantments {
 
     /** Three, for every one of them. Provisional, and the same everywhere until play says otherwise. */
     private static final int MAX_LEVEL = 3;
+
+    /**
+     * Auto-smelt's ceiling, and the one enchantment here that is not three.
+     *
+     * <p><b>One, because the effect has no magnitude.</b> A drop is smelted or it is not; there is no second
+     * level of smelted. Giving it three would put a numeral on the tooltip that meant nothing and invite a
+     * player to spend two more levels' worth of cost on nothing — and vanilla's own rule hides the numeral
+     * entirely for a single-level enchantment, so at one it reads exactly as Silk Touch and Mending do.
+     */
+    private static final int AUTO_SMELT_MAX_LEVEL = 1;
 
     private AeEnchantments() {}
 
@@ -112,6 +128,29 @@ public final class AeEnchantments {
                 WEIGHT, MAX_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.ARMOR)).build(STASIS.identifier()));
+
+        // Section 9's utility powers. Mining tools, and mainhand only: both of them act on a block the player
+        // is breaking, and a pickaxe in the offhand is breaking nothing.
+        //
+        // No exclusive_set between these and anything else, which follows the four above rather than being a
+        // fresh decision. Vein mining beside Fortune, or auto-smelt beside Silk Touch, are combinations a
+        // player pays for in slots and in exposure -- more borrowed power on one tool is more rolls against the
+        // curve on every swing, which is the mod's own sentence about it rather than a loophole in it.
+        context.register(VEIN_MINING, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.MINING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.MINING_LOOT_ENCHANTABLE),
+                WEIGHT, MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(VEIN_MINING.identifier()));
+
+        context.register(AUTO_SMELT, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.MINING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.MINING_LOOT_ENCHANTABLE),
+                WEIGHT, AUTO_SMELT_MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(AUTO_SMELT.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

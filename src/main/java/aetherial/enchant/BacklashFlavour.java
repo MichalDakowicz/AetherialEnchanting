@@ -130,6 +130,13 @@ public enum BacklashFlavour {
         Map.entry("aetherial:echo", new Effect(ECHO_INWARD, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:arcing", new Effect(ARC_EARTHED, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
+        // Section 9's utility powers, and the two rows in this table that needed no new consequence at all.
+        // Both are CONSUME_DROP on a block break -- the same row Fortune has -- which the user settled as a
+        // slip: the block survives, its progress is lost, the tool takes a cooldown. That is exactly what
+        // "the vein is consumed, nothing drops" means once section 8's rule that the block does not break is
+        // kept, and it is the reason section 9 says the backlash is what earns these two their place.
+        Map.entry("aetherial:vein_mining", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
+        Map.entry("aetherial:auto_smelt", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
         // Every action, because Unbreaking is on everything and its consequence is a multiplier rather than an
         // event. A pickaxe with Unbreaking X pays double whether it was mining or swinging.
         Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(BacklashAction.values()))));
