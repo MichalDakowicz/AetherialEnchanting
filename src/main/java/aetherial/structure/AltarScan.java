@@ -1,5 +1,8 @@
 package aetherial.structure;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -75,6 +78,41 @@ public final class AltarScan {
         }
 
         return survey.build();
+    }
+
+    /**
+     * Every position within reach of {@code altar} holding a block in {@code role}.
+     *
+     * <p>Positions rather than a count, which {@link #survey} deliberately does not give — and the reason this
+     * exists at all is the library. Every other question about a room is answered by <i>how many</i>, so the
+     * survey's numbers are enough and keeping the world out of the arithmetic is what makes it testable. Books
+     * are the exception: they live in the shelves (see {@code ShelfBlockEntity}), so the altar has to be able to
+     * <b>address</b> them rather than only tally them.
+     *
+     * <p><b>Unobstructed or not.</b> Obstruction dims power and has no bearing on capacity — section 14's one
+     * exception to the dimming rule — so a shelf walled in on every side holds and yields exactly as much as
+     * one in the open. Filtering here would quietly reintroduce the rule that section corrected.
+     *
+     * <p>Returned in the scan's own iteration order, which is stable for a given altar because
+     * {@code BlockPos.betweenClosed} is. That matters: the altar files across shelves in this order, so a
+     * player's books land in the same shelves each time rather than wherever a hash happened to put them.
+     */
+    public static List<BlockPos> componentsOf(LevelReader level, BlockPos altar, ComponentRole role) {
+        List<BlockPos> found = new ArrayList<>();
+
+        for (BlockPos pos : BlockPos.betweenClosed(altar.offset(-RADIUS, -RADIUS, -RADIUS),
+                                                   altar.offset(RADIUS, RADIUS, RADIUS))) {
+            if (pos.equals(altar)) {
+                continue;
+            }
+            if (level.getBlockState(pos).is(AeBlockTags.of(role))) {
+                // Immutable: betweenClosed hands out one mutable cursor and reuses it, so every position in
+                // this list would otherwise be the last one the loop touched. That bug does not throw -- it
+                // makes every shelf in the room look like the same shelf.
+                found.add(pos.immutable());
+            }
+        }
+        return found;
     }
 
     /**

@@ -72,6 +72,11 @@ public final class AltarUpgrade {
             vanillaMax,
             AeCeilings.ceilingFor(access, enchantment),
             raisedCanBacklash,
-            room.has(ComponentRole.BRAZIER));
+            room.has(ComponentRole.BRAZIER),
+            // Two questions about the same blocks, and both are asked. has() is presence, which is section 14's
+            // refill rule; steps() is the dimmed power curve, which is its depth rule. A walled-in Brazier
+            // answers the first and barely answers the second, and that gap is the room's architecture having
+            // a price -- exactly what the structure panel exists to make visible.
+            room.steps(ComponentRole.BRAZIER));
     }
 }

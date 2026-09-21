@@ -315,3 +315,67 @@ takes a **second, later reading** than the one the server menu is holding — an
 two answers whose agreement depends on callback order. **Prefer `IMenuProviderExtension.writeClientSideData`**,
 which is handed the menu, so there is exactly one value and the client is sent the same one the server has. The
 `Consumer<RegistryFriendlyByteBuf>` overload is for data that does not come from the menu at all.
+
+---
+
+## Per-player state: `AttachmentType` at 26.2, and the sync overload that leaks it
+
+Verified while building the essence bank in `AeAttachments`. Three things differ from every 1.21-era example,
+and two of them fail in ways that are not compile errors.
+
+**`serialize` takes a `MapCodec`, not a `Codec`.** This one at least fails loudly:
+
+```java
+public Builder<T> serialize(MapCodec<T> codec) { ... }        // 26.2
+```
+
+So `RecordCodecBuilder.mapCodec(...)` rather than `.create(...)`. A plain `Codec` no longer compiles.
+
+**`copyOnDeath()` throws unless a serializer is already set**, so the builder chain only works in one order —
+`serialize(...)` first, then `copyOnDeath()`. Reversed, it is an `IllegalStateException` at registration:
+
+```java
+public Builder<T> copyOnDeath() {
+    if (this.serializer == null)
+        throw new IllegalStateException("copyOnDeath requires a serializer");
+    ...
+}
+```
+
+**`sync(StreamCodec)` sends to everyone who receives the holder, which for a player attachment is every other
+player watching them.** The one-argument overload is `sync((holder, to) -> true, streamCodec)`, and
+`AttachmentSync.syncEntityUpdate` builds the recipient list from `chunkMap.getPlayersWatching(entity)` — plus
+the player themselves, since "players do not track themselves". So the convenient overload broadcasts private
+per-player state across the server, and nothing warns about it. For state that belongs to one person, use the
+predicate overload and narrow it to the holder:
+
+```java
+.sync((holder, to) -> holder == to, ESSENCE_STREAM_CODEC)
+```
+
+**What syncing buys is worth knowing:** `AttachmentHolder.setData` calls `syncData(type)` itself, so a synced
+attachment needs **no payload, no handler and no resend cadence of the mod's own** — the client copy is correct
+the instant the server writes. That is a materially better deal than riding a menu's extra-data buffer (see the
+section above), which is a snapshot taken once when a screen opens. Reads (`getData`) do not sync.
+
+### The trap this leaves in gametests
+
+**`GameTestHelper.makeMockServerPlayer` returns a `ServerPlayer` with a null `connection`**, and
+`AttachmentSync.syncUpdate` dereferences it with no null check:
+
+```java
+for (var player : players) {
+    if (type.syncHandler.sendToPlayer(holder.getExposedHolder(), player)) {
+        if (player.connection.hasChannel(SyncAttachmentsPayload.TYPE)) {   // NPE on a mock
+```
+
+So **writing a synced attachment on a mock server player throws**, and any API typed on `ServerPlayer` to keep
+client-side writes from compiling is therefore unreachable from a gametest. `makeMockPlayer` is safe — it
+returns a plain anonymous `Player`, which is not a `ServerPlayer` and is not tracked by anyone, so the sync path
+short-circuits on an empty recipient list before it touches a connection.
+
+`makeMockServerPlayerInLevel()` does build a real `Connection`, but it is `@Deprecated(forRemoval = true)` and
+calls `playerList.placeNewPlayer(...)` — it puts a fake player into the server's player list and never takes it
+out, which leaks into every test that runs after it. Not worth it. Keep the `ServerPlayer` signature for the
+compile-time guard, write the arithmetic as a game-free class, and let the gametest cover the read path against
+an attachment set directly on a mock `Player`.

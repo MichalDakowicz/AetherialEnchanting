@@ -7,16 +7,20 @@ import net.minecraft.gametest.framework.GameTestInstance;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 import aetherial.AetherialEnchanting;
 
 /**
  * The one place the mod's gametests meet the game, mirroring {@code AeRegistries} for the ordinary registries.
  *
- * <p>{@link RegisterGameTestsEvent} is only fired when gametests are enabled for this namespace — the
- * {@code gameTestServer} run and the dev client and server, which set {@code neoforge.enabledGameTestNamespaces}
- * — so nothing below costs a player anything. The seam is added unconditionally because it has to exist before
- * the event that would use it, and it is a null check per incoming hit when no test is running.
+ * <p><b>{@link RegisterGameTestsEvent} fires in every dev run, not only under {@code runGameTestServer}</b> —
+ * an earlier version of this paragraph said otherwise and it was wrong in a way that hung the dev client. See
+ * {@link #onRegisterTests}, which carries the whole of it and the guard that fixes it. Nothing below costs a
+ * player anything: in production the event never fires at all.
+ *
+ * <p>The seam is added unconditionally because it has to exist before the event that would use it, and it is a
+ * null check per incoming hit when no test is running.
  */
 public final class AeGameTests {
     /**
@@ -40,11 +44,56 @@ public final class AeGameTests {
         NativePowerTests.registerSeam(gameBus);
     }
 
+    /**
+     * Files every test — <b>but only on the gametest server</b>, and that guard is a bug fix rather than an
+     * optimisation.
+     *
+     * <p>{@link RegisterGameTestsEvent} does not fire only under {@code runGameTestServer}, which is what the
+     * class javadoc above used to assume. NeoForge gates it on
+     * {@code GameTestHooks.isGametestEnabled()}, which is
+     *
+     * <pre>{@code !FMLEnvironment.isProduction() && (SharedConstants.IS_RUNNING_IN_IDE || ...)}</pre>
+     *
+     * so it fires in <b>every dev run</b>, the dev client included, whatever
+     * {@code neoforge.enabledGameTestNamespaces} is set to — that property selects which tests <i>run</i>, not
+     * whether the registries are filled.
+     *
+     * <p>Filling them in a client is fatal, in the worst possible shape. Registering a test writes into
+     * {@code minecraft:test_instance}, which <b>is network-synchronised</b>, while the
+     * {@code minecraft:test_environment} each instance points at <b>is not</b> — so packing the registries for
+     * the joining client throws:
+     *
+     * <pre>
+     * Failed to serialize ResourceKey[minecraft:test_instance / aetherial:...]:
+     *   Element Reference{ResourceKey[minecraft:test_environment / aetherial:default]=AllOf[definitions=[]]}
+     *   is not valid in current registry set
+     * </pre>
+     *
+     * <p>The packet handler <b>suppresses</b> that, so nothing crashes: the configuration phase simply never
+     * completes and the client sits on "Loading terrain…" for ever. A hang whose only trace is a swallowed
+     * error is why this is written out at length rather than fixed in silence.
+     *
+     * <p><b>This has been true since gametests were added</b>, and was missed because the live-client checks
+     * recorded in {@code CLAUDE.md} were made through {@code deployJar} into a launcher profile — where
+     * {@code FMLEnvironment.isProduction()} is true, so none of this registers and the client works.
+     *
+     * <p>The cost is that {@code /test run} cannot be used in the dev client. That is the right trade:
+     * {@code runGameTestServer} is headless and takes fifteen seconds, and a dev client that cannot load a
+     * world is worth nothing at all. Fixing it the other way — making the environment registry synchronise — is
+     * not this mod's to fix.
+     */
     private static void onRegisterTests(RegisterGameTestsEvent event) {
+        if (!ServerModLoader.isGameTestServer()) {
+            return;
+        }
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
         AltarSurveyTests.register(event);
         AltarMenuTests.register(event);
         UtilityPowerTests.register(event);
+        LibraryStorageTests.register(event);
+        LibraryRoomTests.register(event);
+        EssenceBankTests.register(event);
+        EssenceOrbTests.register(event);
     }
 }

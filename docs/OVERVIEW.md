@@ -172,6 +172,45 @@ A book is the **transport format, not the storage format** — minted on demand 
 enchantment out or hand it to someone. A library holding a thousand enchantments is a list that can be searched
 and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
 
+**The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
+of (enchantment, level): two identical Sharpness V are one row reading "×2", not two entries, which is what
+makes capacity mean what section 14 says it means — shelves hold a number of *books*. **Level is part of the
+identity, not a quantity**: nothing merges two IVs into a V, because the mod runs on transfer (section 1) and
+extraction is lossless (section 5). **Capacity is not stored in it**, but passed in at the moment of an add,
+because capacity is derived from the room and holding a copy would be caching something already saved.
+**A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
+take more, since destroying the overflow would break the conservation rule section 6 relies on.
+
+**The books are in the shelves. The altar is only the surface** (settled 2026-09-21). Your library room is a
+place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking an
+altar does nothing to a player's books**, because the altar never held them. This section's comparison to the
+essence pool is therefore about *storage being a system rather than a container*, and not about where it lives:
+essence went the other way and follows the person, because capacity is a fact about a room in a way a bank
+balance is not.
+
+That makes section 14's linear-capacity rule a **description rather than a formula**. A room holds what its
+shelves hold, so "count shelves and know your capacity" is not arithmetic the altar performs — it is simply
+where the books are. **Books per shelf is 16**, provisional (still-open 13), chosen to be legible rather than
+tuned: the argument for linear storage is that a player can count shelves and know their capacity, and 17 would
+satisfy the arithmetic while defeating the reason for it. Each shelf enforces that limit itself, which is what
+keeps the room's total honest without anyone adding the shelves up and comparing.
+
+**One book goes on one shelf**, and the altar files into the first shelf with room in the scan's own order. Not
+spread evenly: a player's books then fill the same shelves in the same order every time, so losing a shelf has a
+predictable cost rather than taking a random scattering of everything they own — and spreading would mean one
+broken shelf damages every kind at once. A player never sees the distribution, which is the point; six shelves
+with six screens would be the wall of chests this section exists to avoid.
+
+**The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
+and a failed decode reaches the block entity as "nothing stored" — indistinguishable from a shelf that never
+held anything, which is the contents gone. One malformed row costs that row.
+
+⚠ **What a broken *shelf* does with its books is not decided.** Dropping them as minted books is the option
+that fits — a book is this section's transport format, and section 6 conserves enchantment substance unless
+someone chooses otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet
+reachable, because **nothing can file anything into a library**: the extraction ritual of section 5 does not
+exist. It has to be answered before filing is built.
+
 ---
 
 ## 5. Extraction
@@ -676,6 +715,52 @@ Two costs were accepted knowingly:
 - It **cannot be automated, piped or shared** between players on a server. Essence is something a player earns,
   not something a base produces.
 
+**The bank is built**: a per-player data attachment, persisted, kept across death, and synced to its owner
+alone. The altar's panel shows it under a rule, separated from the room's own figures because it is a fact
+about the player rather than about the altar. Spending is **all-or-nothing** — a price is paid or the ritual
+does not happen, which is the one place essence deliberately behaves unlike integrity, a pool that drains to
+zero. There is **no cap**, because this section does not give one.
+
+**Essence is a second experience bar** (settled 2026-09-21), and that shapes everything about it:
+
+- **Read in levels, not points.** Points are storage; levels are the interface. The curve is **vanilla's own**
+  — mirrored deliberately, because a player already knows in their hands how fast that bar moves, and a curve
+  of our own would have to be learned for no gain. What makes essence a different resource is the rate it is
+  *earned* at, not the shape of its levels. Only the total is stored; level and progress are derived every time
+  they are asked for, because three fields updated by different paths eventually disagree and one cannot.
+- **It drops, and you walk over it.** Killing something scatters **motes** on the ground rather than adding a
+  number to a hidden bank — a payout you did not see teaches nobody where essence comes from. A scatter is
+  split into several motes rather than one, because the size of the scatter is the only feedback about how much
+  was just gained or lost. Motes are **not** a subclass of vanilla's experience orb: its merging is private and
+  matches on its own class, so a subclass would merge with vanilla orbs and silently convert one resource into
+  the other. The physics are written out instead and there is no merging at all.
+- **A tank in the corner.** A vertical bar bottom-right, always on screen, filling upwards. Vertical rather
+  than horizontal so it is never mistaken for the experience bar at a glance, and always drawn even at nothing
+  — an empty tank is how a player learns the resource exists, and this mod has no other always-visible surface.
+- **Death costs it.** Seven points a level, capped at a hundred, scattered as motes exactly as vanilla scatters
+  experience; **the rest is lost.** A bar death cannot touch is not a bar worth protecting. The two exceptions
+  are vanilla's: returning from the End, and `keepInventory`.
+
+**Essence comes from killing things**, which is the first of three sources named for it — the other two being
+the magician's trades and a ritual that converts experience to essence. Kills came first because they are the
+only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not
+exist, and an experience ritual needs section 3's staging and the altar's commit surface.
+
+**The rate rides vanilla's own experience number** rather than a per-mob table of this mod's own, at a
+provisional quarter-point of essence per point of experience (still-open 5, and `EssenceGain` is its one home).
+Experience is already the game's opinion of how significant a kill was, so a chicken is worth almost nothing and
+a boss is worth a great deal, with no list for this mod to own, get wrong, or fail to extend to modded mobs. It
+also settles *renewable and never dead-ending* by construction, since experience is infinitely renewable.
+
+**Nothing is taken from the player's experience.** Essence is scattered *beside* the experience, not out of it:
+a cut would quietly tax vanilla enchanting, which section 1 is explicit about not doing, and extraction already
+charges experience separately, so experience would be paying twice. **Killing a player scatters nothing** — that
+would make PvP an essence farm and put a currency on killing people, which is nowhere in this spec.
+
+The fraction is paid as a **chance rather than floored**, which is vanilla's own idiom and matters more than it
+looks: at a quarter-point each, a chicken is worth less than one whole point, and integer arithmetic would floor
+that to nothing forever for every small mob in the game.
+
 ---
 
 ## 11. Tooltip
@@ -820,12 +905,30 @@ the end of this section.
 visibly bigger, hotter room. **The room is the progression**, which is what makes the whole free-placement
 design pay for itself. A player's power is legible from the doorway.
 
+**This is now built**, as `UpgradeVerdict.NEEDS_MORE_BRAZIERS`. The reach is `RoomSurvey.steps(BRAZIER)` — the
+power curve already in `StructureCurve`, so at the provisional exponent one Brazier reaches one level past the
+cap, four reach two and nine reach three. **It is a second, separate rule from the Brazier presence gate below,
+not a stronger form of it**, and the two disagree exactly where it matters: a Brazier walled in on every side is
+still *present*, so it still satisfies "anything that can backlash needs a Brazier" — it is somewhere to refill
+integrity — while contributing too little to the curve to reach even one level. That player owns the Brazier
+they would otherwise be told to build, so they are told about their walls instead. Presence is asked first,
+because a room with none at all should hear the simpler sentence. **Measured against the level being created**,
+like the presence rule, since this operation is what makes an at-cap enchantment deeper.
+
+The altar's panel carries it too: a Brazier row gains a line reading **`over-cap reach +N`**, because the curve
+diminishes and no player is going to derive "four reach two" from a tally. A walled-in Brazier reading `+0`
+beside a count of `1` is the whole obstruction lesson in one line.
+
 **Warding Obelisk count cuts the permanent-curse-lock chance.** The harshest mechanic in the mod (section 6)
 becomes answerable by investment rather than by luck. A player who fears it can build against it.
 
 ### Storage capacity is linear — the one exception to diminishing returns
 
 **Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+
+**Literally holds them** — the shelf is the block the books are in, and it is the only component with a block
+entity (settled 2026-09-21; section 4 has the whole of it). So this rule is not a formula the altar applies to a
+tally, it is a description of where things are, which is also why breaking an altar costs a player nothing.
 
 This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
 
@@ -951,7 +1054,12 @@ line carries the decision and the question it left behind.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
 4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
-5. Whether trading him is the *only* early essence source, or one of several.
+5. Whether trading him is the *only* early essence source, or one of several. **Decided: one of several.**
+   Three are named — mob kills, his trades, and a ritual converting experience to essence — and **mob kills are
+   built**, because they were the only one not waiting on an unbuilt subsystem. Open underneath it: the rate,
+   provisional at a quarter-point of essence per point of experience and living only in `EssenceGain`; whether
+   essence should *arrive* visibly, as a collectable orb rather than silently into the bank, which section 10
+   already accepts as a known cost of an invisible resource; and what his trades and the ritual add on top.
 
 **Rituals and operations**
 

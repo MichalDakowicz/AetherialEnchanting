@@ -12,6 +12,8 @@ import aetherial.enchant.AeBacklashHandler;
 import aetherial.enchant.AeSoulboundHandler;
 import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
+import aetherial.essence.AeEssenceCommand;
+import aetherial.essence.AeEssenceSources;
 import aetherial.gametest.AeGameTests;
 import aetherial.registry.AeRegistries;
 
@@ -48,6 +50,16 @@ public class AetherialEnchanting {
         // listeners because one is what these enchantments do and the other is what every enchantment does
         // when it turns -- and the four powers are the only enchantments that are both.
         AeNativePowerHandler.register(NeoForge.EVENT_BUS);
+
+        // Section 10's economy rather than section 9's enchantments, which is why it is its own line: this
+        // listens to something no enchantment is involved in at all. Order does not matter here -- it neither
+        // cancels an event nor reads one another listener writes.
+        AeEssenceSources.register(NeoForge.EVENT_BUS);
+        // /essence, the second experience command. Registered here with the rest of the game-bus listeners
+        // so the constructor stays the one honest answer to what this mod adds to a running game.
+        NeoForge.EVENT_BUS.addListener(
+            (net.neoforged.neoforge.event.RegisterCommandsEvent event) ->
+                AeEssenceCommand.register(event.getDispatcher()));
 
         // Both buses: the tests themselves are registered on the mod bus, and the seam one of them needs is a
         // game-bus listener. Neither does anything unless gametests are enabled for this namespace.

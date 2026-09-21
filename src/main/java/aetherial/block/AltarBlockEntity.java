@@ -1,5 +1,10 @@
 package aetherial.block;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -13,9 +18,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
+import aetherial.library.Library;
+import aetherial.library.LibraryEntry;
 import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlockEntities;
 import aetherial.structure.AltarScan;
+import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 import aetherial.structure.SurveyCache;
 
@@ -33,10 +41,12 @@ import aetherial.structure.SurveyCache;
  * number nobody asked for. Registering a ticker here would be exactly that mistake with a nicer shape. The
  * survey is computed when something asks and not otherwise, which is what {@link SurveyCache} is for.
  *
- * <p><b>Nothing is saved.</b> A survey is derived entirely from blocks that are themselves saved, so persisting
- * it would be persisting a cache — and a cache restored from disk is a cache that can be wrong on load, which
- * is the worst moment for it. There is deliberately no {@code loadAdditional} or {@code saveAdditional} here;
- * when the altar acquires state a player authored, that is when it acquires them.
+ * <p><b>Nothing is saved here, and the library is the reason that is still true.</b> A survey is derived
+ * entirely from blocks that are themselves saved, so persisting it would be persisting a cache — and a cache
+ * restored from disk can be wrong on load, which is the worst moment for it. The library looked for a while
+ * like the counter-example, and was briefly stored here; <b>it belongs in the shelves</b> (settled 2026-09-21),
+ * which is why breaking an altar does nothing to a player's books. So this class is still pure derivation: it
+ * reads the room, and the room holds everything.
  *
  * <p><b>Server side.</b> {@link #survey} takes a {@link ServerLevel} rather than a {@code Level} so that a
  * client-side call is a compile error. The client will need the numbers for section 2's in-world tethers, but
@@ -45,6 +55,7 @@ import aetherial.structure.SurveyCache;
  */
 public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
+
 
     public AltarBlockEntity(BlockPos pos, BlockState state) {
         super(AeBlockEntities.ALTAR.get(), pos, state);
@@ -73,10 +84,99 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         this.survey.invalidate();
     }
 
+    /**
+     * Every shelf this altar can reach, in the scan's own stable order.
+     *
+     * <p><b>Not cached.</b> The survey beside it is cached because it is a pile of arithmetic over thousands of
+     * block reads; this is a list of positions whose block entities are the authority, and a stale position is
+     * a shelf that has since been mined — which would mean filing a book into a block that is not there.
+     * Positions are cheap to find again and expensive to be wrong about.
+     */
+    public List<ShelfBlockEntity> shelves(ServerLevel level) {
+        List<ShelfBlockEntity> shelves = new ArrayList<>();
+        for (BlockPos pos : AltarScan.componentsOf(level, this.getBlockPos(), ComponentRole.SHELF)) {
+            if (level.getBlockEntity(pos) instanceof ShelfBlockEntity shelf) {
+                shelves.add(shelf);
+            }
+        }
+        return shelves;
+    }
+
+    /**
+     * Everything the room's shelves hold, as one library.
+     *
+     * <p>Section 4's library is <b>one searchable thing</b>, and this is where that is made true: the books
+     * live in the shelves, and the altar is the surface they are searched and filed from. A player never sees
+     * the distribution, which is the point — six shelves with six screens would be the wall of chests that
+     * section exists to avoid.
+     *
+     * <p>Derived on every ask rather than held, because the shelves are the authority and a copy here would be
+     * a second answer that can disagree with them. That is the same rule the survey follows for the same
+     * reason; the difference is only that a survey is expensive enough to be worth a cache and this is not.
+     */
+    public Library library(ServerLevel level) {
+        Map<LibraryEntry, Integer> combined = new LinkedHashMap<>();
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            shelf.library().tallies().forEach((entry, count) -> combined.merge(entry, count, Integer::sum));
+        }
+        return Library.of(combined);
+    }
+
+    /**
+     * How many books this altar's room can hold.
+     *
+     * <p>Storage is <b>counted, not weighed</b> — section 14's one exception to the dimming rule, and
+     * {@code RoomSurvey.capacity} is what enforces it, so obstruction cannot enter here even by accident. The
+     * number per shelf is {@link Library#BOOKS_PER_SHELF}, still-open 13.
+     *
+     * <p>Taken from the survey rather than by adding the shelves up, and the two agree by construction because
+     * each shelf enforces the same per-shelf limit. Going through the survey keeps the panel — which has only
+     * the survey — from needing a second source for the same figure.
+     */
+    public int libraryCapacity(ServerLevel level) {
+        return this.survey(level).capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+    }
+
+    /**
+     * Files one book into the first shelf in the room with room for it.
+     *
+     * <p><b>First with room, in the scan's order, rather than spread evenly.</b> A player's books then fill the
+     * same shelves in the same order every time, so breaking a shelf has a predictable cost instead of taking a
+     * random scattering of everything they own. Spreading evenly would mean one broken shelf damages every kind
+     * at once.
+     *
+     * @return whether it went in. False means the room is full and <b>nothing was stored</b>, so the caller
+     *         still owns the book.
+     */
+    public boolean file(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            if (shelf.file(entry)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Takes one book of this kind out of whichever shelf has one.
+     *
+     * @return whether it came out. False means <b>nothing was removed</b>, so a caller that mints a book on the
+     *         strength of this cannot mint one the room never held.
+     */
+    public boolean take(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            if (shelf.take(entry)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public Component getDisplayName() {
         return Component.translatable("block.aetherial.aetherial_altar");
     }
+
 
     /**
      * Builds the menu for a player opening the altar.

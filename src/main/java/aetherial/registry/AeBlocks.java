@@ -11,16 +11,22 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlock;
+import aetherial.block.ShelfBlock;
 import aetherial.structure.ComponentRole;
 
 /**
  * Block registry — the altar and the five component types of section 14's roster.
  *
- * <p><b>The five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they scan
- * nothing — a component's whole job is to exist somewhere and be found by the altar's survey — so giving them
- * classes of their own would be five empty subclasses and a migration when they turn out to want different
- * bases. <b>The altar is not plain any more</b>: it carries {@link aetherial.block.AltarBlockEntity}, which is
- * where section 2's cached room survey lives.
+ * <p><b>Four of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
+ * scan nothing — such a component's whole job is to exist somewhere and be found by the altar's survey — so
+ * giving them classes of their own would be empty subclasses and a migration when they turn out to want
+ * different bases.
+ *
+ * <p>Two blocks here are not plain, each for its own reason. The altar carries
+ * {@link aetherial.block.AltarBlockEntity}, where section 2's cached room survey lives. <b>The shelf carries
+ * {@link aetherial.block.ShelfBlockEntity}, which is where section 4's library is actually kept</b> — a shelf's
+ * job is to hold something, which is a different kind of job from existing and being counted, and it is why
+ * breaking an altar does nothing to a player's books.
  *
  * <p><b>The component blocks are found by tag, not by identity.</b> Each role's block is put into a tag named
  * for the role (see {@code AeBlockTags}), and the scan will read tags. It costs nothing here and buys the thing
@@ -67,9 +73,13 @@ public final class AeBlocks {
                     .strength(3.0F)
                     .sound(SoundType.CALCITE));
 
-    /** The library. The one component on the capacity curve rather than the power one. */
-    public static final DeferredBlock<Block> SHELF = component(
+    /**
+     * The library. The one component on the capacity curve rather than the power one, and <b>the block the
+     * books are actually in</b> — see {@link aetherial.block.ShelfBlockEntity}.
+     */
+    public static final DeferredBlock<Block> SHELF = componentWith(
             ComponentRole.SHELF,
+            ShelfBlock::new,
             properties -> properties
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F)
@@ -134,7 +144,22 @@ public final class AeBlocks {
     /** A component block, named by its role so the block, its tag and the enum constant cannot drift apart. */
     private static DeferredBlock<Block> component(ComponentRole role,
                                                   UnaryOperator<BlockBehaviour.Properties> properties) {
-        return registerWithItem(role.componentName(), Block::new, properties);
+        return componentWith(role, Block::new, properties);
+    }
+
+    /**
+     * A component block with a class of its own. Only the shelf needs one, because only the shelf holds
+     * something.
+     *
+     * <p>Typed as {@code DeferredBlock<Block>} rather than to the subclass on purpose: {@link #BY_ROLE} is one
+     * map over all five roles, and widening it to carry each block's own type would spread a wildcard through
+     * every datagen provider that walks it for the sake of a cast nothing performs. The block entity is reached
+     * from the {@code BlockEntityType} rather than from here, so the precise type buys nothing.
+     */
+    private static DeferredBlock<Block> componentWith(ComponentRole role,
+                                                      Function<BlockBehaviour.Properties, Block> factory,
+                                                      UnaryOperator<BlockBehaviour.Properties> properties) {
+        return registerWithItem(role.componentName(), factory, properties);
     }
 
     /** Registers a block together with its {@code BlockItem}, so the two cannot drift apart in name. */

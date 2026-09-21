@@ -259,13 +259,32 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
-| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. |
+| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. Two Brazier refusals, presence and reach, and the javadoc says why they are not the same rule. |
 | `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
+| `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
+| `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
+| `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
+| `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
+| `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
+| `essence/EssenceLevels.java` | Essence as **levels**. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
+| `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
+| `registry/AeEntities.java` | Entity types. One: the essence mote. |
+| `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |
+| `client/EssenceHud.java` | The essence tank, bottom-right, always on screen. Reads `EssenceLevels`, decides nothing. |
+| `gametest/EssenceOrbTests.java` | Does a scatter add up? Two cases, falsified. Pickup and death are **not** reachable — the mock-player trap. |
+| `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
+| `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
+| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
+| `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
+| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. |
+| `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
+| `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
+| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
@@ -392,6 +411,147 @@ Two tests here passed for the wrong reason before being tightened, which is wort
 assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
 `> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
 bits, so the enchantment got weaker the more absurd the level.
+
+Also **the essence bank**, §10's upkeep resource and the first thing in the mod that belongs to the *player*
+rather than to an item or a block. A **per-player data attachment** — persisted, `copyOnDeath`, and **synced to
+its owner alone**. That last word is the trap: NeoForge's one-argument `sync(StreamCodec)` sends to everyone who
+receives the holding object, which for a player attachment means every other player watching them, so the
+convenient overload would broadcast a private balance across a server. The predicate overload narrows it. What
+the sync buys is that `setData` re-syncs by itself, so the bank needs **no payload, no handler and no cadence** —
+which is why the altar's essence figure is **live** where its structure survey is a snapshot, and that asymmetry
+is written on both surfaces rather than hidden.
+
+**Spending is all-or-nothing, and that is the one place essence deliberately disagrees with integrity.** A pool
+drains and reports what it gave; a *price* is paid or the ritual does not happen, and a partial payment would
+leave the altar deciding what half a ritual means. `Essence.spend` returns an `Optional` so a caller that
+ignores a refusal performs a free ritual rather than an underpaid one — the failure worth making unreachable by
+accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.MAX_VALUE`: plain `+` wraps
+negative, the compact constructor would clamp that to zero, and a bank that empties itself is a bug a player
+quits over rather than reports.
+
+**Essence is a second experience bar** (settled 2026-09-21), which replaced the silent balance it started as.
+Points are storage; **levels are the interface**, on vanilla's own curve — mirrored deliberately, because a
+player already knows how fast that bar moves. `EssenceLevels` is game-free and checked against vanilla's
+published totals (352 / 394 / 1628), so a drift there means essence has stopped being a second xp bar. **Only
+the total is stored**: three fields updated by different paths eventually disagree, one derived number cannot.
+
+**It drops and you walk over it.** A kill scatters **motes**, split into several rather than one, because the
+size of a scatter is the only feedback about how much was gained or lost. **`EssenceOrb` is not an
+`ExperienceOrb` subclass**, and that is correctness rather than taste: vanilla's merging is `private`, cannot be
+overridden, and matches on `EntityTypeTest.forClass(ExperienceOrb.class)` — so a subclass would merge with
+vanilla orbs and quietly turn one resource into the other. The physics are written out instead, with no merging
+at all, which is why `award` splits by a cap.
+
+**A tank bottom-right**, vertical, always drawn. Vertical so it is never mistaken for the xp bar; always drawn
+because an empty tank is how a player learns the resource exists, and the mod has no other permanent surface.
+The renderer reuses **vanilla's orb texture in the mod's violet** — no new art before the blocks have a look,
+the same rule `AltarScreen` follows.
+
+**Death costs it**, seven a level capped at a hundred, scattered as motes; **the rest is lost.** That reversed
+`copyOnDeath`, which was right for a hidden balance and wrong for a bar — so the default became "lose it" and
+the exceptions became explicit, and they are vanilla's: returning from the End, and `keepInventory`.
+
+**Essence comes from kills**, the first of the three sources the user named — the others being the magician's
+trades and an experience-to-essence ritual, both behind subsystems that do not exist. The rate **rides vanilla's
+own experience number** rather than a per-mob table of ours, so a chicken is worth almost nothing and a boss a
+great deal with nothing for this mod to maintain, and §10's *renewable, never dead-ending* falls out by
+construction. **Nothing is taken from the player's xp.** **Killing a player scatters nothing.** The fraction is
+paid as a **chance rather than floored** — at a quarter-point each a chicken is worth less than one whole
+essence, and flooring would pay nothing forever for every small mob.
+
+**What is not covered by a test, and why.** Pickup, the death scatter and the respawn rules all write the synced
+essence attachment through a `ServerPlayer` — and the only server player a gametest can build has a null
+`connection`, so NeoForge's own sync path throws on it. The scatter arithmetic is gametested and falsified; the
+rest are test rows. `docs/API-NOTES-26.2.md` carries the trap.
+
+Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
+`canAfford` from `>=` to `>` fails exactly the boundary case in each of the gametest and the unit tests.
+**The write half is not gametested and the reason is a real 26.2 trap**: `makeMockServerPlayer` returns a
+`ServerPlayer` with a null `connection`, and `AttachmentSync.syncUpdate` dereferences it, so a synced write on a
+mock throws. `docs/API-NOTES-26.2.md` carries the whole of it. **Persistence across a save and `copyOnDeath`
+across a respawn are untested** — both need a real player through a real disconnect or death, so they are test
+rows, not claims.
+
+Also **§14's depth gate**, which is the idea the whole component roster is built around and had no
+implementation: *Brazier count gates over-cap depth*, so the room is the progression and a player's power reads
+from the doorway. `StructureCurve.steps` was already exactly this function — its javadoc has said "levels past
+the cap" since it was written — and had no caller, so this is wiring rather than arithmetic. One Brazier reaches
+one level past the cap, four reach two, nine reach three.
+
+**It is a second Brazier rule, not a stronger form of the first**, and that is the part worth keeping straight.
+`NEEDS_BRAZIER` is *presence* — §14's "anything that can backlash needs a Brazier", because the Brazier is the
+only way to refill integrity. `NEEDS_MORE_BRAZIERS` is *power*, which obstruction dims. A Brazier walled in on
+every side answers the first and fails the second, and that player owns the Brazier they would otherwise be told
+to go and build, so they hear about their walls instead. Presence is asked first, because a bare room should get
+the simpler sentence. **Both are measured against the level being created**, never the current one.
+
+The old property test for "the room can only change one verdict" **predicted this exact change and said the
+precedence would have to be re-decided rather than assumed** — it was, and it came out the same: item facts
+before room facts. Both new tests were falsified: removing the gate fails exactly the three depth cases, and
+gating the *current* level instead of the raised one fails the same three.
+
+The panel carries it as an `over-cap reach +N` line under the Brazier row, because the curve diminishes and
+nobody derives "four reach two" from a count. **`AltarUpgrade` still has no caller** — the ritual GUI that would
+ask it does not exist — so the gate is built and unconsumed, exactly as the permission rule already was.
+
+Also **§4's library, as far as it can honestly go**: `Library` is a counted multiset of (enchantment, level),
+game-free and unit-tested, with **capacity passed in rather than stored** — capacity is derived from the room's
+shelves through `StructureCurve.capacity`, and a stored copy would be a cache of something already saved, which
+is the mistake `AltarBlockEntity` refuses to make with the survey. **Two identical Sharpness V are one row
+reading ×2**, which is what makes shelves hold *books* the way §14 says. **Level is identity, not quantity** —
+nothing merges two IVs into a V, because §1 is transfer and §5 is lossless. **A library over capacity is legal**:
+break shelves and it keeps everything and only refuses to take more, since destroying the overflow would break
+the conservation rule §6 leans on. Add and remove both refuse rather than clamp, for the same reason
+`Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
+the player's item and file nothing.
+
+**The books are in the shelves; the altar is only the surface** (settled 2026-09-21). A library room is a place
+you go to, its capacity is its own shelves, and what is filed there stays there — so **breaking an altar does
+nothing to a player's books**, because the altar never held them. §4's comparison to the essence pool is about
+storage being a *system* rather than a container, not about where it lives; essence went the other way, because
+capacity is a fact about a room in a way a bank balance is not.
+
+**This corrects a first attempt that stored the library on `AltarBlockEntity`**, and the mistake is worth
+recording because it read as reasonable: the altar already held the survey, so it looked like the natural home.
+It was wrong twice — it made the shelf a counter rather than a container, and it left every filed book hostage to
+one block a player might mine by accident. `ShelfBlockEntity` is the home now, and it is **the only component
+block with a block entity**, because it is the only one whose job is to hold something rather than to exist and
+be counted.
+
+That also makes §14's linear-capacity rule a **description rather than a formula**: a room holds what its
+shelves hold. **Books per shelf is 16**, provisional, chosen legible rather than tuned — §14's argument is that a
+player can count shelves and know their capacity, and 17 would satisfy the arithmetic while defeating the point.
+Each shelf enforces the limit itself, so the room's total stays honest with nobody adding shelves up.
+
+**`AltarBlockEntity` saves nothing again, and is pure derivation.** The survey is still uncached-to-disk for its
+original reason, and the library is no longer the counter-example it briefly looked like. `AltarScan.componentsOf`
+is new and exists only for this: every other question about a room is *how many*, but books have to be
+**addressed**, not tallied. The shelf list is deliberately **not cached** — a stale position is a shelf that has
+since been mined, and positions are cheap to find and expensive to be wrong about.
+
+**One book goes on one shelf**, filed into the first with room in the scan's stable order. Not spread evenly: a
+player's books fill the same shelves in the same order every time, so losing a shelf costs predictably instead of
+taking a scattering of everything they own. `setLibrary` exists rather than a bare field purely so `setChanged`
+cannot be forgotten — shelves correct in memory and empty after a restart would look like shelves eating books at
+random.
+
+**The codec is lenient row by row on purpose.** A strict one fails the whole list on one bad entry, and a failed
+decode reaches the block entity as "nothing stored", which is indistinguishable from an altar that never held
+anything — the contents gone, to protect the player from one malformed row. §6's conservation rule makes that
+trade obvious in one direction, and the third gametest holds the decision in place.
+
+**Two process notes worth keeping.** The storage tests first drove the codec directly, passed, and proved
+almost nothing: deleting the block entity's `loadAdditional` left them all green. They now go through
+`saveCustomOnly`/`loadCustomOnly` — the public `final` pair that routes through the protected overrides — and
+that falsification fails exactly two of the three. And the lenient-row test initially asserted the wrong row:
+`Library` keeps its contents sorted, so `aetherial:siphon` is row 0, not the entry added first. Both rows are
+now derived from the library itself.
+
+⚠ **What a broken *shelf* does with its books is not decided.** Minting them as dropped books is the option
+that fits — a book is §4's transport format, and §6 conserves enchantment substance unless someone chooses
+otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet reachable, because
+**nothing can file anything into a library** until §5's extraction ritual exists. It has to be answered before
+filing is built.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

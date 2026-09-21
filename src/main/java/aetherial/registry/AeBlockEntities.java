@@ -7,9 +7,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.ShelfBlockEntity;
 
 /**
- * Block entity types. One, so far.
+ * Block entity types. Two: the altar's cached view of its room, and the shelf that holds the books.
  *
  * <p><b>26.2 has no {@code BlockEntityType.Builder}</b> — the type is constructed directly from a factory and
  * the blocks it is valid for, which is what the registration below does. Code ported from a 1.21-era guide
@@ -29,6 +30,14 @@ public final class AeBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AltarBlockEntity>> ALTAR =
             BLOCK_ENTITIES.register("aetherial_altar",
                     () -> new BlockEntityType<>(AltarBlockEntity::new, AeBlocks.ALTAR.get()));
+
+    /**
+     * What one shelf holds. Section 4 — <b>the library lives in the shelves, not in the altar</b>, which is why
+     * breaking an altar does nothing to a player's books.
+     */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShelfBlockEntity>> SHELF =
+            BLOCK_ENTITIES.register("shelf",
+                    () -> new BlockEntityType<>(ShelfBlockEntity::new, AeBlocks.SHELF.get()));
 
     private AeBlockEntities() {}
 }
