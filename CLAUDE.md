@@ -166,10 +166,12 @@ not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four op
 and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
 ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
 rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
-populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **No textures or models are
-authored**: datagen emits `cube_all` placeholders against textures that do not exist, so the dev client renders
-the whole roster as missing-texture blocks. That is deliberate — none of these blocks wants to be a full cube,
-and their shapes are an unmade design decision. **No recipes either**, for the same reason. Datagen has been run
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **The textures are
+placeholders and the models are `cube_all`**: six flat two-tone squares, one hue and one shape each, so the
+roster can be told apart in a dev client while testing the scan. They are deliberately ugly, and
+`textures/block/README.md` says so and says what each shape means. **What these blocks should look like is
+still an unmade design decision**, and a real one: none of them wants to be a full cube. **No recipes either**,
+for the same reason. Datagen has been run
 (`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
 shelf, which is axe and needs no tool, matching vanilla's bookshelf.
 

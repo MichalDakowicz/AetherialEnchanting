@@ -27,10 +27,11 @@ import aetherial.structure.ComponentRole;
  * section 14 already asks for in the cheap tier: a datapack can make another block count as a Brazier without
  * this mod knowing it exists.
  *
- * <p><b>No textures or models are authored yet</b>, so datagen emits {@code cube_all} placeholders against
- * texture paths that do not exist and the dev client will render them as missing. That is deliberate and
- * visible rather than quietly wrong — the shapes these blocks want are not full cubes and are a design decision
- * that has not been made.
+ * <p><b>The textures are placeholders and the models are {@code cube_all}.</b> One hue and one shape each, so
+ * the roster can be told apart in a dev client while the structure scan is being tested — see
+ * {@code assets/aetherial/textures/block/README.md}, which says what each shape means and that none of it is a
+ * decision. <b>The shapes these blocks actually want are not full cubes</b>, and that is a design decision that
+ * has not been made.
  */
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
