@@ -848,6 +848,20 @@ the end of this section.
 visibly bigger, hotter room. **The room is the progression**, which is what makes the whole free-placement
 design pay for itself. A player's power is legible from the doorway.
 
+**This is now built**, as `UpgradeVerdict.NEEDS_MORE_BRAZIERS`. The reach is `RoomSurvey.steps(BRAZIER)` — the
+power curve already in `StructureCurve`, so at the provisional exponent one Brazier reaches one level past the
+cap, four reach two and nine reach three. **It is a second, separate rule from the Brazier presence gate below,
+not a stronger form of it**, and the two disagree exactly where it matters: a Brazier walled in on every side is
+still *present*, so it still satisfies "anything that can backlash needs a Brazier" — it is somewhere to refill
+integrity — while contributing too little to the curve to reach even one level. That player owns the Brazier
+they would otherwise be told to build, so they are told about their walls instead. Presence is asked first,
+because a room with none at all should hear the simpler sentence. **Measured against the level being created**,
+like the presence rule, since this operation is what makes an at-cap enchantment deeper.
+
+The altar's panel carries it too: a Brazier row gains a line reading **`over-cap reach +N`**, because the curve
+diminishes and no player is going to derive "four reach two" from a tally. A walled-in Brazier reading `+0`
+beside a count of `1` is the whole obstruction lesson in one line.
+
 **Warding Obelisk count cuts the permanent-curse-lock chance.** The harshest mechanic in the mod (section 6)
 becomes answerable by investment rather than by luck. A player who fears it can build against it.
 

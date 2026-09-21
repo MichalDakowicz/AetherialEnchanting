@@ -259,7 +259,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
-| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. |
+| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. Two Brazier refusals, presence and reach, and the javadoc says why they are not the same rule. |
 | `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
@@ -426,6 +426,28 @@ them**. Two gametests, both falsified — unregistering the attachment fails exa
 mock throws. `docs/API-NOTES-26.2.md` carries the whole of it. **Persistence across a save and `copyOnDeath`
 across a respawn are untested** — both need a real player through a real disconnect or death, so they are test
 rows, not claims.
+
+Also **§14's depth gate**, which is the idea the whole component roster is built around and had no
+implementation: *Brazier count gates over-cap depth*, so the room is the progression and a player's power reads
+from the doorway. `StructureCurve.steps` was already exactly this function — its javadoc has said "levels past
+the cap" since it was written — and had no caller, so this is wiring rather than arithmetic. One Brazier reaches
+one level past the cap, four reach two, nine reach three.
+
+**It is a second Brazier rule, not a stronger form of the first**, and that is the part worth keeping straight.
+`NEEDS_BRAZIER` is *presence* — §14's "anything that can backlash needs a Brazier", because the Brazier is the
+only way to refill integrity. `NEEDS_MORE_BRAZIERS` is *power*, which obstruction dims. A Brazier walled in on
+every side answers the first and fails the second, and that player owns the Brazier they would otherwise be told
+to go and build, so they hear about their walls instead. Presence is asked first, because a bare room should get
+the simpler sentence. **Both are measured against the level being created**, never the current one.
+
+The old property test for "the room can only change one verdict" **predicted this exact change and said the
+precedence would have to be re-decided rather than assumed** — it was, and it came out the same: item facts
+before room facts. Both new tests were falsified: removing the gate fails exactly the three depth cases, and
+gating the *current* level instead of the raised one fails the same three.
+
+The panel carries it as an `over-cap reach +N` line under the Brazier row, because the curve diminishes and
+nobody derives "four reach two" from a count. **`AltarUpgrade` still has no caller** — the ritual GUI that would
+ask it does not exist — so the gate is built and unconsumed, exactly as the permission rule already was.
 
 Also **§4's library, as far as it can honestly go**: `Library` is a counted multiset of (enchantment, level),
 game-free and unit-tested, with **capacity passed in rather than stored** — capacity is derived from the room's

@@ -131,11 +131,23 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int height = 0;
         for (ComponentRole role : ComponentRole.values()) {
             height += ROW_HEIGHT;
-            if (room.count(role) == 0) {
+            if (room.count(role) == 0 || showsReach(role, room)) {
                 height += SUB_ROW_HEIGHT;
             }
         }
         return height;
+    }
+
+    /**
+     * Whether this role's row carries the over-cap reach line.
+     *
+     * <p>Braziers only, and only when the room has some — section 14 gives the depth gate to the Brazier alone,
+     * and an absent role is already saying what it costs you. A room with Braziers is the one case where the
+     * count on its own is not the answer a player wants: <b>what they want to know is how far past the cap it
+     * reaches</b>, and the curve between the two is diminishing, so they cannot work it out from the count.
+     */
+    private static boolean showsReach(ComponentRole role, RoomSurvey room) {
+        return role == ComponentRole.BRAZIER && room.count(role) > 0;
     }
 
     /** The y of the rule under the role block, panel-relative. */
@@ -263,7 +275,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // meant to go and look at. AeColours is the single home for that value -- see still-open 24. The alpha
         // byte is added here because AeColours holds RGB without it, which is what the tooltip tint wants.
         this.extractFigure(graphics, figure, y, dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
-        return y + ROW_HEIGHT;
+
+        if (!showsReach(role, room)) {
+            return y + ROW_HEIGHT;
+        }
+
+        // Section 14's "the room is the progression", said as a number. The count alone cannot answer it: the
+        // power curve diminishes, so four Braziers reach two levels and nine reach three, and no player is
+        // going to derive that from a tally. A walled-in Brazier reading "+0" beside a count of 1 is the whole
+        // obstruction lesson in one line, which is why this is drawn whatever the reach turns out to be.
+        graphics.text(this.font,
+            Component.translatable("gui.aetherial.altar.reach", String.valueOf(room.steps(role))),
+            LEFT_MARGIN + SUB_ROW_INDENT, y + ROW_HEIGHT - 2, TEXT_ABSENT);
+        return y + ROW_HEIGHT + SUB_ROW_HEIGHT;
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

@@ -55,12 +55,29 @@ public enum UpgradeVerdict {
     /**
      * The room has no Brazier, and the level being created is one that can backlash.
      *
-     * <p>Section 14's rule, and the only refusal here that is about the room rather than the item: <i>anything
-     * that can backlash needs a Brazier to create or apply</i>, because the Brazier is also the only way to
-     * refill integrity. Enforcing it here is what keeps "anyone holding an item that drains integrity has a
-     * Brazier" true by construction rather than by hope.
+     * <p>Section 14's rule, and the first of the two refusals here that are about the room rather than the
+     * item: <i>anything that can backlash needs a Brazier to create or apply</i>, because the Brazier is also
+     * the only way to refill integrity. Enforcing it here is what keeps "anyone holding an item that drains
+     * integrity has a Brazier" true by construction rather than by hope.
      */
-    NEEDS_BRAZIER;
+    NEEDS_BRAZIER,
+
+    /**
+     * The room has a Brazier, but its Braziers do not reach this far past the cap.
+     *
+     * <p>Section 14's <i>other</i> Brazier rule, and the one the whole free-placement design pays for itself
+     * with: <b>Brazier count gates over-cap depth</b>. Sharpness VIII is not unlocked by a recipe, it is
+     * unlocked by a visibly bigger, hotter room — the room is the progression, and a player's power is legible
+     * from the doorway. Without this the first Brazier placed would unlock every level the ceilings allow, and
+     * the roster's central idea would be decoration.
+     *
+     * <p><b>Distinct from {@link #NEEDS_BRAZIER} rather than a stronger form of it</b>, and the two can
+     * disagree in the way that matters. A single Brazier walled in on every side is still <i>present</i> — it
+     * still refills integrity, which is the whole of the rule above — while contributing too little to the
+     * power curve to reach even one level past the cap. The player in that room owns the Brazier they would be
+     * told to build, so they are told about the walls instead.
+     */
+    NEEDS_MORE_BRAZIERS;
 
     /** Whether the altar will go ahead. */
     public boolean isAllowed() {
@@ -80,14 +97,21 @@ public enum UpgradeVerdict {
      *                             raised level, never the current one. Section 14 gates creating the dangerous
      *                             thing, so an enchantment that is safe at V and dangerous at VI needs the
      *                             Brazier on the way up, not afterwards.
-     * @param roomHasBrazier       whether the surveyed room contains at least one.
+     * @param roomHasBrazier       whether the surveyed room contains at least one. <b>Presence, not power</b> —
+     *                             a Brazier walled in on every side is still a Brazier for this rule, because
+     *                             the rule is about having somewhere to refill integrity.
+     * @param brazierReach         how many levels past the cap this room's Braziers reach, from
+     *                             {@code RoomSurvey.steps}. <b>Power, not presence</b> — obstruction dims it,
+     *                             so this and {@code roomHasBrazier} are two different questions about the
+     *                             same blocks and are deliberately both asked.
      */
     public static UpgradeVerdict of(boolean canStoreEnchantments,
                                     int currentLevel,
                                     int vanillaMaxLevel,
                                     int declaredCeiling,
                                     boolean raisedCanBacklash,
-                                    boolean roomHasBrazier) {
+                                    boolean roomHasBrazier,
+                                    int brazierReach) {
         if (!canStoreEnchantments) {
             return NOT_ENCHANTABLE;
         }
@@ -102,6 +126,14 @@ public enum UpgradeVerdict {
         }
         if (raisedCanBacklash && !roomHasBrazier) {
             return NEEDS_BRAZIER;
+        }
+
+        // Section 14's depth gate, measured against the level this would *create* -- the same choice the
+        // Brazier presence rule above makes, and for the same reason: the operation is what turns a safe
+        // at-cap enchantment into a deeper over-cap one, so the room has to be able to reach where it lands.
+        // After the presence rule, because a room with no Brazier at all should hear the simpler sentence.
+        if (OverCap.depthPastCap(currentLevel + 1, vanillaMaxLevel) > brazierReach) {
+            return NEEDS_MORE_BRAZIERS;
         }
         return ALLOWED;
     }

@@ -25,6 +25,7 @@
   "gui.aetherial.altar.unlocks.ambience": "rituals are slower and costlier",
   "gui.aetherial.altar.dimmed": "%s (%s after walls)",
   "gui.aetherial.altar.essence": "Essence",
+  "gui.aetherial.altar.reach": "over-cap reach +%s",
 
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
