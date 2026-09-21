@@ -385,6 +385,9 @@ hidden one-second mining fatigue at amplifier 2 and a durability chip as the rea
 experience; both powers applying to every block; and the vein not being suppressible. **A slip never breaks the
 tool** — `SlipCost` holds that clamp, game-free and swept across every durability.
 
+**Confirmed in a live client**, 2026-09-21, including soulbound's death and respawn cycle — the one path with
+no automated coverage at all, because a gametest cannot press respawn.
+
 Two tests here passed for the wrong reason before being tightened, which is worth remembering: the drop
 assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
 `> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
