@@ -3,12 +3,16 @@ package aetherial.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlocks;
 import aetherial.structure.ComponentRole;
+import aetherial.structure.RoomSurvey;
 
 /**
  * Does the altar actually see its room, and does it stop rescanning once it has?
@@ -131,22 +135,35 @@ public final class AltarSurveyTests {
      *
      * <p>Note that no {@code invalidateSurvey} is called here. That is the test: the second reading is expected
      * to differ from the first purely because opening is what it is.
+     *
+     * <p>Goes through {@code createMenu} rather than through the survey directly, because that is the path an
+     * open actually takes — the menu the player is handed is what has to be fresh, not some method beside it.
      */
     private static void openingIsNeverCached(GameTestHelper helper) {
         AltarBlockEntity altar = placeAltar(helper);
 
         // Warm the cache through the ordinary path first, so a stale answer is available to be served.
-        int before = altar.surveyForOpening(helper.getLevel()).count(ComponentRole.WARDING_OBELISK);
+        int before = openedRoom(helper, altar).count(ComponentRole.WARDING_OBELISK);
 
         helper.setBlock(new BlockPos(2, 1, 0), AeBlocks.WARDING_OBELISK.get());
 
-        int after = altar.surveyForOpening(helper.getLevel()).count(ComponentRole.WARDING_OBELISK);
+        int after = openedRoom(helper, altar).count(ComponentRole.WARDING_OBELISK);
         if (after - before != 1) {
             helper.fail(Component.literal(
                 "opening the altar after placing an obelisk moved the count by " + (after - before)
                     + " rather than by 1, so the panel would have shown a stale room"));
         }
         helper.succeed();
+    }
+
+    /** The room as the menu a player would be handed sees it. */
+    private static RoomSurvey openedRoom(GameTestHelper helper, AltarBlockEntity altar) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        if (altar.createMenu(1, player.getInventory(), player) instanceof AltarMenu menu) {
+            return menu.room();
+        }
+        helper.fail(Component.literal("the altar built no menu at all"));
+        return RoomSurvey.empty();
     }
 
     /** Places the altar and hands back its block entity, failing loudly if the block did not make one. */

@@ -334,6 +334,11 @@ next*, which is the line it would have to make up. Only absent roles carry it �
 figures the screen exists for — so **the panel is a different height per room**, computed before the
 constructor runs because `imageHeight` is final.
 
+**The survey is written from the menu, not taken again for the buffer.** `ServerPlayer.openMenu` calls
+`createMenu` *first* and the extra-data writer second, so a block that scanned for the buffer would take a
+second, later reading — one more full scan per open, and two answers whose agreement depended on callback
+order. NeoForge's `writeClientSideData` is handed the menu, so there is one survey per open.
+
 **Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
 from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
 window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is

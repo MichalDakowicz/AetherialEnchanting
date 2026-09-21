@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
-import aetherial.menu.AltarMenu;
 
 /**
  * The Aetherial Altar — the one block a player opens, and the origin every structure measurement is taken from.
@@ -46,9 +45,9 @@ public class AltarBlock extends Block implements EntityBlock {
      * shortcut: the menu is opened by the server, and the client returning {@code CONSUME} instead would cost
      * the swing animation that tells the player the click registered at all.
      *
-     * <p>The survey is taken here, on the server, and written into the menu's extra-data buffer — so the panel
-     * the player sees is the room as it was at this instant. {@code AltarMenu} carries why that snapshot is not
-     * refreshed while the screen is open.
+     * <p>The room is surveyed once, by the block entity, while the menu is built — see its
+     * {@code writeClientSideData}. {@code AltarMenu} carries why that snapshot is not refreshed while the
+     * screen is open.
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
@@ -61,10 +60,10 @@ public class AltarBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
 
-        serverPlayer.openMenu(altar, buffer -> {
-            buffer.writeBlockPos(pos);
-            AltarMenu.writeSurvey(buffer, altar.surveyForOpening(serverLevel));
-        });
+        // No extra-data writer: the block entity fills the buffer from the menu it was handed, through
+        // writeClientSideData. Writing it here would mean a second scan of the room and two answers whose
+        // agreement depended on which callback NeoForge happens to run first -- see AltarBlockEntity.
+        serverPlayer.openMenu(altar);
         return InteractionResult.SUCCESS;
     }
 }

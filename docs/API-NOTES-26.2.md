@@ -298,3 +298,20 @@ to change while the screen is open, which still needs a real payload.
 The buffer is strictly ordered: the client constructor must read exactly what the opener wrote, in order. A
 field written but not read leaves the reader pointing at the wrong bytes rather than throwing, so the failure is
 wrong values on a screen rather than an exception — worth a round-trip test.
+
+**`createMenu` runs before the extra-data writer**, verified in `ServerPlayer.openMenu`:
+
+```java
+AbstractContainerMenu menu = provider.createMenu(this.containerCounter, this.getInventory(), this);
+...
+var extraData = FriendlyByteBufUtil.writeCustomData(buffer -> {
+    provider.writeClientSideData(menu, buffer);      // Neo's hook, handed the menu just built
+    if (extraDataWriter != null) extraDataWriter.accept(buffer);
+}, registryAccess());
+```
+
+That ordering matters whenever the state being sent is *derived* rather than stored. A writer that recomputes it
+takes a **second, later reading** than the one the server menu is holding — an extra computation per open, and
+two answers whose agreement depends on callback order. **Prefer `IMenuProviderExtension.writeClientSideData`**,
+which is handed the menu, so there is exactly one value and the client is sent the same one the server has. The
+`Consumer<RegistryFriendlyByteBuf>` overload is for data that does not come from the menu at all.

@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -90,7 +91,25 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             return null;
         }
         return new AltarMenu(containerId, inventory,
-            ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.survey(serverLevel));
+            ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel));
+    }
+
+    /**
+     * Sends the server menu's own survey to the client, so the two cannot disagree.
+     *
+     * <p><b>This is why the block does not write the survey itself.</b> {@code ServerPlayer.openMenu} calls
+     * {@code createMenu} <i>first</i> and the extra-data writer second, so a block that scanned the room for
+     * the buffer would be taking a second, later reading — one more full scan per open, and two answers where
+     * there should be one. Whether they differed would depend on the ordering of two callbacks, which is the
+     * worst kind of bug to own.
+     *
+     * <p>NeoForge's {@code writeClientSideData} is handed the menu that was just built, so there is exactly one
+     * survey per open and the client is sent the same object the server is holding.
+     */
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.getBlockPos());
+        AltarMenu.writeSurvey(buffer, menu instanceof AltarMenu altar ? altar.room() : RoomSurvey.empty());
     }
 
     /**
@@ -106,7 +125,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
      * <p>The cache is not undermined by this. It exists for <i>repeated</i> asks within one interaction — a
      * ritual checking its gates, a renderer drawing tethers every frame — not for the one ask a click makes.
      */
-    public RoomSurvey surveyForOpening(ServerLevel level) {
+    private RoomSurvey surveyForOpening(ServerLevel level) {
         this.invalidateSurvey();
         return this.survey(level);
     }
