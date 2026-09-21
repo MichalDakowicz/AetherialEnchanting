@@ -40,25 +40,20 @@ armour is unbreakable now). **Do not add a gametest here without falsifying it.*
 
 ## Left undone, in the order it will bite
 
-### 1. The API notes are missing this session's last batch of facts
+### 1. ~~The API notes are missing this session's last batch of facts~~ — done
 
-`CLAUDE.md` says a 26.2 signature verified here is written into `docs/API-NOTES-26.2.md`. That was done for the
-thorns work and **not** for the powers work. These were all verified by compiling and running, and they are
-currently recorded only in javadoc:
+Written up on 2026-09-21, in `docs/API-NOTES-26.2.md`. Each fact was re-verified against the decompiled
+sources before being written rather than copied from the javadoc that recorded it: the `post_attack` dispatch
+signature and the damage-pipeline ordering out of `LivingEntity.actuallyHurt`, the event accessors out of
+NeoForge's `LivingDamageEvent`, and `in_enchanting_table` out of the shipped tag folder. Three sections came
+out of it — the damage-pipeline table, the datapack-enchantment section, and additions to the existing
+`post_attack` one.
 
-- **No `post_attack` effect is handed the damage amount.** `Enchantment.doPostAttack` gets the victim and the
-  `DamageSource` and nothing else, so any enchantment taking a *fraction of a blow* cannot be data-driven at
-  all. This is the fact that decided the whole architecture of section 9's powers and it is not in the notes.
-- **`LivingDamageEvent.Pre` vs `.Post`.** `.Post.getHealthDamage()` is the first final figure for damage
-  dealt; `.Pre.setNewDamage(0)` is how a hit is nullified after armour and effects but before health moves.
-  `Pre` is the only point at which "this hit would be fatal" is true rather than a guess.
-- **`#minecraft:in_enchanting_table` is the source field.** Section 9 wanted "where each one comes from,
-  declared per enchantment" and assumed a new registry. Vanilla already has the tag; absence from it means the
-  table never rolls it.
-- **Datapack-registry datagen**: `DatapackBuiltinEntriesProvider` + `RegistryPatchGenerator.createLookup` +
-  `RegistrySetBuilder`, and `Enchantment.enchantment(definition).build(key.identifier())`.
-- **`EntityTypes` is plural at 26.2** and `Zombie` moved to `net.minecraft.world.entity.monster.zombie` — both
-  *are* already written into the notes, under the gametest section.
+Two facts went in that this list did not name, both found while re-verifying and both load-bearing for code
+that is already merged into the stack: **Thorns is the only vanilla enchantment with a victim-side
+`post_attack`** (the other four are attacker-side, so the `VICTIM` guard is a near-total filter today), and
+**`EnchantedItemInUse.itemStack()` is the same object as `getItemBySlot(slot)`** — which is *why*
+`AeThornsSuppression` may compare stacks with `==`, and was written down nowhere.
 
 ### 2. Nothing in section 9 has been looked at in a client
 
