@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
@@ -64,6 +65,12 @@ public final class UtilityPowerTests {
         AeGameTest.register(event, "vein_mining_does_nothing_without_the_enchantment",
             UtilityPowerTests::doesNothingUnenchanted);
         AeGameTest.register(event, "auto_smelt_smelts_the_drop", UtilityPowerTests::smeltsTheDrop);
+        AeGameTest.register(event, "auto_smelt_pays_the_smelting_experience", UtilityPowerTests::smeltsPaysXp);
+        AeGameTest.register(event, "vein_mining_ignores_a_block_that_is_not_an_ore",
+            UtilityPowerTests::veinIgnoresNonOre);
+        AeGameTest.register(event, "auto_smelt_ignores_a_block_that_is_not_an_ore",
+            UtilityPowerTests::smeltIgnoresNonOre);
+        AeGameTest.register(event, "shift_suppresses_the_vein", UtilityPowerTests::shiftSuppressesTheVein);
         AeGameTest.register(event, "soulbound_backlash_returns_the_item_spent",
             UtilityPowerTests::soulboundReturnsSpent);
     }
@@ -137,7 +144,7 @@ public final class UtilityPowerTests {
         Block.dropResources(Blocks.IRON_ORE.defaultBlockState(), level, absolute, null, player,
             enchanted(helper, AeEnchantments.AUTO_SMELT, 1));
 
-        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(4.0));
+        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, dropBox(absolute));
         if (drops.isEmpty()) {
             helper.fail(Component.literal("the ore dropped nothing at all, so nothing here is a test"));
         }
@@ -181,6 +188,124 @@ public final class UtilityPowerTests {
             helper.fail(Component.literal("the item came back with integrity left"));
         }
         helper.succeed();
+    }
+
+    /**
+     * Auto-smelt pays the experience a furnace would have paid, which it was not doing.
+     *
+     * <p>Found in play rather than by a test, which is why there is now a test. <b>Ancient debris rather than
+     * iron ore</b>, and that is the whole reason this case can exist: netherite scrap smelts for exactly 2.0
+     * experience, so the answer is a whole number. Raw iron pays 0.7, and vanilla's own formula turns that into
+     * "no orbs, or one, at seventy per cent" — a test on that would fail three times in ten for no reason.
+     */
+    private static void smeltsPaysXp(GameTestHelper helper) {
+        BlockPos absolute = helper.absolutePos(ORIGIN);
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+
+        Block.dropResources(Blocks.ANCIENT_DEBRIS.defaultBlockState(), level, absolute, null, player,
+            enchanted(helper, AeEnchantments.AUTO_SMELT, 1));
+
+        int awarded = 0;
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, dropBox(absolute))) {
+            awarded += orb.getValue();
+        }
+
+        // Ancient debris drops no experience of its own, so every point here came from the smelt.
+        if (awarded != 2) {
+            helper.fail(Component.literal(
+                "auto-smelt paid " + awarded + " experience rather than the 2 a furnace pays for scrap"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A vein-mining shovel does not take a chunk out of a gravel bank.
+     *
+     * <p>Gravel, because it is the case that makes the point: it is common, it comes in banks, and it is in
+     * {@code MINING_ENCHANTABLE}'s reach, so before the ore gate a shovel with this enchantment would have
+     * quarried it. Nothing in section 9 asks for that.
+     */
+    private static void veinIgnoresNonOre(GameTestHelper helper) {
+        for (int i = 0; i < 3; i++) {
+            helper.setBlock(ORIGIN.offset(i, 0, 0), Blocks.GRAVEL);
+        }
+
+        strike(helper, ORIGIN, enchanted(helper, AeEnchantments.VEIN_MINING, 3));
+
+        BlockPos second = ORIGIN.offset(1, 0, 0);
+        if (!helper.getBlockState(second).is(Blocks.GRAVEL)) {
+            helper.fail(Component.literal("vein mining took gravel, which is not an ore"), second);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Auto-smelt leaves cobblestone alone.
+     *
+     * <p>Cobble has a smelting recipe — it becomes stone — so before the ore gate every pickaxe carrying this
+     * enchantment silently changed what mining stone gave you, forever, on every swing. That is the clearest
+     * case of the scope the gate exists to prevent.
+     */
+    private static void smeltIgnoresNonOre(GameTestHelper helper) {
+        BlockPos absolute = helper.absolutePos(ORIGIN);
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+
+        Block.dropResources(Blocks.COBBLESTONE.defaultBlockState(), level, absolute, null, player,
+            enchanted(helper, AeEnchantments.AUTO_SMELT, 1));
+
+        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, dropBox(absolute));
+        if (drops.isEmpty()) {
+            helper.fail(Component.literal("the cobblestone dropped nothing, so nothing here is a test"));
+        }
+        for (ItemEntity drop : drops) {
+            if (!drop.getItem().is(Items.COBBLESTONE)) {
+                helper.fail(Component.literal("auto-smelt turned cobblestone into " + drop.getItem()));
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Sneaking takes one block, not the vein.
+     *
+     * <p>The escape hatch. Without it there is no way to take a single ore out of a wall you are standing in,
+     * and an enchantment that cannot be switched off is one a player stops wanting on their only good pickaxe.
+     */
+    private static void shiftSuppressesTheVein(GameTestHelper helper) {
+        for (int i = 0; i < 3; i++) {
+            helper.setBlock(ORIGIN.offset(i, 0, 0), Blocks.IRON_ORE);
+        }
+
+        Player player = helper.makeMockServerPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, AeEnchantments.VEIN_MINING, 3));
+        player.setShiftKeyDown(true);
+
+        BlockPos absolute = helper.absolutePos(ORIGIN);
+        NeoForge.EVENT_BUS.post(new BreakBlockEvent(
+            helper.getLevel(), absolute, helper.getLevel().getBlockState(absolute), player));
+
+        BlockPos second = ORIGIN.offset(1, 0, 0);
+        if (!helper.getBlockState(second).is(Blocks.IRON_ORE)) {
+            helper.fail(Component.literal("the vein ran while the player was sneaking"), second);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The box a broken block's own drops land in, and nothing else's.
+     *
+     * <p><b>Deliberately tight.</b> The gametest runner lays structures about fourteen blocks apart, so a box
+     * of any generosity reaches into the test next door and starts counting its iron ingots and its experience
+     * orbs. An earlier version of these cases used four and six blocks of reach and failed roughly one run in
+     * ten, which is worse than failing every time — it reads as a real intermittent bug in the mod.
+     *
+     * <p>Drops spawn at the centre of the block with a small random offset and have not moved when a test
+     * inspects them in the same tick, so one block of slack is more than enough.
+     */
+    private static AABB dropBox(BlockPos pos) {
+        return new AABB(pos).inflate(1.0);
     }
 
     /** A diamond pickaxe carrying one of this mod's enchantments. */

@@ -18,17 +18,24 @@ package aetherial.enchant;
  */
 public final class UtilityPowers {
     /**
-     * Extra blocks a vein-mining tool takes per level, on top of the one the player struck.
+     * The exponent vein mining's first level reaches with: {@code 2^3}, so eight blocks.
      *
-     * <p>Deliberately small. The enchantment is meant to save a player from mining a vein one block at a time,
-     * not to hollow out a chamber: a whole large iron vein at the top level is the intended ceiling, and
-     * anything past that turns a pickaxe into a quarry and makes the integrity pool irrelevant, since one swing
-     * would pay for an afternoon of ore.
-     *
-     * <p>It multiplies rather than adds a flat amount because the level is the only dial the enchantment has —
-     * see {@link #veinLimit}.
+     * <p><b>The reach doubles with each level</b> — 8, 16, 32 — rather than rising by a fixed step. That is the
+     * user's own shape and it is the right one for this enchantment: a linear +4 makes level three feel like a
+     * slightly better level one, while doubling makes each tier a different tool. Eight is most of a small iron
+     * vein, thirty-two is a large one and then some.
      */
-    public static final int VEIN_BLOCKS_PER_LEVEL = 4;
+    public static final int VEIN_FIRST_EXPONENT = 3;
+
+    /**
+     * The largest exponent the reach may reach, whatever level is asked for.
+     *
+     * <p><b>A safety rail, not a balance number.</b> Vein mining ships at three levels and files no ceiling, so
+     * nothing in this mod takes it higher — but a datapack can, and the walk is a breadth-first search with a
+     * block-state read per neighbour. Left uncapped, a level of twenty would ask for {@code 2^22} blocks and
+     * hang the server on one swing. Twelve is 4,096, which is far past anything playable and still finite.
+     */
+    public static final int VEIN_MAX_EXPONENT = 12;
 
     /**
      * Share of an item's total durability burned off when Soulbound backlashes.
@@ -61,16 +68,28 @@ public final class UtilityPowers {
     }
 
     /**
-     * How many extra blocks vein mining takes at this level.
+     * How many extra blocks vein mining takes at this level: {@code 2^(level + 2)}, capped.
      *
-     * <p>Zero at level zero rather than a floor, because an enchantment that is not on the item must reach no
-     * blocks at all — and {@code VeinFill} is documented to ask the world nothing for a limit of zero, so the
-     * absent case costs nothing rather than merely doing nothing.
+     * <p>Eight at one, sixteen at two, thirty-two at three. Zero at level zero rather than a floor, because an
+     * enchantment that is not on the item must reach no blocks at all — and {@code VeinFill} is documented to
+     * ask the world nothing for a limit of zero, so the absent case costs nothing rather than merely doing
+     * nothing.
+     *
+     * <p>The exponent is clamped by {@link #VEIN_MAX_EXPONENT} before the shift, which is what keeps a
+     * datapack-granted level from overflowing the shift or hanging a scan. A left shift of 32 or more is
+     * undefined in Java rather than large, so the clamp is correctness and not only caution.
      */
     public static int veinLimit(int level) {
         if (level <= 0) {
             return 0;
         }
-        return VEIN_BLOCKS_PER_LEVEL * level;
+        // The level is clamped BEFORE anything is added to it, and that ordering is the whole of this line.
+        // Clamping the exponent afterwards reads identically and is wrong: level + 2 overflows int for a level
+        // near Integer.MAX_VALUE, Math.min then happily returns the negative, and Java masks a negative shift
+        // distance to its low five bits -- so 1 << that is some small number rather than the cap. The
+        // enchantment would silently get weaker the more absurd the level, which is the funniest possible bug
+        // and the hardest to notice.
+        int exponent = Math.min(level, VEIN_MAX_EXPONENT) + VEIN_FIRST_EXPONENT - 1;
+        return 1 << Math.min(exponent, VEIN_MAX_EXPONENT);
     }
 }

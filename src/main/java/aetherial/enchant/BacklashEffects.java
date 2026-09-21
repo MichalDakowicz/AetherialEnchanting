@@ -84,6 +84,31 @@ public final class BacklashEffects {
     public static final int SLIP_FATIGUE_TICKS = 20;
 
     /**
+     * How badly a slipped tool digs for that second.
+     *
+     * <p>Vanilla's own scale, read out of {@code Player.getDestroySpeed}, is not linear and is worth having
+     * here because the numbers are nothing like their roman numerals suggest:
+     *
+     * <pre>
+     *   amplifier 0  -&gt; 30%    speed
+     *   amplifier 1  -&gt;  9%
+     *   amplifier 2  -&gt;  0.27%
+     *   amplifier 3+ -&gt;  0.081%
+     * </pre>
+     *
+     * <p><b>Two, so the second is actually lost.</b> At amplifier 0 a player still digs at nearly a third
+     * speed, and over one second that is not a stumble — it is nothing, which is what this constant was before
+     * the user asked for it to bite. At two the second is gone, which is what a slipped tool should feel like:
+     * you do not dig slowly, you fumble and start again.
+     *
+     * <p><b>Its own constant rather than {@link #FATIGUE_AMPLIFIER}.</b> That one belongs to Efficiency's row,
+     * which is five seconds and visible; five seconds at this strength would be a different and much harsher
+     * punishment than section 7 describes, and sharing the number would have made this change make that one
+     * silently.
+     */
+    public static final int SLIP_FATIGUE_AMPLIFIER = 2;
+
+    /**
      * Durability a slip costs the tool.
      *
      * <p>The tool slipped; it took a chip. Small, and felt across a run of bad luck rather than in one event —
@@ -286,7 +311,8 @@ public final class BacklashEffects {
     public static void slipCost(ServerLevel level, Player player, ItemStack tool) {
         // Hidden: ambient false, no particles, no HUD icon. See the javadoc for the one place it still shows.
         player.addEffect(new MobEffectInstance(
-            MobEffects.MINING_FATIGUE, SLIP_FATIGUE_TICKS, FATIGUE_AMPLIFIER, false, false, false), player);
+            MobEffects.MINING_FATIGUE, SLIP_FATIGUE_TICKS, SLIP_FATIGUE_AMPLIFIER, false, false, false),
+            player);
 
         if (!tool.isEmpty()) {
             chip(tool);

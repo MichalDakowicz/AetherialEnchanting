@@ -39,6 +39,52 @@ class UtilityPowersTest {
         void firstLevelReaches() {
             assertTrue(UtilityPowers.veinLimit(1) > 0);
         }
+
+        @Test
+        @DisplayName("doubles with every level: 8, 16, 32 for the three it ships with")
+        void doublesPerLevel() {
+            assertEquals(8, UtilityPowers.veinLimit(1));
+            assertEquals(16, UtilityPowers.veinLimit(2));
+            assertEquals(32, UtilityPowers.veinLimit(3));
+        }
+
+        @Test
+        @DisplayName("keeps doubling for a level a command granted, rather than flattening at the ceiling")
+        void keepsDoublingPastTheShippedRange() {
+            // The enchantment ships three levels and files no ceiling, so anything higher arrives by command
+            // or datapack. It should still follow the rule rather than quietly stop at the top of the range.
+            assertEquals(64, UtilityPowers.veinLimit(4));
+            assertEquals(128, UtilityPowers.veinLimit(5));
+            assertEquals(1024, UtilityPowers.veinLimit(8));
+        }
+
+        @Test
+        @DisplayName("never overflows, however absurd the level")
+        void neverOverflows() {
+            // A left shift of 32 or more is undefined in Java rather than merely large, so an uncapped
+            // 2^(level+2) at level 30 would come back negative -- and a negative limit means VeinFill returns
+            // nothing, which would read as the enchantment silently breaking at high levels.
+            for (int level = 1; level < 1000; level++) {
+                int limit = UtilityPowers.veinLimit(level);
+                assertTrue(limit > 0, "level " + level + " gave a limit of " + limit);
+                assertTrue(limit <= 1 << UtilityPowers.VEIN_MAX_EXPONENT,
+                    "level " + level + " asked for " + limit + " blocks in one swing");
+            }
+        }
+
+        @Test
+        @DisplayName("gives an absurd level the cap, not a small number")
+        void survivesTheExtreme() {
+            // This case first passed for the wrong reason, which is why it now asserts the value rather than
+            // the sign. level + 2 overflows int near MAX_VALUE, Math.min passes the negative straight through,
+            // and Java masks a negative shift distance to its low five bits -- so the old clamp returned 2 for
+            // Integer.MAX_VALUE and sailed past an assertion that only checked "> 0". The enchantment got
+            // weaker the more absurd the level.
+            int cap = 1 << UtilityPowers.VEIN_MAX_EXPONENT;
+            assertEquals(cap, UtilityPowers.veinLimit(Integer.MAX_VALUE));
+            assertEquals(cap, UtilityPowers.veinLimit(Integer.MAX_VALUE - 1));
+            assertEquals(cap, UtilityPowers.veinLimit(1000));
+        }
     }
 
     @Nested

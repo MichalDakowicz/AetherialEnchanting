@@ -39,6 +39,10 @@ public class AeBlockTagsProvider extends BlockTagsProvider {
         // Stone-family components and the altar: pickaxe, and the tool is required, so a hand-broken one drops
         // nothing. The shelf is the exception -- it is wood, it is the block placed by the wall, and vanilla's
         // own bookshelf asks for an axe without requiring it.
+        // Section 9's two mining powers work on ores only. Filled from #c:ores rather than listed, so every
+        // modded ore that follows the convention is included without this mod knowing it exists.
+        tag(AeBlockTags.ORES).addTag(net.neoforged.neoforge.common.Tags.Blocks.ORES);
+
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(key(AeBlocks.ALTAR.get()))
                 .add(key(AeBlocks.UNBINDING_STONE.get()))

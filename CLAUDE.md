@@ -366,6 +366,30 @@ prefix on an empty survey fails the bare-altar case with a buffer underrun, and 
 the cache fails the staleness case. `imageWidth` and
 `imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
 
+Also **§9's three utility powers** — vein mining, auto-smelt and soulbound. Vein mining and auto-smelt reuse
+Fortune's row, `CONSUME_DROP` on a block break, so neither needed a new consequence; soulbound could not,
+because it has **no use to roll on**, which is why `BacklashAction.ON_DEATH` exists. Its backlash is the user's
+rule: the item comes back **damaged and at zero integrity** rather than lost, since losing it would be the only
+row in §7's table that punishes a player for *owning* an enchantment.
+
+**Both mining powers are gated on `aetherial:ores`** (shipping as `#c:ores`, so modded ores join by
+convention). Without it a vein-mining shovel quarried gravel and auto-smelt turned every cobble into stone.
+**Vein reach doubles per level** — 8, 16, 32 — as `2^(level+2)`, clamped so a command-granted level keeps
+scaling instead of overflowing. **Shift suppresses the vein**, which is the escape hatch an always-on
+enchantment needs. Auto-smelt **pays the smelting experience**, using vanilla's own floor-plus-fraction
+formula; it was paying none.
+
+Four findings from play rather than from tests, all since fixed: the mining slip's **cooldown blocks nothing**
+(item cooldowns gate the *use* path only, so on a pickaxe it is a hotbar sweep — kept as the tell, with a
+hidden one-second mining fatigue at amplifier 2 and a durability chip as the real cost); auto-smelt's missing
+experience; both powers applying to every block; and the vein not being suppressible. **A slip never breaks the
+tool** — `SlipCost` holds that clamp, game-free and swept across every durability.
+
+Two tests here passed for the wrong reason before being tightened, which is worth remembering: the drop
+assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
+`> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
+bits, so the enchantment got weaker the more absurd the level.
+
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 
 - **§36** — enchantment levels are not clamped to `max_level`; only the generation paths respect it.

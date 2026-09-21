@@ -8,6 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+
+import aetherial.registry.AeBlockTags;
 
 /**
  * Section 9's utility powers, done to blocks in a world: <b>vein mining</b> and <b>auto-smelt</b>.
@@ -84,6 +87,22 @@ public final class AeUtilityHandler {
             return;
         }
 
+        // Shift suppresses the vein, which is the escape hatch the enchantment needs: without it there is no
+        // way to take a single block out of a wall you are standing in, and an enchantment you cannot switch
+        // off is one a player stops wanting. Read from the server's own copy of the sneak flag, which is
+        // synced, so it is the state at the moment of the break rather than whatever arrived last.
+        if (player.isShiftKeyDown()) {
+            return;
+        }
+
+        BlockState struck = event.getState();
+
+        // Ores only. Without this a vein-mining shovel takes a chunk out of a gravel bank, which is a much
+        // larger enchantment than section 9 describes -- see AeBlockTags.ORES.
+        if (!struck.is(AeBlockTags.ORES)) {
+            return;
+        }
+
         ItemStack tool = player.getMainHandItem();
         int limit = UtilityPowers.veinLimit(levelOf(level, tool, AeEnchantments.VEIN_MINING));
         if (limit <= 0) {
@@ -91,7 +110,6 @@ public final class AeUtilityHandler {
         }
 
         BlockPos origin = event.getPos();
-        BlockState struck = event.getState();
 
         List<VeinFill.Cell> vein = VeinFill.around(
             new VeinFill.Cell(origin.getX(), origin.getY(), origin.getZ()),
@@ -148,13 +166,48 @@ public final class AeUtilityHandler {
      */
     private static void onBlockDrops(BlockDropsEvent event) {
         ServerLevel level = event.getLevel();
+
+        // Ores only, for the same reason as the vein: otherwise every cobble becomes stone and every sand
+        // becomes glass, on every swing, forever.
+        if (!event.getState().is(AeBlockTags.ORES)) {
+            return;
+        }
         if (levelOf(level, event.getTool(), AeEnchantments.AUTO_SMELT) <= 0) {
             return;
         }
 
+        float experience = 0.0F;
         for (ItemEntity drop : event.getDrops()) {
-            smelted(level, drop.getItem()).ifPresent(drop::setItem);
+            Optional<Smelted> smelted = smelted(level, drop.getItem());
+            if (smelted.isPresent()) {
+                experience += smelted.get().experience();
+                drop.setItem(smelted.get().stack());
+            }
         }
+
+        if (experience > 0.0F) {
+            event.setDroppedExperience(event.getDroppedExperience() + orbsFor(level, experience));
+        }
+    }
+
+    /** One smelted drop: what it became, and what a furnace would have paid for doing it. */
+    private record Smelted(ItemStack stack, float experience) {}
+
+    /**
+     * Turns a fractional experience total into whole orbs, the way a furnace does.
+     *
+     * <p>Vanilla's own arithmetic from {@code AbstractFurnaceBlockEntity.createExperience}: the whole part
+     * always, and the remainder as a chance. Copied rather than rounded because most smelting recipes pay a
+     * fraction — raw iron is 0.7 — and rounding each one down would quietly pay nothing for the commonest ore
+     * in the game, while rounding up would pay more than a furnace for the same work.
+     */
+    private static int orbsFor(ServerLevel level, float experience) {
+        int whole = Mth.floor(experience);
+        float fraction = Mth.frac(experience);
+        if (fraction != 0.0F && level.getRandom().nextFloat() < fraction) {
+            whole++;
+        }
+        return whole;
     }
 
     /**
@@ -162,8 +215,12 @@ public final class AeUtilityHandler {
      *
      * <p>The count is carried across rather than assumed to be one: a Fortune pickaxe drops several raw ore at
      * once, and a smelt that returned a single ingot for them would be a silent theft of the rest.
+     *
+     * <p><b>The experience comes with it.</b> A furnace pays for smelting and auto-smelt was paying nothing —
+     * found in play. It is returned alongside the stack rather than awarded here, because the drops event is
+     * the one place that knows how much the block was already worth.
      */
-    private static Optional<ItemStack> smelted(ServerLevel level, ItemStack drop) {
+    private static Optional<Smelted> smelted(ServerLevel level, ItemStack drop) {
         if (drop.isEmpty()) {
             return Optional.empty();
         }
@@ -179,8 +236,12 @@ public final class AeUtilityHandler {
             return Optional.empty();
         }
 
-        result.setCount(result.getCount() * drop.getCount());
-        return Optional.of(result);
+        int smeltedCount = drop.getCount();
+        result.setCount(result.getCount() * smeltedCount);
+
+        // Per input item, exactly as a furnace pays: a Fortune pickaxe's three raw ore are three smelts and
+        // three smelts' worth of experience, not one.
+        return Optional.of(new Smelted(result, recipe.get().value().experience() * smeltedCount));
     }
 
     /**

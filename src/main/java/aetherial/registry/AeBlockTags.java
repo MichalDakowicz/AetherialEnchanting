@@ -36,6 +36,23 @@ public final class AeBlockTags {
                     Function.identity(),
                     role -> BlockTags.create(AetherialEnchanting.id("components/" + role.componentName()))));
 
+    /**
+     * What vein mining and auto-smelt are allowed to work on.
+     *
+     * <p><b>Ores, and not every block.</b> Without this the two powers applied to anything: a vein-mining
+     * shovel took a chunk out of a gravel bank, and auto-smelt quietly turned cobble into stone and sand into
+     * glass on every swing. That is a different and much larger enchantment than section 9 describes, and it
+     * is the kind of scope a player never asked for and cannot turn off.
+     *
+     * <p>Ships as {@code #c:ores}, which NeoForge already populates and which <b>modded ores join by
+     * convention</b> — so another mod's ore vein-mines without either mod knowing the other exists, the same
+     * argument the component tags above are built on. A pack that wants gravel back adds it here.
+     *
+     * <p>One tag for both powers rather than two, because they currently want the same answer. If they ever
+     * diverge — auto-smelt on sand, say — this splits into two keys and one line in the provider.
+     */
+    public static final TagKey<Block> ORES = BlockTags.create(AetherialEnchanting.id("ores"));
+
     private AeBlockTags() {}
 
     /** The tag naming every block that fills this role. */
