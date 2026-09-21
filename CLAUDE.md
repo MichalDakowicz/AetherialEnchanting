@@ -269,6 +269,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
 | `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
+| `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
+| `essence/AeEssenceSources.java` | Where essence comes from. One listener, on `LivingExperienceDropEvent`. Takes nothing from the player, and excludes players as victims. |
 | `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
 | `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
 | `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
@@ -418,10 +420,19 @@ accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.
 negative, the compact constructor would clamp that to zero, and a bank that empties itself is a bug a player
 quits over rather than reports.
 
-**Nothing grants essence yet**, exactly where the integrity pool sat before the altar could grant one — §10 says
-essence is renewable and bankable from world one and never says *from what*. Still-open 5 has been widened to
-say so: the pool, its arithmetic, its persistence and its display are done and have **no producer in front of
-them**. Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
+**Essence comes from kills**, the first of the three sources the user named — the others being the magician's
+trades and an experience-to-essence ritual, both sitting behind subsystems that do not exist. The rate **rides
+vanilla's own experience number** rather than a per-mob table of ours: experience is already the game's opinion
+of how significant a kill was, so a chicken is worth almost nothing and a boss a great deal, with no list for
+this mod to own, get wrong, or fail to extend to modded mobs — and §10's *renewable, never dead-ending* falls
+out by construction. **Nothing is taken from the player**: essence is banked beside the experience, never out of
+it, because a cut would quietly tax vanilla enchanting and extraction already charges experience separately.
+**Killing a player grants nothing** — that would make PvP an essence farm. The fraction is paid as a **chance
+rather than floored**, which is the rule worth remembering here: at a quarter-point each, a chicken is worth less
+than one whole essence, and flooring would pay nothing forever for every small mob in the game. All the numbers
+are in `EssenceGain` and at no call site.
+
+Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
 `canAfford` from `>=` to `>` fails exactly the boundary case in each of the gametest and the unit tests.
 **The write half is not gametested and the reason is a real 26.2 trap**: `makeMockServerPlayer` returns a
 `ServerPlayer` with a null `connection`, and `AttachmentSync.syncUpdate` dereferences it, so a synced write on a

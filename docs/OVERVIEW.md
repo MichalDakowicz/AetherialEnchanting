@@ -714,11 +714,26 @@ about the player rather than about the altar. Spending is **all-or-nothing** —
 does not happen, which is the one place essence deliberately behaves unlike integrity, a pool that drains to
 zero. There is **no cap**, because this section does not give one.
 
-**Nothing grants essence yet**, and that is the open half rather than an oversight: this section says only that
-it is renewable and bankable from world one, and never says *from what*. Until a source is chosen the bank is
-reachable in a live game through a command alone — `/data` on the player's `aetherial:essence` attachment —
-exactly where the integrity pool sat before the altar could grant one. Still-open 5 is the narrow form of the
-question; the broad form is that **no first source is decided at all**.
+**Essence comes from killing things**, which is the first of three sources named for it — the other two being
+the magician's trades and a ritual that converts experience to essence. Kills came first because they are the
+only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not
+exist, and an experience ritual needs section 3's staging and the altar's commit surface.
+
+**The rate rides vanilla's own experience number** rather than a per-mob table of this mod's own, at a
+provisional quarter-point of essence per point of experience (still-open 5, and `EssenceGain` is its one home).
+Experience is already the game's opinion of how significant a kill was, so a chicken is worth almost nothing and
+a boss is worth a great deal, with no list for this mod to own, get wrong, or fail to extend to modded mobs. It
+also settles *renewable and never dead-ending* by construction, since experience is infinitely renewable.
+
+**Nothing is taken from the player.** Essence is banked *beside* the experience, not out of it: a cut would
+quietly tax vanilla enchanting, which section 1 is explicit about not doing, and extraction already charges
+experience separately, so experience would be paying twice. **Killing a player grants nothing** — that would
+make PvP an essence farm and put a currency on killing people, which is nowhere in this spec.
+
+The fraction is paid as a **chance rather than floored**, which is vanilla's own idiom and matters more than it
+looks: at a quarter-point each, a chicken is worth less than one whole point, and integer arithmetic would floor
+that to nothing forever for every small mob in the game. A player who killed only chickens would bank nothing
+and have no way to find out why — the dead-end this section forbids.
 
 ---
 
@@ -1009,10 +1024,12 @@ line carries the decision and the question it left behind.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
 4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
-5. Whether trading him is the *only* early essence source, or one of several. *(The bank itself is now built —
-   see section 10 — so this has stopped being a question about the magician and become the blocking one for
-   essence as a whole: **nothing anywhere grants a single point**. The pool, its arithmetic, its persistence
-   and its display are all done and have no producer in front of them.)*
+5. Whether trading him is the *only* early essence source, or one of several. **Decided: one of several.**
+   Three are named — mob kills, his trades, and a ritual converting experience to essence — and **mob kills are
+   built**, because they were the only one not waiting on an unbuilt subsystem. Open underneath it: the rate,
+   provisional at a quarter-point of essence per point of experience and living only in `EssenceGain`; whether
+   essence should *arrive* visibly, as a collectable orb rather than silently into the bank, which section 10
+   already accepts as a known cost of an invisible resource; and what his trades and the ritual add on top.
 
 **Rituals and operations**
 
