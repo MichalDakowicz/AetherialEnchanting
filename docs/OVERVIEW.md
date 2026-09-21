@@ -181,28 +181,35 @@ because capacity is derived from the room and holding a copy would be caching so
 **A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
 take more, since destroying the overflow would break the conservation rule section 6 relies on.
 
-**The library belongs to the altar** (settled 2026-09-21). Your library room is a place you go to, its capacity
-comes from its own shelves, and what is filed there stays there — break the altar and the books are stranded.
-This section's comparison to the essence pool is therefore about *storage being a system rather than a
-container*, and not about where it lives: essence went the other way and follows the person, because capacity is
-a fact about a room in a way a bank balance is not.
+**The books are in the shelves. The altar is only the surface** (settled 2026-09-21). Your library room is a
+place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking an
+altar does nothing to a player's books**, because the altar never held them. This section's comparison to the
+essence pool is therefore about *storage being a system rather than a container*, and not about where it lives:
+essence went the other way and follows the person, because capacity is a fact about a room in a way a bank
+balance is not.
 
-It is stored on the altar's block entity, which is the first state in the mod a player authored — the survey
-beside it is still deliberately unsaved, because a survey is derived from blocks that are themselves saved and a
-cache restored from disk can be wrong on load. **Books per shelf is 16**, provisional (still-open 13), chosen to
-be legible rather than tuned: this section's whole argument for linear storage is that a player can count
-shelves and know their capacity, and 17 would satisfy the arithmetic while defeating the reason for it.
+That makes section 14's linear-capacity rule a **description rather than a formula**. A room holds what its
+shelves hold, so "count shelves and know your capacity" is not arithmetic the altar performs — it is simply
+where the books are. **Books per shelf is 16**, provisional (still-open 13), chosen to be legible rather than
+tuned: the argument for linear storage is that a player can count shelves and know their capacity, and 17 would
+satisfy the arithmetic while defeating the reason for it. Each shelf enforces that limit itself, which is what
+keeps the room's total honest without anyone adding the shelves up and comparing.
+
+**One book goes on one shelf**, and the altar files into the first shelf with room in the scan's own order. Not
+spread evenly: a player's books then fill the same shelves in the same order every time, so losing a shelf has a
+predictable cost rather than taking a random scattering of everything they own — and spreading would mean one
+broken shelf damages every kind at once. A player never sees the distribution, which is the point; six shelves
+with six screens would be the wall of chests this section exists to avoid.
 
 **The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
-and a failed decode reaches the block entity as "nothing stored" — indistinguishable from an altar that never
+and a failed decode reaches the block entity as "nothing stored" — indistinguishable from a shelf that never
 held anything, which is the contents gone. One malformed row costs that row.
 
-⚠ **What happens to a stocked library when the altar is broken is not decided.** "Stranded there" settles
-*locality* — the library does not follow you — without saying whether breaking the altar drops the books, keeps
-them in the dropped item, or loses them. Section 6's conservation rule argues against losing them. This is not
-yet reachable: **nothing can file anything into a library**, because the extraction ritual of section 5 does not
-exist, so an altar broken today has an empty library and nothing to lose. It has to be answered before filing
-is built.
+⚠ **What a broken *shelf* does with its books is not decided.** Dropping them as minted books is the option
+that fits — a book is this section's transport format, and section 6 conserves enchantment substance unless
+someone chooses otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet
+reachable, because **nothing can file anything into a library**: the extraction ritual of section 5 does not
+exist. It has to be answered before filing is built.
 
 ---
 
@@ -899,6 +906,10 @@ becomes answerable by investment rather than by luck. A player who fears it can 
 ### Storage capacity is linear — the one exception to diminishing returns
 
 **Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+
+**Literally holds them** — the shelf is the block the books are in, and it is the only component with a block
+entity (settled 2026-09-21; section 4 has the whole of it). So this rule is not a formula the altar applies to a
+tally, it is a description of where things are, which is also why breaking an altar costs a player nothing.
 
 This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
 

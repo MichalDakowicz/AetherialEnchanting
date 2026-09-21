@@ -11,7 +11,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
-import aetherial.block.AltarBlockEntity;
+import aetherial.block.ShelfBlockEntity;
 import aetherial.library.AeLibrary;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
@@ -22,20 +22,20 @@ import aetherial.registry.AeBlocks;
  *
  * <p>The library's arithmetic is unit-tested and needs no world. What needs one is the codec, because a
  * {@code ValueOutput} wants a registry access — and because the failure here is the worst one this mod can
- * produce: <b>an altar that loads with an empty library</b>. Nothing else in the world records what was filed,
+ * produce: <b>a shelf that loads with an empty library</b>. Nothing else in the world records what was filed,
  * so a decode that quietly returns nothing is not a display bug, it is the contents gone.
  *
  * <p>The third case is the one that holds a design decision in place rather than a mechanism. {@link AeLibrary}'s
  * codec is deliberately lenient row by row — plain {@code Codec.INT} where {@code POSITIVE_INT} would read as
  * more careful — because a strict codec fails the <i>whole list</i> on one bad entry, and a failed decode
- * reaches the block entity as an empty {@link Optional}, indistinguishable from an altar that never held
+ * reaches the block entity as an empty {@link Optional}, indistinguishable from a shelf that never held
  * anything. Section 6's conservation rule makes that trade obvious in one direction.
  *
  * <p>Driven through the same {@code ValueOutput} and {@code ValueInput} the block entity is handed, rather than
- * by breaking and replacing a real altar: a gametest cannot force a chunk to round-trip through disk.
+ * by breaking and replacing a real shelf: a gametest cannot force a chunk to round-trip through disk.
  */
 public final class LibraryStorageTests {
-    /** The key {@code AltarBlockEntity} stores under. Duplicated here on purpose — see {@link #roundTrip}. */
+    /** The key {@code ShelfBlockEntity} stores under. Duplicated here on purpose — see {@link #roundTrip}. */
     private static final String KEY = "library";
 
     private static final LibraryEntry SHARPNESS_VII = new LibraryEntry("minecraft:sharpness", 7);
@@ -74,8 +74,9 @@ public final class LibraryStorageTests {
     /**
      * The common case, and the one an encoder is most likely to get wrong.
      *
-     * <p>An altar nobody has filed anything into writes no key at all, so the read has to turn "nothing stored"
-     * into an empty library rather than into a crash on a freshly placed block.
+     * <p>A shelf nobody has filed anything into writes no key at all, so the read has to turn "nothing stored"
+     * into an empty library rather than into a crash on a freshly placed block, which is most of the shelves a
+     * player ever builds.
      */
     private static void emptyRoundTrips(GameTestHelper helper) {
         Library received = roundTrip(helper, Library.EMPTY);
@@ -130,7 +131,7 @@ public final class LibraryStorageTests {
     }
 
     /**
-     * Writes a library <b>through a real block entity</b>, so the altar's own {@code saveAdditional} is what
+     * Writes a library <b>through a real block entity</b>, so the shelf's own {@code saveAdditional} is what
      * produces the tag.
      *
      * <p>An earlier version of this file drove {@link AeLibrary#CODEC} directly. It passed, and it was worth
@@ -144,23 +145,23 @@ public final class LibraryStorageTests {
      * key is exactly the change that loses every library in an existing world.
      */
     private static CompoundTag write(GameTestHelper helper, Library library) {
-        AltarBlockEntity altar = altar(helper);
-        altar.setLibrary(library);
-        return altar.saveCustomOnly(helper.getLevel().registryAccess());
+        ShelfBlockEntity shelf = shelf(helper);
+        shelf.setLibrary(library);
+        return shelf.saveCustomOnly(helper.getLevel().registryAccess());
     }
 
-    /** Reads a tag back through a freshly built altar, exactly as chunk load does. */
+    /** Reads a tag back through a freshly built shelf, exactly as chunk load does. */
     private static Library read(GameTestHelper helper, CompoundTag tag) {
         ValueInput input =
             TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag);
-        AltarBlockEntity altar = altar(helper);
-        altar.loadCustomOnly(input);
-        return altar.library();
+        ShelfBlockEntity shelf = shelf(helper);
+        shelf.loadCustomOnly(input);
+        return shelf.library();
     }
 
-    /** A block entity with no level behind it, which is all these cases need — nothing scans a room. */
-    private static AltarBlockEntity altar(GameTestHelper helper) {
-        return new AltarBlockEntity(helper.absolutePos(BlockPos.ZERO), AeBlocks.ALTAR.get().defaultBlockState());
+    /** A shelf with no level behind it, which is all these cases need — nothing scans a room. */
+    private static ShelfBlockEntity shelf(GameTestHelper helper) {
+        return new ShelfBlockEntity(helper.absolutePos(BlockPos.ZERO), AeBlocks.SHELF.get().defaultBlockState());
     }
 
     private static Library roundTrip(GameTestHelper helper, Library library) {

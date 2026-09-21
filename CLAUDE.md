@@ -275,7 +275,10 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
 | `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
 | `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
-| `gametest/LibraryStorageTests.java` | Does a filed library survive save and load? Three cases, driven **through the block entity**, all falsified. |
+| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. |
+| `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
+| `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
+| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
@@ -473,19 +476,35 @@ the conservation rule §6 leans on. Add and remove both refuse rather than clamp
 `Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
 the player's item and file nothing.
 
-**It lives on the altar** (settled 2026-09-21): a library room is a place you go to, its capacity is its own
-shelves, and what is filed there stays there. §4's comparison to the essence pool is about storage being a
-*system* rather than a container, not about where it lives — essence went the other way, because capacity is a
-fact about a room in a way a bank balance is not. **Books per shelf is 16**, provisional, chosen legible rather
-than tuned: §14's argument for linear storage is that a player can count shelves and know their capacity, and 17
-would satisfy the arithmetic while defeating the point of it.
+**The books are in the shelves; the altar is only the surface** (settled 2026-09-21). A library room is a place
+you go to, its capacity is its own shelves, and what is filed there stays there — so **breaking an altar does
+nothing to a player's books**, because the altar never held them. §4's comparison to the essence pool is about
+storage being a *system* rather than a container, not about where it lives; essence went the other way, because
+capacity is a fact about a room in a way a bank balance is not.
 
-So `AltarBlockEntity` now has `saveAdditional`/`loadAdditional`, which its javadoc promised it would acquire
-"when the altar acquires state a player authored". **The survey beside it is still unsaved, and that is one rule
-rather than an inconsistency**: a survey is derived from blocks that are themselves saved, so persisting it would
-persist a cache; the library is the opposite, because nothing else in the world records what was filed.
-`setLibrary` exists rather than a bare field purely so `setChanged` cannot be forgotten — a library correct in
-memory and absent after a restart would look like the altar eating books at random.
+**This corrects a first attempt that stored the library on `AltarBlockEntity`**, and the mistake is worth
+recording because it read as reasonable: the altar already held the survey, so it looked like the natural home.
+It was wrong twice — it made the shelf a counter rather than a container, and it left every filed book hostage to
+one block a player might mine by accident. `ShelfBlockEntity` is the home now, and it is **the only component
+block with a block entity**, because it is the only one whose job is to hold something rather than to exist and
+be counted.
+
+That also makes §14's linear-capacity rule a **description rather than a formula**: a room holds what its
+shelves hold. **Books per shelf is 16**, provisional, chosen legible rather than tuned — §14's argument is that a
+player can count shelves and know their capacity, and 17 would satisfy the arithmetic while defeating the point.
+Each shelf enforces the limit itself, so the room's total stays honest with nobody adding shelves up.
+
+**`AltarBlockEntity` saves nothing again, and is pure derivation.** The survey is still uncached-to-disk for its
+original reason, and the library is no longer the counter-example it briefly looked like. `AltarScan.componentsOf`
+is new and exists only for this: every other question about a room is *how many*, but books have to be
+**addressed**, not tallied. The shelf list is deliberately **not cached** — a stale position is a shelf that has
+since been mined, and positions are cheap to find and expensive to be wrong about.
+
+**One book goes on one shelf**, filed into the first with room in the scan's stable order. Not spread evenly: a
+player's books fill the same shelves in the same order every time, so losing a shelf costs predictably instead of
+taking a scattering of everything they own. `setLibrary` exists rather than a bare field purely so `setChanged`
+cannot be forgotten — shelves correct in memory and empty after a restart would look like shelves eating books at
+random.
 
 **The codec is lenient row by row on purpose.** A strict one fails the whole list on one bad entry, and a failed
 decode reaches the block entity as "nothing stored", which is indistinguishable from an altar that never held
@@ -499,9 +518,10 @@ that falsification fails exactly two of the three. And the lenient-row test init
 `Library` keeps its contents sorted, so `aetherial:siphon` is row 0, not the entry added first. Both rows are
 now derived from the library itself.
 
-⚠ **What a broken altar does to a stocked library is not decided.** "Stranded there" settles locality without
-saying whether the books drop, ride the dropped item, or are lost. Not yet reachable — **nothing can file
-anything into a library**, because §5's extraction ritual does not exist — but it has to be answered before
+⚠ **What a broken *shelf* does with its books is not decided.** Minting them as dropped books is the option
+that fits — a book is §4's transport format, and §6 conserves enchantment substance unless someone chooses
+otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet reachable, because
+**nothing can file anything into a library** until §5's extraction ritual exists. It has to be answered before
 filing is built.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:

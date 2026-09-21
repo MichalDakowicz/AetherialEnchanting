@@ -1,5 +1,10 @@
 package aetherial.block;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -11,12 +16,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
-import aetherial.library.AeLibrary;
 import aetherial.library.Library;
+import aetherial.library.LibraryEntry;
 import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlockEntities;
 import aetherial.structure.AltarScan;
@@ -38,12 +41,12 @@ import aetherial.structure.SurveyCache;
  * number nobody asked for. Registering a ticker here would be exactly that mistake with a nicer shape. The
  * survey is computed when something asks and not otherwise, which is what {@link SurveyCache} is for.
  *
- * <p><b>The survey is not saved, and the library is.</b> That is one rule rather than two, and the distinction
- * is authorship. A survey is derived entirely from blocks that are themselves saved, so persisting it would be
- * persisting a cache — and a cache restored from disk is a cache that can be wrong on load, which is the worst
- * moment for it. The library is the opposite: nothing else in the world records what a player filed, so it is
- * the altar or nowhere. This class said for a while that it had no {@code saveAdditional} and that it would
- * acquire one "when the altar acquires state a player authored". That has happened.
+ * <p><b>Nothing is saved here, and the library is the reason that is still true.</b> A survey is derived
+ * entirely from blocks that are themselves saved, so persisting it would be persisting a cache — and a cache
+ * restored from disk can be wrong on load, which is the worst moment for it. The library looked for a while
+ * like the counter-example, and was briefly stored here; <b>it belongs in the shelves</b> (settled 2026-09-21),
+ * which is why breaking an altar does nothing to a player's books. So this class is still pure derivation: it
+ * reads the room, and the room holds everything.
  *
  * <p><b>Server side.</b> {@link #survey} takes a {@link ServerLevel} rather than a {@code Level} so that a
  * client-side call is a compile error. The client will need the numbers for section 2's in-world tethers, but
@@ -51,23 +54,8 @@ import aetherial.structure.SurveyCache;
  * a room whenever a chunk on the edge of the radius had not arrived.
  */
 public class AltarBlockEntity extends BlockEntity implements MenuProvider {
-    /** The NBT key the library is stored under. Named for the concept, not the class. */
-    private static final String LIBRARY_KEY = "library";
-
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
 
-    /**
-     * Section 4's library, which belongs to this altar (settled 2026-09-21).
-     *
-     * <p>Per-altar rather than per-player: a library room is a place you go to, and its capacity comes from its
-     * own shelves. Essence went the other way — it follows the person — and the two differ because capacity is
-     * a fact about a room in a way a bank balance is not.
-     *
-     * <p><b>Not {@code final}</b>, because {@link Library} is immutable and every change hands back a new one.
-     * That is the trade taken on purpose: a mutable container would make a half-applied change possible, and
-     * this is the one piece of state in the mod that cannot be reconstructed from anything else in the world.
-     */
-    private Library library = Library.EMPTY;
 
     public AltarBlockEntity(BlockPos pos, BlockState state) {
         super(AeBlockEntities.ALTAR.get(), pos, state);
@@ -96,36 +84,92 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         this.survey.invalidate();
     }
 
-    /** What this altar holds. Never null; a freshly placed altar holds {@link Library#EMPTY}. */
-    public Library library() {
-        return this.library;
-    }
-
     /**
-     * Replaces what this altar holds, and marks the block entity dirty so the change reaches disk.
+     * Every shelf this altar can reach, in the scan's own stable order.
      *
-     * <p><b>{@code setChanged} is the whole reason this is a method rather than a field.</b> A caller that
-     * assigned the field directly would produce a library that is correct in memory and absent after a restart,
-     * which is the one failure mode a store like this cannot afford — and it would look like the altar eating
-     * books at random, because whether it happened would depend on when the chunk last saved for other reasons.
+     * <p><b>Not cached.</b> The survey beside it is cached because it is a pile of arithmetic over thousands of
+     * block reads; this is a list of positions whose block entities are the authority, and a stale position is
+     * a shelf that has since been mined — which would mean filing a book into a block that is not there.
+     * Positions are cheap to find again and expensive to be wrong about.
      */
-    public void setLibrary(Library library) {
-        this.library = library;
-        this.setChanged();
+    public List<ShelfBlockEntity> shelves(ServerLevel level) {
+        List<ShelfBlockEntity> shelves = new ArrayList<>();
+        for (BlockPos pos : AltarScan.componentsOf(level, this.getBlockPos(), ComponentRole.SHELF)) {
+            if (level.getBlockEntity(pos) instanceof ShelfBlockEntity shelf) {
+                shelves.add(shelf);
+            }
+        }
+        return shelves;
     }
 
     /**
-     * How many books this altar's room can hold, from its shelves alone.
+     * Everything the room's shelves hold, as one library.
+     *
+     * <p>Section 4's library is <b>one searchable thing</b>, and this is where that is made true: the books
+     * live in the shelves, and the altar is the surface they are searched and filed from. A player never sees
+     * the distribution, which is the point — six shelves with six screens would be the wall of chests that
+     * section exists to avoid.
+     *
+     * <p>Derived on every ask rather than held, because the shelves are the authority and a copy here would be
+     * a second answer that can disagree with them. That is the same rule the survey follows for the same
+     * reason; the difference is only that a survey is expensive enough to be worth a cache and this is not.
+     */
+    public Library library(ServerLevel level) {
+        Map<LibraryEntry, Integer> combined = new LinkedHashMap<>();
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            shelf.library().tallies().forEach((entry, count) -> combined.merge(entry, count, Integer::sum));
+        }
+        return Library.of(combined);
+    }
+
+    /**
+     * How many books this altar's room can hold.
      *
      * <p>Storage is <b>counted, not weighed</b> — section 14's one exception to the dimming rule, and
      * {@code RoomSurvey.capacity} is what enforces it, so obstruction cannot enter here even by accident. The
      * number per shelf is {@link Library#BOOKS_PER_SHELF}, still-open 13.
      *
-     * <p>Read from the cached survey rather than a fresh scan: unlike opening the panel, this is a machine ask
-     * that a ritual may make repeatedly within one interaction, which is exactly what the cache is for.
+     * <p>Taken from the survey rather than by adding the shelves up, and the two agree by construction because
+     * each shelf enforces the same per-shelf limit. Going through the survey keeps the panel — which has only
+     * the survey — from needing a second source for the same figure.
      */
     public int libraryCapacity(ServerLevel level) {
         return this.survey(level).capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+    }
+
+    /**
+     * Files one book into the first shelf in the room with room for it.
+     *
+     * <p><b>First with room, in the scan's order, rather than spread evenly.</b> A player's books then fill the
+     * same shelves in the same order every time, so breaking a shelf has a predictable cost instead of taking a
+     * random scattering of everything they own. Spreading evenly would mean one broken shelf damages every kind
+     * at once.
+     *
+     * @return whether it went in. False means the room is full and <b>nothing was stored</b>, so the caller
+     *         still owns the book.
+     */
+    public boolean file(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            if (shelf.file(entry)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Takes one book of this kind out of whichever shelf has one.
+     *
+     * @return whether it came out. False means <b>nothing was removed</b>, so a caller that mints a book on the
+     *         strength of this cannot mint one the room never held.
+     */
+    public boolean take(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            if (shelf.take(entry)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -133,34 +177,6 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return Component.translatable("block.aetherial.aetherial_altar");
     }
 
-    /**
-     * <b>26.2 note:</b> these are codec-oriented — {@code ValueOutput.store} and {@code ValueInput.read} rather
-     * than raw {@code CompoundTag} puts and gets.
-     *
-     * <p>Nothing is written for an empty library, so an altar a player has never filed anything into carries no
-     * NBT at all. That keeps the common case free and means an existing world's altars gain nothing on load.
-     */
-    @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        if (!this.library.isEmpty()) {
-            output.store(LIBRARY_KEY, AeLibrary.CODEC, this.library);
-        }
-    }
-
-    /**
-     * Reads the library back, falling back to an empty one only when there is genuinely nothing stored.
-     *
-     * <p>A decode that fails reports its problem through the {@code ValueInput}'s reporter and lands here as an
-     * empty {@link Optional}, which is indistinguishable from "this altar has never held anything" — and that
-     * is why {@link AeLibrary}'s codec is deliberately lenient about individual rows rather than strict. The
-     * strictness would be paid for by whole libraries.
-     */
-    @Override
-    protected void loadAdditional(ValueInput input) {
-        super.loadAdditional(input);
-        this.library = input.read(LIBRARY_KEY, AeLibrary.CODEC).orElse(Library.EMPTY);
-    }
 
     /**
      * Builds the menu for a player opening the altar.
