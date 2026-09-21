@@ -50,7 +50,11 @@ that is already merged into the stack: **Thorns is the only vanilla enchantment 
 **`EnchantedItemInUse.itemStack()` is the same object as `getItemBySlot(slot)`** — which is *why*
 `AeThornsSuppression` may compare stacks with `==`, and was written down nowhere.
 
-### 2. Nothing in section 9 has been looked at in a client
+### 2. Section 9's *backlash-native* four have still not been looked at in a client
+
+**Narrowed since this was written.** Section 9's *utility* powers — vein mining, auto-smelt and Soulbound — are
+built and confirmed in a live client, including Soulbound's death and respawn cycle. The four **backlash-native**
+powers below are the ones still unseen.
 
 The four enchantments are **the first that should render in aetherial violet** rather than vanilla gray — the
 tint mixin has had that branch since it was written and has never had one of ours to colour. That is a
