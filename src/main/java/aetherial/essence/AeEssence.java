@@ -58,6 +58,41 @@ public final class AeEssence {
         return banked.amount();
     }
 
+    /** This player's level, which is the unit essence is read in. */
+    public static int level(Player player) {
+        return EssenceLevels.levelFor(balance(player));
+    }
+
+    /**
+     * Sets the bank to exactly {@code points}.
+     *
+     * <p>For the {@code /essence} command and nothing else. Ordinary play never sets a bank — it gains and
+     * spends — and a setter reachable from gameplay code is how a balance ends up overwritten by a stale value
+     * somebody read three ticks earlier.
+     */
+    public static int setPoints(ServerPlayer player, int points) {
+        Essence banked = new Essence(Math.max(0, points));
+        player.setData(AeAttachments.ESSENCE, banked);
+        return banked.amount();
+    }
+
+    /**
+     * Adds or removes whole levels, keeping progress through the level.
+     *
+     * <p>The arithmetic is {@link EssenceLevels#withLevelsAdded}, not here: what "adding a level" means to a
+     * bank that is halfway through one is a decision, and it belongs beside the curve where it can be tested
+     * without a game.
+     */
+    public static int addLevels(ServerPlayer player, int levels) {
+        long banked = EssenceLevels.withLevelsAdded(balance(player), levels);
+        return setPoints(player, (int) Math.min(banked, Integer.MAX_VALUE));
+    }
+
+    /** Sets the bank to the start of {@code level}. */
+    public static int setLevel(ServerPlayer player, int level) {
+        return setPoints(player, (int) Math.min(EssenceLevels.atLevel(level), Integer.MAX_VALUE));
+    }
+
     /**
      * Pays {@code cost} from this player's bank, or leaves it untouched.
      *

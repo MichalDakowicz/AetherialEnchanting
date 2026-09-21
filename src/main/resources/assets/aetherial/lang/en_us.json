@@ -28,6 +28,18 @@
   "gui.aetherial.altar.reach": "over-cap reach +%s",
   "gui.aetherial.altar.shelf_capacity": "holds %s books",
 
+  "commands.aetherial.essence.set.negative": "Cannot set a negative amount of essence",
+  "commands.aetherial.essence.query.points": "%s has %s essence points",
+  "commands.aetherial.essence.query.levels": "%s has essence level %s",
+  "commands.aetherial.essence.add.points.success.single": "Gave %s essence points to %s",
+  "commands.aetherial.essence.add.points.success.multiple": "Gave %s essence points to %s players",
+  "commands.aetherial.essence.add.levels.success.single": "Gave %s essence levels to %s",
+  "commands.aetherial.essence.add.levels.success.multiple": "Gave %s essence levels to %s players",
+  "commands.aetherial.essence.set.points.success.single": "Set %s essence points on %s",
+  "commands.aetherial.essence.set.points.success.multiple": "Set %s essence points on %s players",
+  "commands.aetherial.essence.set.levels.success.single": "Set essence level %s on %s",
+  "commands.aetherial.essence.set.levels.success.multiple": "Set essence level %s on %s players",
+
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
   "enchantment.aetherial.arcing": "Arcing",

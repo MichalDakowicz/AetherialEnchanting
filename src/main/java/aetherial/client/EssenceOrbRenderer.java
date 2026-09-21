@@ -36,9 +36,28 @@ import aetherial.essence.EssenceOrb;
  * so much as mentions this class fails to load.
  */
 public class EssenceOrbRenderer extends EntityRenderer<EssenceOrb, EssenceOrbRenderer.State> {
-    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/experience_orb.png");
+    /**
+     * <b>Note the {@code experience/} folder.</b> At 26.2 the sprite lives at
+     * {@code textures/entity/experience/experience_orb.png}, not at {@code textures/entity/experience_orb.png}
+     * where earlier versions kept it — and a missing texture does not throw or log, it silently draws the
+     * magenta-and-black placeholder. Which is a <b>solid square</b>, and is exactly what motes looked like on
+     * the first attempt. Copied from {@code ExperienceOrbRenderer.EXPERIENCE_ORB_LOCATION} rather than typed
+     * from memory, which is what should have happened the first time.
+     */
+    private static final Identifier TEXTURE =
+        Identifier.withDefaultNamespace("textures/entity/experience/experience_orb.png");
 
     private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucentCullItemTarget(TEXTURE);
+
+    /**
+     * Smaller than an experience orb's {@code 0.3}, at the user's asking.
+     *
+     * <p>It also does useful work: a mote and an orb are the same sprite in different colours, and colour alone
+     * is a weak distinction for something glimpsed at the edge of the screen while fighting. Being visibly
+     * daintier means the two are told apart by <i>shape on screen</i> as well, which survives colourblindness
+     * and a dark cave.
+     */
+    private static final float SCALE = 0.2F;
 
     /** The render state. One field beyond the base: which of the sheet's icons to draw. */
     public static class State extends EntityRenderState {
@@ -131,7 +150,7 @@ public class EssenceOrbRenderer extends EntityRenderer<EssenceOrb, EssenceOrbRen
 
         poseStack.translate(0.0F, 0.1F, 0.0F);
         poseStack.mulPose(camera.orientation);
-        poseStack.scale(0.3F, 0.3F, 0.3F);
+        poseStack.scale(SCALE, SCALE, SCALE);
 
         collector.submitCustomGeometry(poseStack, RENDER_TYPE, (pose, buffer) -> {
             vertex(buffer, pose, -0.5F, -0.25F, red, green, blue, u0, v1, state.lightCoords);

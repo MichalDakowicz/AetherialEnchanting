@@ -148,4 +148,36 @@ public final class EssenceLevels {
         long scattered = Math.min((long) levelFor(totalPoints) * DROP_PER_LEVEL, MAX_DROP);
         return (int) Math.min(scattered, totalPoints);
     }
+
+    /**
+     * The total a bank becomes when {@code levels} whole levels are added to or taken from it.
+     *
+     * <p><b>Progress through the level is kept</b>, which is vanilla's behaviour for
+     * {@code giveExperienceLevels} and the only version that does not surprise: a player halfway through a
+     * level who is granted one should land halfway through the next, not back at its start. Taking levels away
+     * works the same way round, so adding one and removing one returns a bank to roughly where it was rather
+     * than shaving the remainder off each time.
+     *
+     * <p>Clamped at zero rather than allowed to go negative, because a negative bank is not a state anything
+     * else here can read — {@link Essence}'s own constructor would clamp it anyway, and doing it here means the
+     * level asked for and the level arrived at agree.
+     */
+    public static long withLevelsAdded(long totalPoints, int levels) {
+        int target = levelFor(totalPoints) + levels;
+        if (target <= 0) {
+            return 0;
+        }
+        float keptProgress = progress(totalPoints);
+        return pointsForLevel(target) + Math.round(keptProgress * pointsToNext(target));
+    }
+
+    /**
+     * The total a bank becomes when it is set to exactly {@code level}, at the start of it.
+     *
+     * <p>No progress is kept, unlike {@link #withLevelsAdded}: "set to level seven" names a place, and a
+     * command that put the player a little past it would be answering a different question.
+     */
+    public static long atLevel(int level) {
+        return pointsForLevel(Math.max(0, level));
+    }
 }

@@ -116,6 +116,62 @@ class EssenceLevelsTest {
     }
 
     @Nested
+    @DisplayName("granting and setting levels")
+    class Granting {
+        @Test
+        @DisplayName("adding a level keeps progress through it")
+        void addingKeepsProgress() {
+            // Vanilla's behaviour for giveExperienceLevels, and the only one that does not surprise: halfway
+            // through a level plus one level should land halfway through the next, not at its start.
+            long halfwayThroughFive =
+                EssenceLevels.pointsForLevel(5) + EssenceLevels.pointsToNext(5) / 2;
+            long granted = EssenceLevels.withLevelsAdded(halfwayThroughFive, 1);
+
+            assertEquals(6, EssenceLevels.levelFor(granted));
+            float before = EssenceLevels.progress(halfwayThroughFive);
+            float after = EssenceLevels.progress(granted);
+            assertTrue(Math.abs(before - after) < 0.05F,
+                "progress moved from " + before + " to " + after);
+        }
+
+        @Test
+        @DisplayName("adding and then removing a level returns roughly where it started")
+        void addThenRemoveRoundTrips() {
+            // The property keeping progress buys: repeated grants and revocations must not shave the remainder
+            // off each time, which is what a truncating implementation would do.
+            long start = EssenceLevels.pointsForLevel(9) + EssenceLevels.pointsToNext(9) / 3;
+            long there = EssenceLevels.withLevelsAdded(start, 1);
+            long back = EssenceLevels.withLevelsAdded(there, -1);
+
+            assertEquals(EssenceLevels.levelFor(start), EssenceLevels.levelFor(back));
+            assertTrue(Math.abs(EssenceLevels.progress(start) - EssenceLevels.progress(back)) < 0.05F);
+        }
+
+        @Test
+        @DisplayName("removing more levels than are held empties the bank rather than going negative")
+        void removingPastZeroEmpties() {
+            assertEquals(0, EssenceLevels.withLevelsAdded(EssenceLevels.pointsForLevel(3), -99));
+        }
+
+        @Test
+        @DisplayName("setting a level lands exactly on its start, keeping no progress")
+        void settingKeepsNoProgress() {
+            // Distinct from adding on purpose: "set to level seven" names a place, and landing a little past it
+            // would be answering a different question.
+            long set = EssenceLevels.atLevel(7);
+            assertEquals(EssenceLevels.pointsForLevel(7), set);
+            assertEquals(7, EssenceLevels.levelFor(set));
+            assertEquals(0.0F, EssenceLevels.progress(set));
+        }
+
+        @Test
+        @DisplayName("setting a negative level is the same as setting zero")
+        void negativeLevelIsZero() {
+            assertEquals(0, EssenceLevels.atLevel(-5));
+        }
+    }
+
+    @Nested
     @DisplayName("dying")
     class Dying {
         @Test
