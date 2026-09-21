@@ -30,7 +30,9 @@ import aetherial.essence.EssenceOrb;
  * <p><b>Shaped after {@code ExperienceOrbRenderer}</b>, down to the sprite-sheet arithmetic: the texture is a
  * 64×64 sheet of 16×16 icons, and which icon is used is chosen from the mote's value so a big one looks big.
  * The pulse is vanilla's too — a mote breathes rather than sitting flat — but it runs between the mod's violet
- * and a paler version of it instead of vanilla's green.
+ * and a <i>dimmer</i> violet, where vanilla swings its green channel. The texture is greyscale (greys from 112
+ * to 255, plus three pink tones the larger icons use), so every bit of colour on a mote comes from the vertex
+ * tint and nothing fights it.
  *
  * <p>Client-only by package, and reached only from {@code AetherialEnchantingClient}: a dedicated server that
  * so much as mentions this class fails to load.
@@ -58,6 +60,14 @@ public class EssenceOrbRenderer extends EntityRenderer<EssenceOrb, EssenceOrbRen
      * and a dark cave.
      */
     private static final float SCALE = 0.2F;
+
+    /**
+     * How far the pulse dims the mote at its dimmest.
+     *
+     * <p>A shallow swing on purpose. The mote is small and often seen against foliage or stone, and a deep
+     * pulse spends half its cycle too dark to pick out — the thing it most needs to be is <i>noticed</i>.
+     */
+    private static final float MIN_PULSE = 0.7F;
 
     /** The render state. One field beyond the base: which of the sheet's icons to draw. */
     public static class State extends EntityRenderState {
@@ -139,14 +149,16 @@ public class EssenceOrbRenderer extends EntityRenderer<EssenceOrb, EssenceOrbRen
         float v0 = (icon / 4 * 16) / 64.0F;
         float v1 = (icon / 4 * 16 + 16) / 64.0F;
 
-        // The pulse, between the mod's violet and a paler wash of it. Vanilla swings its green channel; this
-        // swings brightness instead, because swinging a channel of a violet slides it towards blue or red and
-        // the colour stops being the mod's.
+        // The pulse scales all three channels by one factor, which is the only way to breathe without moving
+        // the hue. The first version claimed to do this and did the opposite: it lerped each channel towards
+        // 255, which is a wash towards white -- so the bright phase of #B27BFF came out (209, 176, 255), a
+        // near-grey lavender that read as vanilla's own orb rather than as this mod's violet. Desaturating and
+        // dimming are not the same operation, and only one of them keeps a colour recognisable.
         float phase = state.ageInTicks / 2.0F;
-        float wash = (Mth.sin(phase) + 1.0F) * 0.5F;
-        int red = channel(AeColours.AETHERIAL >> 16, wash);
-        int green = channel(AeColours.AETHERIAL >> 8, wash);
-        int blue = channel(AeColours.AETHERIAL, wash);
+        float pulse = MIN_PULSE + (1.0F - MIN_PULSE) * (Mth.sin(phase) + 1.0F) * 0.5F;
+        int red = channel(AeColours.AETHERIAL >> 16, pulse);
+        int green = channel(AeColours.AETHERIAL >> 8, pulse);
+        int blue = channel(AeColours.AETHERIAL, pulse);
 
         poseStack.translate(0.0F, 0.1F, 0.0F);
         poseStack.mulPose(camera.orientation);
@@ -163,10 +175,15 @@ public class EssenceOrbRenderer extends EntityRenderer<EssenceOrb, EssenceOrbRen
         super.submit(state, poseStack, collector, camera);
     }
 
-    /** One colour channel, lifted towards white by {@code wash} so the mote breathes without changing hue. */
-    private static int channel(int shifted, float wash) {
-        int base = shifted & 0xFF;
-        return Math.clamp(Math.round(base + (255 - base) * wash * 0.4F), 0, 255);
+    /**
+     * One colour channel of the mod's violet, dimmed by {@code pulse}.
+     *
+     * <p>A plain multiply, so the ratio between the three channels never changes and the hue is therefore
+     * fixed. Anything that moves the channels by different amounts — lerping towards white, adding a constant,
+     * clamping one of them — changes the colour rather than its brightness, which is the mistake this replaced.
+     */
+    private static int channel(int shifted, float pulse) {
+        return Math.clamp(Math.round((shifted & 0xFF) * pulse), 0, 255);
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y,
