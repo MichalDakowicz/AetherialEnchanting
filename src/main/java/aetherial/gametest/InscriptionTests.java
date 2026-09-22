@@ -41,6 +41,10 @@ public final class InscriptionTests {
             InscriptionTests::pardonedPair);
         AeGameTest.register(event, "unpardoned_enchantments_stay_incompatible",
             InscriptionTests::unpardonedPair);
+        AeGameTest.register(event, "declared_widening_places_protection_on_elytra",
+            InscriptionTests::widenedPlacement);
+        AeGameTest.register(event, "undeclared_widening_stays_unsupported",
+            InscriptionTests::unwidenedPlacement);
     }
 
     private static void book(GameTestHelper helper) {
@@ -171,6 +175,37 @@ public final class InscriptionTests {
         if (result.verdict() != AeInscription.Verdict.INCOMPATIBLE
                 || !purse.spentNothing() || pickaxe.getEnchantments().getLevel(fortune) != 0) {
             helper.fail(Component.literal("Fortune was allowed beside Silk Touch: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void widenedPlacement(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> protection = enchantment(helper, Enchantments.PROTECTION);
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        InscriptionCost.Price cost = AeInscription.price(elytra, protection, 1, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            new TestPurse(1_000_000, 1_000_000), elytra, protection, 1, AeInscription.Source.CRAFT);
+        if (!result.succeeded() || result.output().getEnchantments().getLevel(protection) != 1) {
+            helper.fail(Component.literal("declared widening did not place Protection on an elytra: "
+                + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void unwidenedPlacement(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> featherFalling = enchantment(helper, Enchantments.FEATHER_FALLING);
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            purse, elytra, featherFalling, 1, AeInscription.Source.CRAFT);
+        if (result.verdict() != AeInscription.Verdict.NOT_SUPPORTED
+                || !purse.spentNothing() || elytra.getEnchantments().getLevel(featherFalling) != 0) {
+            helper.fail(Component.literal("undeclared elytra widening was accepted: " + result.verdict()));
         }
         helper.succeed();
     }
