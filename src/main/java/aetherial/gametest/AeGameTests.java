@@ -109,5 +109,6 @@ public final class AeGameTests {
         BacklashRollTests.register(event);
         RenewalTests.register(event);
         GroundingTests.register(event);
+        ExtractionTests.register(event);
     }
 }

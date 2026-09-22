@@ -191,7 +191,8 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             return null;
         }
         return new AltarMenu(containerId, inventory,
-            ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel));
+            ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel),
+            this.library(serverLevel).size());
     }
 
     /**
@@ -210,6 +211,12 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(this.getBlockPos());
         AltarMenu.writeSurvey(buffer, menu instanceof AltarMenu altar ? altar.room() : RoomSurvey.empty());
+
+        // The library's used count, for the same reason the survey travels: the client has to be able to reach
+        // the server's own verdict, and it cannot walk a room's shelves. Taken off the menu rather than read
+        // again here, so that the two sides are quoting one number -- the mistake this method's javadoc above
+        // describes for the survey applies word for word to this.
+        buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.librarySize() : 0);
     }
 
     /**

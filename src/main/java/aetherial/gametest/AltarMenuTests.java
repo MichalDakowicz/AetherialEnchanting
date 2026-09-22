@@ -25,6 +25,9 @@ import aetherial.structure.RoomSurvey;
  * running server is the honest way to get one.
  */
 public final class AltarMenuTests {
+    /** Not a round number and not zero, so a mis-read field is a visibly wrong answer rather than a likely one. */
+    private static final int LIBRARY_SIZE = 37;
+
     private AltarMenuTests() {}
 
     /** Files every case. Called from {@link RegisterGameTestsEvent}. */
@@ -96,7 +99,16 @@ public final class AltarMenuTests {
         buffer.writeBlockPos(helper.absolutePos(BlockPos.ZERO));
         AltarMenu.writeSurvey(buffer, survey);
 
+        // The library's used count rides after the survey. A distinctive value rather than zero, so that a
+        // reader which fell out of step with the writer produces a wrong number here instead of a plausible
+        // one -- this field is the whole reason the buffer is worth a test a second time.
+        buffer.writeVarInt(LIBRARY_SIZE);
+
         AltarMenu menu = new AltarMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), buffer);
+        if (menu.librarySize() != LIBRARY_SIZE) {
+            helper.fail(Component.literal("the library size came back as " + menu.librarySize()
+                + " rather than " + LIBRARY_SIZE));
+        }
         return menu.room();
     }
 }

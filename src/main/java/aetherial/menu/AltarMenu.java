@@ -1,39 +1,59 @@
 package aetherial.menu;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
+import aetherial.block.AltarBlockEntity;
+import aetherial.extract.AeExtraction;
+import aetherial.extract.AePurse;
+import aetherial.extract.ExtractionVerdict;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
 /**
- * The altar's screen, server side — which at present is section 2's <b>structure panel</b> and nothing else.
+ * The altar's screen, server side: section 2's <b>structure panel</b> and section 5's <b>extraction</b>.
  *
  * <p>Section 2 calls that panel mandatory rather than a nicety, and gives the reason: free placement has no
  * "pattern complete" moment and obstruction dimming has no way for a player to reason about it unaided, so a
  * room the game understands and the player does not is the default outcome without it. It is also the half of
  * the feedback that in-world highlighting cannot give — <i>what do I not have yet</i>.
  *
- * <p><b>No slots.</b> Not even the player's inventory: there is nothing to put anywhere. The ritual surface of
- * section 3 — an item, a tome, a chosen enchantment and a commit — is not built, and cannot be until the tome
- * item and the cost exist. A row of inventory slots under a read-only panel would be furniture implying an
- * interaction that is not there.
+ * <p><b>There are slots now, and the javadoc that used to say there never would be was right at the time.</b>
+ * It argued that a row of slots under a read-only panel is furniture implying an interaction that is not there,
+ * and that the ritual surface could not be built until the tome item and a cost existed. Extraction turns out
+ * not to need either: section 5 prices it in essence and experience, both of which exist, and it consumes no
+ * tome. So the interaction is real and the slots are what it is made of.
  *
- * <p><b>The survey is a snapshot taken when the screen opened, and is not updated while it is open.</b> That is
- * a real limitation, stated rather than hidden: it is sent once through the menu's extra-data buffer, which
- * costs this mod no networking subsystem at all, where live updates would need a payload, a handler and a
- * resend cadence. A player who builds something and wants to see it counted closes the screen and opens it
- * again. When the ritual GUI arrives it will need that machinery anyway, and this panel should join it then.
+ * <p><b>The selection rides in the button id.</b> {@code ServerboundContainerButtonClickPacket} carries a
+ * {@code VarInt} at 26.2, so one click sends a bitmask of every ticked row — one message, carrying exactly what
+ * the player was looking at. The alternative was a synced data slot holding the selection, which would have
+ * meant the server owning a piece of transient UI state and a round trip per tick of a checkbox; a menu that
+ * has to be asked before it can be drawn is a menu that feels broken on any latency at all. Nothing is trusted:
+ * the server rebuilds the candidate list from the stack in the slot and reads the mask against <i>that</i>.
+ *
+ * <p><b>The library size is a snapshot, like the survey, and the essence is not.</b> The client needs all three
+ * to show the same verdict the server will reach, and they have different costs: the survey is a room scan, the
+ * library is a walk over every shelf, and the balance is a synced field. The two expensive ones are sent once
+ * through the extra-data buffer and the cheap one is re-read every frame. The consequence is stated rather than
+ * hidden — file something into the library from a second altar and this one's panel will quote the old figure
+ * until it is reopened — and the server's own check is what makes that a display lag rather than an exploit.
  *
  * <p><b>The survey is rebuilt client-side rather than pre-formatted on the server</b>, so that
  * {@link RoomSurvey}'s own arithmetic — the diminishing curve, the storage rule, the refusal to answer the
@@ -42,25 +62,97 @@ import aetherial.structure.RoomSurvey;
  * gameplay bug become indistinguishable.
  */
 public class AltarMenu extends AbstractContainerMenu {
+    /** The one slot the altar owns. Everything after it in the slot list is the player's own inventory. */
+    public static final int INPUT_SLOT = 0;
+
     private final ContainerLevelAccess access;
 
     private final RoomSurvey room;
 
-    /** Server side: built from the altar's cached survey. */
-    public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room) {
+    /**
+     * How many books the room's shelves already hold, as of the moment the screen opened.
+     *
+     * <p>Sent rather than derived because the client cannot walk the shelves: they are block entities in a
+     * radius it has no reason to have loaded the contents of. Capacity is derivable on both sides — shelf count
+     * times a constant — so only the used half travels.
+     */
+    private final int librarySize;
+
+    /**
+     * The item being worked on.
+     *
+     * <p>A {@link SimpleContainer} rather than the block entity's own storage, and that is deliberate: the
+     * altar holds nothing between visits. An item left in the slot when the screen closes goes back to the
+     * player — see {@link #removed} — rather than sitting in a block for someone else to find, which is the
+     * behaviour every vanilla crafting-style surface has and the one players already expect.
+     */
+    private final Container input = new SimpleContainer(1) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            AltarMenu.this.slotsChanged(this);
+        }
+    };
+
+    /** Server side: built from the altar's cached survey and its shelves. */
+    public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
+                     int librarySize) {
         super(AeMenus.ALTAR.get(), containerId);
         this.access = access;
         this.room = room;
+        this.librarySize = librarySize;
+
+        // Anything may go in, including a bare stick. A slot that silently refused would leave the player
+        // guessing; the verdict has a sentence for every reason it will not proceed, and "this has nothing to
+        // take" is one of them.
+        this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY(room) + 1));
+        this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(), AltarLayout.inventoryY(room));
     }
 
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */
     public AltarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer));
+        this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer),
+            buffer.readVarInt());
     }
 
     /** What the panel draws. Never null; an altar in a bare room answers zero to everything. */
     public RoomSurvey room() {
         return this.room;
+    }
+
+    /** Books already shelved, as of opening. See the field's javadoc for why this is a snapshot. */
+    public int librarySize() {
+        return this.librarySize;
+    }
+
+    /** What is in the altar's slot right now. Correct on both sides — slots are synced. */
+    public ItemStack input() {
+        return this.input.getItem(INPUT_SLOT);
+    }
+
+    /** Everything on the item in the slot, in the order both sides agree on. */
+    public List<AeExtraction.Candidate> candidates() {
+        return AeExtraction.candidates(this.input());
+    }
+
+    /**
+     * The candidates a bitmask selects, refusing anything out of range.
+     *
+     * <p>Shared by the screen — which builds the mask — and the server, which is handed it. One reading of a
+     * mask, so a row the player ticked and an enchantment the altar pulled cannot be two different things.
+     *
+     * <p>Bits past {@link AltarLayout#MAX_ROWS} are ignored rather than honoured. The screen cannot draw those
+     * rows, so a mask that names one did not come from a player looking at a panel.
+     */
+    public List<AeExtraction.Candidate> chosen(int mask) {
+        List<AeExtraction.Candidate> all = this.candidates();
+        List<AeExtraction.Candidate> picked = new ArrayList<>();
+        for (int index = 0; index < Math.min(all.size(), AltarLayout.MAX_ROWS); index++) {
+            if ((mask & (1 << index)) != 0) {
+                picked.add(all.get(index));
+            }
+        }
+        return picked;
     }
 
     @Override
@@ -69,15 +161,88 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Nothing to move: the menu has no slots.
+     * Commits an extraction. The button id <i>is</i> the selection — see the class javadoc.
      *
-     * <p>Abstract on the superclass, so this is a required answer rather than an omission. Returning empty is
-     * the correct one — shift-clicking in the player's inventory reaches this with an index into a slot list
-     * that has nothing in it.
+     * <p>Server side only in practice, because that is where the packet lands; the guard is against a client
+     * that calls it locally to feel responsive, which would run the ritual against a world it cannot change and
+     * report an answer the server never agreed to.
+     *
+     * <p>Returns true when the click was understood, not when the ritual succeeded. That is what the
+     * superclass's contract means by the boolean, and a refusal is a perfectly well-understood click.
+     */
+    @Override
+    public boolean clickMenuButton(Player player, int buttonId) {
+        if (buttonId <= 0 || !(player instanceof ServerPlayer serverPlayer)) {
+            return false;
+        }
+
+        this.access.execute((level, pos) -> {
+            if (!(level instanceof ServerLevel serverLevel)
+                    || !(serverLevel.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
+                return;
+            }
+
+            ItemStack stack = this.input();
+            ExtractionVerdict verdict = AeExtraction.perform(
+                serverLevel, altar, AePurse.of(serverPlayer), stack, this.chosen(buttonId));
+
+            // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
+            // setItem, and an item whose components changed underneath it would keep showing its old tooltip
+            // until something else happened to dirty the menu.
+            if (verdict.allowed()) {
+                this.input.setChanged();
+                this.broadcastChanges();
+            }
+        });
+        return true;
+    }
+
+    /**
+     * Gives the worked item back when the screen closes.
+     *
+     * <p>The altar holds nothing between visits, so an item left in the slot goes to the player's inventory or
+     * to the floor rather than into the block. Without this the stack would simply cease to exist, because the
+     * container it lives in is the menu.
+     */
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        this.clearContainer(player, this.input);
+    }
+
+    /**
+     * Shift-click, both ways.
+     *
+     * <p>Was empty while the menu had no slots, and is now the ordinary two-way move: out of the altar's slot
+     * into the player, and out of the player into the altar's slot. The player's own two blocks are
+     * <b>deliberately not</b> wired to each other — shift-clicking in a container screen means "send this to
+     * the other side", and a mod that also shuffled the hotbar into the backpack would be inventing a gesture.
      */
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
-        return ItemStack.EMPTY;
+        Slot slot = this.slots.get(slotIndex);
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+
+        ItemStack inSlot = slot.getItem();
+        ItemStack before = inSlot.copy();
+        int playerStart = INPUT_SLOT + 1;
+
+        if (slotIndex == INPUT_SLOT) {
+            if (!this.moveItemStackTo(inSlot, playerStart, this.slots.size(), true)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (!this.moveItemStackTo(inSlot, INPUT_SLOT, playerStart, false)) {
+            return ItemStack.EMPTY;
+        }
+
+        if (inSlot.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        return before;
     }
 
     /**

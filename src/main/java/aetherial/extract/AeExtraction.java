@@ -8,7 +8,6 @@ import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -16,7 +15,6 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.enchant.OverCap;
-import aetherial.essence.AeEssence;
 import aetherial.library.AeLibrary;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
@@ -48,6 +46,12 @@ import aetherial.structure.RoomSurvey;
  * its count — not its presence — is what sets the batch: {@code steps(UNBINDING_STONE)}, the same whole-steps
  * curve Braziers use for over-cap depth. One clear stone is one enchantment per ritual, so the role means
  * something from the first block placed and keeps meaning something after the fourth.
+ *
+ * <p><b>The pockets arrive as a {@link Purse} rather than as a player</b>, and that is not tidiness. Reading
+ * essence off a mock server player throws at 26.2 — the synced-attachment trap in the API notes — so an
+ * operation typed on {@code ServerPlayer} would be one no gametest could ever reach, and the property most
+ * worth testing here is that a refusal costs nothing. The seam is the same one {@code AeBacklashDice} makes
+ * for the backlash coin.
  *
  * <p>Server side throughout. It spends a player's banked essence and their experience and rewrites an item's
  * components, none of which a client may decide.
@@ -112,28 +116,42 @@ public final class AeExtraction {
      * <p>Takes the chosen candidates rather than indices, so that the answer cannot depend on a list the caller
      * built differently from the one {@link #perform} will build. Both go through {@link #candidates}.
      */
-    public static ExtractionVerdict verdict(ServerLevel level, AltarBlockEntity altar, ServerPlayer player,
+    public static ExtractionVerdict verdict(ServerLevel level, AltarBlockEntity altar, Purse purse,
                                             ItemStack stack, List<Candidate> chosen) {
-        List<Candidate> all = candidates(stack);
-        int extractable = (int) all.stream().filter(Candidate::takeable).count();
-
         Library library = altar.library(level);
-        int libraryFree = Math.max(0, altar.libraryCapacity(level) - library.size());
-
-        int[] levels = chosen.stream().mapToInt(Candidate::level).toArray();
-
         return ExtractionVerdict.decide(
             !stack.isEmpty(),
-            extractable,
+            choiceOf(candidates(stack), chosen),
+            allowance(altar.survey(level)),
+            Math.max(0, altar.libraryCapacity(level) - library.size()),
+            priceOf(purse, chosen));
+    }
+
+    /**
+     * What the item carries and what was picked out of it, as the verdict wants it.
+     *
+     * <p><b>Shared with the screen, which is the whole reason it is public.</b> The client draws the sentence
+     * the server will act on, and the only way to guarantee those are the same sentence is for both to build
+     * the decision's inputs here. A screen that counted its own takeables would be a second implementation of
+     * the rule, and the two would diverge on the first edge case either of them learned about.
+     */
+    public static ExtractionVerdict.Choice choiceOf(List<Candidate> all, List<Candidate> chosen) {
+        return new ExtractionVerdict.Choice(
+            all.size(),
+            (int) all.stream().filter(Candidate::takeable).count(),
             chosen.size(),
             chosen.stream().anyMatch(Candidate::curse),
             chosen.stream().anyMatch(Candidate::overCap),
-            allowance(altar.survey(level)),
-            libraryFree,
-            AeEssence.balance(player),
-            ExtractionCost.essenceForAll(levels),
-            ExperiencePoints.total(player.experienceLevel, player.experienceProgress),
-            ExtractionCost.experienceForAll(levels));
+            all.stream().anyMatch(Candidate::curse),
+            all.stream().anyMatch(Candidate::overCap));
+    }
+
+    /** What this selection costs against what the purse holds. Shared with the screen, for the same reason. */
+    public static ExtractionVerdict.Price priceOf(Purse purse, List<Candidate> chosen) {
+        int[] levels = chosen.stream().mapToInt(Candidate::level).toArray();
+        return new ExtractionVerdict.Price(
+            purse.essence(), ExtractionCost.essenceForAll(levels),
+            purse.experiencePoints(), ExtractionCost.experienceForAll(levels));
     }
 
     /**
@@ -146,9 +164,9 @@ public final class AeExtraction {
      * Filing first means such a refusal costs the player nothing — the enchantment is still on their item, and
      * the price has not moved.
      */
-    public static ExtractionVerdict perform(ServerLevel level, AltarBlockEntity altar, ServerPlayer player,
+    public static ExtractionVerdict perform(ServerLevel level, AltarBlockEntity altar, Purse purse,
                                             ItemStack stack, List<Candidate> chosen) {
-        ExtractionVerdict verdict = verdict(level, altar, player, stack, chosen);
+        ExtractionVerdict verdict = verdict(level, altar, purse, stack, chosen);
         if (!verdict.allowed()) {
             return verdict;
         }
@@ -171,14 +189,13 @@ public final class AeExtraction {
             filed.add(entry);
         }
 
-        // Both halves of the price, and only now. spend() is the one that can still say no -- the balance is
-        // read on the client for the panel and on the server for this, and a tick of essence drain between the
-        // two is cheap to imagine. Experience is taken second because it cannot refuse.
-        if (!AeEssence.spend(player, essenceCost)) {
+        // Both halves of the price, atomically, and only now. The purse can still say no even though the
+        // verdict said yes -- the balance it read is a moment old, and a tick of essence drain between the two
+        // is cheap to imagine. Paying for nothing is the one outcome this whole ordering exists to prevent.
+        if (!purse.take(essenceCost, experienceCost)) {
             filed.forEach(done -> altar.take(level, done));
             return ExtractionVerdict.NOT_ENOUGH_ESSENCE;
         }
-        player.giveExperiencePoints(-experienceCost);
 
         Set<Holder<Enchantment>> taken = Set.copyOf(chosen.stream().map(Candidate::enchantment).toList());
         ItemEnchantments.Mutable remaining =

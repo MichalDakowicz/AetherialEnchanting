@@ -39,11 +39,16 @@ public enum ExtractionVerdict {
     NOTHING_IN_SLOT,
 
     /**
-     * There is an item, and it carries nothing that can be pulled.
+     * There is an item, and it carries no enchantments at all.
      *
      * <p>Distinct from {@link #NOTHING_CHOSEN} on purpose: one is "this item has nothing to give" and the other
      * is "you have not said what you want", and a player who put a plain pickaxe in the slot is not waiting to
      * be told to tick something.
+     *
+     * <p><b>Narrower than it first was, and a gametest is why.</b> It used to mean "nothing on this is
+     * takeable", which made a cursed-only sword answer "nothing on this to take" — false in the way that
+     * matters, since there is something on it and the player needs to go and find the other door. An item whose
+     * every enchantment is refused now gets the reason it is refused for.
      */
     NOTHING_TO_TAKE,
 
@@ -115,39 +120,79 @@ public enum ExtractionVerdict {
     }
 
     /**
+     * What the item carries and what the player picked out of it.
+     *
+     * <p>A record rather than seven parameters, because the two things that go wrong with a list that long are
+     * both silent: a pair of adjacent {@code boolean}s swapped at a call site, and a reader who cannot tell
+     * which of them is about the whole item and which is about the selection. That distinction is the one this
+     * class turns on, so it is in the field names.
+     *
+     * @param carried           every enchantment on the item, takeable or not.
+     * @param takeable          how many of those ordinary extraction could ever move.
+     * @param chosen            how many the player ticked.
+     * @param anyChosenCursed   whether a ticked one is a curse.
+     * @param anyChosenOverCap  whether a ticked one sits past its own vanilla maximum.
+     * @param anyCarriedCursed  whether the item carries a curse at all, ticked or not.
+     * @param anyCarriedOverCap whether it carries an over-cap level at all, ticked or not.
+     */
+    public record Choice(int carried, int takeable, int chosen,
+                         boolean anyChosenCursed, boolean anyChosenOverCap,
+                         boolean anyCarriedCursed, boolean anyCarriedOverCap) {}
+
+    /**
+     * What the ritual costs and what the player has, in both currencies.
+     *
+     * @param essence        the banked balance.
+     * @param essenceCost    what this selection costs of it.
+     * @param experience     the player's experience, in <b>points</b> — see {@link ExperiencePoints}.
+     * @param experienceCost what this selection costs of that.
+     */
+    public record Price(int essence, int essenceCost, int experience, int experienceCost) {
+        private boolean canAffordEssence() {
+            return this.essence >= this.essenceCost;
+        }
+
+        private boolean canAffordExperience() {
+            return this.experience >= this.experienceCost;
+        }
+    }
+
+    /**
      * The whole decision, from numbers a caller can gather without this class knowing what a world is.
      *
-     * @param hasItem          whether the altar's slot holds anything.
-     * @param extractable      how many enchantments the item carries that this operation could ever take.
-     * @param chosen           how many of them the player has ticked.
-     * @param anyChosenCursed  whether any ticked one is a curse.
-     * @param anyChosenOverCap whether any ticked one sits past its own vanilla maximum.
-     * @param allowance        enchantments per ritual, from the room's Unbinding Stones. Zero means none.
-     * @param libraryFree      how many more books the room's shelves can hold.
-     * @param essence          the player's essence balance.
-     * @param essenceCost      what this selection costs in essence.
-     * @param experience       the player's experience, in points.
-     * @param experienceCost   what this selection costs in experience points.
+     * @param hasItem     whether the altar's slot holds anything.
+     * @param allowance   enchantments per ritual, from the room's Unbinding Stones. Zero means none.
+     * @param libraryFree how many more books the room's shelves can hold.
      */
-    public static ExtractionVerdict decide(boolean hasItem, int extractable, int chosen,
-                                           boolean anyChosenCursed, boolean anyChosenOverCap,
-                                           int allowance, int libraryFree,
-                                           int essence, int essenceCost,
-                                           int experience, int experienceCost) {
+    public static ExtractionVerdict decide(boolean hasItem, Choice choice, int allowance, int libraryFree,
+                                           Price price) {
         if (!hasItem) {
             return NOTHING_IN_SLOT;
         }
-        if (extractable <= 0) {
+        if (choice.carried() <= 0) {
             return NOTHING_TO_TAKE;
         }
-        if (chosen <= 0) {
-            return NOTHING_CHOSEN;
-        }
-        if (anyChosenCursed) {
+        if (choice.anyChosenCursed()) {
             return CURSED;
         }
-        if (anyChosenOverCap) {
+        if (choice.anyChosenOverCap()) {
             return OVER_CAP_NEEDS_RITUAL;
+        }
+
+        // An item whose every enchantment is refused is explained rather than dismissed, and this is the one
+        // branch that does not read off the selection. It cannot: the screen will not let a curse or an
+        // over-cap level be ticked, so a cursed-only item arrives here with nothing chosen and would otherwise
+        // be told "nothing on this to take" -- which is false in the way that matters, because there IS
+        // something on it and the player needs to know which other door to go and find.
+        if (choice.takeable() <= 0) {
+            if (choice.anyCarriedCursed()) {
+                return CURSED;
+            }
+            return choice.anyCarriedOverCap() ? OVER_CAP_NEEDS_RITUAL : NOTHING_TO_TAKE;
+        }
+
+        if (choice.chosen() <= 0) {
+            return NOTHING_CHOSEN;
         }
         if (allowance <= 0) {
             return NEEDS_UNBINDING_STONE;
@@ -155,13 +200,13 @@ public enum ExtractionVerdict {
         if (libraryFree <= 0) {
             return LIBRARY_FULL;
         }
-        if (chosen > Math.min(allowance, libraryFree)) {
+        if (choice.chosen() > Math.min(allowance, libraryFree)) {
             return TOO_MANY_CHOSEN;
         }
-        if (essence < essenceCost) {
+        if (!price.canAffordEssence()) {
             return NOT_ENOUGH_ESSENCE;
         }
-        if (experience < experienceCost) {
+        if (!price.canAffordExperience()) {
             return NOT_ENOUGH_EXPERIENCE;
         }
         return ALLOWED;
