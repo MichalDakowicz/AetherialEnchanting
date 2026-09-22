@@ -139,65 +139,59 @@ Two things landed and one is teed up. Read this section first tomorrow; everythi
 by hand once #10 merges** — GitHub only auto-retargets when the base branch is deleted, and the top of this
 file records the last time that bit this repo.
 
-## The stabiliser — teed up, blocked on one answer
+## The stabiliser — built, as `aetherial:grounding`
 
-This is the natural next build and the groundwork is done, so it should be short once the question is answered.
+**Answered and done.** Still-open 25 came back **chance**: fewer firings, each costing exactly what one costs
+now. The whole of it is one term in `BacklashChance`, which is where the groundwork above predicted it would
+land and why that reading was called the cleanest.
 
-**The question is already in the cellar** (`db1c0ec2`, blocked with question `aaf6e9a7`) — it is a four-option
-tap, so answering it takes a moment and unblocks the whole thing. It is **still-open 25**.
+Three things were decided on top of the four-option tap, because the tap did not cover them:
 
-### What it is
+- **Multiplicative, not subtractive.** Forced rather than tidy — a flat subtraction of anything at or above
+  `BASE_CHANCE` takes a backlash-native enchantment at level one to *exactly zero*, and a stabiliser that makes
+  Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the mirror of `MAX_CHANCE`: certainty is
+  out of range, and so is safety.
+- **It reaches the zero state, at a weaker rate.** The user's own words were "maybe with smaller % but yes".
+  *Yes* because an enchantment that silently stops working when a player most wants it cannot be described
+  honestly on the altar panel; *weaker* because the pool has to stay the thing that matters.
+- **Altar-only, and named Grounding.** Both the user's calls. It was the obvious candidate for the discovery
+  hook — harmless, and a strangely coloured line off an ordinary table is exactly what §9 describes — and the
+  answer was that everything aetherial comes from the altar. *Stabiliser* reads as a noun for a thing you
+  install; Grounding is a state, like every vanilla enchantment, and it is the sentence the mod already tells
+  through Arcing's backlash.
 
-Section 9: *an aetherial enchantment that lowers backlash chance or slows integrity drain. It competes for the
-same item slots as everything else, creating the mod's central build tension: spend a slot on power, or on not
-being punished for it.* That slot competition needs **nothing implemented** — it falls out of items having
-finite enchantment slots already.
+**The trap above did not bite.** Grounding touches no attachment, so it is gametestable in the way Renewal was
+not — four cases, each falsified, reading `AeBacklashRoll.chanceFor` rather than rolling, because §8 forbids
+certainty and a test that swung until a backlash fired would be a test that sometimes does not.
 
-It is **Renewal's sibling and deliberately not Renewal**: one prevents the damage, the other repairs it, and a
-player should be able to take either or spend two slots on both. Renewal is now built, so the pair is half
-done and the second half has a worked example to copy.
-
-### The three readings, and what each costs to build
-
-| Reading | Where it lands | Notes |
-| --- | --- | --- |
-| **Chance** | one term in `BacklashChance.chance(depth, depleted)` | Cleanest. That class is already the single home for these numbers and is game-free and unit-tested, so the whole change is testable without a game. |
-| **Drain** | `AeBacklashRoll` spends less; the drain figure is also already in `BacklashChance` | Plays as endurance rather than safety. Note it interacts oddly with the zero state — harder to reach zero, identical once there. |
-| **Both, by level** | both of the above | §9's wording is "chance **or** drain", so this reads it as both. Strictly better than either single axis at the same slot cost, and twice as much to tune. |
-| **Severity** | nowhere clean | **The weakest fit, and worth saying out loud before it is picked.** §7's consequences are binary — the swing is cancelled, the drop is consumed — so there is no magnitude to halve. It would need new partial-consequence rules written per flavour in `BacklashFlavour` / `BacklashEffects` before it could mean anything at all. |
-
-### What the build needs whichever way it goes
-
-- The roll already has the stack in hand — `AeBacklashRoll.forEachDangerous` walks that item's enchantments —
-  so reading a stabiliser level off the same stack costs nothing structurally.
-- An entry in `AeEnchantments` + datagen + a line in `en_us.json`. **Copy Renewal's**, which is the closest
-  shape: `AeEnchantments.RENEWAL` and the comment block above it explain every field choice.
-- **No `enchantment_backlash` entry and no ceiling**, for the same reason Renewal has neither: an enchantment
-  whose job is fighting instability must not be a source of it, and that combination is what makes it
-  impossible rather than merely unlikely.
-- Numbers go in **one home** and at no call site — `BacklashChance` if it is chance or drain. That is the
-  repo's rule and still-open 21/22 are the reason for it.
-- Falsify every gametest. And see below for a trap that will bite this one specifically.
-
-### The trap waiting for it
-
-Anything that reads a **synced attachment** — essence is one — is **unreachable from a gametest** on a
-`makeMockServerPlayer`. Not just writing it: the first `getData` materialises the default and syncs it, so
-reading throws too. That is corrected and written up in `docs/API-NOTES-26.2.md` under *the trap this leaves
-in gametests*, and `RenewalTests` records the two test versions that died on it — including one that
-**passed with its guards deliberately removed**, because it posted a hundred tick events inside a single game
-tick and the clock it depended on reads game time, which does not move mid-tick.
-
-The stabiliser probably touches no attachment at all, in which case it is gametestable in a way Renewal was
-not. Worth checking before assuming either way.
+**One thing is still unverified, and it needs a client:** Grounding is the only enchantment of ours that goes
+on a tool, so it is the case that proves the tint is not quietly keyed to weapons. The test row is in the
+section above.
 
 ## Cellar state
 
-`aa765d09` (the intermittent gametest glitch) and `2cf9d30c` (Renewal) are **done**. `db1c0ec2` (the
-stabiliser) is **blocked on the question above** — answering it is the one thing that has to happen before
-work restarts. `af4042aa` (essence as a second xp) is still marked *doing* although its PR is merged; it is
+`aa765d09` (the intermittent gametest glitch), `2cf9d30c` (Renewal) and `db1c0ec2` (the stabiliser) are all
+**done**. `af4042aa` (essence as a second xp) is still marked *doing* although its PR is merged; it is
 waiting on the rendered half — the tank and the orbs — which needs a client.
 
 **27 other entries are open**, including four fresh ideas dumped on 2026-09-21 that nobody has questioned yet:
 a reach enchantment, a vision enchantment, a glowing chestplate, and essence appearing in lush caves. Each is
 an `idea`, so each needs a question answered before it can be built.
+
+---
+
+## Where the branches are
+
+`main` is at `8603466`. Nothing below it is merged, and it is a **three-deep stack** — each based on the one
+above it, so they go in top-down or get retargeted by hand.
+
+| PR | Branch | Based on | What |
+| --- | --- | --- | --- |
+| **#10** | `fix/backlash-dice` | `main` | The intermittent `runGameTestServer` failure. |
+| **#11** | `feat/renewal` | `fix/backlash-dice` | Renewal, §9's passive integrity repair. |
+| **#12** | `feat/grounding-stabiliser` | `feat/renewal` | Grounding, §9's stabiliser. |
+
+**GitHub only auto-retargets when the base branch is deleted**, so each of these needs its base moved to `main`
+by hand as the one below it merges. That is the mistake the top of this file exists to stop repeating, and #12
+already hit it once: it was cut from `feat/backlash-native-powers` before that branch and six others were
+merged, and had to be brought onto the tip afterwards.

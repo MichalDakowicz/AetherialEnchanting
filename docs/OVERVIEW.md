@@ -657,11 +657,17 @@ state *is* backlash, so a stabiliser that fought everything except it would be f
 than a mechanic. *Smaller*, because the pool is the budget, and a Grounding that blunted a dry pool as hard as
 it blunts the curve would make running dry a thing to shrug at.
 
-**Grounding is the one enchantment of ours that is not dangerous**, and it has no handler at all: it declares
+**Grounding has no handler at all**, which makes it the only one of ours that fires on no event: it declares
 no backlash timing and no ceiling, so it can never reach a level at which the default timing would bite, and it
 is read straight off the stack by the roll when *something else* on the item fires. **The slot it takes is the
-entire cost.** It ships **altar-only** like the other four — it was the obvious candidate for the discovery
-hook above, being harmless, and that was decided against: everything aetherial comes from the altar.
+entire cost.** It ships **altar-only** like everything else of ours — it was the obvious candidate for the
+discovery hook above, being harmless, and that was decided against: everything aetherial comes from the altar.
+
+**It is placed and priced exactly as Renewal is** — the same `#enchantable/durability`, the same `any` slot
+group, the same anvil cost. That is deliberate rather than lazy: the paragraph below sells the two as a choice
+for one slot, and a choice is only real if both fit in the same place and cost the same to fit. Pricing them
+apart would have made the decision partly economic when it is meant to be entirely about which problem you
+have.
 
 The name is not the spec's own word. *Stabiliser* reads as a noun for a thing you install; every vanilla
 enchantment is a participle or a state. **Grounding** is both, and it is the sentence the mod already tells —

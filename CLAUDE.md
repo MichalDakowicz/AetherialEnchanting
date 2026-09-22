@@ -137,22 +137,25 @@ own added condition — with the wait on the stack, so two pieces are two indepe
 **each falsified**: unregistering the handler fails exactly those five, and removing the cooldown while leaving
 the pool fails exactly the one that exists for it. **The numbers are provisional and all in `NativePowers`.**
 
-**And section 9's stabiliser is built beside them: `aetherial:grounding`, Grounding.** Still-open 25 asked which
-of three things it reduces and the answer is **chance** — fewer firings, each costing what one costs now — which
-keeps the whole of it as **one term in `BacklashChance`** rather than a second set of numbers arguing with §7's
-table or with the pool. **Multiplicative, not subtractive**, and that is forced: a flat subtraction of anything
-at or above the floor term would take a backlash-native enchantment at level one to *exactly zero*, and a
-stabiliser that makes Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the **mirror of
-`MAX_CHANCE`** and is a rule rather than a tuning number: certainty is out of range, and so is safety.
-**It reaches the zero state at a weaker rate** — the user's own answer, and both halves carry weight: *yes*
-because an enchantment that silently stops working when a player most wants it cannot be described honestly on
-the altar panel, *weaker* because the pool has to stay the thing that matters. **Grounding is the one
-enchantment of ours that is not dangerous and the one with no handler** — no timing, no ceiling, no flavour row,
-read straight off the stack by the roll when *something else* fires. **The slot it takes is the entire cost.**
-Altar-only like the other four: it was the obvious discovery hook and the user decided against it. Six unit
-tests and **four gametests, each falsified** — dropping the term fails exactly the two that measure it, letting
-the factor reach zero fails exactly the immunity case, and giving Grounding a timing and a flavour row fails
-exactly the one that says it cannot backlash on itself. **Both rates are provisional and in `BacklashChance`.**
+**Section 9's stabiliser is built: `aetherial:grounding`, Grounding — and with Renewal it completes the pair
+§9 names.** One prevents the damage, the other repairs it, and the two are deliberately priced and placed the
+same, on `#enchantable/durability` at anvil cost 8: the choice between them is meant to be about which problem
+you have, not which is cheaper. Still-open 25 asked which of three things it reduces and the answer is
+**chance** — fewer firings, each costing what one costs now — which keeps the whole of it as **one term in
+`BacklashChance`** rather than a second set of numbers arguing with §7's table or with the pool.
+**Multiplicative, not subtractive**, and that is forced: a flat subtraction of anything at or above the floor
+term would take a backlash-native enchantment at level one to *exactly zero*, and a stabiliser that makes
+Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the **mirror of `MAX_CHANCE`** and is a
+rule rather than a tuning number: certainty is out of range, and so is safety. **It reaches the zero state at
+a weaker rate** — the user's own answer, and both halves carry weight: *yes* because an enchantment that
+silently stops working when a player most wants it cannot be described honestly on the altar panel, *weaker*
+because the pool has to stay the thing that matters. It is **the one enchantment of ours with no handler at
+all** — no timing, no ceiling, no flavour row, and no event; it is read off the stack by the roll when
+*something else* on that item fires. **The slot it takes is the entire cost.** Altar-only like everything else
+of ours: it was the obvious discovery hook, being harmless, and the user decided against it. Six unit tests and
+**four gametests, each falsified** — dropping the term fails exactly the two that measure it, letting the factor
+reach zero fails exactly the immunity case, and giving Grounding a timing and a flavour row fails exactly the
+one that says it cannot backlash on itself. **Both rates are provisional and in `BacklashChance`.**
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a

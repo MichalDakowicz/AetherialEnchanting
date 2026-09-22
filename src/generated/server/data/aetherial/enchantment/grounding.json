@@ -1,17 +1,18 @@
 {
-  "anvil_cost": 4,
+  "anvil_cost": 8,
   "description": {
     "translate": "enchantment.aetherial.grounding"
   },
   "max_cost": {
-    "base": 70,
+    "base": 78,
     "per_level_above_first": 20
   },
   "max_level": 3,
   "min_cost": {
-    "base": 20,
+    "base": 28,
     "per_level_above_first": 20
   },
+  "primary_items": "#minecraft:enchantable/durability",
   "slots": [
     "any"
   ],
