@@ -5,7 +5,8 @@ behavior still need a client. K is the default; Controls → Inventory can chang
 
 | Check | Expected |
 | --- | --- |
-| Press K in the world, including while holding an enchanted item | Full searchable catalogue |
+| Press K in the world, including while holding an enchanted item | Full searchable catalogue; **cursor appears**, search box empty and unfocused |
+| Close the lookup opened from the world | Cursor captured again; walking and looking work at once, with no key stuck down |
 | Hover an enchanted inventory or altar slot and press K | Only that item's enchantments; **no `k` typed into the search box** |
 | Hover an enchanted book | Stored enchantments; detail says the book itself cannot backlash |
 | Hover a plain stick | Empty item view with an option to browse everything |

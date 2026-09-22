@@ -28,6 +28,15 @@ Verified against NeoForge 26.2.0.63's merged sources while building the enchantm
   keyboard navigation. Arrange its content, position it, and add its widgets with `visitWidgets`.
 - Override `Screen.extractRenderState(GuiGraphicsExtractor, int, int, float)`, not the old `render`.
   `EditBox` and `MultiLineTextWidget` retain their font/component constructors.
+- **`pushScreenLayer` is not `setScreen` minus the teardown.** `setScreen` also calls
+  `mouseHandler.releaseMouse()` and `KeyMapping.releaseAll()`; `pushScreenLayer` calls neither, it only
+  pushes and `init`s. Pushed over a container that is harmless, because the container released the mouse
+  already. Pushed from **no screen at all** it leaves the game in a state that is neither: the cursor is
+  still captured so nothing is clickable and `screen.mouseMoved` is fed a locked centre, while
+  `KeyboardHandler`'s `handlesGameInput = gui.screen() == null` is already false so `KeyMapping` never
+  goes down and walking is dead. Only `MouseHandler.handleAccumulatedMovement`'s `isMouseGrabbed()` branch
+  survives, so the camera turns under an unreachable panel. Use a layer only where there is a screen
+  underneath worth preserving.
 - **`Screen.init(int, int)` calls `setInitialFocus()` itself**, and so does `rebuildWidgets()`, so deleting
   a `setInitialFocus(widget)` call does not stop a page auto-focusing. The no-arg default tab-focuses the
   first widget whenever `minecraft.getLastInputType().isKeyboard()` — which is exactly true of a page opened

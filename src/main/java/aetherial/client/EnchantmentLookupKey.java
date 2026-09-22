@@ -14,7 +14,13 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 import aetherial.client.screen.EnchantmentLookupScreen;
 
-/** A screen layer keeps the inventory's menu alive while its item is being looked up. */
+/**
+ * The lookup shortcut, in the world and over a container.
+ *
+ * <p>Over a container it opens as a screen layer, which is what keeps that inventory's menu alive while its
+ * item is being looked up. From the world there is no menu to keep, so it opens as an ordinary screen — see
+ * {@link #tick} for why the layer is wrong there.
+ */
 public final class EnchantmentLookupKey {
     private static final KeyMapping LOOKUP = new KeyMapping("key.aetherial.lookup", GLFW.GLFW_KEY_K,
         KeyMapping.Category.INVENTORY);
@@ -28,11 +34,25 @@ public final class EnchantmentLookupKey {
         NeoForge.EVENT_BUS.addListener(EnchantmentLookupKey::mousePressed);
     }
 
+    /**
+     * From the world the lookup is opened with {@code setScreen}, not as a layer.
+     *
+     * <p>{@code Gui.pushScreenLayer} does not release the mouse and does not call {@code KeyMapping.releaseAll},
+     * where {@code setScreen} does both. Pushed from an empty screen that leaves the game in a half state that
+     * is neither: the cursor stays captured so no widget can be clicked, while {@code handlesGameInput} is
+     * already false so walking is dead too — all that survives is the camera turning under a panel the
+     * reader cannot reach. A layer is the right tool only where there is a screen underneath worth preserving,
+     * which is the container path below; with nothing underneath it buys nothing and costs the cursor.
+     *
+     * <p>The stack is provably empty here, because {@code screen()} is null: a layer can only be pushed under a
+     * non-null screen and is only ever popped back into one. So {@code setScreen}'s own {@code clearScreenLayers}
+     * discards nothing, and {@code onClose} lands back on {@code setScreen(null)}, which re-grabs the mouse.
+     */
     private static void tick(ClientTickEvent.Post event) {
         while (LOOKUP.consumeClick()) {
             Minecraft client = Minecraft.getInstance();
             if (client.gui.screen() == null && client.level != null && client.player != null) {
-                client.gui.pushScreenLayer(new EnchantmentLookupScreen(ItemStack.EMPTY));
+                client.gui.setScreen(new EnchantmentLookupScreen(ItemStack.EMPTY));
             }
         }
     }
