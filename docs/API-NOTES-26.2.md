@@ -598,3 +598,31 @@ pickup's value. Thus two points can be either two value-one entities or one valu
 Summing `getValue()` alone made `auto_smelt_pays_the_smelting_experience` intermittently report one point.
 The test now reads `Count` through `saveWithoutId(TagValueOutput)` and sums value times count; no production
 randomness is replaced. Disabling the handler's XP award is the corresponding falsification.
+
+## A `SERVER` config is readable from a gametest server, and where `ConfigurationScreen` lives
+
+Verified against NeoForge 26.2.0.63 while giving the mod its first config. Both of these are the kind of thing
+that compiles and then throws, so they were confirmed by running rather than by reading.
+
+**`ModConfigSpec.BooleanValue#get()` works during `runGameTestServer`.** The worry was real: a `ConfigValue`
+read before its spec is loaded throws `IllegalStateException`, and a gametest server is not a world a player
+opened. It is a full `MinecraftServer` all the same, so `ModConfig.Type.SERVER` is loaded before any test
+batch runs. `grounding_at_its_ceiling_cancels` reads the value through `AeBacklashRoll.chanceFor` and passes,
+which is what makes a config-gated branch testable in-world at all. A `CLIENT` config would *not* be loaded
+there, so gating game logic on one would pass every gametest and fail on a dedicated server.
+
+**`ConfigurationScreen` and `IConfigScreenFactory` are in `net.neoforged.neoforge.client.gui`** — not
+`...client.ConfigScreenHandler`, which is where older guides put the factory. The registration is unchanged
+from the shared notebook's §9:
+
+```java
+container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+```
+
+It has to be registered from the **client** `@Mod` class. Naming `ConfigurationScreen` from the common one is
+enough to crash a dedicated server at load, for the same reason every other client class is kept out of it.
+
+With no explicit `.translation(...)`, the screen derives its label key as `<modid>.configuration.<leafKey>`
+and the tooltip as that key plus `.tooltip` — so `full_grounding_cancels_backlash` needs
+`aetherial.configuration.full_grounding_cancels_backlash` and `.tooltip` in the lang file, or the screen shows
+raw keys.

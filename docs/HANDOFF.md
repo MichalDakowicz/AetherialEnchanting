@@ -149,8 +149,11 @@ Three things were decided on top of the four-option tap, because the tap did not
 
 - **Multiplicative, not subtractive.** Forced rather than tidy — a flat subtraction of anything at or above
   `BASE_CHANCE` takes a backlash-native enchantment at level one to *exactly zero*, and a stabiliser that makes
-  Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the mirror of `MAX_CHANCE`: certainty is
-  out of range, and so is safety.
+  Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` was the mirror of `MAX_CHANCE`: certainty is
+  out of range, and so was safety. **The second half of that was later overturned** — the user decided Grounding
+  at its ceiling of 4 cancels backlash outright, so the clamp is now only what
+  `full_grounding_cancels_backlash=false` restores. A dry pool keeps a small flat residual either way, which is
+  what keeps *the loan is always owed* literally true.
 - **It reaches the zero state, at a weaker rate.** The user's own words were "maybe with smaller % but yes".
   *Yes* because an enchantment that silently stops working when a player most wants it cannot be described
   honestly on the altar panel; *weaker* because the pool has to stay the thing that matters.

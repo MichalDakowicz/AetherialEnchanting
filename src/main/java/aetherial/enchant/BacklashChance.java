@@ -108,12 +108,42 @@ public final class BacklashChance {
      *
      * <p><b>A rule, not a tuning number</b> — the mirror of {@link #MAX_CHANCE}, and it exists for the same
      * reason read backwards. Certainty is out of range because section 8 requires a ruined item to still work
-     * occasionally; safety is out of range because an item that can never backlash is an item with no borrowed
-     * power on it, and the mod's whole sentence is that the loan is always owed. It also means a tuning pass
-     * cannot push {@link #GROUNDING_PER_LEVEL} past a third and quietly hand out immunity — the arithmetic
-     * would go negative and the clamp is what catches it.
+     * occasionally; safety was out of range because an item that can never backlash is an item with no
+     * borrowed power on it. It also means a tuning pass cannot push {@link #GROUNDING_PER_LEVEL} past a third
+     * and quietly hand out immunity — the arithmetic would go negative and the clamp is what catches it.
+     *
+     * <p><b>The second half of that is no longer the shipped rule, and the reason is worth keeping.</b> The
+     * user decided Grounding at {@link #cancelsAt()} cancels backlash outright, which is exactly the immunity
+     * this clamp was written to refuse — so the clamp is now what {@code cancelEnabled == false} restores
+     * rather than an invariant of the mod. The sentence it was protecting survives anyway, and by a better
+     * route: {@link #GROUNDING_CANCELLED_DEPLETED_CHANCE} means a dry pool can still turn on the most
+     * grounded item in the game, so <i>the loan is always owed</i> is still literally true. What changed is
+     * that the loan is collected at the moment the budget runs out rather than continuously.
      */
     public static final double MIN_GROUNDING_FACTOR = 0.10;
+
+    /**
+     * What a dry pool still costs an item whose Grounding has cancelled everything else.
+     *
+     * <p><b>This constant is the whole reason the cancel does not break the mod's sentence.</b> The user's
+     * answer was that a dry pool still backlashes "but with a very small chance of it happening", and both
+     * halves are load-bearing. Without the residual, a Grounding at {@link #cancelsAt()} would make integrity
+     * stop being a resource — the pool could run dry and nothing would ever come of it, which is the exact
+     * outcome {@link #GROUNDING_PER_LEVEL_DEPLETED} was introduced to prevent. With it, <i>the loan is always
+     * owed</i> stays literally true at every level of Grounding the mod can grant: the item can still turn on
+     * you, just rarely, and running dry is still a thing that happened to you.
+     *
+     * <p><b>Flat, and deliberately not scaled by depth.</b> The cancel is total for the curve, so letting
+     * depth back in through the dry branch would mean a deeply borrowed item at zero was meaningfully more
+     * dangerous than a shallow one — reintroducing, in the one place it still applied, the slope the player
+     * was told their Grounding had removed. One number is also the only shape that can be stated honestly on
+     * the lookup screen without a second curve to explain.
+     *
+     * <p>Provisional, like everything else here. It is set at {@link #BASE_CHANCE} deliberately rather than
+     * coincidentally: the floor term is already the mod's answer to "dangerous at all, but only just", and
+     * reusing it means a tuning pass on what "barely dangerous" feels like moves both together.
+     */
+    public static final double GROUNDING_CANCELLED_DEPLETED_CHANCE = BASE_CHANCE;
 
     /**
      * Integrity spent by one backlash.
@@ -165,14 +195,62 @@ public final class BacklashChance {
      * @param depthPastCap   from {@link OverCap#depthPastCap}. Zero is legitimate and means a backlash-native
      *                       enchantment at a level vanilla would grant.
      * @param depleted       whether the item's integrity pool is at zero.
+     * <p><b>The cancel is checked before the curve, not folded into it.</b> Multiplying by a factor of zero
+     * would give the same answer on a healthy pool and the wrong one on a dry pool, where the result is a
+     * flat residual rather than a share of anything — so the branch is what makes
+     * {@link #GROUNDING_CANCELLED_DEPLETED_CHANCE} expressible at all. Reading it first also means the
+     * cancelled case never touches {@link #MIN_GROUNDING_FACTOR}, which is the clamp it exists to override.
+     *
      * @param groundingLevel the level of Grounding on the same item, or zero for none. Per item and not per
      *                       enchantment: it sits in its own slot and pays for itself by taking one, so it
      *                       protects everything on the item rather than being bought against one enchantment.
+     * @param cancelEnabled  whether the world lets the deepest Grounding cancel backlash outright —
+     *                       {@code AeConfig.fullGroundingCancelsBacklash()} at every real call site, and a
+     *                       plain argument here so this class needs neither Minecraft nor NeoForge to be
+     *                       tested against both settings.
      */
-    public static double chance(int depthPastCap, boolean depleted, int groundingLevel) {
+    public static double chance(int depthPastCap, boolean depleted, int groundingLevel, boolean cancelEnabled) {
+        if (cancels(groundingLevel, cancelEnabled)) {
+            return depleted ? GROUNDING_CANCELLED_DEPLETED_CHANCE : 0.0;
+        }
         double scaled = BASE_CHANCE + PER_DEPTH * Math.max(0, depthPastCap);
         double raw = depleted ? Math.max(DEPLETED_CHANCE, scaled) : scaled;
         return Math.clamp(raw * groundingFactor(groundingLevel, depleted), 0.0, MAX_CHANCE);
+    }
+
+    /**
+     * The level of Grounding at which the stabiliser's own arithmetic reaches nothing.
+     *
+     * <p><b>Derived rather than written down, and that is the point.</b> {@link #GROUNDING_PER_LEVEL} takes a
+     * quarter of the danger per level, so the fourth level is where {@code 1 - 0.25 × level} lands on exactly
+     * zero — the cancel is not a new rule bolted onto the curve but the curve being allowed to terminate
+     * where it always wanted to. Computing it here means a tuning pass on the per-level share moves the
+     * cancelling level with it, instead of leaving a hardcoded 4 that quietly stops meaning "where the curve
+     * runs out".
+     *
+     * <p>It is also what Grounding's declared ceiling is set to, and {@code BacklashChanceTest} asserts the
+     * two agree: a ceiling below this would make the cancel unreachable, and one above it would sell a player
+     * levels that buy nothing.
+     */
+    public static int cancelsAt() {
+        return (int) Math.ceil(1.0 / GROUNDING_PER_LEVEL);
+    }
+
+    /**
+     * Whether this much Grounding cancels backlash outright, given whether the world allows it to.
+     *
+     * <p>A predicate rather than a factor of zero, because it is the question the surfaces actually have. The
+     * altar panel and the lookup screen want to say <i>this item cannot backlash</i>, and deriving that from a
+     * returned {@code 0.0} would mean every reader re-implementing the comparison — and getting a different
+     * answer on a dry pool, where the chance is deliberately not zero but the enchantment has still cancelled
+     * everything it was ever going to.
+     *
+     * <p>{@code cancelEnabled} is {@code AeConfig.fullGroundingCancelsBacklash()} at every real call site. It
+     * is a parameter so this class stays free of {@code net.minecraft} and of NeoForge, per the workspace
+     * rule, and so a test can hold both settings without a game.
+     */
+    public static boolean cancels(int groundingLevel, boolean cancelEnabled) {
+        return cancelEnabled && groundingLevel >= cancelsAt();
     }
 
     /**

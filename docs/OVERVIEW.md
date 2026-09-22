@@ -721,9 +721,31 @@ whole of it as **one term in `BacklashChance`**, the class that already owns eve
 above the curve's floor term would take a backlash-native enchantment at level one to exactly zero — a
 stabiliser that makes Siphon perfectly safe is one that deletes half of this section — and it would be worth
 wildly different amounts at different depths. A proportion is the same promise everywhere and is a sentence a
-player can be told: *a quarter of the danger, per level*. **It can never reach immunity**, which is the mirror
-of the curve's own refusal to reach certainty: an item that cannot backlash is an item with nothing borrowed
-on it.
+player can be told: *a quarter of the danger, per level*.
+
+**And at the fourth level it reaches nothing, which is now the shipped rule.** This paragraph used to end *it
+can never reach immunity*, the mirror of the curve's own refusal to reach certainty, and that was deliberately
+overturned: a quarter per level means the fourth level is where `1 - 0.25 × level` lands on exactly zero, so
+the cancel is not a rule bolted onto the curve but **the curve being allowed to terminate where it always
+wanted to**. The level is derived in `BacklashChance.cancelsAt()` rather than written down, so retuning the
+per-level share moves it instead of leaving a stale 4 behind.
+
+**The sentence the old rule protected survives, by a better route.** *An item that cannot backlash is an item
+with nothing borrowed on it* was the argument, and it is kept by `GROUNDING_CANCELLED_DEPLETED_CHANCE`: **a dry
+pool still turns on the most grounded item in the game**, at a small flat chance. So *the loan is always owed*
+is still literally true at every level the mod can grant — what changed is that the loan is collected at the
+moment the budget runs out rather than continuously. The residual is flat and deliberately not scaled by
+depth: the cancel is total for the curve, and letting depth back in through the one branch it does not zero
+would reintroduce, in the only place it still applied, the slope the player was told their Grounding removed.
+
+**It is a config key, `full_grounding_cancels_backlash`, and it defaults to on.** Immunity is the mod's stance
+rather than an accommodation; the key exists for servers that want `MIN_GROUNDING_FACTOR` back, under which no
+amount of Grounding ever buys silence. Turning it off changes no other number and invalidates no item, which
+is what made a config key the right shape for this rather than a datapack entry. It is a **server** config, so
+it is the world's answer and not the player's, and it syncs to clients — which section 15's lookup screen
+genuinely needs, since a client computing odds from its own defaults would confidently show numbers the server
+was never going to roll. This is the mod's **first** config; section 6's permanent curse lock was promised one
+long before and now has a spine to hang off.
 
 **It reaches the zero state too, at a smaller rate.** *Yes*, because an enchantment that silently stops working
 at the moment a player most wants it is one the altar panel cannot honestly describe — and because the zero
@@ -731,14 +753,24 @@ state *is* backlash, so a stabiliser that fought everything except it would be f
 than a mechanic. *Smaller*, because the pool is the budget, and a Grounding that blunted a dry pool as hard as
 it blunts the curve would make running dry a thing to shrug at.
 
-**Grounding has no handler at all**, which makes it the only one of ours that fires on no event: it declares
-no backlash timing and no ceiling, so it can never reach a level at which the default timing would bite, and it
-is read straight off the stack by the roll when *something else* on the item fires. **The slot it takes is the
-entire cost.** It ships **altar-only** like everything else of ours — it was the obvious candidate for the
+**Grounding has no handler at all**, which makes it the only one of ours that fires on no event: it is read
+straight off the stack by the roll when *something else* on the item fires. **The slot it takes is the entire
+cost.**
+
+**Why it cannot backlash on itself, corrected.** This used to say it declares no backlash timing *and no
+ceiling*, "so it can never reach a level at which the default timing would bite". **It has a ceiling now**, and
+that reasoning is dead: at its ceiling Grounding *is* over cap, `BacklashTiming.DEFAULT` answers yes, and the
+first gate opens. The only thing still refusing it is **the second gate — the absent row in section 7's flavour
+table**, which an enchantment with no consequence the mod can name can never pass. That absence went from one
+of two protections to the only one without a line of code changing anywhere, which is the kind of thing found
+by a player rather than by a reader, so `grounding_does_not_itself_backlash` now walks every level up to and
+including the ceiling instead of checking level one. It ships **altar-only** like everything else of ours — it was the obvious candidate for the
 discovery hook above, being harmless, and that was decided against: everything aetherial comes from the altar.
 
 **It is placed and priced exactly as Renewal is** — the same `#enchantable/durability`, the same `any` slot
-group, the same anvil cost. That is deliberate rather than lazy: the paragraph below sells the two as a choice
+group, the same anvil cost. The two are no longer *identical*, because Grounding now declares a ceiling and
+Renewal does not; the choice the paragraph below sells is unaffected, since a ceiling is something the altar
+offers afterwards rather than a term in what either costs to fit. That is deliberate rather than lazy: the paragraph below sells the two as a choice
 for one slot, and a choice is only real if both fit in the same place and cost the same to fit. Pricing them
 apart would have made the decision partly economic when it is meant to be entirely about which problem you
 have.
@@ -1231,6 +1263,14 @@ line carries the decision and the question it left behind.
    all, since `#minecraft:in_enchanting_table` already is that field. The four backlash-native powers ship
    **no ceiling entry**, which already means "not extendable" — shipping nothing is how this question is left
    open rather than silently answered.)
+
+   **Answered for Grounding, and only for Grounding: yes, a ceiling of 4.** It is the first of ours to get
+   one. The reason is specific rather than a precedent — the stabiliser's own arithmetic terminates at the
+   fourth level, so a ceiling there is what makes the level the curve already pointed at *reachable*, and
+   `BacklashChanceTest` asserts the ceiling and `cancelsAt()` cannot drift apart. It is deliberately the
+   mod's own verb applied to itself: **you borrow power past the cap to buy your way out of what borrowing
+   costs**, and the price is the ritual plus a slot. The other four remain unanswered, and this does not
+   argue they should be extendable — none of them has an arithmetic terminus to point at.
 
 **The structure**
 

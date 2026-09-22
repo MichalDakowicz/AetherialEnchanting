@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import aetherial.AeConfig;
 import aetherial.integrity.AeIntegrity;
 import aetherial.integrity.AeIntegrityGrant;
 
@@ -123,9 +124,14 @@ public final class AeBacklashRoll {
 
         boolean depleted = AeIntegrity.isDepleted(stack);
         int grounding = groundingLevel(stack);
+        // Read once per use rather than once per enchantment, for the same reason the Grounding level is: the
+        // config cannot change between two rolls of one swing, and reading it per enchantment would make an
+        // item carrying three of them ask the same question three times in a hot path.
+        boolean cancelEnabled = AeConfig.fullGroundingCancelsBacklash();
 
         forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
-            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding), rolls.getAsDouble())) {
+            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding, cancelEnabled),
+                    rolls.getAsDouble())) {
                 firings.add(new Firing(enchantment, level, depth, flavour));
             }
         });
@@ -149,11 +155,12 @@ public final class AeBacklashRoll {
     public static double chanceFor(RegistryAccess access, ItemStack stack, BacklashAction action) {
         boolean depleted = AeIntegrity.isDepleted(stack);
         int grounding = groundingLevel(stack);
+        boolean cancelEnabled = AeConfig.fullGroundingCancelsBacklash();
         List<Double> chances = new ArrayList<>();
 
         forEachDangerous(access, stack, action,
             (enchantment, level, depth, flavour) ->
-                chances.add(BacklashChance.chance(depth, depleted, grounding)));
+                chances.add(BacklashChance.chance(depth, depleted, grounding, cancelEnabled)));
 
         double[] values = new double[chances.size()];
         for (int i = 0; i < values.length; i++) {

@@ -65,6 +65,14 @@ final class LookupDescription {
             boolean itemContext = !item.isEmpty() && !item.has(DataComponents.STORED_ENCHANTMENTS);
             double chance = AeEnchantmentInspection.chance(access, enchantment, level, item);
             lines.add(tr(itemContext ? "chance_item" : "chance_reference", percent(chance)));
+            // "This level can turn on you" followed by "0.00%" is a panel arguing with itself, and it became
+            // reachable the moment Grounding at its ceiling started cancelling backlash outright: the danger
+            // line is decided by the first gate alone, while the figure runs the whole roll including the
+            // item's Grounding. Both are correct and the reader is owed the sentence that reconciles them.
+            // Only in item context, because a reference figure has no item whose Grounding could explain it.
+            if (itemContext && chance <= 0.0) {
+                lines.add(tr("cancelled"));
+            }
             lines.add(tr("integrity"));
         }
         return lines;
