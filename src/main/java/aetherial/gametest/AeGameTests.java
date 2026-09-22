@@ -11,6 +11,7 @@ import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 import aetherial.AetherialEnchanting;
 import aetherial.enchant.AeBacklashDice;
+import aetherial.ritual.AeRitualDice;
 
 /**
  * The one place the mod's gametests meet the game, mirroring {@code AeRegistries} for the ordinary registries.
@@ -97,6 +98,12 @@ public final class AeGameTests {
         // where the coin is forced on purpose, and it is the only place that should touch this.
         AeBacklashDice.hold(AeBacklashDice.NEVER);
 
+        // The same move for section 5's ritual coin, and held the opposite way round for the same reason. A
+        // case about an over-cap level moving to a shelf is about the move, and a live roll would make it fail
+        // one run in eight with nothing to point at. OverCapRitualTests is where the coin is forced on purpose,
+        // and it is the only place that should touch this.
+        AeRitualDice.hold(AeRitualDice.NEVER_FAILS);
+
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
         AltarSurveyTests.register(event);
@@ -110,6 +117,7 @@ public final class AeGameTests {
         RenewalTests.register(event);
         GroundingTests.register(event);
         ExtractionTests.register(event);
+        OverCapRitualTests.register(event);
         EnchantCommandTests.register(event);
         IntegrityGrantTests.register(event);
         EnchantmentInspectionTests.register(event);

@@ -187,6 +187,44 @@ laundering a curse into the library through the cheap door would delete §6 befo
 gametest changed one of its answers**: a cursed-only sword used to be told "nothing on this to take", which is
 false in the way that matters.
 
+**And §5's other half is built: the over-cap extraction ritual**, which is the gap ordinary extraction has been
+naming since it was written. An over-cap level comes off for several times the price, and **it can fail — on
+failure nothing moves, and the player loses the stake**. That outcome is the only place in the mod where a
+player legitimately pays and receives nothing, so it is the case the suite is built around.
+
+**The player is never in a mode.** No toggle and no third tab: the operation is *derived from the rows that are
+ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of every
+accidental gamble ever shipped, and what replaces a confirmation dialog is that the button's label, the price
+and the **stated odds** all change in front of the player first. The screen cannot build a mixed selection and a
+packet can, so both operations refuse one by name.
+
+**One per ritual**, and the failure chance is the argument: a batch is either one roll deciding four of the most
+expensive prices in the mod, or four rolls producing a partial outcome — which §5 forbids outright. So the
+Unbinding Stone's *count* buys nothing here, though its presence still gates the operation.
+
+**Brazier reach gates it, and §5's own stated risk is the proof** rather than the rule being invented to make it
+harder. The section names one danger — over-cap books bypassing the altar's cost curve by trade — and that curve
+is gated by Brazier reach and nothing else, so without this a one-Brazier room could pull a Sharpness VIII out
+of a traded sword and own a level it could never have made.
+
+**The price is a multiplier on the ordinary one**, so a tuning pass cannot make a level dearer to pull and
+cheaper to gamble on. **Ambience buys better odds**, which is §14's own word "better" and the **first consumer
+the `PROCESS` contribution has ever had** — and the one of its three jobs buildable without §3's staging.
+`RitualRisk.MIN_FAILURE` is **a rule, not a tuning number**: a room decorated far enough to make a ritual safe
+would delete the section rather than tune it. It is *not* the mirror of `MIN_GROUNDING_FACTOR`, which the user
+overturned — that one was inferred, this one is a sentence §5 contains.
+
+**The order is the whole of the correctness**: decide, file into the library (reversible), take the price, *then*
+roll. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry,
+and therefore no gamble at all. Every other ordering leaks somewhere, and the javadoc walks each one.
+
+**Failure is told rather than shown, and that is labelled a placeholder.** §3 wants the screen to close and the
+ritual to play out in the world; none of that exists, and the alternative to an action-bar line is silence.
+Eight gametests, **each falsified** — every gate removed in turn fails exactly its own case — and **one was
+rewritten because the falsification caught it passing for the wrong reason**: the mixed-selection case fed the
+verdict a list already filtered to over-cap rows, so it could never have held the ordinary one it existed to
+refuse. **Nothing of this has been seen in a client.** All the numbers are in `ExtractionCost` and `RitualRisk`.
+
 **The altar has slots now**, and the javadoc that said it never would was right when it said it: extraction
 needs no tome and no unbuilt cost, so the interaction is real. **The whole selection rides in the button id** —
 `ServerboundContainerButtonClickPacket` carries a `VarInt` at 26.2, so one click sends a bitmask and the server
@@ -388,11 +426,17 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `extract/ExperiencePoints.java` | Experience as points, because the game will not answer. **Game-free and unit-tested**, and the test pins vanilla's curve. |
-| `extract/ExtractionCost.java` | What a pull costs, in both currencies. **Game-free and unit-tested.** The **one home** for its numbers. |
+| `extract/ExtractionCost.java` | What a pull costs, in both currencies — **and what the over-cap ritual stakes**, as a multiplier on that rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
 | `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
+| `extract/OverCapVerdict.java` | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.** |
+| `extract/AeOverCapExtraction.java` | That ritual in a world. **The order of operations is the whole of the correctness** — decide, file, charge, *then* roll — and the javadoc walks every other ordering and where it leaks. |
+| `ritual/RitualRisk.java` | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule. |
+| `ritual/AeRitualDice.java` | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings. |
+| `gametest/OverCapRitualTests.java` | Does the ritual move it, charge the *ritual* price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason. |
+| `gametest/TestPurse.java` | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted. |
 | `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
 | `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
 | `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |

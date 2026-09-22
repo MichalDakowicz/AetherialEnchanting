@@ -18,12 +18,15 @@ import aetherial.AeColours;
 import aetherial.essence.AeEssence;
 import aetherial.essence.EssenceLevels;
 import aetherial.extract.AeExtraction;
+import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
+import aetherial.extract.OverCapVerdict;
 import aetherial.library.Library;
 import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarMenu;
+import aetherial.ritual.RitualRisk;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
@@ -198,11 +201,35 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * worked item stays visible across both pages because it is the altar's subject; the commit does not,
      * because it belongs to one ritual.
      */
+    /**
+     * <p>The label changes with the selection, and that is section 5's warning rather than a flourish. An
+     * over-cap row selects a different operation — several times the price, and a real chance of losing it —
+     * so the button has to stop saying "Extract" before the player presses it. The price line beside it changes
+     * at the same moment and states the odds.
+     */
     private void refreshCommit() {
         if (this.commit != null) {
             this.commit.visible = this.page == AltarLayout.Page.EXTRACTION;
-            this.commit.active = this.commit.visible && this.verdict().allowed();
+            this.commit.active = this.commit.visible && this.allowed();
+            this.commit.setMessage(Component.translatable(this.isRitual()
+                ? "gui.aetherial.altar.ritual"
+                : "gui.aetherial.altar.extract"));
         }
+    }
+
+    /**
+     * Whether the ticked rows describe section 5's over-cap ritual rather than an ordinary extraction.
+     *
+     * <p>Derived from the selection and never stored, so it cannot disagree with what the player is looking at.
+     * {@code AltarMenu} derives the same fact the same way on the server, from its own candidate list.
+     */
+    private boolean isRitual() {
+        return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::overCap);
+    }
+
+    /** Whether whichever operation the selection describes would go through. */
+    private boolean allowed() {
+        return this.isRitual() ? this.ritualVerdict().allowed() : this.verdict().allowed();
     }
 
     /**
@@ -226,6 +253,28 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AeExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
+    /**
+     * The same decision again, for section 5's ritual — and drawn on exactly the same terms.
+     *
+     * <p>Everything the ordinary verdict needs is here already except the Brazier's reach, which rides in the
+     * survey the screen was opened with. So the client can state the ritual's refusal, its price and its odds
+     * without asking, and must not believe any of it: {@code AeOverCapExtraction.perform} runs the whole check
+     * again against the real world before a single point of essence moves.
+     */
+    private OverCapVerdict ritualVerdict() {
+        List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
+        RoomSurvey room = this.menu.room();
+        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+
+        return OverCapVerdict.decide(
+            !this.menu.input().isEmpty(),
+            AeOverCapExtraction.choiceOf(this.menu.candidates(), chosen),
+            AeExtraction.allowance(room),
+            room.steps(ComponentRole.BRAZIER),
+            Math.max(0, capacity - this.menu.librarySize()),
+            AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
+    }
+
     private void commit() {
         if (this.selection != 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, this.selection);
@@ -240,9 +289,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * its widget list in {@code containerTick}. A hit test against a rectangle the layout already knows is the
      * smaller thing.
      *
-     * <p>A row the altar can never take — a curse, an over-cap level — is drawn and is <b>not</b> tickable. The
-     * verdict has a sentence for each, but making them unclickable means the player meets that sentence by
-     * reading rather than by being refused.
+     * <p>A row the altar can never take — a curse — is drawn and is <b>not</b> tickable. The verdict has a
+     * sentence for it, but making it unclickable means the player meets that sentence by reading rather than by
+     * being refused. <b>An over-cap row used to be in that company and no longer is</b>: section 5's ritual is
+     * built, so the row is a real option and the greying would now be the screen lying about what the altar
+     * can do.
+     *
+     * <p><b>Ticking one clears the other kind.</b> The two operations cannot be mixed — see {@code AltarMenu} —
+     * and the alternative to clearing is a selection the player can build and nothing will take, which is a
+     * refusal they caused by clicking rather than by choosing. Clearing means the panel always describes an
+     * operation that exists.
      *
      * <p><b>26.2 note:</b> the signature is {@code mouseClicked(MouseButtonEvent, boolean)}. The 1.21-era
      * {@code (double, double, int)} still compiles as a method of its own and simply never runs, which is the
@@ -260,7 +316,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 boolean inside = event.x() >= rowX && event.x() < this.leftPos + FIGURE_RIGHT
                     && event.y() >= rowY - 1 && event.y() < rowY + AltarLayout.ROW_HEIGHT - 1;
 
-                if (inside && all.get(index).takeable()) {
+                AeExtraction.Candidate row = all.get(index);
+                if (inside && (row.takeable() || row.ritualable())) {
+                    // Any tick that would mix the two operations clears what was there first, so the selection
+                    // is always one operation's worth. Checked against the row being turned *on* only: turning
+                    // one off can never create a mix.
+                    boolean turningOn = (this.selection & (1 << index)) == 0;
+                    if (turningOn && row.overCap() != this.isRitual() && this.selection != 0) {
+                        this.selection = 0;
+                    }
                     this.selection ^= 1 << index;
                     this.refreshCommit();
                     return true;
@@ -439,34 +503,46 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /**
      * One enchantment on the item: a tick box, its name and level, and what pulling it costs.
      *
-     * <p>A curse or an over-cap level is drawn greyed with no box. It is <b>listed rather than hidden</b>
-     * because a player who cannot see the curse on their found sword cannot understand why the altar will not
-     * touch it, and section 6 wants them to go looking for the operation that will.
+     * <p>A curse is drawn greyed with no box. It is <b>listed rather than hidden</b> because a player who
+     * cannot see the curse on their found sword cannot understand why the altar will not touch it, and section
+     * 6 wants them to go looking for the operation that will.
+     *
+     * <p><b>An over-cap row carries a box and its own price.</b> It used to be greyed beside the curse, which
+     * was true while section 5's ritual was an honest gap and became a lie the moment that ritual was built.
+     * Its price is the one the ritual actually charges — several times the ordinary figure — drawn in the mod's
+     * violet, so the difference is visible on the row rather than only after the row is ticked.
      */
     private void extractCandidateRow(GuiGraphicsExtractor graphics, AeExtraction.Candidate candidate, int index) {
         int y = AltarLayout.candidateY(index);
-        boolean takeable = candidate.takeable();
+        boolean tickable = candidate.takeable() || candidate.ritualable();
         boolean ticked = (this.selection & (1 << index)) != 0;
 
-        if (takeable) {
+        if (tickable) {
             graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + TICK - 2, y + TICK - 3, ticked ? PANEL_DARK : WELL_FILL);
         }
 
         graphics.text(this.font, candidate.enchantment().value().description(),
-            CANDIDATE_X + TICK, y, takeable ? TEXT : TEXT_ABSENT);
+            CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
 
-        Component right = candidate.curse()
-            ? Component.translatable("gui.aetherial.altar.curse")
-            : candidate.overCap()
-                ? Component.translatable("gui.aetherial.altar.over_cap")
-                : Component.translatable("gui.aetherial.altar.row_price",
-                    String.valueOf(ExtractionCost.essenceFor(candidate.level())),
-                    String.valueOf(ExtractionCost.experienceFor(candidate.level())));
+        Component right;
+        if (candidate.curse()) {
+            right = Component.translatable("gui.aetherial.altar.curse");
+        } else if (candidate.overCap()) {
+            right = Component.translatable("gui.aetherial.altar.row_price",
+                String.valueOf(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
+                String.valueOf(ExtractionCost.ritualExperienceFor(candidate.level(), candidate.depth())));
+        } else {
+            right = Component.translatable("gui.aetherial.altar.row_price",
+                String.valueOf(ExtractionCost.essenceFor(candidate.level())),
+                String.valueOf(ExtractionCost.experienceFor(candidate.level())));
+        }
 
-        // A refused row's marker takes the mod's violet rather than the grey its name does: grey says "not
-        // available" and the marker is saying "there is another way to do this", which is a thing to go and
-        // look at. AeColours is the single home for that value -- still-open 24.
-        this.extractFigure(graphics, right, y, takeable ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
+        // A row that is not an ordinary pull takes the mod's violet rather than the grey an ordinary price
+        // does. On a curse it says "there is another way to do this"; on an over-cap level it says "this
+        // figure is not the one above it", which is the whole of what a player needs to notice before they
+        // gamble. AeColours is the single home for that value -- still-open 24.
+        this.extractFigure(graphics, right, y,
+            candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
     /**
@@ -477,14 +553,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * for the other and a long refusal has the rest of the line.
      */
     private void extractPriceOrRefusal(GuiGraphicsExtractor graphics) {
-        ExtractionVerdict verdict = this.verdict();
-
         // Nudged down so the text sits on the button's centre line rather than on its top edge.
         int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
+        List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
+        if (this.isRitual()) {
+            this.extractRitualPriceOrRefusal(graphics, chosen, y);
+            return;
+        }
+
+        ExtractionVerdict verdict = this.verdict();
         if (verdict.allowed()) {
-            int[] levels = this.menu.chosen(this.selection).stream()
-                .mapToInt(AeExtraction.Candidate::level).toArray();
+            int[] levels = chosen.stream().mapToInt(AeExtraction.Candidate::level).toArray();
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
                 String.valueOf(ExtractionCost.essenceForAll(levels)),
                 String.valueOf(ExtractionCost.experienceForAll(levels))),
@@ -495,6 +575,36 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font,
             Component.translatable("gui.aetherial.altar.refused." + verdict.name().toLowerCase(Locale.ROOT)),
             AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+    }
+
+    /**
+     * The ritual's own line: what it stakes, and what the odds are.
+     *
+     * <p><b>The odds share the price's line rather than sitting anywhere else</b>, because they are part of the
+     * price. Section 5 makes failure cost exactly this much and return the item untouched, so "468 essence,
+     * 1980 xp" is only half a sentence without "83% to succeed" beside it — and a player who reads the first
+     * half and presses the button has been given a gamble they did not know they were taking.
+     *
+     * <p>Drawn in the mod's violet for the same reason the row's figure is: everything else on this line is an
+     * ordinary transaction, and this one is not.
+     */
+    private void extractRitualPriceOrRefusal(GuiGraphicsExtractor graphics, List<AeExtraction.Candidate> chosen,
+                                             int y) {
+        OverCapVerdict verdict = this.ritualVerdict();
+
+        if (!verdict.allowed()) {
+            graphics.text(this.font, Component.translatable(
+                "gui.aetherial.altar.ritual_refused." + verdict.name().toLowerCase(Locale.ROOT)),
+                AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+            return;
+        }
+
+        double chance = AeOverCapExtraction.failureChance(this.menu.room(), chosen);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.ritual_price",
+            String.valueOf(AeOverCapExtraction.essenceFor(chosen)),
+            String.valueOf(AeOverCapExtraction.experienceFor(chosen)),
+            String.valueOf(RitualRisk.successPercent(chance))),
+            AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

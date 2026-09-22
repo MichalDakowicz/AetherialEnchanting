@@ -61,53 +61,6 @@ public final class ExtractionTests {
         AeGameTest.register(event, "extraction_batch_is_capped_by_the_room", ExtractionTests::batchIsCapped);
     }
 
-    /**
-     * A purse that records what it was asked for, so a case can assert the price without owning a player.
-     *
-     * <p>Not an empty stub: it refuses what it cannot afford, exactly as the real one does, because two of the
-     * cases below are about what happens when a payment fails.
-     */
-    private static final class TestPurse implements Purse {
-        private int essence;
-
-        private int experience;
-
-        private int essenceSpent;
-
-        private int experienceSpent;
-
-        private TestPurse(int essence, int experience) {
-            this.essence = essence;
-            this.experience = experience;
-        }
-
-        @Override
-        public int essence() {
-            return this.essence;
-        }
-
-        @Override
-        public int experiencePoints() {
-            return this.experience;
-        }
-
-        @Override
-        public boolean take(int essence, int experiencePoints) {
-            if (this.essence < essence || this.experience < experiencePoints) {
-                return false;
-            }
-            this.essence -= essence;
-            this.experience -= experiencePoints;
-            this.essenceSpent += essence;
-            this.experienceSpent += experiencePoints;
-            return true;
-        }
-
-        private boolean spentNothing() {
-            return this.essenceSpent == 0 && this.experienceSpent == 0;
-        }
-    }
-
     private static void moves(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         AltarBlockEntity altar = room(helper, 1, 1);
@@ -136,12 +89,12 @@ public final class ExtractionTests {
 
         // Measured against the cost function rather than against a number, so the case survives every tuning
         // pass on constants that are all still provisional.
-        if (purse.essenceSpent != ExtractionCost.essenceFor(3)) {
-            helper.fail(Component.literal("essence spent was " + purse.essenceSpent
+        if (purse.essenceSpent() != ExtractionCost.essenceFor(3)) {
+            helper.fail(Component.literal("essence spent was " + purse.essenceSpent()
                 + " rather than " + ExtractionCost.essenceFor(3)));
         }
-        if (purse.experienceSpent != ExtractionCost.experienceFor(3)) {
-            helper.fail(Component.literal("experience spent was " + purse.experienceSpent
+        if (purse.experienceSpent() != ExtractionCost.experienceFor(3)) {
+            helper.fail(Component.literal("experience spent was " + purse.experienceSpent()
                 + " rather than " + ExtractionCost.experienceFor(3)));
         }
         helper.succeed();
@@ -214,8 +167,8 @@ public final class ExtractionTests {
         pullAll(level, altar, purse, sword);
 
         if (!purse.spentNothing()) {
-            helper.fail(Component.literal("a refusal took " + purse.essenceSpent + " essence and "
-                + purse.experienceSpent + " experience"));
+            helper.fail(Component.literal("a refusal took " + purse.essenceSpent() + " essence and "
+                + purse.experienceSpent() + " experience"));
         }
         if (!altar.library(level).isEmpty()) {
             helper.fail(Component.literal("a refusal filed something anyway: " + altar.library(level)));

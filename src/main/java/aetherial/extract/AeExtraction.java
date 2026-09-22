@@ -65,12 +65,32 @@ public final class AeExtraction {
      * @param enchantment the holder, so the caller can name it and so {@link #perform} can remove exactly it.
      * @param level       the level on the item, which is what the library will store and what the price reads.
      * @param curse       whether it is in {@code #minecraft:curse}. Section 6's operation, not this one.
-     * @param overCap     whether it sits past its own vanilla maximum. Section 5's ritual, not this one.
+     * @param depth       how far past its own vanilla maximum it sits; zero for an ordinary level. <b>Carried
+     *                    as a number rather than as the boolean it used to be</b>, because section 5's ritual
+     *                    prices and risks itself by depth, and a caller that had to recompute it from the
+     *                    holder would be a second reading of the same fact — the shape of every disagreement
+     *                    between what a screen charges and what a server takes.
      */
-    public record Candidate(Holder<Enchantment> enchantment, int level, boolean curse, boolean overCap) {
+    public record Candidate(Holder<Enchantment> enchantment, int level, boolean curse, int depth) {
+        /** Whether it sits past its vanilla cap at all. Section 5's ritual, not ordinary extraction. */
+        public boolean overCap() {
+            return this.depth > 0;
+        }
+
         /** Whether ordinary extraction can take this one at all, whatever the room and the pockets say. */
         public boolean takeable() {
-            return !this.curse && !this.overCap;
+            return !this.curse && !this.overCap();
+        }
+
+        /**
+         * Whether section 5's over-cap ritual can take it.
+         *
+         * <p>The complement of {@link #takeable} over everything that is not a curse. A cursed over-cap level
+         * belongs to neither door — section 6 owns curses whatever level they sit at — so the two predicates
+         * do not partition the item between them, and that gap is the third operation rather than an oversight.
+         */
+        public boolean ritualable() {
+            return !this.curse && this.overCap();
         }
     }
 
@@ -97,7 +117,7 @@ public final class AeExtraction {
                 enchantment,
                 level,
                 enchantment.is(EnchantmentTags.CURSE),
-                OverCap.depthPastCap(level, enchantment.value().getMaxLevel()) > 0));
+                OverCap.depthPastCap(level, enchantment.value().getMaxLevel())));
         }
 
         found.sort(Comparator.comparing(candidate -> candidate.enchantment()

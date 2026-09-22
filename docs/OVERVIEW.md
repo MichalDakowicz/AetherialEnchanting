@@ -295,8 +295,65 @@ gear if they are willing to gamble resources on it.
 Failure costing resources but never the item is deliberate: it is a gamble the player can afford to lose, so
 they will actually take it.
 
-**Not built.** Ordinary extraction refuses an over-cap level with a named reason rather than pricing one, which
-keeps the ritual an honest gap instead of a silent omission.
+#### It is built, and here is what the paragraphs above turned into
+
+**The player is never in a mode.** There is no toggle and no third tab: the operation is *derived from the rows
+that are ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of
+every accidental gamble ever shipped, and the alternative chosen instead of a confirmation dialog is that the
+button's **label**, the **price** and the **stated odds** all change in front of the player before they can
+press it. The screen cannot build a mixed selection and a packet can, so both operations refuse one by name —
+`OVER_CAP_NEEDS_RITUAL` on the ordinary side and `NOT_OVER_CAP` on the ritual's.
+
+**One enchantment per ritual**, and the failure chance is the whole argument. The Unbinding Stone's *count* is
+ordinary extraction's batch rule and buys nothing here, because a batch would have to be either one roll
+deciding four of the most expensive prices in the mod at once — the worst thing a gamble can feel like — or four
+rolls, which produces a partial outcome. Section 5 forbids those outright. Its *presence* still gates the
+operation, because §14 gives extraction to that role and this is extraction.
+
+**The room's Brazier reach gates it, and this section's own stated risk is the proof.** The one danger named
+above is that *over-cap books would become the server economy and bypass the altar's cost curve — the thing
+gating the whole mod — by trade*, and that curve is gated by Brazier reach and by nothing else (§14,
+`UpgradeVerdict.NEEDS_MORE_BRAZIERS`). Without this rule a player with one Brazier buys a Sharpness VIII from a
+trader, pulls the VIII into a book, and owns a level their room could never have made. That is the bypass,
+verbatim. Measured with `steps` rather than `has`, so a walled-in Brazier barely answers it.
+
+**The price is a multiplier on the ordinary one, not a second curve.** Two independent formulas would drift
+apart on the first tuning pass; a multiplier means every future edit to the ordinary slope reaches both
+operations, so a level that got dearer to pull cannot quietly get cheaper to gamble on. It climbs with depth —
+five times at depth one, nine at depth three — because depth is where liquidity does the most damage: a deep
+level is the mod's whole progression curve wearing a book's shape. The numbers are in `ExtractionCost` and are
+provisional.
+
+**Ambience buys better odds, and it is the first consumer the `PROCESS` contribution has ever had.** §14 gives
+the free tier three jobs — rituals are *faster, cheaper and better* — and this is "better". It is the right one
+of the three to build first because it is the only one needing no ritual staging to be felt: speed needs §3's
+ticks, cost needs a second opinion about every price in the mod, and odds are one multiplication.
+**Multiplicative, not subtractive**, for the reason Grounding's term in `BacklashChance` is: a flat subtraction
+would take a shallow ritual to exactly zero at a *different* amount of ambience than it would a deep one.
+
+**`RitualRisk.MIN_FAILURE` is a rule, not a tuning number.** A room decorated far enough to drive the chance to
+nothing would delete this section rather than tune it — a gamble with no losing side is a purchase. It is the
+same standing `BacklashChance.MAX_CHANCE` has, pointing the other way: that one forbids certain failure of a
+*use*, this one forbids certain success of a *ritual*. Note it is **not** the mirror of `MIN_GROUNDING_FACTOR`,
+which was a rule this file's author inferred and the user then overturned; this one is a sentence the section
+actually contains. If a perfectly safe ritual is ever wanted, that constant is where the decision lands and
+these paragraphs have to change with it.
+
+**The order of operations is the whole of the correctness.** Decide against the real world, file into the
+library (reversible), take the price, *then* roll. Rolling last is not cosmetic: rolling first and paying after
+would mean a failed roll followed by a purse that refuses — a ritual that failed and cost nothing, which is a
+free retry and therefore no gamble at all. Filing before charging means a room a shelf short of what the count
+said costs the player nothing. Every ordering that is not this one leaks somewhere.
+
+**Failure is told, not shown, and that is labelled a placeholder.** §3 requires the ritual to close the screen
+and play out in the world, where the loss is visible; none of that staging exists. The alternative to an
+action-bar line is *silence*, and a player who stakes several hundred essence, loses the roll and is shown
+nothing at all has been handed a bug rather than a gamble. §3 replaces it.
+
+**Eight gametests, each falsified** — every gate removed in turn fails exactly its own case and nothing else,
+and one of them was rewritten because the falsification caught it passing for the wrong reason: the mixed-
+selection case fed the verdict a list that had already been filtered to over-cap rows, so it could never have
+contained the ordinary one it existed to refuse. **Nothing of this has been seen in a client.**
 
 ---
 
@@ -1257,7 +1314,11 @@ line carries the decision and the question it left behind.
 
 6. What resisting costs a curse removal — whether it consumes integrity, and the failure odds.
 7. The permanent-curse-lock chance, as a number, and the config key that disables it.
-8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals.
+8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals. *(The
+   over-cap half is now **built and does fail** — see section 5 — so what is left open is narrower than it was:
+   whether the ordinary operation should join it. The shape is there to be reused if so; `RitualRisk` is one
+   curve serving both fallible rituals on purpose, so that a player who has learned what the odds look like on
+   one does not have to learn a second shape.)*
 9. Whether this mod's own enchantments have over-cap levels of their own, on top of their base range. (Their
    *source* is settled: declared per enchantment — section 9, and it turned out to need no new mechanism at
    all, since `#minecraft:in_enchanting_table` already is that field. The four backlash-native powers ship
@@ -1295,7 +1356,12 @@ line carries the decision and the question it left behind.
 15. ~~The exact contents of the cheap-tier tag~~ **— shipped as `aetherial:components/ambience`: amethyst
     block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
     `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
-    contributions ambience makes — speed, cost, quirks — are one number or three.
+    contributions ambience makes — speed, cost, quirks — are one number or three. *(One of the three now has a
+    consumer: **ambience buys better odds on a fallible ritual**, in `RitualRisk.AMBIENCE_RELIEF_PER_STEP` and
+    provisional. That is section 14's own word "better" rather than a new job, and it was the one of the three
+    buildable without section 3's ritual staging. It reads the role's **whole steps**, so it sits on the same
+    curve as a Brazier's reach and an Unbinding Stone's batch — a player who has learned that four of something
+    is worth two steps has learned it for every role at once.)*
 16. ~~The name of the passive integrity-repair enchantment~~ **— it is Renewal** (2026-09-21), and it is
     built. **How fast it repairs is still open**, and so is what a point costs: both are provisional in
     `RenewalRepair` and at no call site, at one point per level every hundred ticks for one essence each. The

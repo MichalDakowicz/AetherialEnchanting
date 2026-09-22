@@ -87,4 +87,56 @@ public final class ExtractionCost {
         }
         return total;
     }
+
+    /**
+     * What the base price is multiplied by before depth is counted, in section 5's over-cap ritual.
+     *
+     * <p><b>A multiplier on the ordinary price rather than a second cost function</b>, and that is the decision
+     * this pair of constants encodes. Two independent curves would drift apart on the first tuning pass, and
+     * the sentence the mod wants to be able to say is <i>this is the same pull, several times over</i> — which
+     * a multiplier states and an unrelated formula only approximates. It also means every future edit to
+     * {@link #ESSENCE_PER_LEVEL} and its neighbours reaches both operations, so a level that got dearer to pull
+     * cannot quietly get cheaper to gamble on.
+     */
+    public static final int RITUAL_FACTOR = 3;
+
+    /**
+     * What each level past the vanilla cap adds to that multiplier.
+     *
+     * <p>So depth one is five times an ordinary pull, depth two seven, depth three nine. Section 5 names the
+     * risk the numbers must watch — <i>enchantments become fully liquid, and the vanilla enchanting table stops
+     * mattering</i> — and over-cap levels are the half of that where liquidity does the most damage, because a
+     * deep level is the mod's whole progression curve wearing a book's shape. The price climbing faster than
+     * the level does is what keeps the cheapest route to a Sharpness VIII being to build the room that makes
+     * one.
+     */
+    public static final int RITUAL_FACTOR_PER_DEPTH = 2;
+
+    /**
+     * The essence one over-cap level costs to pull, as section 5's ritual.
+     *
+     * <p><b>It is a stake, not a fee.</b> Section 5: on failure nothing is removed and nothing is destroyed,
+     * and the player loses exactly this and the experience beside it. That is deliberate and is what makes the
+     * gamble one a player will actually take — a failure that cost the item would be a feature nobody touches
+     * twice.
+     */
+    public static int ritualEssenceFor(int level, int depth) {
+        return essenceFor(level) * ritualFactor(depth);
+    }
+
+    /** The experience, in points, one over-cap level costs to pull. Also a stake — see {@link #ritualEssenceFor}. */
+    public static int ritualExperienceFor(int level, int depth) {
+        return experienceFor(level) * ritualFactor(depth);
+    }
+
+    /**
+     * The multiplier at a depth.
+     *
+     * <p>Clamped at one rather than rejecting a zero, because the caller that could pass one has already been
+     * refused by {@code OverCapVerdict} — and a price function that threw would turn a screen drawing a figure
+     * for a row it should not have drawn into a crash instead of a wrong number.
+     */
+    private static int ritualFactor(int depth) {
+        return RITUAL_FACTOR + RITUAL_FACTOR_PER_DEPTH * Math.max(1, depth);
+    }
 }

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -20,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.extract.AeExtraction;
+import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
-import aetherial.extract.ExtractionVerdict;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
 import aetherial.structure.ComponentRole;
@@ -166,7 +167,18 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Commits an extraction. The button id <i>is</i> the selection — see the class javadoc.
+     * Commits whichever of the two extractions the selection describes. The button id <i>is</i> the selection —
+     * see the class javadoc.
+     *
+     * <p><b>There is no mode bit, and that is deliberate.</b> Section 5's over-cap ritual is a different
+     * operation with a different price, a different batch rule and a real failure chance, and the obvious way
+     * to reach it would be a toggle the player sets first. A hidden mode is the shape of every accidental
+     * gamble ever shipped. So the operation is <i>derived from the rows that are ticked</i>: an over-cap row
+     * means the ritual, and the screen changes the button's label, the price and the stated odds in front of
+     * the player before they can press it. A mixed selection belongs to neither and is refused by both —
+     * {@code ExtractionVerdict.OVER_CAP_NEEDS_RITUAL} on one side and {@code OverCapVerdict.NOT_OVER_CAP} on
+     * the other — which is also why the server derives it from its own candidate list rather than from
+     * anything the client said.
      *
      * <p>Server side only in practice, because that is where the packet lands; the guard is against a client
      * that calls it locally to feel responsive, which would run the ritual against a world it cannot change and
@@ -188,18 +200,51 @@ public class AltarMenu extends AbstractContainerMenu {
             }
 
             ItemStack stack = this.input();
-            ExtractionVerdict verdict = AeExtraction.perform(
-                serverLevel, altar, AePurse.of(serverPlayer), stack, this.chosen(buttonId));
+            List<AeExtraction.Candidate> chosen = this.chosen(buttonId);
+
+            boolean moved = chosen.stream().anyMatch(AeExtraction.Candidate::overCap)
+                ? this.ritual(serverLevel, altar, serverPlayer, stack, chosen)
+                : AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
 
             // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
             // setItem, and an item whose components changed underneath it would keep showing its old tooltip
             // until something else happened to dirty the menu.
-            if (verdict.allowed()) {
+            if (moved) {
                 this.input.setChanged();
                 this.broadcastChanges();
             }
         });
         return true;
+    }
+
+    /**
+     * Section 5's over-cap ritual, and the one place in the mod where a player is told an outcome rather than
+     * shown one.
+     *
+     * <p><b>An action-bar line is a placeholder and is labelled one.</b> Section 3 is explicit that the GUI is
+     * for the decision and the world is for the drama — the ritual should close the screen and play out over
+     * ticks, with the failure happening where the player can see it. None of that staging exists yet, and the
+     * alternative to a message is <i>silence</i>: a player who stakes several hundred essence, loses the roll
+     * and is shown nothing at all has been given a bug rather than a gamble. Section 5 requires the loss to be
+     * legible, so it is legible in the cheapest way that is honest, and section 3 will replace it.
+     *
+     * <p>Only a success dirties the slot, which is why this returns what it does. A failure changed the purse
+     * and nothing else.
+     */
+    private boolean ritual(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
+                           List<AeExtraction.Candidate> chosen) {
+        AeOverCapExtraction.Result result =
+            AeOverCapExtraction.perform(level, altar, AePurse.of(player), stack, chosen);
+
+        if (result.ran()) {
+            // 26.2 note: Player#displayClientMessage is gone. ServerPlayer#sendSystemMessage(Component,
+            // boolean overlay) replaces it, and overlay = true is the action bar -- the workspace API
+            // notes already carry the rename.
+            player.sendSystemMessage(Component.translatable(result.succeeded()
+                ? "message.aetherial.ritual.succeeded"
+                : "message.aetherial.ritual.failed"), true);
+        }
+        return result.succeeded();
     }
 
     /**

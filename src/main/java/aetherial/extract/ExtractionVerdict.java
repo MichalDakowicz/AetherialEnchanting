@@ -71,8 +71,12 @@ public enum ExtractionVerdict {
      * <p>Section 5 allows this and says what it costs: an <b>expensive ritual with a real failure chance</b>,
      * where failure takes the price and leaves the item untouched. That is deliberately not this operation —
      * free movement of over-cap levels would make over-cap books the server economy and bypass the altar's cost
-     * curve, which is the thing gating the whole mod, by trade. Until that ritual is built this is an honest
-     * refusal rather than a silent omission.
+     * curve, which is the thing gating the whole mod, by trade.
+     *
+     * <p><b>That ritual is now built</b> — {@link OverCapVerdict} and {@code AeOverCapExtraction} — so this has
+     * stopped being an honest gap and become a signpost. It fires when an over-cap row is ticked alongside
+     * ordinary ones, which is the one selection neither operation will take: this one because the price and the
+     * risk are wrong for it, and the ritual because it moves one enchantment at a time.
      */
     OVER_CAP_NEEDS_RITUAL,
 
