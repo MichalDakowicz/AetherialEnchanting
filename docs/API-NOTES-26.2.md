@@ -281,6 +281,73 @@ NeoForge's older `getXSize()` / `getYSize()` are deprecated in favour of them.
 `super`** never draws vanilla's title or inventory labels at all — so hiding the "Inventory" label by moving it
 off-screen is dead code in that case.
 
+### Slots, and the button click that can carry a whole selection
+
+`addStandardInventorySlots(Container, int left, int top)` lays out the player's 3x9 grid and hotbar at vanilla's
+own spacing, so a menu only places its own slots. The grid is `9 * 18 = 162` wide, which is what fixes the panel
+width a custom screen has to centre it in.
+
+**`ServerboundContainerButtonClickPacket.buttonId` is a `VarInt` at 26.2**, not a byte:
+
+```java
+public record ServerboundContainerButtonClickPacket(int containerId, int buttonId) ... {
+    public static final StreamCodec<FriendlyByteBuf, ServerboundContainerButtonClickPacket> STREAM_CODEC =
+        StreamCodec.composite(ByteBufCodecs.CONTAINER_ID, ..., ByteBufCodecs.VAR_INT, ...);
+}
+```
+
+So `clickMenuButton(Player, int)` can receive **any int**, and a whole multi-select can ride in it as a bitmask
+rather than needing a payload or a synced data slot. The client sends one with
+`minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id)`. The server must still rebuild whatever
+the bits index into from its own state and ignore bits outside that range — the id is player input.
+
+`DataSlot`/`ContainerData` remain the tool for state the *server* changes while the screen is open; they are the
+wrong tool for a transient selection, which the client owns and only has to send once.
+
+### `mouseClicked` is `(MouseButtonEvent, boolean)` at 26.2
+
+Renamed from 1.21's `(double mouseX, double mouseY, int button)`. The old signature **still compiles** as a new
+method of its own and simply never runs, which is the worst failure mode a rename can have. `@Override` is what
+turns it into a build error. `MouseButtonEvent` is a record carrying `x()`, `y()`, `button()` and `modifiers()`;
+the second parameter is whether this was a double click.
+
+---
+
+## `Player.totalExperience` is not the player's experience
+
+It looks like the spendable balance and is not, because **`giveExperienceLevels` never touches it**:
+
+```java
+public void giveExperienceLevels(int amount) {
+    ...
+    this.experienceLevel = IntMath.saturatedAdd(this.experienceLevel, amount);   // totalExperience untouched
+```
+
+The enchanting table, the anvil and `/xp levels` all go through that, so the field drifts from the truth the
+moment a player touches a vanilla surface. `giveExperiencePoints` *does* keep it in step, and takes a negative
+argument to charge — clamping `totalExperience` at zero as it goes.
+
+The trustworthy reading is derived from `experienceLevel` and `experienceProgress`, and that needs the size of
+every bar below the current one. **`getXpNeededForNextLevel()` cannot give it** — it only ever answers for the
+level the player is standing on:
+
+```java
+public int getXpNeededForNextLevel() {
+    if (this.experienceLevel >= 30) return 112 + (this.experienceLevel - 30) * 9;
+    return this.experienceLevel >= 15 ? 37 + (this.experienceLevel - 15) * 5 : 7 + this.experienceLevel * 2;
+}
+```
+
+So a mod that wants to charge in **points** has to mirror that curve and sum it. `ExperiencePoints` in
+AetherialEnchanting does, pinned by a test asserting the three totals every player knows: 0 at level 0, 315 at
+15, 1395 at 30.
+
+**Why it matters beyond correctness:** a price in *levels* is not a fixed quantity. The bar from 29 to 30 is 109
+points and the bar from 0 to 1 is 7, so "five levels" costs a late-game player roughly eight times what it costs
+a new one for the same service. Vanilla accepts that; a mod pricing its own rituals need not.
+
+---
+
 ### A menu with no slots is fine, and needs two answers anyway
 
 `quickMoveStack(Player, int)` and `stillValid(Player)` are abstract on `AbstractContainerMenu` whatever the slot

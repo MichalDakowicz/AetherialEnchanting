@@ -157,6 +157,34 @@ of ours: it was the obvious discovery hook, being harmless, and the user decided
 reach zero fails exactly the immunity case, and giving Grounding a timing and a flavour row fails exactly the
 one that says it cannot backlash on itself. **Both rates are provisional and in `BacklashChance`.**
 
+**Section 5's extraction is built, and it is the first ritual the altar actually performs.** Enchantments come
+off an item and go into the library, and the player pays in essence and experience. **Lossless**, which is §5's
+first decision and the reason the feature exists — lossy extraction reads as punitive, players respond by never
+extracting anything, and the library dies with it. **The price scales with the level pulled**, because §5 names
+the risk it accepts (enchantments become fully liquid and the vanilla table stops mattering) and a flat price
+would make stripping a maxed item the cheapest route to a top-tier book. **Experience is charged in points, not
+levels** — the user's call, and it needed arithmetic the game will not do: `Player.totalExperience` looks like
+the balance and is not, because `giveExperienceLevels` never touches it. `ExperiencePoints` mirrors vanilla's
+curve and is pinned by a test on the three totals every player knows.
+
+**How many come off at once is the room's answer, not the item's**: §14 gives extraction to the Unbinding Stone
+and it is the **count** that matters, the same whole-steps curve Braziers use for depth. **Over-cap levels and
+curses are refused with named reasons** rather than priced — each has its own operation in the spec, and
+laundering a curse into the library through the cheap door would delete §6 before it is written.
+`ExtractionVerdict` extends §7's precedence rule by a tier — **item, then room, then pockets** — and **a
+gametest changed one of its answers**: a cursed-only sword used to be told "nothing on this to take", which is
+false in the way that matters.
+
+**The altar has slots now**, and the javadoc that said it never would was right when it said it: extraction
+needs no tome and no unbuilt cost, so the interaction is real. **The whole selection rides in the button id** —
+`ServerboundContainerButtonClickPacket` carries a `VarInt` at 26.2, so one click sends a bitmask and the server
+rebuilds what the bits mean from its own copy of the stack. **The pockets are a `Purse`**, which is forced
+rather than tidy: reading a synced attachment on a mock server player throws, so an operation typed on
+`ServerPlayer` would be one no gametest could reach — and *a refusal costs nothing* is the property most worth
+testing here. Eight gametests, each falsified, **and two were rewritten because the falsification found them
+passing for the wrong reason.** All the numbers are in `ExtractionCost`. **Nothing in the screen has been seen
+in a client.**
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
@@ -313,14 +341,22 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
+| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer. **Game-free and unit-tested**, and the test pins vanilla's curve. |
+| `extract/ExtractionCost.java` | What a pull costs, in both currencies. **Game-free and unit-tested.** The **one home** for its numbers. |
+| `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
+| `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
+| `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
+| `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
+| `menu/AltarLayout.java` | Where everything on the altar screen sits. **Game-free**, because the menu places slots and the screen draws them and they must agree. |
+| `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
 | `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
-| `menu/AltarMenu.java` | The panel's menu. **No slots at all.** Carries a survey snapshot; the wire format lives here so `RoomSurvey` stays game-free. |
-| `client/screen/AltarScreen.java` | Section 2's structure panel. Drawn, not textured. **The dimmed figure is the line it exists for.** |
+| `menu/AltarMenu.java` | The panel's menu, and extraction's slot. **The selection rides in the button id** — a VarInt at 26.2. Carries the survey and library snapshots; the wire format lives here so `RoomSurvey` stays game-free. |
+| `client/screen/AltarScreen.java` | Section 2's structure panel and section 5's extraction block. Drawn, not textured. **Ticking is client-side**; the verdict it draws is built from the same inputs the server uses. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |

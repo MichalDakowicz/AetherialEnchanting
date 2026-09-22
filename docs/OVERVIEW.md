@@ -222,6 +222,53 @@ extracting anything, which kills the feature and the library with it.
 The risk this accepts, and which the numbers must watch: enchantments become fully liquid, and the vanilla
 enchanting table stops mattering once a player's library is stocked.
 
+### It is built, and here is what the numbers do about that risk
+
+**The price scales with the level being pulled.** A flat price would make stripping a maxed item the cheapest
+route to a top-tier book, which is precisely the liquidity the paragraph above warns about; a scaling one makes
+the library a place to keep what you earned rather than a laundry for it. The constants are provisional and live
+in `ExtractionCost`.
+
+**Experience is charged in points, not levels** (decided 2026-09-22). A level is not a fixed quantity — the bar
+from 29 to 30 is 109 points and the bar from 0 to 1 is 7 — so a price in levels costs a late-game player roughly
+eight times what it costs a new one for the same service. Vanilla accepts that for its own surfaces; this mod
+does not have to, and the altar's price is the same wherever a player sits on the curve.
+
+**A batch costs the sum of its parts, with no discount for doing several at once.** The stones already pay for
+themselves in tempo, and a price break would mean the same four enchantments cost different amounts depending on
+how the player happened to click.
+
+### How many come off at once is the room's answer
+
+Section 14 gives extraction to the **Unbinding Stone**, and it is the **count** rather than the presence that
+matters: `steps(UNBINDING_STONE)`, the same whole-steps curve Braziers use for over-cap depth. One clear stone is
+one enchantment per ritual, so the role means something from the first block placed and keeps meaning something
+after the fourth. A room with none can take nothing at all.
+
+The library's free space is the other limit, and the tighter of the two binds.
+
+### What the altar refuses, and in what order
+
+A refusal is a sentence rather than a greyed button, and **which** sentence is a decision the code makes in one
+place (`ExtractionVerdict`). The rule extends section 7's: **say what is true of the item, then what is true of
+the room, then what is true of the player's pockets**, because each of those sounds more like a promise than the
+one before it.
+
+Two orderings inside that were chosen rather than fallen into:
+
+- **A curse is named before an over-cap level.** Both are "not through this door" and each has a different other
+  door; the curse goes first because it is the one a player most often selects by accident, having ticked
+  everything on a found item.
+- **A full library is named before "too many chosen".** Unticking cannot fix a library with no room in it, so
+  offering that as the fix is the same mistake as telling someone to build a Brazier that would not have helped.
+
+**An item whose every enchantment is refused is told why, not told it is empty.** A cursed-only sword used to
+answer "nothing on this to take", which is false in the way that matters: there *is* something on it, and the
+player needs to know which other door to go and find. A gametest found that.
+
+**Curses are refused here on purpose** — section 6's forced removal is their operation, and letting an ordinary
+lossless extraction launder one into the library would delete that whole design before it is written.
+
 ### Extracting over-cap levels
 
 Over-cap levels **can** be moved — but doing so is **an expensive ritual with a real failure chance**, not a
@@ -238,6 +285,9 @@ gear if they are willing to gamble resources on it.
 
 Failure costing resources but never the item is deliberate: it is a gamble the player can afford to lose, so
 they will actually take it.
+
+**Not built.** Ordinary extraction refuses an over-cap level with a named reason rather than pricing one, which
+keeps the ritual an honest gap instead of a silent omission.
 
 ---
 

@@ -27,9 +27,9 @@ On `main` at `27377d5`, run on the second machine after the merges:
 | `./gradlew runData runServerData` | `removed stale: 0` on both halves (run pre-merge, on the tip branch) |
 | Live client | **booted once, nothing verified in it** — see below |
 
-**Superseded on 2026-09-21 evening.** On `feat/renewal`: **266 unit tests**, **39/39** gametests, datagen clean
-on both halves. `main` is at `8603466`, with two branches open above it — see *Where the branches are* at the
-bottom of this file.
+**Superseded on 2026-09-22.** On `feat/grounding-stabiliser`: **298 unit tests**, **51/51** gametests, datagen
+clean on both halves. `main` is at `8603466`, with three branches open above it — see *Where the branches are*
+at the bottom of this file.
 
 Every gametest in the repo has been **falsified**: the thing it is supposed to catch was broken on purpose,
 the right test failed, and it was put back. That discipline caught one test which passed for the wrong reason
@@ -170,13 +170,67 @@ section above.
 
 ## Cellar state
 
-`aa765d09` (the intermittent gametest glitch), `2cf9d30c` (Renewal) and `db1c0ec2` (the stabiliser) are all
+`aa765d09` (the intermittent gametest glitch), `2cf9d30c` (Renewal), `db1c0ec2` (the stabiliser) and `814da4b9` (extraction) are all
 **done**. `af4042aa` (essence as a second xp) is still marked *doing* although its PR is merged; it is
 waiting on the rendered half — the tank and the orbs — which needs a client.
 
 **27 other entries are open**, including four fresh ideas dumped on 2026-09-21 that nobody has questioned yet:
 a reach enchantment, a vision enchantment, a glowing chestplate, and essence appearing in lush caves. Each is
 an `idea`, so each needs a question answered before it can be built.
+
+---
+
+# Picking up on 2026-09-22
+
+## What landed
+
+| PR | Branch | What |
+| --- | --- | --- |
+| **#12** | `feat/grounding-stabiliser` | **Grounding** — §9's stabiliser. Still-open 25, answered: chance, at a weaker rate once the pool is dry. |
+| *(same branch)* | | **Extraction** — §5, decided, priced, and given the altar's first slot. |
+
+## What needs a client, and cannot be signed off without one
+
+Nothing on the altar's new extraction block has been **seen**. The gametests cover the operation and the wire;
+they cover none of the drawing, and the drawing is new: a slot well, six candidate rows with tick boxes, a
+price line, a commit button, and the player's own inventory under all of it. The panel's height is computed
+before the screen exists, so the failure mode to look for is **content drawn past the background**.
+
+```
+/give @s diamond_sword[enchantments={"minecraft:sharpness":3,"minecraft:unbreaking":2}]
+/give @s diamond_sword[enchantments={"minecraft:binding_curse":1,"minecraft:sharpness":3}]
+/give @s netherite_pickaxe[enchantments={"aetherial:grounding":3}]
+/essence set 40
+```
+
+Build an altar with **one Unbinding Stone and one Aetherial Shelf**, open it, and check:
+
+- the extraction block sits under the essence line with a rule between them, and nothing overruns the panel
+- ticking a row toggles it; the **curse row cannot be ticked** and reads "cursed" in violet
+- ticking two rows with one stone says *too many at once for this room*
+- the price line changes as rows are ticked, and the button greys out when it cannot be paid
+- extracting empties the slot's enchantment and the shelf line goes from `0 of 16` to `1 of 16`
+- Grounding's name renders **violet**, not gray — it is the only one of ours on a tool, so it is also the case
+  that proves the tint is not quietly keyed to weapons
+
+## Left undone, in the order it will bite
+
+1. **Over-cap extraction** (`e98fbd52`) — the fallible ritual §5 describes. Ordinary extraction refuses one with
+   a named reason, so the gap is honest but it is a gap.
+2. **Forced curse removal** (`f0a37eeb`, `41c9f121`) — §6. Extraction refuses a curse and points at a door that
+   does not exist yet.
+3. **Application** — the other half of the transfer verb. `AeWidenings.canPlace` and `AeCoexistence.canCoexist`
+   are still written, tested and unreached, and the Pedestal is still a block that unlocks nothing.
+4. **Ritual staging** (`7b358bd3`) — §3 says a ritual commits in the GUI, the GUI closes, and the thing plays
+   out in the world over ticks. Extraction is instant. That is a knowing shortcut, not an oversight, and it is
+   the thing to fix before there are three instant rituals to convert at once.
+
+## The numbers nobody has played with
+
+`ExtractionCost` holds four constants and every one is a guess: 4 + 6/level of essence, 20 + 25/level of
+experience points. They were picked so the price visibly rises and so level one is not free. **Still-open 13
+(books per shelf) makes the library-full path hard to reach on purpose** — sixteen books is a lot of
+extractions — so that refusal is the least exercised of the ten.
 
 ---
 
@@ -189,7 +243,7 @@ above it, so they go in top-down or get retargeted by hand.
 | --- | --- | --- | --- |
 | **#10** | `fix/backlash-dice` | `main` | The intermittent `runGameTestServer` failure. |
 | **#11** | `feat/renewal` | `fix/backlash-dice` | Renewal, §9's passive integrity repair. |
-| **#12** | `feat/grounding-stabiliser` | `feat/renewal` | Grounding, §9's stabiliser. |
+| **#12** | `feat/grounding-stabiliser` | `feat/renewal` | Grounding, §9's stabiliser — **and §5's extraction**. |
 
 **GitHub only auto-retargets when the base branch is deleted**, so each of these needs its base moved to `main`
 by hand as the one below it merges. That is the mistake the top of this file exists to stop repeating, and #12
