@@ -145,17 +145,29 @@ you have, not which is cheaper. Still-open 25 asked which of three things it red
 `BacklashChance`** rather than a second set of numbers arguing with §7's table or with the pool.
 **Multiplicative, not subtractive**, and that is forced: a flat subtraction of anything at or above the floor
 term would take a backlash-native enchantment at level one to *exactly zero*, and a stabiliser that makes
-Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the **mirror of `MAX_CHANCE`** and is a
-rule rather than a tuning number: certainty is out of range, and so is safety. **It reaches the zero state at
+Siphon perfectly safe deletes half of §9. **It reaches the zero state at
 a weaker rate** — the user's own answer, and both halves carry weight: *yes* because an enchantment that
 silently stops working when a player most wants it cannot be described honestly on the altar panel, *weaker*
 because the pool has to stay the thing that matters. It is **the one enchantment of ours with no handler at
-all** — no timing, no ceiling, no flavour row, and no event; it is read off the stack by the roll when
+all** — no timing, no flavour row, and no event; it is read off the stack by the roll when
 *something else* on that item fires. **The slot it takes is the entire cost.** Altar-only like everything else
-of ours: it was the obvious discovery hook, being harmless, and the user decided against it. Six unit tests and
-**four gametests, each falsified** — dropping the term fails exactly the two that measure it, letting the factor
-reach zero fails exactly the immunity case, and giving Grounding a timing and a flavour row fails exactly the
-one that says it cannot backlash on itself. **Both rates are provisional and in `BacklashChance`.**
+of ours: it was the obvious discovery hook, being harmless, and the user decided against it.
+**Both rates are provisional and in `BacklashChance`.**
+
+**Grounding 4 cancels backlash, and that overturned `MIN_GROUNDING_FACTOR`.** That constant was the mirror of
+`MAX_CHANCE` and was written as a rule rather than a tuning number — certainty out of range, and so is safety.
+The user decided otherwise, so it is now **what `full_grounding_cancels_backlash=false` restores**, not an
+invariant. A quarter per level means the fourth level is where the arithmetic lands on exactly zero, so the
+cancel is the curve terminating rather than a new rule; the level is derived in `BacklashChance.cancelsAt()`
+and **Grounding's declared ceiling of 4 is asserted equal to it**, because a retune of the per-level share
+would otherwise leave the ceiling selling a level that cancels nothing. The mod's sentence survives via
+`GROUNDING_CANCELLED_DEPLETED_CHANCE`: **a dry pool still turns on the most grounded item in the game**, flat
+and not scaled by depth, so *the loan is always owed* stays literally true — collected when the budget runs
+out rather than continuously. This is **the mod's first config**, `AeConfig`, a **server** config so it is the
+world's answer and syncs to the client that displays odds. It answers still-open 9 **for Grounding only**.
+**Careful:** a ceiling means Grounding at 4 *is* over cap, so `BacklashTiming.DEFAULT` opens the first gate —
+the only thing still keeping it harmless is **the absent flavour row**, the second gate, which went from one
+of two protections to the only one. Five gametests, each falsified.
 
 **Section 5's extraction is built, and it is the first ritual the altar actually performs.** Enchantments come
 off an item and go into the library, and the player pays in essence and experience. **Lossless**, which is §5's

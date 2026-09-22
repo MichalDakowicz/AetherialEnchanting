@@ -37,9 +37,12 @@ import aetherial.AetherialEnchanting;
  * at once is three rolls against the curve on every swing, which is the mod's whole sentence about borrowed
  * power rather than a loophole in it.
  *
- * <p><b>No ceilings either</b>, which is still-open 9 — whether this mod's own enchantments get over-cap
- * levels on top of their base range. An absent ceiling entry already means "not extendable", so shipping
- * nothing is the honest way to leave the question open rather than a silent answer to it.
+ * <p><b>No ceilings either, with one exception</b>, which is still-open 9 — whether this mod's own
+ * enchantments get over-cap levels on top of their base range. An absent ceiling entry already means "not
+ * extendable", so shipping nothing is the honest way to leave the question open rather than a silent answer
+ * to it. <b>Grounding is the exception and is answered</b>, for a reason that is specific to it rather than a
+ * precedent: its own curve terminates at a level, so there is something for a ceiling to point at. None of the
+ * others has one, and the question stays open for them.
  *
  * <p><b>Renewal is the one here that is not a power at all.</b> It is section 9's passive integrity repair —
  * Mending's analogue, restoring integrity from the player's essence — and it is the first of the mod's
@@ -51,8 +54,19 @@ import aetherial.AetherialEnchanting;
  *
  * <p><b>Grounding is Renewal's sibling, and section 9 names them as a pair:</b> one prevents the damage, the
  * other repairs it, and a player should be able to take either or spend two slots on both. It carries no
- * {@code enchantment_backlash} entry and no ceiling for exactly Renewal's reason, doubled — an enchantment
- * whose whole job is making backlash rarer would be a joke if it could backlash.
+ * {@code enchantment_backlash} entry for exactly Renewal's reason, doubled — an enchantment whose whole job is
+ * making backlash rarer would be a joke if it could backlash.
+ *
+ * <p><b>Grounding does have a ceiling, and it is the one exception to the paragraph above.</b> Four, declared
+ * at {@code data/aetherial/aetherial/enchantment_ceiling/grounding.json}, because
+ * {@link BacklashChance#GROUNDING_PER_LEVEL} takes a quarter of the danger per level and the fourth level is
+ * where that arithmetic reaches nothing — so the ceiling exists to make the level the curve already pointed at
+ * reachable, and {@code BacklashChanceTest} asserts the two cannot drift apart. <b>It does not make Grounding
+ * dangerous.</b> At its ceiling Grounding is over cap and {@code BacklashTiming.DEFAULT} answers yes, so the
+ * missing {@code enchantment_backlash} entry stops doing the work here — what refuses it is the second gate,
+ * the absent row in section 7's flavour table, which is now the only protection rather than one of two. That
+ * change of load-bearing member is why {@code grounding_does_not_itself_backlash} walks every level up to the
+ * ceiling instead of checking level one.
  *
  * <p>It is also <b>the only one of ours with no handler at all</b>. It fires on no event: it is read straight
  * off the stack by {@link AeBacklashRoll} when something <i>else</i> on the item rolls, and reduces that roll's

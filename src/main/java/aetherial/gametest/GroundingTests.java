@@ -14,6 +14,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import aetherial.enchant.AeBacklashRoll;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.BacklashAction;
+import aetherial.enchant.BacklashChance;
 import aetherial.integrity.AeIntegrity;
 
 /**
@@ -48,7 +49,8 @@ public final class GroundingTests {
     /** Files every case. */
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "grounding_lowers_the_stated_chance", GroundingTests::lowersTheChance);
-        AeGameTest.register(event, "grounding_cannot_make_an_item_safe", GroundingTests::neverReachesImmunity);
+        AeGameTest.register(event, "grounding_below_its_ceiling_leaves_danger", GroundingTests::leavesDangerBelowCeiling);
+        AeGameTest.register(event, "grounding_at_its_ceiling_cancels", GroundingTests::cancelsAtItsCeiling);
         AeGameTest.register(event, "grounding_does_not_itself_backlash", GroundingTests::isHarmless);
         AeGameTest.register(event, "grounding_still_helps_a_dry_pool", GroundingTests::helpsWhenDepleted);
     }
@@ -70,15 +72,56 @@ public final class GroundingTests {
         helper.succeed();
     }
 
-    private static void neverReachesImmunity(GameTestHelper helper) {
+    /**
+     * Was {@code neverReachesImmunity}, and the premise it tested is no longer the mod's rule.
+     *
+     * <p>It asserted that no amount of Grounding makes an item safe, at {@code max_level} — which was the
+     * strongest a player could hold. Grounding now has a declared ceiling of {@link BacklashChance#cancelsAt()}
+     * and the altar can reach it, where cancelling outright is the shipped behaviour. What survives of the old
+     * case is the half that is still true and still worth pinning: <b>every level below the ceiling leaves
+     * danger</b>, so the cancel is the last step rather than a cliff partway up that makes the levels beneath
+     * it a lie.
+     */
+    private static void leavesDangerBelowCeiling(GameTestHelper helper) {
         RegistryAccess access = helper.getLevel().registryAccess();
-        int ceiling = holder(helper, AeEnchantments.GROUNDING).value().getMaxLevel();
+
+        for (int level = 1; level < BacklashChance.cancelsAt(); level++) {
+            double grounded = AeBacklashRoll.chanceFor(access, dangerous(helper, level), BacklashAction.MELEE_ATTACK);
+            if (grounded <= 0.0) {
+                helper.fail(Component.literal(
+                    "Grounding " + level + " already cancelled, one or more levels before its ceiling"));
+            }
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The user's decision, in a running world rather than in the arithmetic.
+     *
+     * <p>The unit test proves the curve returns zero. What it cannot prove is that the level is <i>reachable</i>
+     * and that the whole chain agrees on it: that Grounding's ceiling entry loads out of
+     * {@code data/aetherial/aetherial/enchantment_ceiling/grounding.json}, that the roll reads a level above
+     * {@code max_level} off the component at all, and that the config value the chance is gated on can be read
+     * from a server at this point in its life. Any one of those failing would leave a player who paid for the
+     * ritual with an enchantment that quietly did nothing extra.
+     */
+    private static void cancelsAtItsCeiling(GameTestHelper helper) {
+        RegistryAccess access = helper.getLevel().registryAccess();
+        int ceiling = BacklashChance.cancelsAt();
 
         double grounded = AeBacklashRoll.chanceFor(access, dangerous(helper, ceiling), BacklashAction.MELEE_ATTACK);
-
-        if (grounded <= 0.0) {
+        if (grounded > 0.0) {
             helper.fail(Component.literal(
-                "Grounding " + ceiling + " made the item perfectly safe, which ends the mod's argument"));
+                "Grounding " + ceiling + " left " + grounded + " of the danger rather than cancelling it"));
+        }
+
+        // The other half of the answer, and the one that keeps the mod's sentence true: a dry pool still turns
+        // on the most grounded item in the game. Asserted here rather than only in the unit test because this
+        // is the branch a wrong reading of isDepleted would skip, and skipping it would look exactly like the
+        // cancel working perfectly.
+        double dry = AeBacklashRoll.chanceFor(access, dry(helper, ceiling), BacklashAction.MELEE_ATTACK);
+        if (dry <= 0.0) {
+            helper.fail(Component.literal("a full stabiliser made running the pool dry free"));
         }
         helper.succeed();
     }
@@ -86,17 +129,27 @@ public final class GroundingTests {
     private static void isHarmless(GameTestHelper helper) {
         RegistryAccess access = helper.getLevel().registryAccess();
 
-        ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
-        sword.enchant(holder(helper, AeEnchantments.GROUNDING), 1);
+        // Every level up to and including the ceiling, and the top of that range is why this case had to grow.
+        // The spec used to explain Grounding's harmlessness by saying it declares no ceiling, "so it can never
+        // reach a level at which the default timing would bite". It has one now. At its ceiling it IS over cap,
+        // so BacklashTiming.DEFAULT answers yes and the first gate opens -- and the only thing still refusing
+        // it is the second gate, the absent row in section 7's flavour table. That absence went from being one
+        // of two protections to being the only one, without a line of code changing anywhere, which is exactly
+        // the kind of thing that is found by a player and not by a reader.
+        for (int level = 1; level <= BacklashChance.cancelsAt(); level++) {
+            ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
+            sword.enchant(holder(helper, AeEnchantments.GROUNDING), level);
 
-        // Nothing else on the item, so any chance at all is Grounding's own -- which would mean it had been
-        // given a backlash timing or a row in section 7's table, and an enchantment that exists to make
-        // backlash rarer backlashing on its own is the one outcome that would be absurd rather than merely
-        // wrong. Neither of those is a line of code to read; both are absences, which is why this is a test.
-        double chance = AeBacklashRoll.chanceFor(access, sword, BacklashAction.MELEE_ATTACK);
+            // Nothing else on the item, so any chance at all is Grounding's own -- which would mean it had been
+            // given a backlash timing or a row in section 7's table, and an enchantment that exists to make
+            // backlash rarer backlashing on its own is the one outcome that would be absurd rather than merely
+            // wrong. Neither of those is a line of code to read; both are absences, which is why this is a test.
+            double chance = AeBacklashRoll.chanceFor(access, sword, BacklashAction.MELEE_ATTACK);
 
-        if (chance > 0.0) {
-            helper.fail(Component.literal("the stabiliser can backlash on its own, at " + chance));
+            if (chance > 0.0) {
+                helper.fail(Component.literal(
+                    "the stabiliser can backlash on its own at level " + level + ", at " + chance));
+            }
         }
         helper.succeed();
     }

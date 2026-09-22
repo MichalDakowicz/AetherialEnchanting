@@ -39,6 +39,11 @@ public class AetherialEnchanting {
         AeRegistries.register(modBus);
         AeDataGeneration.register(modBus);
 
+        // Before the listeners, because a spec has to exist before the file on disk is read, and that read
+        // happens during loading rather than on any bus this mod subscribes to. It is also the first use this
+        // constructor has ever had for the ModContainer it was always handed.
+        AeConfig.register(container);
+
         // The game bus, not the mod bus: a backlash happens to a player in a running world, so its listeners
         // belong to the game's lifecycle rather than to loading. Added explicitly rather than by annotation so
         // that this constructor stays the one place that says what the mod listens to.

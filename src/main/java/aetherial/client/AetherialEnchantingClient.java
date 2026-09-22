@@ -7,6 +7,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -35,6 +37,13 @@ public class AetherialEnchantingClient {
         // The game bus, not the mod bus: a tooltip is built while the game is running, not while it is loading.
         IntegrityTooltip.register(NeoForge.EVENT_BUS);
         EnchantmentLookupKey.register(modBus);
+
+        // The mod's config, reachable from the mods list rather than only by editing a file on a server. Worth
+        // the line because the one key in it defaults to ON and changes what an item does: a server owner who
+        // wants the older rule back has to be able to find the switch, and "there is a config, it is in a
+        // folder" is how a feature ends up in a bug report instead. Registered here rather than in the main
+        // class because ConfigurationScreen is a client class, and merely naming one crashes a server.
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
     }
 
     /**
