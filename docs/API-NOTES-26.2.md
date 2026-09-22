@@ -28,6 +28,12 @@ Verified against NeoForge 26.2.0.63's merged sources while building the enchantm
   keyboard navigation. Arrange its content, position it, and add its widgets with `visitWidgets`.
 - Override `Screen.extractRenderState(GuiGraphicsExtractor, int, int, float)`, not the old `render`.
   `EditBox` and `MultiLineTextWidget` retain their font/component constructors.
+- **`Screen.init(int, int)` calls `setInitialFocus()` itself**, and so does `rebuildWidgets()`, so deleting
+  a `setInitialFocus(widget)` call does not stop a page auto-focusing. The no-arg default tab-focuses the
+  first widget whenever `minecraft.getLastInputType().isKeyboard()` — which is exactly true of a page opened
+  by a key binding, so the binding's own character lands in a focused `EditBox`. Override the no-arg method
+  to suppress it. (`Gui.setScreen` sets `InputType.NONE` when no screen was open, so only the layer path
+  actually hits this.)
 
 **Cite these by title, not by number.** They deliberately carry no section numbers: numbering here would
 collide with the shared notebook's, which is the confusion that left the first of them cited but unwritten.

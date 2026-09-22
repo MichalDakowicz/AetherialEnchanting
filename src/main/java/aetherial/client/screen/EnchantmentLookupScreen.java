@@ -73,7 +73,6 @@ public final class EnchantmentLookupScreen extends Screen {
                 button.setMessage(tr(this.itemOnly ? "item_filter" : "all"));
                 this.populate();
             }).bounds(this.left, this.height - 28, this.panelWidth / 2 - 4, 20).build()).active = !this.inspected.isEmpty();
-            this.setInitialFocus(search);
         } else {
             this.addRenderableWidget(Button.builder(tr("back"), button -> {
                 this.selected = null;
@@ -90,6 +89,22 @@ public final class EnchantmentLookupScreen extends Screen {
             .bounds(this.left + this.panelWidth / 2 + 4, this.height - 28, this.panelWidth / 2 - 4, 20).build());
         this.populate();
     }
+
+    /**
+     * Nothing is focused when the page opens, and the search box least of all.
+     *
+     * <p>The shortcut key would otherwise land in it. GLFW delivers the character callback immediately after
+     * the key callback, so a screen opened from {@code ScreenEvent.KeyPressed.Pre} is already the current
+     * screen by the time {@code k} arrives as text — a focused {@link EditBox} swallows it and the reader
+     * starts on a search for their own shortcut. Suppressing the character instead would be the wrong half of
+     * the fix: rebinding the lookup to any printable key brings the bug straight back.
+     *
+     * <p>{@code Screen.init} calls this on every build, so the override has to be here rather than a deleted
+     * call — vanilla tab-focuses the first widget whenever the last input was a keyboard, which is exactly
+     * how this page is opened. Tab still reaches the search box; nothing types into it unasked.
+     */
+    @Override
+    protected void setInitialFocus() {}
 
     private void changeLevel(int delta) {
         this.level += delta;

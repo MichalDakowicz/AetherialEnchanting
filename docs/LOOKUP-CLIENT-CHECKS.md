@@ -6,7 +6,7 @@ behavior still need a client. K is the default; Controls → Inventory can chang
 | Check | Expected |
 | --- | --- |
 | Press K in the world, including while holding an enchanted item | Full searchable catalogue |
-| Hover an enchanted inventory or altar slot and press K | Only that item's enchantments |
+| Hover an enchanted inventory or altar slot and press K | Only that item's enchantments; **no `k` typed into the search box** |
 | Hover an enchanted book | Stored enchantments; detail says the book itself cannot backlash |
 | Hover a plain stick | Empty item view with an option to browse everything |
 | Press K over empty inventory space | Full catalogue |
@@ -19,7 +19,7 @@ behavior still need a client. K is the default; Controls → Inventory can chang
 | View a curse | Curse description without claiming the enchantment is harmless |
 | Inspect a multi-enchantment item with Grounding and depleted integrity | Individual preview and original whole-item odds are labelled separately |
 | Change the binding to another key or a mouse button | Shortcut works in world and inventory |
-| Use GUI scale giving 320×240; scroll long details; use Tab/Enter | Search, rows, details and footer remain accessible |
+| Use GUI scale giving 320×240; scroll long details; use Tab/Enter | Search, rows, details and footer remain accessible — **Tab still reaches the search box** |
 | Resize while viewing an entry or return to results | Selection, filter and search text survive |
 
 Examples:
