@@ -1,0 +1,248 @@
+package aetherial.enchant;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+
+import aetherial.block.AltarBlockEntity;
+import aetherial.block.PedestalBlockEntity;
+import aetherial.extract.Purse;
+import aetherial.integrity.AeIntegrityGrant;
+import aetherial.library.AeLibrary;
+import aetherial.library.Library;
+import aetherial.registry.AeItems;
+import aetherial.structure.AltarScan;
+import aetherial.structure.ComponentRole;
+import aetherial.structure.RoomSurvey;
+
+/** The server-authoritative application of a freely chosen enchantment and result level. */
+public final class AeInscription {
+    public enum Source { CRAFT, LIBRARY }
+
+    public enum Verdict {
+        ALLOWED,
+        NO_ITEM,
+        ONE_ITEM_AT_A_TIME,
+        CANNOT_HOLD_ENCHANTMENTS,
+        NOT_SUPPORTED,
+        INCOMPATIBLE,
+        NEEDS_CONVERGENCE,
+        ALREADY_AT_LEVEL,
+        ABOVE_CEILING,
+        NEEDS_VANILLA_CAP_FIRST,
+        NEEDS_CRAFT_FOR_OVER_CAP,
+        NEEDS_PEDESTALS,
+        NEEDS_BRAZIER,
+        NEEDS_MORE_BRAZIERS,
+        NOT_IN_LIBRARY,
+        NEEDS_INGREDIENTS,
+        NEEDS_CURRENCY;
+
+        public boolean allowed() {
+            return this == ALLOWED;
+        }
+    }
+
+    public record Offerings(int lapis, int amethyst, int diamonds, int tomes) {
+        public static Offerings of(List<ItemStack> stacks) {
+            int lapis = 0;
+            int amethyst = 0;
+            int diamonds = 0;
+            int tomes = 0;
+            for (ItemStack stack : stacks) {
+                if (stack.is(Items.LAPIS_LAZULI)) lapis += stack.getCount();
+                if (stack.is(Items.AMETHYST_SHARD)) amethyst += stack.getCount();
+                if (stack.is(Items.DIAMOND)) diamonds += stack.getCount();
+                if (stack.is(AeItems.AETHERIAL_TOME.get())) tomes += stack.getCount();
+            }
+            return new Offerings(lapis, amethyst, diamonds, tomes);
+        }
+
+        public boolean covers(InscriptionCost.Ingredients needed) {
+            return this.lapis >= needed.lapis() && this.amethyst >= needed.amethyst()
+                && this.diamonds >= needed.diamonds() && this.tomes >= needed.tomes();
+        }
+    }
+
+    public record Result(Verdict verdict, ItemStack output) {
+        public boolean succeeded() {
+            return this.verdict.allowed();
+        }
+    }
+
+    private AeInscription() {}
+
+    /** Sorted identifiers make the screen's selection index mean the same enchantment on both sides. */
+    public static List<Holder<Enchantment>> catalog(RegistryAccess access) {
+        return access.lookupOrThrow(Registries.ENCHANTMENT).listElements()
+            .map(holder -> (Holder<Enchantment>) holder)
+            .sorted(Comparator.comparing(holder -> holder.unwrapKey().orElseThrow().identifier().toString()))
+            .toList();
+    }
+
+    public static Offerings offerings(ServerLevel level, AltarBlockEntity altar) {
+        return offerings(level, altar.getBlockPos());
+    }
+
+    public static Offerings offerings(Level level, BlockPos altar) {
+        return Offerings.of(pedestals(level, altar).stream().map(PedestalBlockEntity::offering).toList());
+    }
+
+    public static InscriptionCost.Price price(ItemStack target, Holder<Enchantment> enchantment, int level,
+                                               Source source) {
+        int rarity = InscriptionCost.rarity(enchantment.value().getWeight(), enchantment.value().getAnvilCost());
+        if (source == Source.LIBRARY) {
+            return InscriptionCost.transfer(level, rarity);
+        }
+        int current = EnchantmentHelper.getEnchantmentsForCrafting(target).getLevel(enchantment);
+        return InscriptionCost.craft(current, level, enchantment.value().getMaxLevel(), rarity);
+    }
+
+    public static Verdict check(RegistryAccess access, ItemStack target, Holder<Enchantment> enchantment, int level,
+                                Source source, RoomSurvey room, Offerings offerings, Library library, Purse purse) {
+        if (target.isEmpty()) return Verdict.NO_ITEM;
+        if (target.getCount() != 1) return Verdict.ONE_ITEM_AT_A_TIME;
+        if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
+                && !EnchantmentHelper.canStoreEnchantments(target)) {
+            return Verdict.CANNOT_HOLD_ENCHANTMENTS;
+        }
+        if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
+                && !AeWidenings.canPlace(access, enchantment, target)) {
+            return Verdict.NOT_SUPPORTED;
+        }
+
+        ItemEnchantments carried = EnchantmentHelper.getEnchantmentsForCrafting(target);
+        int current = carried.getLevel(enchantment);
+        if (level < 1 || level <= current) return Verdict.ALREADY_AT_LEVEL;
+        if (level > 255 || level > AeCeilings.ceilingFor(access, enchantment)) return Verdict.ABOVE_CEILING;
+
+        int vanillaMax = enchantment.value().getMaxLevel();
+        if (source == Source.LIBRARY && level > vanillaMax) return Verdict.NEEDS_CRAFT_FOR_OVER_CAP;
+        if (level > vanillaMax && (current != level - 1 || current < vanillaMax)) {
+            return Verdict.NEEDS_VANILLA_CAP_FIRST;
+        }
+
+        for (Holder<Enchantment> other : carried.keySet()) {
+            if (other.equals(enchantment) || Enchantment.areCompatible(other, enchantment)) continue;
+            if (!AeCoexistence.canCoexist(access, other, enchantment)) return Verdict.INCOMPATIBLE;
+            if (room.count(ComponentRole.PEDESTAL) < 4) return Verdict.NEEDS_CONVERGENCE;
+        }
+
+        if (!room.has(ComponentRole.PEDESTAL)) return Verdict.NEEDS_PEDESTALS;
+        if (AeBacklash.canBacklash(access, enchantment, level) && !room.has(ComponentRole.BRAZIER)) {
+            return Verdict.NEEDS_BRAZIER;
+        }
+        if (level > vanillaMax && level - vanillaMax > room.steps(ComponentRole.BRAZIER)) {
+            return Verdict.NEEDS_MORE_BRAZIERS;
+        }
+
+        InscriptionCost.Price price = price(target, enchantment, level, source);
+        if (source == Source.LIBRARY) {
+            if (current != 0) return Verdict.ALREADY_AT_LEVEL;
+            if (!library.contains(AeLibrary.entryOf(enchantment, level))) return Verdict.NOT_IN_LIBRARY;
+        } else {
+            // Each distinct reagent needs a real offering surface. The square-root power curve is for
+            // potency, not physical storage: charging sixteen pedestals for four stacks would make the
+            // common recipe needlessly inaccessible.
+            if (room.count(ComponentRole.PEDESTAL) < price.ingredients().types()) {
+                return Verdict.NEEDS_PEDESTALS;
+            }
+            if (!offerings.covers(price.ingredients())) return Verdict.NEEDS_INGREDIENTS;
+        }
+
+        if (purse.essence() < price.essence() || purse.experiencePoints() < price.experience()) {
+            return Verdict.NEEDS_CURRENCY;
+        }
+        return Verdict.ALLOWED;
+    }
+
+    /** Rebuilds the verdict from the world immediately before any payment or offering moves. */
+    public static Result perform(ServerLevel level, AltarBlockEntity altar, Purse purse, ItemStack target,
+                                 Holder<Enchantment> enchantment, int requestedLevel, Source source) {
+        List<PedestalBlockEntity> pedestals = pedestals(level, altar.getBlockPos());
+        Offerings offerings = Offerings.of(pedestals.stream().map(PedestalBlockEntity::offering).toList());
+        RoomSurvey room = altar.survey(level);
+        Library library = altar.library(level);
+        Verdict verdict = check(level.registryAccess(), target, enchantment, requestedLevel,
+            source, room, offerings, library, purse);
+        if (!verdict.allowed()) return new Result(verdict, ItemStack.EMPTY);
+
+        InscriptionCost.Price price = price(target, enchantment, requestedLevel, source);
+        ItemStack output = writeResult(level.registryAccess(), target, enchantment, requestedLevel);
+        if (!purse.take(price.essence(), price.experience())) {
+            return new Result(Verdict.NEEDS_CURRENCY, ItemStack.EMPTY);
+        }
+
+        if (source == Source.LIBRARY) {
+            // A validated take on this server tick cannot fail without a second writer changing the shelf
+            // inside the purse call. Keep that invariant explicit rather than silently minting a copy.
+            if (!altar.take(level, AeLibrary.entryOf(enchantment, requestedLevel))) {
+                throw new IllegalStateException("library changed during an inscription");
+            }
+        } else {
+            consume(pedestals, Items.LAPIS_LAZULI, price.ingredients().lapis());
+            consume(pedestals, Items.AMETHYST_SHARD, price.ingredients().amethyst());
+            consume(pedestals, Items.DIAMOND, price.ingredients().diamonds());
+            consume(pedestals, AeItems.AETHERIAL_TOME.get(), price.ingredients().tomes());
+        }
+        return new Result(Verdict.ALLOWED, output);
+    }
+
+    private static ItemStack writeResult(RegistryAccess access, ItemStack target,
+                                         Holder<Enchantment> enchantment, int requestedLevel) {
+        ItemStack output = target.is(Items.BOOK) ? target.transmuteCopy(Items.ENCHANTED_BOOK) : target.copy();
+        ItemEnchantments.Mutable changed = new ItemEnchantments.Mutable(
+            EnchantmentHelper.getEnchantmentsForCrafting(output));
+        changed.set(enchantment, requestedLevel);
+        EnchantmentHelper.setEnchantments(output, changed.toImmutable());
+
+        if (!output.is(Items.ENCHANTED_BOOK)) {
+            if (enchantment.is(Enchantments.UNBREAKING)
+                    && UnbreakableSeal.sealsAt(requestedLevel, enchantment.value().getMaxLevel(),
+                        AeCeilings.ceilingFor(access, enchantment))) {
+                AeUnbreakable.seal(output);
+            }
+            AeIntegrityGrant.ensureFor(access, output);
+        }
+        return output;
+    }
+
+    private static List<PedestalBlockEntity> pedestals(Level level, BlockPos altar) {
+        List<PedestalBlockEntity> result = new ArrayList<>();
+        for (var pos : AltarScan.componentsOf(level, altar, ComponentRole.PEDESTAL)) {
+            if (level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestal) {
+                result.add(pedestal);
+            }
+        }
+        return result;
+    }
+
+    private static void consume(List<PedestalBlockEntity> pedestals, Item item, int count) {
+        int remaining = count;
+        for (PedestalBlockEntity pedestal : pedestals) {
+            if (remaining <= 0) break;
+            if (pedestal.offering().is(item)) {
+                int taken = Math.min(remaining, pedestal.offering().getCount());
+                pedestal.consume(taken);
+                remaining -= taken;
+            }
+        }
+        if (remaining != 0) {
+            throw new IllegalStateException("validated pedestal offerings changed during inscription");
+        }
+    }
+}

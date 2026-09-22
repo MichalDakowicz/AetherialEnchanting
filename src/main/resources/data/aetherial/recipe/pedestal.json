@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" A ", "PPP", " S "],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "P": "minecraft:polished_deepslate",
+    "S": "minecraft:stone_bricks"
+  },
+  "result": {"id": "aetherial:pedestal", "count": 2}
+}

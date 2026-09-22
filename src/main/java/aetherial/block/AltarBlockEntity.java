@@ -6,6 +6,16 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
@@ -15,11 +25,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
+import aetherial.enchant.AeInscription;
 import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlockEntities;
 import aetherial.structure.AltarScan;
@@ -41,12 +53,9 @@ import aetherial.structure.SurveyCache;
  * number nobody asked for. Registering a ticker here would be exactly that mistake with a nicer shape. The
  * survey is computed when something asks and not otherwise, which is what {@link SurveyCache} is for.
  *
- * <p><b>Nothing is saved here, and the library is the reason that is still true.</b> A survey is derived
- * entirely from blocks that are themselves saved, so persisting it would be persisting a cache — and a cache
- * restored from disk can be wrong on load, which is the worst moment for it. The library looked for a while
- * like the counter-example, and was briefly stored here; <b>it belongs in the shelves</b> (settled 2026-09-21),
- * which is why breaking an altar does nothing to a player's books. So this class is still pure derivation: it
- * reads the room, and the room holds everything.
+ * <p>The room survey is never saved because it is derived from nearby blocks. The one worked item is saved:
+ * it remains in the altar between visits. The library stays in the shelves, so breaking the altar still leaves
+ * the library where it was built.
  *
  * <p><b>Server side.</b> {@link #survey} takes a {@link ServerLevel} rather than a {@code Level} so that a
  * client-side call is a compile error. The client will need the numbers for section 2's in-world tethers, but
@@ -55,10 +64,52 @@ import aetherial.structure.SurveyCache;
  */
 public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
-
+    private final SimpleContainer item = new SimpleContainer(1) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            AltarBlockEntity.this.setChanged();
+            if (AltarBlockEntity.this.level != null && !AltarBlockEntity.this.level.isClientSide()) {
+                AltarBlockEntity.this.level.sendBlockUpdated(AltarBlockEntity.this.worldPosition,
+                    AltarBlockEntity.this.getBlockState(), AltarBlockEntity.this.getBlockState(),
+                    Block.UPDATE_CLIENTS);
+            }
+        }
+    };
 
     public AltarBlockEntity(BlockPos pos, BlockState state) {
         super(AeBlockEntities.ALTAR.get(), pos, state);
+    }
+
+    /** The one persistent worked item; the menu's server slot uses this container directly. */
+    public Container itemContainer() {
+        return this.item;
+    }
+
+    public ItemStack item() {
+        return this.item.getItem(0);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.item().isEmpty()) output.store("worked_item", ItemStack.CODEC, this.item());
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.item.setItem(0, input.read("worked_item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return this.saveCustomOnly(registries);
     }
 
     /**
@@ -190,9 +241,10 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         if (!(this.level instanceof ServerLevel serverLevel)) {
             return null;
         }
+        Library library = this.library(serverLevel);
         return new AltarMenu(containerId, inventory,
             ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel),
-            this.library(serverLevel).size());
+            library.size(), AeInscription.offerings(serverLevel, this), library);
     }
 
     /**
@@ -217,6 +269,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         // again here, so that the two sides are quoting one number -- the mistake this method's javadoc above
         // describes for the survey applies word for word to this.
         buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.librarySize() : 0);
+        AltarMenu.writeInscriptionSnapshot(buffer, menu instanceof AltarMenu altar ? altar : null);
     }
 
     /**

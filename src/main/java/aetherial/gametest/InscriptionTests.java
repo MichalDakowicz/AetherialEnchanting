@@ -1,0 +1,153 @@
+package aetherial.gametest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.GameType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+import aetherial.block.AltarBlockEntity;
+import aetherial.block.PedestalBlockEntity;
+import aetherial.enchant.AeInscription;
+import aetherial.enchant.InscriptionCost;
+import aetherial.registry.AeBlocks;
+import aetherial.registry.AeItems;
+import aetherial.menu.AltarMenu;
+
+/** Real-world checks for the item, offerings and currency transaction. */
+public final class InscriptionTests {
+    private static final BlockPos ALTAR = new BlockPos(5, 1, 5);
+    private static final BlockPos[] PEDESTALS = {
+        ALTAR.offset(2, 0, 0), ALTAR.offset(-2, 0, 0),
+        ALTAR.offset(0, 0, 2), ALTAR.offset(0, 0, -2)
+    };
+
+    private InscriptionTests() {}
+
+    public static void register(RegisterGameTestsEvent event) {
+        AeGameTest.register(event, "inscription_writes_exact_level_on_a_book", InscriptionTests::book);
+        AeGameTest.register(event, "inscription_uses_reagents_and_charges_both_currencies", InscriptionTests::charges);
+        AeGameTest.register(event, "inscription_refusal_leaves_everything_in_place", InscriptionTests::refusal);
+        AeGameTest.register(event, "inscription_raises_over_cap_one_step", InscriptionTests::overCap);
+        AeGameTest.register(event, "altar_keeps_the_worked_item_after_closing", InscriptionTests::keepsItem);
+    }
+
+    private static void book(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> sharpness = sharpness(helper);
+        InscriptionCost.Price cost = AeInscription.price(new ItemStack(Items.BOOK), sharpness, 3,
+            AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            new TestPurse(1_000_000, 1_000_000), new ItemStack(Items.BOOK), sharpness, 3,
+            AeInscription.Source.CRAFT);
+        if (!result.succeeded() || !result.output().is(Items.ENCHANTED_BOOK)
+                || EnchantmentHelper.getEnchantmentsForCrafting(result.output()).getLevel(sharpness) != 3) {
+            helper.fail(Component.literal("book inscription did not yield Sharpness III: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void charges(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> sharpness = sharpness(helper);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        InscriptionCost.Price cost = AeInscription.price(sword, sharpness, 3, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            purse, sword, sharpness, 3, AeInscription.Source.CRAFT);
+        if (!result.succeeded() || result.output().getEnchantments().getLevel(sharpness) != 3) {
+            helper.fail(Component.literal("sword inscription failed: " + result.verdict()));
+        }
+        if (purse.essenceSpent() != cost.essence() || purse.experienceSpent() != cost.experience()) {
+            helper.fail(Component.literal("inscription did not charge its displayed price"));
+        }
+        if (AeInscription.offerings(helper.getLevel(), altar).covers(cost.ingredients())) {
+            helper.fail(Component.literal("inscription left all its reagents on the pedestals"));
+        }
+        helper.succeed();
+    }
+
+    private static void refusal(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            purse, sword, sharpness(helper), 3, AeInscription.Source.CRAFT);
+        if (result.verdict() != AeInscription.Verdict.NEEDS_INGREDIENTS || !purse.spentNothing()
+                || !sword.getEnchantments().isEmpty()) {
+            helper.fail(Component.literal("refused inscription changed the sword or took currency: "
+                + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void overCap(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, true);
+        Holder<Enchantment> sharpness = sharpness(helper);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.enchant(sharpness, sharpness.value().getMaxLevel());
+        int next = sharpness.value().getMaxLevel() + 1;
+        InscriptionCost.Price cost = AeInscription.price(sword, sharpness, next, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            new TestPurse(1_000_000, 1_000_000), sword, sharpness, next, AeInscription.Source.CRAFT);
+        if (!result.succeeded() || result.output().getEnchantments().getLevel(sharpness) != next) {
+            helper.fail(Component.literal("one-step over-cap inscription failed: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void keepsItem(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        altar.itemContainer().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AltarMenu first = (AltarMenu) altar.createMenu(1, player.getInventory(), player);
+        if (first == null || !first.input().is(Items.DIAMOND_SWORD)) {
+            helper.fail(Component.literal("the stored sword was not in the altar menu"));
+        }
+        first.removed(player);
+        AltarMenu second = (AltarMenu) altar.createMenu(2, player.getInventory(), player);
+        if (second == null || !second.input().is(Items.DIAMOND_SWORD)
+                || !altar.item().is(Items.DIAMOND_SWORD)) {
+            helper.fail(Component.literal("closing the menu emptied the altar"));
+        }
+        helper.succeed();
+    }
+
+    private static AltarBlockEntity room(GameTestHelper helper, boolean brazier) {
+        BlockPos at = ALTAR;
+        helper.setBlock(at, AeBlocks.ALTAR.get());
+        for (int i = 0; i < 4; i++) {
+            helper.setBlock(PEDESTALS[i], AeBlocks.PEDESTAL.get());
+        }
+        if (brazier) helper.setBlock(at.offset(2, 0, 2), AeBlocks.BRAZIER.get());
+        return helper.getBlockEntity(at, AltarBlockEntity.class);
+    }
+
+    private static void offerings(GameTestHelper helper, InscriptionCost.Price price) {
+        int[] counts = {price.ingredients().lapis(), price.ingredients().amethyst(),
+            price.ingredients().diamonds(), price.ingredients().tomes()};
+        var items = new net.minecraft.world.item.Item[] {Items.LAPIS_LAZULI, Items.AMETHYST_SHARD,
+            Items.DIAMOND, AeItems.AETHERIAL_TOME.get()};
+        for (int i = 0; i < counts.length; i++) {
+            if (counts[i] > 0) {
+                helper.getBlockEntity(PEDESTALS[i], PedestalBlockEntity.class)
+                    .setOffering(new ItemStack(items[i], counts[i]));
+            }
+        }
+    }
+
+    private static Holder<Enchantment> sharpness(GameTestHelper helper) {
+        return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getOrThrow(Enchantments.SHARPNESS);
+    }
+}

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
@@ -19,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import aetherial.AeColours;
 import aetherial.enchant.AeEnchantmentInspection;
 import aetherial.enchant.AeBacklashRoll;
 import aetherial.enchant.AeCeilings;
@@ -68,25 +66,28 @@ public final class EnchantmentLookupScreen extends Screen {
                 this.query = value;
                 this.populate();
             });
-            this.addRenderableWidget(Button.builder(tr(this.itemOnly ? "item_filter" : "all"), button -> {
+            this.addRenderableWidget(new ArcaneButton(this.left, this.height - 28,
+                this.panelWidth / 2 - 4, 20, tr(this.itemOnly ? "item_filter" : "all"), button -> {
                 this.itemOnly = !this.itemOnly;
                 button.setMessage(tr(this.itemOnly ? "item_filter" : "all"));
                 this.populate();
-            }).bounds(this.left, this.height - 28, this.panelWidth / 2 - 4, 20).build()).active = !this.inspected.isEmpty();
+            }, () -> this.itemOnly)).active = !this.inspected.isEmpty();
         } else {
-            this.addRenderableWidget(Button.builder(tr("back"), button -> {
+            this.addRenderableWidget(new ArcaneButton(this.left, this.height - 28,
+                this.panelWidth / 2 - 4, 20, tr("back"), button -> {
                 this.selected = null;
                 this.rebuildWidgets();
-            }).bounds(this.left, this.height - 28, this.panelWidth / 2 - 4, 20).build());
+            }, () -> false));
             int max = Math.max(AeCeilings.ceilingFor(this.minecraft.level.registryAccess(), this.selected),
                 this.itemEnchantments.getLevel(this.selected));
-            this.addRenderableWidget(Button.builder(tr("lower"), button -> this.changeLevel(-1))
-                .bounds(this.left, 30, 60, 20).build()).active = this.level > 1;
-            this.addRenderableWidget(Button.builder(tr("higher"), button -> this.changeLevel(1))
-                .bounds(this.left + this.panelWidth - 60, 30, 60, 20).build()).active = this.level < max;
+            this.addRenderableWidget(new ArcaneButton(this.left, 30, 60, 20, tr("lower"),
+                button -> this.changeLevel(-1), () -> false)).active = this.level > 1;
+            this.addRenderableWidget(new ArcaneButton(this.left + this.panelWidth - 60, 30, 60, 20,
+                tr("higher"), button -> this.changeLevel(1), () -> false)).active = this.level < max;
         }
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-            .bounds(this.left + this.panelWidth / 2 + 4, this.height - 28, this.panelWidth / 2 - 4, 20).build());
+        this.addRenderableWidget(new ArcaneButton(this.left + this.panelWidth / 2 + 4,
+            this.height - 28, this.panelWidth / 2 - 4, 20,
+            Component.translatable("gui.done"), button -> this.onClose(), () -> false));
         this.populate();
     }
 
@@ -131,11 +132,11 @@ public final class EnchantmentLookupScreen extends Screen {
                 int onItem = this.itemEnchantments.getLevel(enchantment);
                 Component label = this.itemOnly ? Enchantment.getFullname(enchantment, onItem)
                     : enchantment.value().description();
-                content.addChild(Button.builder(label, button -> {
+                content.addChild(new ArcaneButton(0, 0, textWidth, 20, label, button -> {
                     this.selected = enchantment;
                     this.level = this.itemOnly ? onItem : 1;
                     this.rebuildWidgets();
-                }).width(textWidth).build());
+                }, () -> false));
                 count++;
             }
             if (count == 0) {
@@ -183,8 +184,18 @@ public final class EnchantmentLookupScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xF0181420);
-        graphics.centeredText(this.font, this.title, this.width / 2, 12, AeColours.opaque(AeColours.AETHERIAL));
+        graphics.fillGradient(0, 0, this.width, this.height, 0xF0161027, 0xF0080714);
+        int edge = this.left - 8;
+        int right = this.left + this.panelWidth + 8;
+        graphics.fill(edge, 6, right, this.height - 5, 0xFF151122);
+        graphics.horizontalLine(edge, right - 1, 6, 0xFFAE8B68);
+        graphics.verticalLine(edge, 6, this.height - 6, 0xFF745589);
+        graphics.horizontalLine(edge, right - 1, this.height - 6, 0xFF745589);
+        graphics.verticalLine(right - 1, 6, this.height - 6, 0xFFAE8B68);
+        graphics.fill(this.left - 2, 54, this.left + this.panelWidth + 2,
+            this.height - 33, 0xFF0D0B1A);
+        graphics.horizontalLine(this.left - 2, this.left + this.panelWidth + 1, 54, 0xFF785498);
+        graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFE9C696);
         if (this.selected != null) {
             graphics.centeredText(this.font, tr("level", this.level), this.width / 2, 36, 0xFFFFFFFF);
         }

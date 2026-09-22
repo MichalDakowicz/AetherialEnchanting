@@ -23,9 +23,8 @@ package aetherial.menu;
  *   <li>plus a title and margins, 30.
  * </ul>
  *
- * <p><b>Any two of those fit and all three do not</b>, side by side or otherwise. So two things changed. The
- * room and the ritual became <b>two pages behind a tab strip</b> rather than one long column — which is also
- * the shape section 3's other rituals will need, so the strip is built once instead of retrofitted three times.
+ * <p><b>Any two of those fit and all three do not</b>, side by side or otherwise. The
+ * room and rituals became <b>separate pages on an outer icon rail</b> rather than one long column.
  * And each role's qualifier moved <b>onto its own line</b>, folded into the right-hand figure, which costs the
  * two-line layout and keeps every word.
  *
@@ -33,8 +32,8 @@ package aetherial.menu;
  * all. That is worth more than the pixels: the old panel grew by a line for every absent role, so a player in a
  * bare room got the <i>tallest</i> possible screen at the exact moment they had the least to look at.
  *
- * <p><b>The worked item sits beside the tab strip rather than inside the extraction page</b>, so it stays
- * visible on both. It is the altar's subject, not one page's field, and a slot that vanished when the player
+ * <p><b>The worked item sits in the common header</b>, so it stays visible on every page. It is the altar's
+ * subject, not one page's field, and a slot that vanished when the player
  * looked at their room would be a slot they could still click on by accident.
  *
  * <p>Deliberately free of {@code net.minecraft} imports, per the workspace rule — this is arithmetic, and it
@@ -61,14 +60,15 @@ public final class AltarLayout {
 
     private static final int TITLE_Y = 8;
 
-    /** The tab strip, and the row the worked item shares with it. */
+    /** The worked item's header row; mode tabs sit outside the panel on a vertical rail. */
     private static final int TAB_ROW_Y = 20;
 
-    public static final int TAB_HEIGHT = 14;
+    public static final int TAB_HEIGHT = 28;
 
-    public static final int TAB_WIDTH = 62;
+    public static final int TAB_WIDTH = 27;
 
     private static final int TAB_GAP = 2;
+    public static final int TAB_OUTSIDE_GAP = 3;
 
     /** Where either page starts. Both begin at the same y, so switching tabs does not move the eye. */
     private static final int CONTENT_TOP = 40;
@@ -101,13 +101,16 @@ public final class AltarLayout {
 
     private AltarLayout() {}
 
-    /** The two pages, in the order their tabs sit in. */
+    /** The three pages, in the order their icons sit on the outer rail. */
     public enum Page {
         /** Section 2's structure panel: what the room contains, and what obstruction has cost it. */
         ROOM,
 
         /** Section 5's ritual: the item, its enchantments, the price, the commit. */
-        EXTRACTION
+        EXTRACTION,
+
+        /** Freely chosen enchantments, with their exact level and pedestal recipe visible before paying. */
+        INSCRIPTION
     }
 
     public static int titleY() {
@@ -119,15 +122,19 @@ public final class AltarLayout {
         return TITLE_Y;
     }
 
-    public static int tabY() {
-        return TAB_ROW_Y + (SLOT - TAB_HEIGHT) / 2;
+    public static int totalWidth() {
+        return PANEL_WIDTH + TAB_OUTSIDE_GAP + TAB_WIDTH;
+    }
+
+    public static int tabY(Page page) {
+        return TAB_ROW_Y + page.ordinal() * (TAB_HEIGHT + TAB_GAP);
     }
 
     public static int tabX(Page page) {
-        return LEFT_MARGIN + page.ordinal() * (TAB_WIDTH + TAB_GAP);
+        return PANEL_WIDTH + TAB_OUTSIDE_GAP;
     }
 
-    /** Top-right, on the tab strip's row. The item the altar is working on, visible from either page. */
+    /** Top-right in the header. The item the altar is working on, visible from every page. */
     public static int slotX() {
         return PANEL_WIDTH - LEFT_MARGIN - SLOT;
     }
@@ -163,7 +170,7 @@ public final class AltarLayout {
      * the other.
      */
     public static int actionY() {
-        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 4;
+        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 7;
     }
 
     public static int buttonX() {

@@ -122,5 +122,6 @@ public final class AeGameTests {
         EnchantCommandTests.register(event);
         IntegrityGrantTests.register(event);
         EnchantmentInspectionTests.register(event);
+        InscriptionTests.register(event);
     }
 }

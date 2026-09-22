@@ -40,8 +40,9 @@ class AltarLayoutTest {
     @Test
     @DisplayName("fits the smallest screen vanilla will ever hand out")
     void fitsTheGuaranteedScreen() {
-        assertTrue(AltarLayout.PANEL_WIDTH <= GUARANTEED_WIDTH,
-                "the panel is " + AltarLayout.PANEL_WIDTH + " wide against a guaranteed " + GUARANTEED_WIDTH);
+        assertTrue(AltarLayout.totalWidth() <= GUARANTEED_WIDTH,
+                "the panel and outer tabs are " + AltarLayout.totalWidth()
+                    + " wide against a guaranteed " + GUARANTEED_WIDTH);
         assertTrue(AltarLayout.height(ROLES) <= GUARANTEED_HEIGHT,
                 "the panel is " + AltarLayout.height(ROLES) + " tall against a guaranteed " + GUARANTEED_HEIGHT);
     }
@@ -67,12 +68,11 @@ class AltarLayoutTest {
     }
 
     @Test
-    @DisplayName("keeps the tab strip clear of the worked item")
+    @DisplayName("keeps the outer tab rail clear of the panel")
     void tabsDoNotReachTheWell() {
-        int stripEnd = AltarLayout.tabX(AltarLayout.Page.values()[AltarLayout.Page.values().length - 1])
-                + AltarLayout.TAB_WIDTH;
-        assertTrue(stripEnd < AltarLayout.slotX(),
-                "the tab strip ends at " + stripEnd + " and the well starts at " + AltarLayout.slotX());
+        assertTrue(AltarLayout.tabX(AltarLayout.Page.ROOM) >= AltarLayout.PANEL_WIDTH);
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.ROOM) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.tabY(AltarLayout.Page.EXTRACTION));
     }
 
     @Test

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["C C", "CFC", " S "],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "F": "minecraft:campfire",
+    "S": "minecraft:stone_bricks"
+  },
+  "result": {"id": "aetherial:brazier", "count": 1}
+}

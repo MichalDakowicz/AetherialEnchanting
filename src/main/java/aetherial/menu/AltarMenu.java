@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -18,16 +21,22 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.PedestalBlockEntity;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
+import aetherial.enchant.AeInscription;
+import aetherial.library.Library;
+import aetherial.library.LibraryEntry;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
 import aetherial.structure.ComponentRole;
+import aetherial.structure.AltarScan;
 import aetherial.structure.RoomSurvey;
 
 /**
@@ -68,6 +77,18 @@ public class AltarMenu extends AbstractContainerMenu {
     /** The one slot the altar owns. Everything after it in the slot list is the player's own inventory. */
     public static final int INPUT_SLOT = 0;
 
+    /** Disjoint from extraction's six row bits and its two curse-fate bits. */
+    public static final int INSCRIPTION_FLAG = 1 << 28;
+    private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
+
+    public static int inscriptionButtonId(int catalogIndex, int level, AeInscription.Source source) {
+        if (catalogIndex < 0 || catalogIndex > 0xffff || level < 1 || level > 255) {
+            throw new IllegalArgumentException("invalid inscription selection");
+        }
+        return INSCRIPTION_FLAG | (source == AeInscription.Source.LIBRARY ? LIBRARY_SOURCE_FLAG : 0)
+            | (catalogIndex << 8) | level;
+    }
+
     /**
      * Where the chosen curse's fate sits in the button id.
      *
@@ -101,30 +122,43 @@ public class AltarMenu extends AbstractContainerMenu {
      * times a constant — so only the used half travels.
      */
     private final int librarySize;
+    private final AeInscription.Offerings offerings;
+    private final Library library;
+    private final RegistryAccess registries;
+    private final List<BlockPos> pedestalPositions;
+    private final List<Holder<Enchantment>> inscriptionCatalog;
 
     /**
      * The item being worked on.
      *
-     * <p>A {@link SimpleContainer} rather than the block entity's own storage, and that is deliberate: the
-     * altar holds nothing between visits. An item left in the slot when the screen closes goes back to the
-     * player — see {@link #removed} — rather than sitting in a block for someone else to find, which is the
-     * behaviour every vanilla crafting-style surface has and the one players already expect.
+     * <p>The server slot is the altar block entity's persistent container. The client uses a local container
+     * that receives ordinary slot synchronisation; it never owns the saved stack.
      */
-    private final Container input = new SimpleContainer(1) {
-        @Override
-        public void setChanged() {
-            super.setChanged();
-            AltarMenu.this.slotsChanged(this);
-        }
-    };
+    private final Container input;
 
     /** Server side: built from the altar's cached survey and its shelves. */
     public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
                      int librarySize) {
+        this(containerId, inventory, access, room, librarySize,
+            new AeInscription.Offerings(0, 0, 0, 0), Library.EMPTY);
+    }
+
+    public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
+                     int librarySize, AeInscription.Offerings offerings, Library library) {
         super(AeMenus.ALTAR.get(), containerId);
         this.access = access;
         this.room = room;
         this.librarySize = librarySize;
+        this.offerings = offerings;
+        this.library = library;
+        this.registries = inventory.player.level().registryAccess();
+        this.inscriptionCatalog = AeInscription.catalog(this.registries);
+        this.pedestalPositions = this.access.evaluate(
+            (level, pos) -> AltarScan.componentsOf(level, pos, ComponentRole.PEDESTAL), List.of());
+        this.input = inventory.player.level().isClientSide()
+            ? new SimpleContainer(1)
+            : this.access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof AltarBlockEntity altar
+                ? altar.itemContainer() : new SimpleContainer(1), new SimpleContainer(1));
 
         // Anything may go in, including a bare stick. A slot that silently refused would leave the player
         // guessing; the verdict has a sentence for every reason it will not proceed, and "this has nothing to
@@ -133,7 +167,13 @@ public class AltarMenu extends AbstractContainerMenu {
         // Positioned from AltarLayout and not from anything about this room: the panel is a fixed size now, so
         // the slot is in the same place whatever the player has built. It used to move down as the room grew
         // absent roles, which was the panel growing a line per role -- see that class for why it does not.
-        this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY() + 1));
+        this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY() + 1) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                AltarMenu.this.slotsChanged(AltarMenu.this.input);
+            }
+        });
         this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(),
             AltarLayout.inventoryY(ComponentRole.values().length));
     }
@@ -141,7 +181,7 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */
     public AltarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer),
-            buffer.readVarInt());
+            buffer.readVarInt(), readOfferings(buffer), readLibrary(buffer));
     }
 
     /** What the panel draws. Never null; an altar in a bare room answers zero to everything. */
@@ -152,6 +192,30 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Books already shelved, as of opening. See the field's javadoc for why this is a snapshot. */
     public int librarySize() {
         return this.librarySize;
+    }
+
+    public AeInscription.Offerings offerings() {
+        return this.access.evaluate((level, pos) -> AeInscription.Offerings.of(
+            this.pedestalPositions.stream()
+                .map(level::getBlockEntity)
+                .filter(PedestalBlockEntity.class::isInstance)
+                .map(PedestalBlockEntity.class::cast)
+                .map(PedestalBlockEntity::offering)
+                .toList()), this.offerings);
+    }
+
+    public Library library() {
+        return this.library;
+    }
+
+    public List<Holder<Enchantment>> inscriptionCatalog() {
+        return this.inscriptionCatalog;
+    }
+
+    public AeInscription.Verdict inscriptionVerdict(Holder<Enchantment> enchantment, int level,
+                                                    AeInscription.Source source, Player player) {
+        return AeInscription.check(this.registries, this.input(), enchantment, level, source,
+            this.room, this.offerings(), this.library, AePurse.reading(player));
     }
 
     /** What is in the altar's slot right now. Correct on both sides — slots are synced. */
@@ -216,6 +280,10 @@ public class AltarMenu extends AbstractContainerMenu {
             return false;
         }
 
+        if ((buttonId & INSCRIPTION_FLAG) != 0) {
+            return this.inscribe(serverPlayer, buttonId);
+        }
+
         this.access.execute((level, pos) -> {
             if (!(level instanceof ServerLevel serverLevel)
                     || !(serverLevel.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
@@ -241,6 +309,34 @@ public class AltarMenu extends AbstractContainerMenu {
                 this.input.setChanged();
                 this.broadcastChanges();
             }
+        });
+        return true;
+    }
+
+    private boolean inscribe(ServerPlayer player, int buttonId) {
+        int catalogIndex = (buttonId >>> 8) & 0xffff;
+        int level = buttonId & 0xff;
+        List<Holder<Enchantment>> catalog = this.inscriptionCatalog();
+        if (catalogIndex >= catalog.size() || level < 1) {
+            return false;
+        }
+        AeInscription.Source source = (buttonId & LIBRARY_SOURCE_FLAG) != 0
+            ? AeInscription.Source.LIBRARY : AeInscription.Source.CRAFT;
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel levelWorld)
+                    || !(levelWorld.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
+                return;
+            }
+            AeInscription.Result result = AeInscription.perform(levelWorld, altar, AePurse.of(player),
+                this.input(), catalog.get(catalogIndex), level, source);
+            if (result.succeeded()) {
+                this.input.setItem(INPUT_SLOT, result.output());
+                this.broadcastChanges();
+            }
+            player.sendSystemMessage(Component.translatable(result.succeeded()
+                ? "message.aetherial.inscription.succeeded"
+                : "gui.aetherial.altar.inscription.refused."
+                    + result.verdict().name().toLowerCase(java.util.Locale.ROOT)), true);
         });
         return true;
     }
@@ -345,7 +441,6 @@ public class AltarMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        this.clearContainer(player, this.input);
     }
 
     /**
@@ -400,6 +495,39 @@ public class AltarMenu extends AbstractContainerMenu {
             buffer.writeVarInt(tally.count());
             buffer.writeDouble(tally.effectiveCount());
         });
+    }
+
+    public static void writeInscriptionSnapshot(RegistryFriendlyByteBuf buffer, AltarMenu menu) {
+        AeInscription.Offerings offerings = menu == null
+            ? new AeInscription.Offerings(0, 0, 0, 0) : menu.offerings();
+        buffer.writeVarInt(offerings.lapis());
+        buffer.writeVarInt(offerings.amethyst());
+        buffer.writeVarInt(offerings.diamonds());
+        buffer.writeVarInt(offerings.tomes());
+
+        Map<LibraryEntry, Integer> entries = menu == null ? Map.of() : menu.library().tallies();
+        buffer.writeVarInt(entries.size());
+        entries.forEach((entry, count) -> {
+            buffer.writeUtf(entry.enchantmentId());
+            buffer.writeVarInt(entry.level());
+            buffer.writeVarInt(count);
+        });
+    }
+
+    private static AeInscription.Offerings readOfferings(RegistryFriendlyByteBuf buffer) {
+        return new AeInscription.Offerings(buffer.readVarInt(), buffer.readVarInt(),
+            buffer.readVarInt(), buffer.readVarInt());
+    }
+
+    private static Library readLibrary(RegistryFriendlyByteBuf buffer) {
+        int size = buffer.readVarInt();
+        Map<LibraryEntry, Integer> entries = new LinkedHashMap<>();
+        for (int i = 0; i < size; i++) {
+            LibraryEntry entry = new LibraryEntry(buffer.readUtf(), buffer.readVarInt());
+            int count = buffer.readVarInt();
+            if (i < 4096) entries.put(entry, count);
+        }
+        return Library.of(entries);
     }
 
     private static RoomSurvey readSurvey(RegistryFriendlyByteBuf buffer) {
