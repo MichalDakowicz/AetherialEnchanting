@@ -119,4 +119,21 @@ class AltarLayoutTest {
         assertTrue(available >= 170,
                 "only " + available + "px for a refusal, which is not enough for a short sentence");
     }
+
+    @Test
+    @DisplayName("leaves the price sentence room to sit beside the commit button")
+    void theActionLineHasRoom() {
+        // The guard on a bug that reached a client: the ritual price and its odds were written on one line,
+        // which ran under the button and off the panel. The odds live on the title's line now, and what is
+        // left has to stay wide enough for the price alone -- "Stakes 322 essence and 1365 xp" is the longest
+        // either ritual can produce, about 150px in Minecraft's font.
+        //
+        // A string cannot be measured without a game, so what is asserted is the space rather than the text:
+        // widening the button or the margin until the price no longer fits fails here rather than in a client.
+        assertTrue(AltarLayout.actionTextWidth() >= 160,
+            "the action line has only " + AltarLayout.actionTextWidth() + "px for the price");
+
+        // And it genuinely stops where the button starts, rather than merely being a number.
+        assertTrue(AltarLayout.LEFT_MARGIN + AltarLayout.actionTextWidth() <= AltarLayout.buttonX());
+    }
 }

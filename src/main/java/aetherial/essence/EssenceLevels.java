@@ -135,6 +135,27 @@ public final class EssenceLevels {
     }
 
     /**
+     * How many whole levels a price in points would cost <b>this</b> player, from where they are standing.
+     *
+     * <p>The twin of {@code ExperiencePoints.levelsToSpend}, and it exists for the same reason: the altar
+     * charges in points so its price is the same wherever a player sits on the curve, and the panel says what
+     * that flat price costs <i>them</i>. Essence wants it slightly more than experience does — this class's own
+     * first sentence is that essence is <b>read, spent and lost in levels</b>, so a price quoted in points was
+     * the one figure on the altar in a unit the player never otherwise meets.
+     *
+     * <p>Measured as the drop in the player's own level rather than {@link #levelFor} of the cost. Those differ
+     * and only the first is true, because the levels are not the same size — which is the whole reason this
+     * curve was copied from vanilla's in the first place.
+     *
+     * <p>Clamps at zero rather than going negative, so a price the player cannot afford reads as "all of them"
+     * instead of as a nonsense. Reachable from a candidate row, which is priced whether or not it can be paid.
+     */
+    public static int levelsToSpend(long currentPoints, int cost) {
+        long after = Math.max(0L, currentPoints - Math.max(0, cost));
+        return levelFor(Math.max(0L, currentPoints)) - levelFor(after);
+    }
+
+    /**
      * How many points a player carrying {@code totalPoints} scatters when they die.
      *
      * <p>Vanilla's rule: seven a level, capped, and never more than they actually have. The last clause is not

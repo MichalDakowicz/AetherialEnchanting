@@ -179,6 +179,8 @@ levels** — the user's call, and it needed arithmetic the game will not do: `Pl
 the balance and is not, because `giveExperienceLevels` never touches it. `ExperiencePoints` mirrors vanilla's
 curve and is pinned by a test on the three totals every player knows.
 
+**The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` and `EssenceLevels.levelsToSpend` are the conversions and **nothing charges through either**. Both measure the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the levels are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands. **Essence wanted this more than experience did**: it is *read, spent and lost in levels* everywhere else in the mod — the HUD tank, the room page — so a price in points was the one figure on the altar in a unit a player never otherwise meets.
+
 **How many come off at once is the room's answer, not the item's**: §14 gives extraction to the Unbinding Stone
 and it is the **count** that matters, the same whole-steps curve Braziers use for depth. **Over-cap levels and
 curses are refused with named reasons** rather than priced — each has its own operation in the spec, and
@@ -186,6 +188,101 @@ laundering a curse into the library through the cheap door would delete §6 befo
 `ExtractionVerdict` extends §7's precedence rule by a tier — **item, then room, then pockets** — and **a
 gametest changed one of its answers**: a cursed-only sword used to be told "nothing on this to take", which is
 false in the way that matters.
+
+**And §5's other half is built: the over-cap extraction ritual**, which is the gap ordinary extraction has been
+naming since it was written. An over-cap level comes off for several times the price, and **it can fail — on
+failure nothing moves, and the player loses the stake**. That outcome is the only place in the mod where a
+player legitimately pays and receives nothing, so it is the case the suite is built around.
+
+**The player is never in a mode.** No toggle and no third tab: the operation is *derived from the rows that are
+ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of every
+accidental gamble ever shipped, and what replaces a confirmation dialog is that the button's label, the price
+and the **stated odds** all change in front of the player first. The screen cannot build a mixed selection and a
+packet can, so both operations refuse one by name.
+
+**One per ritual**, and the failure chance is the argument: a batch is either one roll deciding four of the most
+expensive prices in the mod, or four rolls producing a partial outcome — which §5 forbids outright. So the
+Unbinding Stone's *count* buys nothing here, though its presence still gates the operation.
+
+**Brazier reach gates it, and §5's own stated risk is the proof** rather than the rule being invented to make it
+harder. The section names one danger — over-cap books bypassing the altar's cost curve by trade — and that curve
+is gated by Brazier reach and nothing else, so without this a one-Brazier room could pull a Sharpness VIII out
+of a traded sword and own a level it could never have made.
+
+**The price is a multiplier on the ordinary one**, so a tuning pass cannot make a level dearer to pull and
+cheaper to gamble on. **Ambience buys better odds**, which is §14's own word "better" and the **first consumer
+the `PROCESS` contribution has ever had** — and the one of its three jobs buildable without §3's staging.
+`RitualRisk.MIN_FAILURE` is **a rule, not a tuning number**: a room decorated far enough to make a ritual safe
+would delete the section rather than tune it. It is *not* the mirror of `MIN_GROUNDING_FACTOR`, which the user
+overturned — that one was inferred, this one is a sentence §5 contains.
+
+**The order is the whole of the correctness**: decide, file into the library (reversible), take the price, *then*
+roll. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry,
+and therefore no gamble at all. Every other ordering leaks somewhere, and the javadoc walks each one.
+
+**Failure is told rather than shown, and that is labelled a placeholder.** §3 wants the screen to close and the
+ritual to play out in the world; none of that exists, and the alternative to an action-bar line is silence.
+Eight gametests, **each falsified** — every gate removed in turn fails exactly its own case — and **one was
+rewritten because the falsification caught it passing for the wrong reason**: the mixed-selection case fed the
+verdict a list already filtered to over-cap rows, so it could never have held the ordinary one it existed to
+refuse. **Nothing of this has been seen in a client.** All the numbers are in `ExtractionCost` and `RitualRisk`.
+
+**And §6 is built, which is the second ritual and the first thing in the mod that can make something
+permanent.** Vanilla's grindstone strips every enchantment and leaves the curses, so *a way to grind off
+curses* is a real gap — and §6's answer is not a new mechanic but **the instability system pointed backwards**.
+The ritual borrows §5's shape, which §6 asks for in as many words.
+
+**It does not spend integrity, and something already built settles that** rather than a decision being taken.
+Still-open 6 asked; it cannot. `AeIntegrityGrant`'s invariant is that *an item that can backlash has a pool and
+an item that cannot does not*, so a plain cursed sword has no pool — a ritual priced in integrity could not be
+performed on the items it exists for, and would fail silently. The price is essence and experience, and the
+resistance is the two rolls.
+
+**The lock is conditional on the failure rather than independent of it**, and that is three arguments at once:
+it is the only arrangement where the lock *means* something (the curse resisted, and this time it held), it
+makes "very small" true by construction since the odds are a product of two fractions, and it gives the Warding
+Obelisk **both** of §14's jobs — *purge odds, and cuts the permanent-lock chance* — without the two arguing.
+`CurseRemoval.MIN_FAILURE` is **a rule**; `MIN_LOCK` deliberately is **not**, and they are named separately for
+that reason.
+
+**The lock is 0.1%** (the user's number, 2026-09-22). It shipped at 2% for a day, picked so the warning would
+weigh something; that reversed because a permanent loss that size on a routine operation is one players route
+around by never purging at all, which kills the feature the fear was meant to season. **Two config keys, because
+there are two questions**: `permanent_curse_lock` is *should this exist here* (§6 requires the disable) and
+`curse_lock_chance` is *how rare*. A zero in a tuning field reads as "unset" to everyone who did not write it,
+which is why the off switch is not just "set it to 0".
+
+**The warning rounds away from zero**, which is why it has its own function rather than reusing
+`RitualRisk.successPercent` — and at a tenth of a per cent it needs **three bands**: whole numbers at 1%+, one
+decimal below (so `0.1%` prints exactly), and a literal `<0.1` below that, because a well-warded room reaches
+thousandths where `0.1` overstates twenty-five-fold and `0.0` denies it. The figure shown is the
+**unconditional** one, and the clause **leaves the line entirely** when the server has the lock off. §6 requires
+the warning before the player commits and this is it.
+
+**"Moved" is two fates and the player picks** (settled 2026-09-22, user's own answer): **to the shelves**,
+**onto a book**, or **destroyed**. §6 says *moved* and describes a held book; §4 calls a book the transport
+format minted on demand — two destinations for one verb, wanted at different moments, so the altar offers both
+rather than choosing. **Minting needs no item of ours**, which an earlier note here got wrong:
+`EnchantmentHelper.createBook` exists at 26.2 and `ItemStack.enchant` routes to `STORED_ENCHANTMENTS` on an
+`ENCHANTED_BOOK`, which is what makes the book **cargo rather than a book that curses its holder** — a gametest
+asserts that distinction, since the two look identical in a screenshot. What the old note had confused it with
+is §10's *tomes*, a reagent. **Only filing needs shelf space**, so a book is the fate that still works in a room
+with no library — which is what stops the Obelisk being useless without the Shelf.
+
+**The fate is a four-state click on the row** — untouched, *to the shelves*, *onto a book*, *will be destroyed*
+— because a row of buttons has nowhere to go: the action line already carries a price, the odds and the lock
+warning. **The cycle starts at the shelves** and rolling off the end resets there. **One curse per ritual**, and
+the lock is the argument rather than the price.
+
+`aetherial:locked_curses` is **a list of ids rather than a marker**, so one bad roll does not condemn an item's
+other curses, and it is **synced** because the altar must refuse a locked curse *by name* on the client looking
+at it. A locked curse **stays locked when the config key is turned off** — it records what happened, not a rule.
+`permanent_curse_lock` is the key, default true, and §6 made it a requirement rather than a courtesy.
+
+Ten gametests, **each falsified**. There is deliberately **no seam that forces a failure without a lock**, so
+the ordinary-failure case reads its result rather than dictating it. **Nothing of this has been seen in a
+client.** All the numbers are in `CurseRemoval`.
+
 
 **The altar has slots now**, and the javadoc that said it never would was right when it said it: extraction
 needs no tome and no unbuilt cost, so the interaction is real. **The whole selection rides in the button id** —
@@ -371,7 +468,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
 | `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
-| `essence/EssenceLevels.java` | Essence as **levels**. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
+| `essence/EssenceLevels.java` | Essence as **levels**, and `levelsToSpend` — what a points price costs *this* player. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
 | `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
 | `registry/AeEntities.java` | Entity types. One: the essence mote. |
 | `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |
@@ -387,12 +484,24 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
-| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer. **Game-free and unit-tested**, and the test pins vanilla's curve. |
-| `extract/ExtractionCost.java` | What a pull costs, in both currencies. **Game-free and unit-tested.** The **one home** for its numbers. |
+| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is *shown* to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip. |
+| `extract/ExtractionCost.java` | What a pull costs, in both currencies — **and what the over-cap ritual stakes**, as a multiplier on that rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
 | `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
+| `extract/OverCapVerdict.java` | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.** |
+| `extract/AeOverCapExtraction.java` | That ritual in a world. **The order of operations is the whole of the correctness** — decide, file, charge, *then* roll — and the javadoc walks every other ordering and where it leaks. |
+| `ritual/RitualRisk.java` | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule. |
+| `ritual/AeRitualDice.java` | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings. |
+| `gametest/OverCapRitualTests.java` | Does the ritual move it, charge the *ritual* price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason. |
+| `gametest/TestPurse.java` | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted. |
+| `curse/CurseFate.java` | To the shelves, onto a book, or destroyed. **Game-free.** Three because the user settled that the player picks; only the first needs shelf space, and the javadoc says why minting needs no item of ours. |
+| `curse/CurseRemoval.java` | §6's price and its two rolls. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is a rule and `MIN_LOCK` deliberately is not. |
+| `curse/CurseVerdict.java` | Whether the altar will force a curse off, and which refusal. **Game-free and unit-tested** — `LOCKED` first is the decision it turns on. |
+| `curse/AeCurseLock.java` | The permanent lock on a stack. The only class that touches the component. Appends, never replaces — one lock must not free another. |
+| `curse/AeCurseRemoval.java` | §6 in a world. Three outcomes, not two, and the lock is a failure that held rather than a third roll. |
+| `gametest/CurseRemovalTests.java` | Does a curse come off, do the three fates differ, and does a **locked curse stay locked**? Ten cases, **each falsified** — including that a minted book carries the curse as `STORED_ENCHANTMENTS` cargo rather than as an enchantment on itself. |
 | `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
 | `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
 | `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |
@@ -718,6 +827,26 @@ jars rather than downloading fresh ones — version skew between two dev clients
 ⚠ **Datagen with a dev client open leaves the client with new data and old classes**, and the first thing that
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
+
+⚠ **`./gradlew build` with a dev client open is the same hazard and looks like a mod bug.** `runClient` runs
+straight out of `build/classes/java/main`, so a rebuild rewrites class files under the live JVM. Anything
+already loaded keeps running; the next class the client loads for the *first* time comes from the new build, or
+is caught mid-write, and you get
+
+```
+java.lang.NoClassDefFoundError: aetherial/client/screen/AltarScreen$1
+Caused by: java.lang.ClassNotFoundException: aetherial.client.screen.AltarScreen$1
+```
+
+**The `$1` is the tell.** It is a synthetic — an enum switch-map or an anonymous class — which is loaded lazily
+the first time that switch runs, often minutes after the screen opened. So the crash lands nowhere near the
+edit and reads as a bug in whatever the player happened to click. This cost a test round on 2026-09-22: the
+report was "crashed on pedestal open" and the stack was the altar's room page, rewritten by a build in the same
+second. **Check the `.class` mtimes against the crash timestamp before believing any report of a
+`NoClassDefFoundError` on our own class.**
+
+Stopping the Gradle task is **not** enough — it kills the wrapper and leaves the spawned Minecraft JVM running.
+Close the client window, or check for a stray `java` process, before rebuilding.
 
 **Claude has no client.** Anything that needs a *rendered* world — a colour, a bar, a model — goes back to the
 user as a test row, not as a claim that it works. Anything that needs a live world but not a rendered one is a

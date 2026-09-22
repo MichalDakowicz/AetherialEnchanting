@@ -4,6 +4,8 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import aetherial.curse.CurseRemoval;
+
 /**
  * The mod's configuration — the first of it, and deliberately small.
  *
@@ -55,6 +57,55 @@ public final class AeConfig {
         )
         .define("full_grounding_cancels_backlash", true);
 
+    /**
+     * Whether a failed curse purge can lock the curse onto the item for ever.
+     *
+     * <p><b>Default true, and the class javadoc above has been promising this key since it was written.</b>
+     * Section 6 calls the lock the harshest outcome anywhere in the mod and says so deliberately — a curse
+     * should be something a player is genuinely afraid of rather than a chore with a known price — and in the
+     * same breath makes it disablable, because not every server or player wants a permanent-loss outcome and
+     * this one is severe enough that forcing it would cost the mod users.
+     *
+     * <p>Turning it off changes nothing else about the ritual: it still fails at the same rate, a failure still
+     * keeps the price, and the Warding Obelisk still buys better odds. So a world can be flipped either way at
+     * any point without an item on it becoming invalid — and a curse already locked stays locked, because the
+     * component is a record of something that happened rather than a rule being applied.
+     */
+    public static final ModConfigSpec.BooleanValue PERMANENT_CURSE_LOCK = BUILDER
+        .comment(
+            "Whether a failed curse purge at the altar can lock that curse onto the item permanently, so that",
+            "no further ritual will ever remove it. Warding Obelisks cut the chance. Set false for a world",
+            "where a failed purge only ever costs the price. Curses already locked stay locked either way."
+        )
+        .define("permanent_curse_lock", true);
+
+    /**
+     * How often a <b>failed</b> curse purge locks the curse on, before Warding Obelisks cut it.
+     *
+     * <p><b>A second key beside {@link #PERMANENT_CURSE_LOCK} rather than a replacement for it</b>, and the two
+     * are not the same question. The boolean is <i>should this outcome exist in my world at all</i>, which is
+     * what section 6 requires a server to be able to answer; this is <i>how rare should it be</i>, which is a
+     * tuning dial. Folding them into one number would have meant a server owner turning the feature off by
+     * finding and trusting a zero, and a zero in a tuning field reads as "unset" to everyone who did not write
+     * it.
+     *
+     * <p><b>It is the conditional chance, not the one the GUI shows.</b> The lock is rolled only on a purge
+     * that has already failed, so the chance of <i>committing</i> a purge and losing the curse for ever is this
+     * multiplied by the failure chance — at the default, and one Obelisk, about a tenth of a per cent. The GUI
+     * states that product, because that is the number a player is being asked to accept.
+     *
+     * <p>Ranged rather than free, because a probability outside zero-to-one is not a tuning choice but a bug,
+     * and a config value must never be able to make a world behave in a way no code path was written for.
+     */
+    public static final ModConfigSpec.DoubleValue CURSE_LOCK_CHANCE = BUILDER
+        .comment(
+            "How often a FAILED curse purge locks the curse onto the item for ever, before Warding Obelisks",
+            "cut it. This is the chance given a failure, not the chance of committing a purge and losing the",
+            "curse -- the altar shows that product, which at the default and one Obelisk is about 0.1%.",
+            "Set permanent_curse_lock to false to turn the outcome off entirely rather than setting this to 0."
+        )
+        .defineInRange("curse_lock_chance", CurseRemoval.BASE_LOCK, 0.0, 1.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private AeConfig() {}
@@ -69,6 +120,28 @@ public final class AeConfig {
      */
     public static boolean fullGroundingCancelsBacklash() {
         return FULL_GROUNDING_CANCELS_BACKLASH.get();
+    }
+
+    /**
+     * The live value, as the plain boolean the game-free classes want.
+     *
+     * <p>Read at the moment the roll is taken rather than snapshotted, for the reason the class javadoc gives:
+     * {@code ConfigValue#get()} already caches until a reload clears it, so holding a copy here would mean a
+     * {@code /reload} changed the file and not the game.
+     */
+    public static boolean permanentCurseLock() {
+        return PERMANENT_CURSE_LOCK.get();
+    }
+
+    /**
+     * The live value, as the plain double the game-free curve wants.
+     *
+     * <p>Exists so {@link CurseRemoval} can stay free of {@code net.minecraft} and of NeoForge both — it takes
+     * the base as an argument and never learns where it came from, which is the same arrangement
+     * {@code BacklashChance} has with Grounding's flag and the reason both unit-test without a game.
+     */
+    public static double curseLockChance() {
+        return CURSE_LOCK_CHANCE.get();
     }
 
     /**

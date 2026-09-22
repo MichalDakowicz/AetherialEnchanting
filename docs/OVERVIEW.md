@@ -243,6 +243,15 @@ from 29 to 30 is 109 points and the bar from 0 to 1 is 7 — so a price in level
 eight times what it costs a new one for the same service. Vanilla accepts that for its own surfaces; this mod
 does not have to, and the altar's price is the same wherever a player sits on the curve.
 
+**It is *shown* in levels, scaled to the player** (settled 2026-09-22, the user's own call), and that is not a
+reversal of the sentence above. The charge stays flat in points; what the panel states is **how many levels this
+price costs you from where you are standing** — eleven at level 30, five at level 40, for the same 850 points.
+Charging the flat thing and showing the player what it means to them is the whole of it: the balance decision is
+kept and made *legible* instead of being hidden behind a unit nobody's HUD displays. `ExperiencePoints.
+levelsToSpend` is the conversion, and **nothing charges through it**. **Essence is shown the same way**, and wants it more than experience does: `EssenceLevels`' own first sentence is that essence is *read, spent and lost in levels* — the HUD tank shows a level and so does the room page — so a price in points was the one figure on the altar in a unit the player never otherwise meets. A price too small to drop a level reads
+`<1` rather than `0`, for the same reason the lock warning has bands: a figure that rounds a real cost away
+teaches players to stop reading figures.
+
 **A batch costs the sum of its parts, with no discount for doing several at once.** The stones already pay for
 themselves in tempo, and a price break would mean the same four enchantments cost different amounts depending on
 how the player happened to click.
@@ -295,8 +304,65 @@ gear if they are willing to gamble resources on it.
 Failure costing resources but never the item is deliberate: it is a gamble the player can afford to lose, so
 they will actually take it.
 
-**Not built.** Ordinary extraction refuses an over-cap level with a named reason rather than pricing one, which
-keeps the ritual an honest gap instead of a silent omission.
+#### It is built, and here is what the paragraphs above turned into
+
+**The player is never in a mode.** There is no toggle and no third tab: the operation is *derived from the rows
+that are ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of
+every accidental gamble ever shipped, and the alternative chosen instead of a confirmation dialog is that the
+button's **label**, the **price** and the **stated odds** all change in front of the player before they can
+press it. The screen cannot build a mixed selection and a packet can, so both operations refuse one by name —
+`OVER_CAP_NEEDS_RITUAL` on the ordinary side and `NOT_OVER_CAP` on the ritual's.
+
+**One enchantment per ritual**, and the failure chance is the whole argument. The Unbinding Stone's *count* is
+ordinary extraction's batch rule and buys nothing here, because a batch would have to be either one roll
+deciding four of the most expensive prices in the mod at once — the worst thing a gamble can feel like — or four
+rolls, which produces a partial outcome. Section 5 forbids those outright. Its *presence* still gates the
+operation, because §14 gives extraction to that role and this is extraction.
+
+**The room's Brazier reach gates it, and this section's own stated risk is the proof.** The one danger named
+above is that *over-cap books would become the server economy and bypass the altar's cost curve — the thing
+gating the whole mod — by trade*, and that curve is gated by Brazier reach and by nothing else (§14,
+`UpgradeVerdict.NEEDS_MORE_BRAZIERS`). Without this rule a player with one Brazier buys a Sharpness VIII from a
+trader, pulls the VIII into a book, and owns a level their room could never have made. That is the bypass,
+verbatim. Measured with `steps` rather than `has`, so a walled-in Brazier barely answers it.
+
+**The price is a multiplier on the ordinary one, not a second curve.** Two independent formulas would drift
+apart on the first tuning pass; a multiplier means every future edit to the ordinary slope reaches both
+operations, so a level that got dearer to pull cannot quietly get cheaper to gamble on. It climbs with depth —
+five times at depth one, nine at depth three — because depth is where liquidity does the most damage: a deep
+level is the mod's whole progression curve wearing a book's shape. The numbers are in `ExtractionCost` and are
+provisional.
+
+**Ambience buys better odds, and it is the first consumer the `PROCESS` contribution has ever had.** §14 gives
+the free tier three jobs — rituals are *faster, cheaper and better* — and this is "better". It is the right one
+of the three to build first because it is the only one needing no ritual staging to be felt: speed needs §3's
+ticks, cost needs a second opinion about every price in the mod, and odds are one multiplication.
+**Multiplicative, not subtractive**, for the reason Grounding's term in `BacklashChance` is: a flat subtraction
+would take a shallow ritual to exactly zero at a *different* amount of ambience than it would a deep one.
+
+**`RitualRisk.MIN_FAILURE` is a rule, not a tuning number.** A room decorated far enough to drive the chance to
+nothing would delete this section rather than tune it — a gamble with no losing side is a purchase. It is the
+same standing `BacklashChance.MAX_CHANCE` has, pointing the other way: that one forbids certain failure of a
+*use*, this one forbids certain success of a *ritual*. Note it is **not** the mirror of `MIN_GROUNDING_FACTOR`,
+which was a rule this file's author inferred and the user then overturned; this one is a sentence the section
+actually contains. If a perfectly safe ritual is ever wanted, that constant is where the decision lands and
+these paragraphs have to change with it.
+
+**The order of operations is the whole of the correctness.** Decide against the real world, file into the
+library (reversible), take the price, *then* roll. Rolling last is not cosmetic: rolling first and paying after
+would mean a failed roll followed by a purse that refuses — a ritual that failed and cost nothing, which is a
+free retry and therefore no gamble at all. Filing before charging means a room a shelf short of what the count
+said costs the player nothing. Every ordering that is not this one leaks somewhere.
+
+**Failure is told, not shown, and that is labelled a placeholder.** §3 requires the ritual to close the screen
+and play out in the world, where the loss is visible; none of that staging exists. The alternative to an
+action-bar line is *silence*, and a player who stakes several hundred essence, loses the roll and is shown
+nothing at all has been handed a bug rather than a gamble. §3 replaces it.
+
+**Eight gametests, each falsified** — every gate removed in turn fails exactly its own case and nothing else,
+and one of them was rewritten because the falsification caught it passing for the wrong reason: the mixed-
+selection case fed the verdict a list that had already been filtered to over-cap rows, so it could never have
+contained the ordinary one it existed to refuse. **Nothing of this has been seen in a client.**
 
 ---
 
@@ -328,6 +394,94 @@ Two things follow from that, and both are requirements rather than suggestions:
 - **It must be stated plainly in the ritual GUI before the player commits**, with the current odds shown. A
   rare permanent loss that the player was warned about is tense; the same loss unannounced is a trap, and
   players never forgive a trap.
+
+### It is built, and here is what those paragraphs turned into
+
+**It does not spend integrity, and something already built settles that** rather than a decision being taken.
+Still-open 6 asked whether resisting costs integrity; it cannot. The invariant `AeIntegrityGrant` enforces is
+that *an item that can backlash has a pool and an item that cannot does not*, so an ordinary cursed sword —
+which is what nearly every cursed item in a world is — carries no pool at all. A ritual priced in integrity
+would be one that could not be performed on the items it exists for, and the failure would be silent. So the
+price is essence and experience like every other ritual, and the resistance is expressed in the two things that
+make this one frightening: **it fails, and a failure can be permanent.**
+
+**The lock is conditional on the failure, not independent of it.** This section names two bad outcomes and does
+not say how they relate; they are built as one roll and then another — the purge rolls to fail, and *only a
+failure* rolls to lock. Three reasons, in the order they mattered. It is the only arrangement in which the lock
+**means** something in the fiction: the curse resisted, and this time the resistance held for good. It makes
+"a very small chance" true by construction, since the unconditional odds are the product of two fractions. And
+it gives the Warding Obelisk **both** of §14's jobs at once — *purge odds, and cuts the permanent-lock chance* —
+without the two arguing, so building the room helps twice over on the harshest outcome in the mod.
+
+**`CurseRemoval.MIN_FAILURE` is a rule, not a tuning number**, the same standing `RitualRisk.MIN_FAILURE` has: a
+purge that a big enough room made certain would turn the harshest thing here into a chore with a known price,
+which is exactly what this section says a curse must not become. **`MIN_LOCK` is *not*** — nothing here requires
+the lock to stay possible in every room, so a tuning pass may take it to zero for the deepest rooms. The two are
+named separately for that reason.
+
+**The lock is a tenth of a per cent** (set 2026-09-22, the user's own number). It shipped at 2% for one day,
+chosen so the warning would *weigh* something — on the reasoning that a risk a player does not feel is not a
+risk. That reversed on contact with how players actually respond to a permanent loss on a routine operation:
+they do not accept it and move on, they **route around it by never purging at all**, which kills the feature the
+fear was meant to season. At a tenth of a per cent the lock stops being a tax and becomes a story, which is what
+this section means when it asks for a curse to be something a player is genuinely afraid of.
+
+**It is also configurable, in two keys that answer two different questions.** `permanent_curse_lock` is *should
+this outcome exist in my world at all* — the disable this section requires. `curse_lock_chance` is *how rare
+should it be*. Folding them into one number would have meant a server owner turning the feature off by finding
+and trusting a zero, and a zero in a tuning field reads as "unset" to everyone who did not write it.
+
+**The warning rounds away from zero, and that is why it has its own function** — and at a tenth of a per cent it
+needs three bands rather than one. At a per cent or more, a whole number. Below that, one decimal, because
+`0.1%` is the shipped figure and has to be printable exactly. Below *that*, a literal `<0.1`, because a
+well-warded room drives this to thousandths of a per cent where printing `0.1` overstates it twenty-five times
+and printing `0.0` denies it. **The figure shown is the unconditional one** — the conditional would understate
+what is being warned about, and the failure chance alone would not mention it. And when a server has turned the
+lock off, the clause **leaves the line entirely** rather than reading `0%`: a warning about something that
+cannot happen trains players to ignore warnings.
+
+**"Moved" is two fates, not one, and the player picks between them** (settled 2026-09-22). This section says
+*moved* and describes the player *holding a cursed book*; section 4 says a book is the **transport format, not
+the storage format**, minted on demand. Read together those are two destinations for one verb, and the user's
+answer was that **the choice is the player's, in the GUI**. So the altar offers three: **to the shelves**, **onto
+a book**, or **destroyed**.
+
+That is the right answer rather than a split difference, because the two conserving destinations are wanted at
+different moments: a curse pulled off gear you are about to wear wants filing and forgetting, and a curse you
+mean to sell or bury has to be something you can carry. An altar that picked one would be making a logistics
+decision for the player every single time.
+
+**Minting needs no item of this mod's own**, which an earlier note in this repo got wrong. Vanilla's enchanted
+book carries any enchantment — curses included — in `STORED_ENCHANTMENTS`, and `EnchantmentHelper.createBook`
+mints one; `ItemStack.enchant` routes to the stored component on an `ENCHANTED_BOOK` rather than to
+`ENCHANTMENTS`, which is exactly what makes the book **cargo rather than a cursed book that curses its
+holder**. What that earlier note had confused this with is §10's aetherial *tomes*, which are a reagent and a
+different thing. A gametest asserts the distinction, because the two would look identical in a screenshot.
+
+**Only one of the three needs shelf space**, which is what gives `LIBRARY_FULL` its conditional shape — and
+**a book is the fate that still works in a room with no library at all**. That matters more than it sounds: it
+is what stops the Warding Obelisk being useless without the Aetherial Shelf, which §14 never asks for.
+
+**The fate is a four-state click on the row, and there is no mode toggle anywhere on this screen.** A cursed row
+cycles — untouched, *to the shelves*, *onto a book*, *will be destroyed* — and names which it is set to. A row
+of buttons was the obvious shape and there is no room for one: the action line already has to carry a price, the
+odds and the lock warning, which is this section's own requirement. **The cycle starts at the shelves**, the
+tidiest of the two conserving fates, and rolling off the end resets there — so a row turned back on never
+silently arrives set to destroy.
+
+**One curse per ritual**, and the lock is the argument rather than the price: a batch would have to attribute a
+single bad roll to one of several curses or to all of them, and an item that lost four at once to one unlucky
+number would be four times the punishment described above, arrived at by an implementation detail.
+
+**`aetherial:locked_curses` is a list of ids rather than a marker**, so locking one curse does not condemn the
+rest of an item's curses — and it is network-synchronised, because the altar has to refuse a locked curse *by
+name* on the client that is looking at it. **A locked curse stays locked when the config key is turned off**:
+the component records something that happened rather than a rule being applied.
+
+**Ten gametests, each falsified.** Every gate removed in turn fails its own case and nothing unexplained
+beside it. There is deliberately **no seam that forces a failure without a lock** — that would be a third coin
+existing only for a test — so the ordinary-failure case reads the result rather than dictating it and asserts
+what is true of both failures. **Nothing of this has been seen in a client.**
 
 ---
 
@@ -1255,9 +1409,22 @@ line carries the decision and the question it left behind.
 
 **Rituals and operations**
 
-6. What resisting costs a curse removal — whether it consumes integrity, and the failure odds.
-7. The permanent-curse-lock chance, as a number, and the config key that disables it.
-8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals.
+6. ~~What resisting costs a curse removal — whether it consumes integrity~~ **— it does not, and the
+   integrity invariant settles it rather than a decision being taken: a plain cursed item has no pool at all,
+   so a ritual priced in integrity could not be performed on the items it exists for.** The **failure odds**
+   are still open, provisional in `CurseRemoval` and at no call site.
+7. ~~The permanent-curse-lock chance, as a number, and the config key that disables it.~~ **Both settled
+   2026-09-22.** The chance is **a tenth of a per cent** all-in at one Warding Obelisk — the user's own number,
+   cut from the 2% it shipped at for a day, because a permanent loss that size on a routine operation is one
+   players route around by never purging. The keys are **`permanent_curse_lock`** (default true; the disable
+   this section requires) and **`curse_lock_chance`** (the rate), and they are two keys because *should this
+   exist* and *how rare* are two questions. `CurseRemoval.BASE_LOCK` is the conditional default the second one
+   overrides; `lockChance()` is the all-in figure the GUI states.
+8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals. *(The
+   over-cap half is now **built and does fail** — see section 5 — so what is left open is narrower than it was:
+   whether the ordinary operation should join it. The shape is there to be reused if so; `RitualRisk` is one
+   curve serving both fallible rituals on purpose, so that a player who has learned what the odds look like on
+   one does not have to learn a second shape.)*
 9. Whether this mod's own enchantments have over-cap levels of their own, on top of their base range. (Their
    *source* is settled: declared per enchantment — section 9, and it turned out to need no new mechanism at
    all, since `#minecraft:in_enchanting_table` already is that field. The four backlash-native powers ship
@@ -1295,7 +1462,12 @@ line carries the decision and the question it left behind.
 15. ~~The exact contents of the cheap-tier tag~~ **— shipped as `aetherial:components/ambience`: amethyst
     block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
     `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
-    contributions ambience makes — speed, cost, quirks — are one number or three.
+    contributions ambience makes — speed, cost, quirks — are one number or three. *(One of the three now has a
+    consumer: **ambience buys better odds on a fallible ritual**, in `RitualRisk.AMBIENCE_RELIEF_PER_STEP` and
+    provisional. That is section 14's own word "better" rather than a new job, and it was the one of the three
+    buildable without section 3's ritual staging. It reads the role's **whole steps**, so it sits on the same
+    curve as a Brazier's reach and an Unbinding Stone's batch — a player who has learned that four of something
+    is worth two steps has learned it for every role at once.)*
 16. ~~The name of the passive integrity-repair enchantment~~ **— it is Renewal** (2026-09-21), and it is
     built. **How fast it repairs is still open**, and so is what a point costs: both are provisional in
     `RenewalRepair` and at no call site, at one point per level every hundred ticks for one essence each. The

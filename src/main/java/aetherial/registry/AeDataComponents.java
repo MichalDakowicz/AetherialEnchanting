@@ -1,5 +1,7 @@
 package aetherial.registry;
 
+import java.util.List;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -104,6 +106,32 @@ public final class AeDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> STASIS_READY_AT =
         DATA_COMPONENTS.registerComponentType("stasis_ready_at", builder -> builder
             .persistent(Codec.LONG));
+
+    /**
+     * Section 6 — the curses that are locked onto this item and that no further ritual will ever remove.
+     *
+     * <p>The harshest outcome anywhere in the mod, and the section says so deliberately: a curse should be
+     * something a player is genuinely afraid of rather than a chore with a known price. This is where that
+     * outcome is written down, because it has to survive the world being saved — a lock the game forgot on
+     * reload would be a punishment with a workaround, which is worse than none at all.
+     *
+     * <p><b>A list of enchantment ids rather than a marker.</b> An item can carry several curses and each is
+     * pulled by its own ritual, so locking one must not lock the rest; a bare flag would make the first bad
+     * roll condemn every curse on the item, which is several times the punishment the section describes.
+     *
+     * <p><b>Ids as strings, matching {@code LibraryEntry}</b>, and for the same reason it gives: an id is the
+     * one key both logical sides can compute without agreeing on anything first, and an enchantment whose
+     * registry entry has gone away — a datapack removed between sessions — must not make the component fail to
+     * load. A locked curse whose enchantment no longer exists is harmless; a stack that would not decode is not.
+     *
+     * <p><b>Network-synchronised.</b> The altar's screen has to refuse a locked curse by name on the client
+     * that is looking at it, and a client that could not see the lock would draw a purge button for a ritual
+     * the server will always refuse.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<String>>> LOCKED_CURSES =
+        DATA_COMPONENTS.registerComponentType("locked_curses", builder -> builder
+            .persistent(Codec.STRING.listOf())
+            .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())));
 
     private AeDataComponents() {}
 }

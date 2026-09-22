@@ -200,4 +200,51 @@ class EssenceLevelsTest {
             assertEquals(0, EssenceLevels.dropOnDeath(0));
         }
     }
+
+    @Test
+    @DisplayName("charges a rich player fewer levels than a poor one for the same points")
+    void theSamePriceIsFewerLevelsHigherUp() {
+        // Why the altar shows a price this way at all: it charges a flat number of points so the cost is the
+        // same wherever a player sits on the curve, and this is what that flatness looks like to the player.
+        // The twin of the assertion in ExperiencePointsTest, and it has to hold for both currencies or the two
+        // halves of one price line would be scaled differently.
+        int price = 200;
+        long poor = EssenceLevels.pointsForLevel(10);
+        long rich = EssenceLevels.pointsForLevel(50);
+
+        assertTrue(EssenceLevels.levelsToSpend(rich, price) < EssenceLevels.levelsToSpend(poor, price));
+    }
+
+    @Test
+    @DisplayName("measures the drop in the player's own level, not the size of the price")
+    void itIsAFactAboutThePlayerNotThePrice() {
+        // levelFor(cost) is a fact about the number; levelsToSpend is a fact about this player paying it. The
+        // levels are not the same size -- which is the whole reason this curve was copied from vanilla's.
+        int price = 200;
+        long rich = EssenceLevels.pointsForLevel(50);
+
+        assertEquals(50 - EssenceLevels.levelFor(rich - price), EssenceLevels.levelsToSpend(rich, price));
+    }
+
+    @Test
+    @DisplayName("never reports a negative number of levels")
+    void clampsAPriceThePlayerCannotAfford() {
+        // Reachable from a candidate row, which is priced whether or not it can be paid for. A negative would
+        // render as "-3", which is worse than the overstatement of saying it costs them everything.
+        long broke = EssenceLevels.pointsForLevel(3);
+        assertTrue(EssenceLevels.levelsToSpend(broke, 1_000_000) >= 0);
+        assertEquals(3, EssenceLevels.levelsToSpend(broke, 1_000_000));
+    }
+
+    @Test
+    @DisplayName("costs nothing when nothing is charged")
+    void freeIsFree() {
+        assertEquals(0, EssenceLevels.levelsToSpend(EssenceLevels.pointsForLevel(30), 0));
+    }
+
+    @Test
+    @DisplayName("costs a bank of nothing nothing, rather than going under")
+    void anEmptyBankIsNotNegative() {
+        assertEquals(0, EssenceLevels.levelsToSpend(0, 500));
+    }
 }

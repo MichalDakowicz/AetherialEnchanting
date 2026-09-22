@@ -65,4 +65,47 @@ class ExtractionCostTest {
         assertEquals(ExtractionCost.essenceFor(1), ExtractionCost.essenceFor(0));
         assertEquals(ExtractionCost.experienceFor(1), ExtractionCost.experienceFor(-4));
     }
+
+    @Test
+    @DisplayName("makes the over-cap ritual cost several times an ordinary pull")
+    void theRitualIsExpensive() {
+        // Section 5 calls it "an expensive ritual" in as many words, and the number has a job: free movement of
+        // over-cap levels would make over-cap books the server economy and bypass the altar's cost curve, which
+        // is the thing gating the whole mod, by trade.
+        //
+        // Asserted as a multiple rather than as a figure, so a tuning pass on the ordinary price cannot make the
+        // ritual cheap without this failing.
+        assertTrue(ExtractionCost.ritualEssenceFor(6, 1) > 2 * ExtractionCost.essenceFor(6));
+        assertTrue(ExtractionCost.ritualExperienceFor(6, 1) > 2 * ExtractionCost.experienceFor(6));
+    }
+
+    @Test
+    @DisplayName("makes a deeper level cost more to pull than a shallower one at the same level")
+    void theRitualScalesWithDepth() {
+        // Depth is where liquidity does the most damage: a deep level is the mod's whole progression curve
+        // wearing a book's shape. The price climbing faster than the level does is what keeps the cheapest
+        // route to a Sharpness VIII being to build the room that makes one.
+        assertTrue(ExtractionCost.ritualEssenceFor(8, 3) > ExtractionCost.ritualEssenceFor(8, 1));
+        assertTrue(ExtractionCost.ritualExperienceFor(8, 3) > ExtractionCost.ritualExperienceFor(8, 1));
+    }
+
+    @Test
+    @DisplayName("keeps the ritual price tied to the ordinary one")
+    void theRitualIsAMultipleRatherThanASecondCurve() {
+        // The decision the two RITUAL_ constants encode: a multiplier rather than an independent formula, so
+        // every future edit to the ordinary slope reaches both operations. A level that got dearer to pull must
+        // not be able to quietly get cheaper to gamble on.
+        assertEquals(0, ExtractionCost.ritualEssenceFor(5, 2) % ExtractionCost.essenceFor(5));
+        assertEquals(0, ExtractionCost.ritualExperienceFor(5, 2) % ExtractionCost.experienceFor(5));
+    }
+
+    @Test
+    @DisplayName("treats a depth below one as depth one rather than as a free ritual")
+    void clampsNonsenseDepths() {
+        // OverCapVerdict refuses a depth of zero before the price is asked for, so this cannot arrive from the
+        // mod's own path. It can arrive from a screen drawing a figure for a row it should not have drawn, and
+        // a wrong number there is a far better outcome than a crash.
+        assertEquals(ExtractionCost.ritualEssenceFor(5, 1), ExtractionCost.ritualEssenceFor(5, 0));
+        assertEquals(ExtractionCost.ritualExperienceFor(5, 1), ExtractionCost.ritualExperienceFor(5, -2));
+    }
 }

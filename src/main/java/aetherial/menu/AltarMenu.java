@@ -7,6 +7,7 @@ import java.util.Map;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -19,9 +20,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.curse.AeCurseRemoval;
+import aetherial.curse.CurseFate;
 import aetherial.extract.AeExtraction;
+import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
-import aetherial.extract.ExtractionVerdict;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
 import aetherial.structure.ComponentRole;
@@ -64,6 +67,27 @@ import aetherial.structure.RoomSurvey;
 public class AltarMenu extends AbstractContainerMenu {
     /** The one slot the altar owns. Everything after it in the slot list is the player's own inventory. */
     public static final int INPUT_SLOT = 0;
+
+    /**
+     * Where the chosen curse's fate sits in the button id.
+     *
+     * <p>Far above {@code AltarLayout.MAX_ROWS} on purpose, so growing the row limit can never reach it — and
+     * well inside the positive range of the {@code VarInt} the button packet carries at 26.2, so the click is
+     * still a positive id when only this is set.
+     *
+     * <p><b>Two bits rather than one flag</b>, because section 6's choice turned out to be three-way: the user
+     * settled that the player picks between filing the curse, minting it onto a book, and destroying it. A
+     * single {@code DESTROY_FLAG} could only ever have carried two of those.
+     */
+    public static final int FATE_SHIFT = 20;
+
+    /** The two bits {@link #FATE_SHIFT} names, as a mask. */
+    public static final int FATE_MASK = 0b11 << FATE_SHIFT;
+
+    /** That fate, as a button id can carry it. */
+    public static int fateBits(CurseFate fate) {
+        return fate.ordinal() << FATE_SHIFT;
+    }
 
     private final ContainerLevelAccess access;
 
@@ -166,7 +190,18 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Commits an extraction. The button id <i>is</i> the selection — see the class javadoc.
+     * Commits whichever of the two extractions the selection describes. The button id <i>is</i> the selection —
+     * see the class javadoc.
+     *
+     * <p><b>There is no mode bit, and that is deliberate.</b> Section 5's over-cap ritual is a different
+     * operation with a different price, a different batch rule and a real failure chance, and the obvious way
+     * to reach it would be a toggle the player sets first. A hidden mode is the shape of every accidental
+     * gamble ever shipped. So the operation is <i>derived from the rows that are ticked</i>: an over-cap row
+     * means the ritual, and the screen changes the button's label, the price and the stated odds in front of
+     * the player before they can press it. A mixed selection belongs to neither and is refused by both —
+     * {@code ExtractionVerdict.OVER_CAP_NEEDS_RITUAL} on one side and {@code OverCapVerdict.NOT_OVER_CAP} on
+     * the other — which is also why the server derives it from its own candidate list rather than from
+     * anything the client said.
      *
      * <p>Server side only in practice, because that is where the packet lands; the guard is against a client
      * that calls it locally to feel responsive, which would run the ritual against a world it cannot change and
@@ -188,18 +223,116 @@ public class AltarMenu extends AbstractContainerMenu {
             }
 
             ItemStack stack = this.input();
-            ExtractionVerdict verdict = AeExtraction.perform(
-                serverLevel, altar, AePurse.of(serverPlayer), stack, this.chosen(buttonId));
+            List<AeExtraction.Candidate> chosen = this.chosen(buttonId);
+
+            boolean moved;
+            if (chosen.stream().anyMatch(AeExtraction.Candidate::curse)) {
+                moved = this.purge(serverLevel, altar, serverPlayer, stack, chosen, fateOf(buttonId));
+            } else if (chosen.stream().anyMatch(AeExtraction.Candidate::overCap)) {
+                moved = this.ritual(serverLevel, altar, serverPlayer, stack, chosen);
+            } else {
+                moved = AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
+            }
 
             // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
             // setItem, and an item whose components changed underneath it would keep showing its old tooltip
             // until something else happened to dirty the menu.
-            if (verdict.allowed()) {
+            if (moved) {
                 this.input.setChanged();
                 this.broadcastChanges();
             }
         });
         return true;
+    }
+
+    /**
+     * Section 5's over-cap ritual, and the one place in the mod where a player is told an outcome rather than
+     * shown one.
+     *
+     * <p><b>An action-bar line is a placeholder and is labelled one.</b> Section 3 is explicit that the GUI is
+     * for the decision and the world is for the drama — the ritual should close the screen and play out over
+     * ticks, with the failure happening where the player can see it. None of that staging exists yet, and the
+     * alternative to a message is <i>silence</i>: a player who stakes several hundred essence, loses the roll
+     * and is shown nothing at all has been given a bug rather than a gamble. Section 5 requires the loss to be
+     * legible, so it is legible in the cheapest way that is honest, and section 3 will replace it.
+     *
+     * <p>Only a success dirties the slot, which is why this returns what it does. A failure changed the purse
+     * and nothing else.
+     */
+    private boolean ritual(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
+                           List<AeExtraction.Candidate> chosen) {
+        AeOverCapExtraction.Result result =
+            AeOverCapExtraction.perform(level, altar, AePurse.of(player), stack, chosen);
+
+        if (result.ran()) {
+            // 26.2 note: Player#displayClientMessage is gone. ServerPlayer#sendSystemMessage(Component,
+            // boolean overlay) replaces it, and overlay = true is the action bar -- the workspace API
+            // notes already carry the rename.
+            player.sendSystemMessage(Component.translatable(result.succeeded()
+                ? "message.aetherial.ritual.succeeded"
+                : "message.aetherial.ritual.failed"), true);
+        }
+        return result.succeeded();
+    }
+
+    /**
+     * Section 6's forced curse removal.
+     *
+     * <p><b>Three outcomes rather than two</b>, so unlike the over-cap ritual this cannot report with a
+     * boolean's worth of message: a purge that failed and a purge that locked the curse on for ever are the
+     * same amount of essence and completely different news. The lock is the harshest thing the mod can do to a
+     * player and section 6 requires it to be legible; being told it in the same breath as an ordinary failure
+     * would be the mod hiding its own worst outcome.
+     *
+     * <p><b>A lock dirties the slot as surely as a success does</b>, which is why this returns what it does.
+     * Nothing came off the item, but something was written to it.
+     */
+    private boolean purge(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
+                          List<AeExtraction.Candidate> chosen, CurseFate fate) {
+        AeCurseRemoval.Result result =
+            AeCurseRemoval.perform(level, altar, AePurse.of(player), stack, chosen, fate);
+
+        // The minted book, handed over here because this is where a real player is -- AeCurseRemoval takes a
+        // Purse rather than a ServerPlayer so a gametest can reach it at all, which means it can build the
+        // stack and cannot give it away. Dropped at the player's feet when the inventory is full, which is
+        // what every vanilla surface does and is the only alternative to deleting what they just paid for.
+        if (!result.minted().isEmpty() && !player.getInventory().add(result.minted())) {
+            player.drop(result.minted(), false);
+        }
+
+        if (result.ran()) {
+            String key;
+            if (!result.succeeded()) {
+                key = result.locked() ? "message.aetherial.curse.locked" : "message.aetherial.curse.resisted";
+            } else {
+                key = switch (fate) {
+                    case TO_LIBRARY -> "message.aetherial.curse.filed";
+                    case TO_BOOK -> "message.aetherial.curse.booked";
+                    case DESTROYED -> "message.aetherial.curse.destroyed";
+                };
+            }
+            player.sendSystemMessage(Component.translatable(key), true);
+        }
+        return result.succeeded() || result.locked();
+    }
+
+    /**
+     * Which fate the click asked for.
+     *
+     * <p>The one piece of this screen that is <b>not</b> derivable from the ticked rows, because it is a
+     * decision about an operation rather than about an enchantment — so it rides in two bits beside the mask.
+     * They sit far above {@code AltarLayout.MAX_ROWS}, so they can never collide with a row, and
+     * {@link #chosen} already ignores every bit up there.
+     *
+     * <p><b>An unrecognised value means {@link CurseFate#TO_LIBRARY}</b>, which is the first of the two fates
+     * that conserve the curse. Two bits carry four values and the enum has three, so one is reachable from a
+     * malformed packet — and it resolves to the option that destroys nothing, which is the right way round for
+     * a rule section 6 states as conservation-unless-asked.
+     */
+    private static CurseFate fateOf(int buttonId) {
+        int index = (buttonId & FATE_MASK) >>> FATE_SHIFT;
+        CurseFate[] fates = CurseFate.values();
+        return index < fates.length ? fates[index] : CurseFate.TO_LIBRARY;
     }
 
     /**
