@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.AeConfig;
@@ -72,10 +74,15 @@ public final class AeCurseRemoval {
      * @param succeeded whether the curse came off.
      * @param locked    whether the failure was the permanent one. Never true unless {@code ran} is true and
      *                  {@code succeeded} is false — a lock is a kind of failure, not a third roll.
+     * @param minted    the cursed book a {@link CurseFate#TO_BOOK} purge produced, or empty for every other
+     *                  outcome. <b>Handed back rather than given</b>, and that is the {@link Purse} seam again:
+     *                  putting a stack into an inventory needs a {@code ServerPlayer}, and an operation typed
+     *                  on one would be an operation no gametest could reach — the 26.2 synced-attachment trap
+     *                  in the API notes. {@code AltarMenu} does the giving, where a real player already is.
      */
-    public record Result(CurseVerdict verdict, boolean ran, boolean succeeded, boolean locked) {
+    public record Result(CurseVerdict verdict, boolean ran, boolean succeeded, boolean locked, ItemStack minted) {
         private static Result refused(CurseVerdict verdict) {
-            return new Result(verdict, false, false, false);
+            return new Result(verdict, false, false, false, ItemStack.EMPTY);
         }
     }
 
@@ -142,9 +149,10 @@ public final class AeCurseRemoval {
         AeExtraction.Candidate candidate = chosen.getFirst();
         LibraryEntry entry = AeLibrary.entryOf(candidate.enchantment(), candidate.level());
 
-        // Conservation first, and only when the player asked for it. Held before the stake is placed so that a
-        // shelf which filled up between the verdict and now costs nothing rather than costing a ritual price
-        // for a curse with nowhere to go.
+        // Conservation first, and only when the player asked for the shelf. Held before the stake is placed so
+        // that a shelf which filled up between the verdict and now costs nothing rather than costing a ritual
+        // price for a curse with nowhere to go. TO_BOOK needs no such reservation: a book is minted out of
+        // nothing at the end, so there is no resource to hold and nothing to give back if the roll is lost.
         boolean filed = false;
         if (fate.needsLibrarySpace()) {
             if (!altar.file(level, entry)) {
@@ -176,7 +184,7 @@ public final class AeCurseRemoval {
             if (locked) {
                 AeCurseLock.lock(stack, candidate.enchantment());
             }
-            return new Result(CurseVerdict.ALLOWED, true, false, locked);
+            return new Result(CurseVerdict.ALLOWED, true, false, locked, ItemStack.EMPTY);
         }
 
         ItemEnchantments.Mutable remaining =
@@ -191,6 +199,18 @@ public final class AeCurseRemoval {
         } else {
             stack.set(DataComponents.ENCHANTMENTS, left);
         }
-        return new Result(CurseVerdict.ALLOWED, true, true, false);
+
+        // Minted only now, after the roll is won -- a book handed over before the dice would be a curse that
+        // existed twice for as long as the failure branch took to undo it, and undoing a stack already in a
+        // player's hand is not something this class can do.
+        //
+        // Vanilla's own helper, and vanilla's own item: EnchantmentHelper.createBook writes through
+        // ItemStack.enchant, which routes to STORED_ENCHANTMENTS on an ENCHANTED_BOOK rather than to
+        // ENCHANTMENTS. That is what makes the book cargo rather than a cursed book that curses its holder --
+        // and it is why section 4's "transport format" needs no item of this mod's own.
+        ItemStack minted = fate == CurseFate.TO_BOOK
+            ? EnchantmentHelper.createBook(new EnchantmentInstance(candidate.enchantment(), candidate.level()))
+            : ItemStack.EMPTY;
+        return new Result(CurseVerdict.ALLOWED, true, true, false, minted);
     }
 }

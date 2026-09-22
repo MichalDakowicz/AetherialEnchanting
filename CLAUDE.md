@@ -248,24 +248,30 @@ that reason.
 rounding prints `0%` — not a small warning but the absence of one. The figure shown is the **unconditional**
 one. §6 requires the warning before the player commits and this is it.
 
-**The fate is a three-state click on the row** — untouched, *will be moved*, *will be destroyed* — because a
-separate toggle has nowhere to go: the action line already carries a price, the odds and the lock warning.
-**Moved is the default** and resets whenever the row is turned off. **One curse per ritual**, and the lock is
-the argument rather than the price.
+**"Moved" is two fates and the player picks** (settled 2026-09-22, user's own answer): **to the shelves**,
+**onto a book**, or **destroyed**. §6 says *moved* and describes a held book; §4 calls a book the transport
+format minted on demand — two destinations for one verb, wanted at different moments, so the altar offers both
+rather than choosing. **Minting needs no item of ours**, which an earlier note here got wrong:
+`EnchantmentHelper.createBook` exists at 26.2 and `ItemStack.enchant` routes to `STORED_ENCHANTMENTS` on an
+`ENCHANTED_BOOK`, which is what makes the book **cargo rather than a book that curses its holder** — a gametest
+asserts that distinction, since the two look identical in a screenshot. What the old note had confused it with
+is §10's *tomes*, a reagent. **Only filing needs shelf space**, so a book is the fate that still works in a room
+with no library — which is what stops the Obelisk being useless without the Shelf.
+
+**The fate is a four-state click on the row** — untouched, *to the shelves*, *onto a book*, *will be destroyed*
+— because a row of buttons has nowhere to go: the action line already carries a price, the odds and the lock
+warning. **The cycle starts at the shelves** and rolling off the end resets there. **One curse per ritual**, and
+the lock is the argument rather than the price.
 
 `aetherial:locked_curses` is **a list of ids rather than a marker**, so one bad roll does not condemn an item's
 other curses, and it is **synced** because the altar must refuse a locked curse *by name* on the client looking
 at it. A locked curse **stays locked when the config key is turned off** — it records what happened, not a rule.
 `permanent_curse_lock` is the key, default true, and §6 made it a requirement rather than a courtesy.
 
-Eight gametests, **each falsified**. There is deliberately **no seam that forces a failure without a lock**, so
+Ten gametests, **each falsified**. There is deliberately **no seam that forces a failure without a lock**, so
 the ordinary-failure case reads its result rather than dictating it. **Nothing of this has been seen in a
 client.** All the numbers are in `CurseRemoval`.
 
-⚠ **What "moved" means is a stated assumption, not a settled decision.** It files the curse into the **library**,
-the only destination that exists — §4's minted book is the transport format and nothing mints one. §6's own
-sentence is that the player is then *holding a cursed book*, which needs minting either way. **Ask before
-building on it**; it is a one-line change at the filing step, and §6 carries the same note.
 
 **The altar has slots now**, and the javadoc that said it never would was right when it said it: extraction
 needs no tome and no unbuilt cost, so the interaction is real. **The whole selection rides in the button id** —
@@ -479,12 +485,12 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `ritual/AeRitualDice.java` | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings. |
 | `gametest/OverCapRitualTests.java` | Does the ritual move it, charge the *ritual* price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason. |
 | `gametest/TestPurse.java` | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted. |
-| `curse/CurseFate.java` | Moved or destroyed. **Game-free.** An enum of two rather than a boolean, because conservation is a rule and stepping outside it should have had to be said. |
+| `curse/CurseFate.java` | To the shelves, onto a book, or destroyed. **Game-free.** Three because the user settled that the player picks; only the first needs shelf space, and the javadoc says why minting needs no item of ours. |
 | `curse/CurseRemoval.java` | §6's price and its two rolls. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is a rule and `MIN_LOCK` deliberately is not. |
 | `curse/CurseVerdict.java` | Whether the altar will force a curse off, and which refusal. **Game-free and unit-tested** — `LOCKED` first is the decision it turns on. |
 | `curse/AeCurseLock.java` | The permanent lock on a stack. The only class that touches the component. Appends, never replaces — one lock must not free another. |
 | `curse/AeCurseRemoval.java` | §6 in a world. Three outcomes, not two, and the lock is a failure that held rather than a third roll. |
-| `gametest/CurseRemovalTests.java` | Does a curse come off, do the two fates differ, and does a **locked curse stay locked**? Eight cases, **each falsified**. |
+| `gametest/CurseRemovalTests.java` | Does a curse come off, do the three fates differ, and does a **locked curse stay locked**? Ten cases, **each falsified** — including that a minted book carries the curse as `STORED_ENCHANTMENTS` cargo rather than as an enchantment on itself. |
 | `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
 | `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
 | `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |

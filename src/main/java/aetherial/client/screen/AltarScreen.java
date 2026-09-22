@@ -141,11 +141,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /**
      * What should happen to a ticked curse.
      *
-     * <p>Section 6 makes this a choice taken before the ritual runs, and {@link CurseFate#MOVED} is the default
-     * because conservation is the mod's rule — destroying substance is a thing a player has to reach for. Reset
-     * whenever the selection is cleared, so a row turned back on never arrives already set to destroy.
+     * <p>Section 6 makes this a choice taken before the ritual runs, and the user settled that it is
+     * <b>three-way</b> — file it, mint it onto a book, or destroy it. {@link CurseFate#TO_LIBRARY} is where the
+     * cycle starts because it is the tidiest of the two conserving fates and costs the player no inventory
+     * slot; {@link CurseFate#DESTROYED} is last because the mod's rule is conservation unless someone says
+     * otherwise. Reset whenever the selection is cleared, so a row turned back on never arrives already set to
+     * destroy.
      */
-    private CurseFate curseFate = CurseFate.MOVED;
+    private CurseFate curseFate = CurseFate.TO_LIBRARY;
 
     private @Nullable Button commit;
 
@@ -256,23 +259,33 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     }
 
     /**
-     * Steps a cursed row through its three states: untouched, moved, destroyed.
+     * Steps a cursed row through its four states: untouched, to the shelves, to a book, destroyed.
+     *
+     * <p><b>A cycle rather than a row of buttons</b>, and the reason is space rather than taste: the action
+     * line already has to carry a price, the odds and section 6's lock warning, and the row itself is the only
+     * place left that is about this one curse. The row names the state it is in, so the choice is never hidden.
      *
      * <p>Clearing the rest of the selection first is what keeps the panel describing one operation — a curse
      * cannot ride with an ordinary pull or with the over-cap ritual, and the server refuses a selection that
-     * tries. The fate resets to {@link CurseFate#MOVED} whenever the row is turned off, so a row turned back on
-     * never silently arrives already set to destroy.
+     * tries. Rolling off the end resets to {@link CurseFate#TO_LIBRARY}, so a row turned back on never silently
+     * arrives already set to destroy.
      */
     private void cycleCurse(int index) {
         boolean wasOn = (this.selection & (1 << index)) != 0;
         if (!wasOn) {
             this.selection = 1 << index;
-            this.curseFate = CurseFate.MOVED;
-        } else if (this.curseFate == CurseFate.MOVED) {
-            this.curseFate = CurseFate.DESTROYED;
-        } else {
+            this.curseFate = CurseFate.TO_LIBRARY;
+            this.refreshCommit();
+            return;
+        }
+
+        this.curseFate = switch (this.curseFate) {
+            case TO_LIBRARY -> CurseFate.TO_BOOK;
+            case TO_BOOK -> CurseFate.DESTROYED;
+            case DESTROYED -> CurseFate.TO_LIBRARY;
+        };
+        if (this.curseFate == CurseFate.TO_LIBRARY) {
             this.selection = 0;
-            this.curseFate = CurseFate.MOVED;
         }
         this.refreshCommit();
     }
@@ -349,8 +362,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private void commit() {
         if (this.selection != 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             int id = this.selection;
-            if (this.isPurge() && this.curseFate == CurseFate.DESTROYED) {
-                id |= AltarMenu.DESTROY_FLAG;
+            if (this.isPurge()) {
+                id |= AltarMenu.fateBits(this.curseFate);
             }
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
         }
@@ -621,9 +634,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             // The row names the fate it is set to, which is what keeps the three-state click legible: a control
             // whose state a player cannot read is a control they will click past.
             right = ticked
-                ? Component.translatable(this.curseFate == CurseFate.DESTROYED
-                    ? "gui.aetherial.altar.curse_destroy"
-                    : "gui.aetherial.altar.curse_move")
+                ? Component.translatable(switch (this.curseFate) {
+                    case TO_LIBRARY -> "gui.aetherial.altar.curse_to_library";
+                    case TO_BOOK -> "gui.aetherial.altar.curse_to_book";
+                    case DESTROYED -> "gui.aetherial.altar.curse_destroy";
+                })
                 : Component.translatable("gui.aetherial.altar.curse");
         } else if (candidate.overCap()) {
             right = Component.translatable("gui.aetherial.altar.row_price",

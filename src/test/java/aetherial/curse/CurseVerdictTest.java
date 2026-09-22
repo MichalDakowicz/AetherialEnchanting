@@ -1,6 +1,8 @@
 package aetherial.curse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,13 +30,13 @@ class CurseVerdictTest {
     @Test
     @DisplayName("allows one curse in a room with an obelisk")
     void allowsTheOrdinaryCase() {
-        assertEquals(CurseVerdict.ALLOWED, decide(one(), CurseFate.MOVED, 1, 16));
+        assertEquals(CurseVerdict.ALLOWED, decide(one(), CurseFate.TO_LIBRARY, 1, 16));
     }
 
     @Test
     @DisplayName("asks for an item before anything else")
     void itemFirst() {
-        assertEquals(CurseVerdict.NOTHING_IN_SLOT, CurseVerdict.decide(false, one(), CurseFate.MOVED, 0, 0,
+        assertEquals(CurseVerdict.NOTHING_IN_SLOT, CurseVerdict.decide(false, one(), CurseFate.TO_LIBRARY, 0, 0,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
@@ -42,7 +44,7 @@ class CurseVerdictTest {
     @DisplayName("tells an uncursed item this ritual is not for it")
     void noCurseBeatsNothingChosen() {
         assertEquals(CurseVerdict.NO_CURSE,
-            decide(new CurseVerdict.Choice(0, 0, 0, false), CurseFate.MOVED, 4, 16));
+            decide(new CurseVerdict.Choice(0, 0, 0, false), CurseFate.TO_LIBRARY, 4, 16));
     }
 
     @Test
@@ -50,7 +52,7 @@ class CurseVerdictTest {
     void refusesAMixedSelection() {
         // The selection the screen cannot build and a packet can. Every operation on this panel refuses one.
         assertEquals(CurseVerdict.NOT_A_CURSE,
-            decide(new CurseVerdict.Choice(1, 2, 1, false), CurseFate.MOVED, 4, 16));
+            decide(new CurseVerdict.Choice(1, 2, 1, false), CurseFate.TO_LIBRARY, 4, 16));
     }
 
     @Test
@@ -61,7 +63,7 @@ class CurseVerdictTest {
         // is impossible -- and it is the cruellest sentence the mod can produce, so it has to be the first one
         // said rather than the last.
         CurseVerdict.Choice locked = new CurseVerdict.Choice(1, 1, 1, true);
-        assertEquals(CurseVerdict.LOCKED, CurseVerdict.decide(true, locked, CurseFate.MOVED, 0, 0,
+        assertEquals(CurseVerdict.LOCKED, CurseVerdict.decide(true, locked, CurseFate.TO_LIBRARY, 0, 0,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
@@ -69,7 +71,7 @@ class CurseVerdictTest {
     @DisplayName("offers the unticking before it offers a building project")
     void oneAtATimeBeatsTheRoomGates() {
         assertEquals(CurseVerdict.ONE_AT_A_TIME,
-            decide(new CurseVerdict.Choice(2, 2, 2, false), CurseFate.MOVED, 0, 0));
+            decide(new CurseVerdict.Choice(2, 2, 2, false), CurseFate.TO_LIBRARY, 0, 0));
     }
 
     @Test
@@ -77,32 +79,45 @@ class CurseVerdictTest {
     void needsAnObelisk() {
         // Section 14 gives that role curse purging, and its count scales the odds twice over. A room with none
         // can do nothing here at all.
-        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, decide(one(), CurseFate.MOVED, 0, 16));
+        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, decide(one(), CurseFate.TO_LIBRARY, 0, 16));
     }
 
     @Test
-    @DisplayName("only makes a full library a refusal when the curse is being moved")
-    void libraryOnlyMattersWhenMoving() {
-        // The second decision this class turns on. Destroying a curse needs nowhere to put it, so a full
-        // library is simply not a fact about that operation -- and telling a player to clear a shelf they are
-        // not going to use is the same mistake as naming a Brazier that would not have helped.
-        assertEquals(CurseVerdict.LIBRARY_FULL, decide(one(), CurseFate.MOVED, 4, 0));
+    @DisplayName("only makes a full library a refusal when the curse is going to the shelves")
+    void libraryOnlyMattersWhenFiling() {
+        // The second decision this class turns on, and the user's three-way answer is what gives it teeth: of
+        // the three fates only one needs shelf space, so a full library refuses exactly one of them. Telling a
+        // player to clear a shelf they were never going to use is the same mistake as naming a Brazier that
+        // would not have helped -- and with TO_BOOK it would be worse than useless, since that fate is the one
+        // that still works in a room with no library at all.
+        assertEquals(CurseVerdict.LIBRARY_FULL, decide(one(), CurseFate.TO_LIBRARY, 4, 0));
+        assertEquals(CurseVerdict.ALLOWED, decide(one(), CurseFate.TO_BOOK, 4, 0));
         assertEquals(CurseVerdict.ALLOWED, decide(one(), CurseFate.DESTROYED, 4, 0));
+    }
+
+    @Test
+    @DisplayName("keeps the two conserving fates together and the destroying one apart")
+    void conservationIsThePairing() {
+        // The line the mod's own rule is drawn along, asserted so that adding a fourth fate has to decide which
+        // side it is on rather than defaulting to one silently.
+        assertTrue(CurseFate.TO_LIBRARY.conserves());
+        assertTrue(CurseFate.TO_BOOK.conserves());
+        assertFalse(CurseFate.DESTROYED.conserves());
     }
 
     @Test
     @DisplayName("says what is true of the room before what is true of the pockets")
     void roomBeforePockets() {
-        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, CurseVerdict.decide(true, one(), CurseFate.MOVED, 0, 16,
+        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 0, 16,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
     @Test
     @DisplayName("names the essence shortfall before the experience one")
     void essenceBeforeExperience() {
-        assertEquals(CurseVerdict.NOT_ENOUGH_ESSENCE, CurseVerdict.decide(true, one(), CurseFate.MOVED, 4, 16,
+        assertEquals(CurseVerdict.NOT_ENOUGH_ESSENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16,
             new CurseVerdict.Price(0, 60, 0, 320)));
-        assertEquals(CurseVerdict.NOT_ENOUGH_EXPERIENCE, CurseVerdict.decide(true, one(), CurseFate.MOVED, 4, 16,
+        assertEquals(CurseVerdict.NOT_ENOUGH_EXPERIENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16,
             new CurseVerdict.Price(RICH, 60, 0, 320)));
     }
 }

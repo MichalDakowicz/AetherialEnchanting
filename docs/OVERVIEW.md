@@ -417,12 +417,34 @@ least one, and shows nothing only when the chance is genuinely nothing, which is
 lock off in config gets. The figure shown is the **unconditional** one: the conditional figure would understate
 the thing being warned about, and the failure chance alone would not mention it.
 
-**The fate is a choice on the row, and there is no mode toggle anywhere on this screen.** A cursed row cycles —
-untouched, *will be moved*, *will be destroyed* — and names which it is set to. A separate toggle widget was the
-obvious shape and there is no room for one: the action line already has to carry a price, the odds and the lock
-warning, which is this section's own requirement. **Moved is the default**, because conservation is the mod's
-rule and destroying substance is a thing a player has to reach for; it resets to moved whenever the row is
-turned off, so a row turned back on never silently arrives set to destroy.
+**"Moved" is two fates, not one, and the player picks between them** (settled 2026-09-22). This section says
+*moved* and describes the player *holding a cursed book*; section 4 says a book is the **transport format, not
+the storage format**, minted on demand. Read together those are two destinations for one verb, and the user's
+answer was that **the choice is the player's, in the GUI**. So the altar offers three: **to the shelves**, **onto
+a book**, or **destroyed**.
+
+That is the right answer rather than a split difference, because the two conserving destinations are wanted at
+different moments: a curse pulled off gear you are about to wear wants filing and forgetting, and a curse you
+mean to sell or bury has to be something you can carry. An altar that picked one would be making a logistics
+decision for the player every single time.
+
+**Minting needs no item of this mod's own**, which an earlier note in this repo got wrong. Vanilla's enchanted
+book carries any enchantment — curses included — in `STORED_ENCHANTMENTS`, and `EnchantmentHelper.createBook`
+mints one; `ItemStack.enchant` routes to the stored component on an `ENCHANTED_BOOK` rather than to
+`ENCHANTMENTS`, which is exactly what makes the book **cargo rather than a cursed book that curses its
+holder**. What that earlier note had confused this with is §10's aetherial *tomes*, which are a reagent and a
+different thing. A gametest asserts the distinction, because the two would look identical in a screenshot.
+
+**Only one of the three needs shelf space**, which is what gives `LIBRARY_FULL` its conditional shape — and
+**a book is the fate that still works in a room with no library at all**. That matters more than it sounds: it
+is what stops the Warding Obelisk being useless without the Aetherial Shelf, which §14 never asks for.
+
+**The fate is a four-state click on the row, and there is no mode toggle anywhere on this screen.** A cursed row
+cycles — untouched, *to the shelves*, *onto a book*, *will be destroyed* — and names which it is set to. A row
+of buttons was the obvious shape and there is no room for one: the action line already has to carry a price, the
+odds and the lock warning, which is this section's own requirement. **The cycle starts at the shelves**, the
+tidiest of the two conserving fates, and rolling off the end resets there — so a row turned back on never
+silently arrives set to destroy.
 
 **One curse per ritual**, and the lock is the argument rather than the price: a batch would have to attribute a
 single bad roll to one of several curses or to all of them, and an item that lost four at once to one unlucky
@@ -433,17 +455,10 @@ rest of an item's curses — and it is network-synchronised, because the altar h
 name* on the client that is looking at it. **A locked curse stays locked when the config key is turned off**:
 the component records something that happened rather than a rule being applied.
 
-**Eight gametests, each falsified.** Every gate removed in turn fails its own case and nothing unexplained
+**Ten gametests, each falsified.** Every gate removed in turn fails its own case and nothing unexplained
 beside it. There is deliberately **no seam that forces a failure without a lock** — that would be a third coin
 existing only for a test — so the ordinary-failure case reads the result rather than dictating it and asserts
 what is true of both failures. **Nothing of this has been seen in a client.**
-
-⚠ **What "moved" means is an explicitly stated assumption, not a settled decision.** It files the curse into the
-**library**, which is the only destination that exists — §4's *minted book* is the transport format and nothing
-mints one yet. This section's own words are that the player is then *holding a cursed book to bury, sell to the
-magician, or put on something they do not care about*, and that sentence needs minting either way. If the
-intended reading was that the purge itself should produce a held book, it is a one-line change at the filing
-step and this paragraph is the record of the question.
 
 ---
 

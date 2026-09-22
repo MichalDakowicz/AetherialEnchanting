@@ -69,13 +69,25 @@ public class AltarMenu extends AbstractContainerMenu {
     public static final int INPUT_SLOT = 0;
 
     /**
-     * The bit that says a curse purge should destroy the curse rather than file it.
+     * Where the chosen curse's fate sits in the button id.
      *
      * <p>Far above {@code AltarLayout.MAX_ROWS} on purpose, so growing the row limit can never reach it — and
      * well inside the positive range of the {@code VarInt} the button packet carries at 26.2, so the click is
      * still a positive id when only this is set.
+     *
+     * <p><b>Two bits rather than one flag</b>, because section 6's choice turned out to be three-way: the user
+     * settled that the player picks between filing the curse, minting it onto a book, and destroying it. A
+     * single {@code DESTROY_FLAG} could only ever have carried two of those.
      */
-    public static final int DESTROY_FLAG = 1 << 20;
+    public static final int FATE_SHIFT = 20;
+
+    /** The two bits {@link #FATE_SHIFT} names, as a mask. */
+    public static final int FATE_MASK = 0b11 << FATE_SHIFT;
+
+    /** That fate, as a button id can carry it. */
+    public static int fateBits(CurseFate fate) {
+        return fate.ordinal() << FATE_SHIFT;
+    }
 
     private final ContainerLevelAccess access;
 
@@ -280,10 +292,25 @@ public class AltarMenu extends AbstractContainerMenu {
         AeCurseRemoval.Result result =
             AeCurseRemoval.perform(level, altar, AePurse.of(player), stack, chosen, fate);
 
+        // The minted book, handed over here because this is where a real player is -- AeCurseRemoval takes a
+        // Purse rather than a ServerPlayer so a gametest can reach it at all, which means it can build the
+        // stack and cannot give it away. Dropped at the player's feet when the inventory is full, which is
+        // what every vanilla surface does and is the only alternative to deleting what they just paid for.
+        if (!result.minted().isEmpty() && !player.getInventory().add(result.minted())) {
+            player.drop(result.minted(), false);
+        }
+
         if (result.ran()) {
-            String key = result.succeeded()
-                ? (fate == CurseFate.DESTROYED ? "message.aetherial.curse.destroyed" : "message.aetherial.curse.moved")
-                : result.locked() ? "message.aetherial.curse.locked" : "message.aetherial.curse.resisted";
+            String key;
+            if (!result.succeeded()) {
+                key = result.locked() ? "message.aetherial.curse.locked" : "message.aetherial.curse.resisted";
+            } else {
+                key = switch (fate) {
+                    case TO_LIBRARY -> "message.aetherial.curse.filed";
+                    case TO_BOOK -> "message.aetherial.curse.booked";
+                    case DESTROYED -> "message.aetherial.curse.destroyed";
+                };
+            }
             player.sendSystemMessage(Component.translatable(key), true);
         }
         return result.succeeded() || result.locked();
@@ -293,15 +320,19 @@ public class AltarMenu extends AbstractContainerMenu {
      * Which fate the click asked for.
      *
      * <p>The one piece of this screen that is <b>not</b> derivable from the ticked rows, because it is a
-     * decision about an operation rather than about an enchantment — so it rides as a flag bit beside the mask.
-     * {@link #DESTROY_FLAG} sits far above {@code AltarLayout.MAX_ROWS}, so it can never collide with a row,
-     * and {@link #chosen} already ignores every bit up there.
+     * decision about an operation rather than about an enchantment — so it rides in two bits beside the mask.
+     * They sit far above {@code AltarLayout.MAX_ROWS}, so they can never collide with a row, and
+     * {@link #chosen} already ignores every bit up there.
      *
-     * <p><b>Absent means {@link CurseFate#MOVED}</b>, which is the conservation rule section 6 sets as the
-     * default. A malformed packet therefore asks for the option that destroys nothing.
+     * <p><b>An unrecognised value means {@link CurseFate#TO_LIBRARY}</b>, which is the first of the two fates
+     * that conserve the curse. Two bits carry four values and the enum has three, so one is reachable from a
+     * malformed packet — and it resolves to the option that destroys nothing, which is the right way round for
+     * a rule section 6 states as conservation-unless-asked.
      */
     private static CurseFate fateOf(int buttonId) {
-        return (buttonId & DESTROY_FLAG) != 0 ? CurseFate.DESTROYED : CurseFate.MOVED;
+        int index = (buttonId & FATE_MASK) >>> FATE_SHIFT;
+        CurseFate[] fates = CurseFate.values();
+        return index < fates.length ? fates[index] : CurseFate.TO_LIBRARY;
     }
 
     /**

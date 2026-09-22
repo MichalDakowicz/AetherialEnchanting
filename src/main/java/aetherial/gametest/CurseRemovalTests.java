@@ -6,6 +6,7 @@ import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
@@ -54,6 +56,8 @@ public final class CurseRemovalTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "curse_purge_moves_the_curse_to_the_shelf", CurseRemovalTests::moves);
         AeGameTest.register(event, "curse_purge_can_destroy_instead_of_moving", CurseRemovalTests::destroys);
+        AeGameTest.register(event, "curse_purge_can_mint_the_curse_onto_a_book", CurseRemovalTests::mints);
+        AeGameTest.register(event, "curse_purge_to_a_book_needs_no_library", CurseRemovalTests::booksNeedNoShelf);
         AeGameTest.register(event, "curse_purge_charges_and_keeps_the_price_on_failure",
             CurseRemovalTests::failureKeepsThePrice);
         AeGameTest.register(event, "curse_purge_can_lock_the_curse_on_for_good", CurseRemovalTests::locks);
@@ -69,7 +73,7 @@ public final class CurseRemovalTests {
         AltarBlockEntity altar = room(helper, 1, 1);
         ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
 
-        AeCurseRemoval.Result result = purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.MOVED);
+        AeCurseRemoval.Result result = purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_LIBRARY);
         if (!result.verdict().allowed()) {
             helper.fail(Component.literal("the altar refused the purge: " + result.verdict()));
         }
@@ -113,6 +117,78 @@ public final class CurseRemovalTests {
     }
 
     /**
+     * The third fate, and the one the user asked for: the curse comes off <b>onto a book in your hands</b>.
+     *
+     * <p>Section 6's own sentence — the player is then holding a cursed book to bury, sell or put on something
+     * they do not care about — and section 4's transport format. It needs <b>no item of this mod's own</b>,
+     * which an earlier note in this repo got wrong: vanilla's enchanted book carries any enchantment in
+     * {@code STORED_ENCHANTMENTS}, and {@code EnchantmentHelper.createBook} mints one.
+     *
+     * <p><b>The stored component is the assertion, not the enchantment component</b>, and that is the whole
+     * point of the case. A curse written to {@code ENCHANTMENTS} on a book would be a book that curses whoever
+     * carries it, which is the opposite of cargo — and it would look identical in a creative-mode screenshot.
+     */
+    private static void mints(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 1);
+        ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
+
+        AeCurseRemoval.Result result = purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_BOOK);
+        if (!result.succeeded()) {
+            helper.fail(Component.literal("a minting purge did not go through: " + result.verdict()));
+        }
+        if (!helmet.getEnchantments().isEmpty()) {
+            helper.fail(Component.literal("the curse is still on the helmet"));
+        }
+
+        ItemStack book = result.minted();
+        if (book.isEmpty() || !book.is(Items.ENCHANTED_BOOK)) {
+            helper.fail(Component.literal("no book came back: " + book));
+        }
+        if (book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY)
+                .getLevel(holder(helper, Enchantments.BINDING_CURSE)) != 1) {
+            helper.fail(Component.literal("the book does not carry the curse as cargo: "
+                + book.getComponents()));
+        }
+        if (!book.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
+            helper.fail(Component.literal("the book was enchanted rather than loaded -- it would curse its holder"));
+        }
+
+        // Nothing reached the shelves. Minting and filing are alternatives, not a pair.
+        if (!altar.library(level).isEmpty()) {
+            helper.fail(Component.literal("a minted curse was filed as well: " + altar.library(level)));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The fate that still works in a room with no library at all.
+     *
+     * <p>This is what makes the three-way choice worth having rather than a flavour setting: a player who has
+     * built an Obelisk and no shelves can still get a curse off their gear. A verdict that gated every fate on
+     * shelf space would have made the Warding Obelisk useless without the Aetherial Shelf, which section 14
+     * never says.
+     */
+    private static void booksNeedNoShelf(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 0);
+        ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
+
+        AeCurseRemoval.Result filing =
+            purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_LIBRARY);
+        if (filing.verdict() != CurseVerdict.LIBRARY_FULL) {
+            helper.fail(Component.literal("filing into a shelfless room came back as " + filing.verdict()));
+        }
+
+        AeCurseRemoval.Result booking =
+            purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_BOOK);
+        if (!booking.succeeded()) {
+            helper.fail(Component.literal("minting in a shelfless room came back as " + booking.verdict()));
+        }
+        helper.succeed();
+    }
+
+    /**
      * Section 6, following section 5: resources are lost, the item is not.
      *
      * <p>The forced coin makes this a locking failure as well as an ordinary one — see the class javadoc for
@@ -126,7 +202,7 @@ public final class CurseRemovalTests {
         ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
 
         AeCurseRemoval.Result result = forcing(AeRitualDice.ALWAYS_FAILS,
-            () -> purge(level, altar, purse, helmet, CurseFate.MOVED));
+            () -> purge(level, altar, purse, helmet, CurseFate.TO_LIBRARY));
 
         if (!result.ran()) {
             helper.fail(Component.literal("the purge never ran: " + result.verdict()));
@@ -153,7 +229,7 @@ public final class CurseRemovalTests {
         ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
 
         AeCurseRemoval.Result result = forcing(AeRitualDice.ALWAYS_FAILS,
-            () -> purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.MOVED));
+            () -> purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_LIBRARY));
 
         if (!result.locked()) {
             helper.fail(Component.literal("the second forced roll did not lock the curse"));
@@ -183,13 +259,13 @@ public final class CurseRemovalTests {
         ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
 
         forcing(AeRitualDice.ALWAYS_FAILS,
-            () -> purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.MOVED));
+            () -> purge(level, altar, new TestPurse(RICH, RICH), helmet, CurseFate.TO_LIBRARY));
         if (!AeCurseLock.isLocked(helmet, holder(helper, Enchantments.BINDING_CURSE))) {
             helper.fail(Component.literal("the setup did not lock the curse"));
         }
 
         TestPurse purse = new TestPurse(RICH, RICH);
-        AeCurseRemoval.Result again = purge(level, altar, purse, helmet, CurseFate.MOVED);
+        AeCurseRemoval.Result again = purge(level, altar, purse, helmet, CurseFate.TO_LIBRARY);
         if (again.verdict() != CurseVerdict.LOCKED) {
             helper.fail(Component.literal("a locked curse came back as " + again.verdict()));
         }
@@ -205,7 +281,7 @@ public final class CurseRemovalTests {
         TestPurse purse = new TestPurse(RICH, RICH);
 
         AeCurseRemoval.Result result =
-            purge(level, altar, purse, cursed(helper, Enchantments.BINDING_CURSE), CurseFate.MOVED);
+            purge(level, altar, purse, cursed(helper, Enchantments.BINDING_CURSE), CurseFate.TO_LIBRARY);
         if (result.verdict() != CurseVerdict.NEEDS_WARDING_OBELISK) {
             helper.fail(Component.literal("a room with no Obelisk came back as " + result.verdict()));
         }
@@ -228,7 +304,7 @@ public final class CurseRemovalTests {
         List<AeExtraction.Candidate> mixed = AeExtraction.candidates(helmet);
 
         AeCurseRemoval.Result result =
-            AeCurseRemoval.perform(level, altar, purse, helmet, mixed, CurseFate.MOVED);
+            AeCurseRemoval.perform(level, altar, purse, helmet, mixed, CurseFate.TO_LIBRARY);
         if (result.verdict() != CurseVerdict.NOT_A_CURSE) {
             helper.fail(Component.literal("a mixed selection came back as " + result.verdict()));
         }
@@ -248,7 +324,7 @@ public final class CurseRemovalTests {
         TestPurse purse = new TestPurse(RICH, RICH);
         ItemStack helmet = cursed(helper, Enchantments.BINDING_CURSE);
 
-        AeCurseRemoval.Result result = purge(level, altar, purse, helmet, CurseFate.MOVED);
+        AeCurseRemoval.Result result = purge(level, altar, purse, helmet, CurseFate.TO_LIBRARY);
         if (result.ran()) {
             helper.fail(Component.literal("a refused purge rolled anyway"));
         }
