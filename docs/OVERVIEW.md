@@ -386,6 +386,65 @@ Two things follow from that, and both are requirements rather than suggestions:
   rare permanent loss that the player was warned about is tense; the same loss unannounced is a trap, and
   players never forgive a trap.
 
+### It is built, and here is what those paragraphs turned into
+
+**It does not spend integrity, and something already built settles that** rather than a decision being taken.
+Still-open 6 asked whether resisting costs integrity; it cannot. The invariant `AeIntegrityGrant` enforces is
+that *an item that can backlash has a pool and an item that cannot does not*, so an ordinary cursed sword —
+which is what nearly every cursed item in a world is — carries no pool at all. A ritual priced in integrity
+would be one that could not be performed on the items it exists for, and the failure would be silent. So the
+price is essence and experience like every other ritual, and the resistance is expressed in the two things that
+make this one frightening: **it fails, and a failure can be permanent.**
+
+**The lock is conditional on the failure, not independent of it.** This section names two bad outcomes and does
+not say how they relate; they are built as one roll and then another — the purge rolls to fail, and *only a
+failure* rolls to lock. Three reasons, in the order they mattered. It is the only arrangement in which the lock
+**means** something in the fiction: the curse resisted, and this time the resistance held for good. It makes
+"a very small chance" true by construction, since the unconditional odds are the product of two fractions. And
+it gives the Warding Obelisk **both** of §14's jobs at once — *purge odds, and cuts the permanent-lock chance* —
+without the two arguing, so building the room helps twice over on the harshest outcome in the mod.
+
+**`CurseRemoval.MIN_FAILURE` is a rule, not a tuning number**, the same standing `RitualRisk.MIN_FAILURE` has: a
+purge that a big enough room made certain would turn the harshest thing here into a chore with a known price,
+which is exactly what this section says a curse must not become. **`MIN_LOCK` is *not*** — nothing here requires
+the lock to stay possible in every room, so a tuning pass may take it to zero for the deepest rooms. The two are
+named separately for that reason.
+
+**The warning rounds away from zero, and that is why it has its own function.** In a well-built room the all-in
+lock chance is a fraction of a per cent, and ordinary rounding would print it as `0%` — which is not a small
+warning, it is the absence of one. `CurseRemoval.warningPercent` makes anything that can happen read as at
+least one, and shows nothing only when the chance is genuinely nothing, which is what a server that turned the
+lock off in config gets. The figure shown is the **unconditional** one: the conditional figure would understate
+the thing being warned about, and the failure chance alone would not mention it.
+
+**The fate is a choice on the row, and there is no mode toggle anywhere on this screen.** A cursed row cycles —
+untouched, *will be moved*, *will be destroyed* — and names which it is set to. A separate toggle widget was the
+obvious shape and there is no room for one: the action line already has to carry a price, the odds and the lock
+warning, which is this section's own requirement. **Moved is the default**, because conservation is the mod's
+rule and destroying substance is a thing a player has to reach for; it resets to moved whenever the row is
+turned off, so a row turned back on never silently arrives set to destroy.
+
+**One curse per ritual**, and the lock is the argument rather than the price: a batch would have to attribute a
+single bad roll to one of several curses or to all of them, and an item that lost four at once to one unlucky
+number would be four times the punishment described above, arrived at by an implementation detail.
+
+**`aetherial:locked_curses` is a list of ids rather than a marker**, so locking one curse does not condemn the
+rest of an item's curses — and it is network-synchronised, because the altar has to refuse a locked curse *by
+name* on the client that is looking at it. **A locked curse stays locked when the config key is turned off**:
+the component records something that happened rather than a rule being applied.
+
+**Eight gametests, each falsified.** Every gate removed in turn fails its own case and nothing unexplained
+beside it. There is deliberately **no seam that forces a failure without a lock** — that would be a third coin
+existing only for a test — so the ordinary-failure case reads the result rather than dictating it and asserts
+what is true of both failures. **Nothing of this has been seen in a client.**
+
+⚠ **What "moved" means is an explicitly stated assumption, not a settled decision.** It files the curse into the
+**library**, which is the only destination that exists — §4's *minted book* is the transport format and nothing
+mints one yet. This section's own words are that the player is then *holding a cursed book to bury, sell to the
+magician, or put on something they do not care about*, and that sentence needs minting either way. If the
+intended reading was that the purge itself should produce a held book, it is a one-line change at the filing
+step and this paragraph is the record of the question.
+
 ---
 
 ## 7. Over-cap levels
@@ -1312,8 +1371,14 @@ line carries the decision and the question it left behind.
 
 **Rituals and operations**
 
-6. What resisting costs a curse removal — whether it consumes integrity, and the failure odds.
-7. The permanent-curse-lock chance, as a number, and the config key that disables it.
+6. ~~What resisting costs a curse removal — whether it consumes integrity~~ **— it does not, and the
+   integrity invariant settles it rather than a decision being taken: a plain cursed item has no pool at all,
+   so a ritual priced in integrity could not be performed on the items it exists for.** The **failure odds**
+   are still open, provisional in `CurseRemoval` and at no call site.
+7. ~~The config key that disables the permanent curse lock~~ **— it is `permanent_curse_lock` in `AeConfig`,
+   default true, and turning it off changes nothing else about the ritual.** The **chance** is still open and
+   provisional in `CurseRemoval`, in two halves — the lock is conditional on the failure, so `BASE_LOCK` is
+   what a *failed* purge rolls and `lockChance()` is the all-in figure the GUI states.
 8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals. *(The
    over-cap half is now **built and does fail** — see section 5 — so what is left open is narrower than it was:
    whether the ordinary operation should join it. The shape is there to be reused if so; `RitualRisk` is one

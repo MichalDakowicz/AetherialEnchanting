@@ -15,6 +15,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 import aetherial.AeColours;
+import aetherial.curse.AeCurseLock;
+import aetherial.curse.AeCurseRemoval;
+import aetherial.curse.CurseFate;
+import aetherial.curse.CurseRemoval;
+import aetherial.curse.CurseVerdict;
 import aetherial.essence.AeEssence;
 import aetherial.essence.EssenceLevels;
 import aetherial.extract.AeExtraction;
@@ -133,6 +138,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** What was in the well last tick, so {@link #selection} can notice the item changing under it. */
     private ItemStack lastSeen = ItemStack.EMPTY;
 
+    /**
+     * What should happen to a ticked curse.
+     *
+     * <p>Section 6 makes this a choice taken before the ritual runs, and {@link CurseFate#MOVED} is the default
+     * because conservation is the mod's rule — destroying substance is a thing a player has to reach for. Reset
+     * whenever the selection is cleared, so a row turned back on never arrives already set to destroy.
+     */
+    private CurseFate curseFate = CurseFate.MOVED;
+
     private @Nullable Button commit;
 
     /**
@@ -211,9 +225,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (this.commit != null) {
             this.commit.visible = this.page == AltarLayout.Page.EXTRACTION;
             this.commit.active = this.commit.visible && this.allowed();
-            this.commit.setMessage(Component.translatable(this.isRitual()
-                ? "gui.aetherial.altar.ritual"
-                : "gui.aetherial.altar.extract"));
+            this.commit.setMessage(Component.translatable(
+                this.isPurge() ? "gui.aetherial.altar.purge"
+                    : this.isRitual() ? "gui.aetherial.altar.ritual"
+                    : "gui.aetherial.altar.extract"));
         }
     }
 
@@ -227,9 +242,59 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::overCap);
     }
 
-    /** Whether whichever operation the selection describes would go through. */
+    /** Whether the ticked rows describe section 6's forced curse removal. */
+    private boolean isPurge() {
+        return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::curse);
+    }
+
+    /** Whether whichever of the three operations the selection describes would go through. */
     private boolean allowed() {
+        if (this.isPurge()) {
+            return this.curseVerdict().allowed();
+        }
         return this.isRitual() ? this.ritualVerdict().allowed() : this.verdict().allowed();
+    }
+
+    /**
+     * Steps a cursed row through its three states: untouched, moved, destroyed.
+     *
+     * <p>Clearing the rest of the selection first is what keeps the panel describing one operation — a curse
+     * cannot ride with an ordinary pull or with the over-cap ritual, and the server refuses a selection that
+     * tries. The fate resets to {@link CurseFate#MOVED} whenever the row is turned off, so a row turned back on
+     * never silently arrives already set to destroy.
+     */
+    private void cycleCurse(int index) {
+        boolean wasOn = (this.selection & (1 << index)) != 0;
+        if (!wasOn) {
+            this.selection = 1 << index;
+            this.curseFate = CurseFate.MOVED;
+        } else if (this.curseFate == CurseFate.MOVED) {
+            this.curseFate = CurseFate.DESTROYED;
+        } else {
+            this.selection = 0;
+            this.curseFate = CurseFate.MOVED;
+        }
+        this.refreshCommit();
+    }
+
+    /**
+     * Section 6's decision, drawn on the same terms as the other two.
+     *
+     * <p>The locked-curse check reads the stack in the well, which is synced, so the client can state the one
+     * refusal no amount of building will ever change without asking the server about it.
+     */
+    private CurseVerdict curseVerdict() {
+        List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
+        RoomSurvey room = this.menu.room();
+        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+
+        return CurseVerdict.decide(
+            !this.menu.input().isEmpty(),
+            AeCurseRemoval.choiceOf(this.menu.input(), this.menu.candidates(), chosen),
+            this.curseFate,
+            room.steps(ComponentRole.WARDING_OBELISK),
+            Math.max(0, capacity - this.menu.librarySize()),
+            AeCurseRemoval.priceOf(AePurse.reading(this.player), chosen));
     }
 
     /**
@@ -275,9 +340,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
+    /**
+     * <p>The fate rides beside the mask, because it is the one thing on this screen that is a decision about
+     * the <i>operation</i> rather than about an enchantment and so cannot be derived from the ticked rows. It
+     * is only ever set for a purge — the flag would be ignored by the other two paths anyway, and sending it
+     * regardless would put a bit on the wire whose meaning depended on something else in the same number.
+     */
     private void commit() {
         if (this.selection != 0 && this.minecraft != null && this.minecraft.gameMode != null) {
-            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, this.selection);
+            int id = this.selection;
+            if (this.isPurge() && this.curseFate == CurseFate.DESTROYED) {
+                id |= AltarMenu.DESTROY_FLAG;
+            }
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
         }
     }
 
@@ -317,12 +392,26 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     && event.y() >= rowY - 1 && event.y() < rowY + AltarLayout.ROW_HEIGHT - 1;
 
                 AeExtraction.Candidate row = all.get(index);
-                if (inside && (row.takeable() || row.ritualable())) {
-                    // Any tick that would mix the two operations clears what was there first, so the selection
-                    // is always one operation's worth. Checked against the row being turned *on* only: turning
-                    // one off can never create a mix.
+                if (!inside) {
+                    continue;
+                }
+
+                // A cursed row cycles rather than toggles: off, move, destroy, off. Section 6 makes the fate a
+                // choice taken before the ritual runs, and this is the smallest control that expresses it --
+                // the alternative was a separate toggle widget, and the action line has no room for one beside
+                // a price, the odds and the lock warning it is already required to carry. The row states which
+                // fate is selected, so the choice is never hidden.
+                if (row.curse() && !AeCurseLock.isLocked(this.menu.input(), row.enchantment())) {
+                    this.cycleCurse(index);
+                    return true;
+                }
+
+                if (row.takeable() || row.ritualable()) {
+                    // Any tick that would mix two operations clears what was there first, so the selection is
+                    // always one operation's worth. Checked against the row being turned *on* only: turning one
+                    // off can never create a mix.
                     boolean turningOn = (this.selection & (1 << index)) == 0;
-                    if (turningOn && row.overCap() != this.isRitual() && this.selection != 0) {
+                    if (turningOn && (this.isPurge() || row.overCap() != this.isRitual()) && this.selection != 0) {
                         this.selection = 0;
                     }
                     this.selection ^= 1 << index;
@@ -514,7 +603,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private void extractCandidateRow(GuiGraphicsExtractor graphics, AeExtraction.Candidate candidate, int index) {
         int y = AltarLayout.candidateY(index);
-        boolean tickable = candidate.takeable() || candidate.ritualable();
+        boolean locked = candidate.curse() && AeCurseLock.isLocked(this.menu.input(), candidate.enchantment());
+        boolean tickable = candidate.takeable() || candidate.ritualable() || (candidate.curse() && !locked);
         boolean ticked = (this.selection & (1 << index)) != 0;
 
         if (tickable) {
@@ -525,8 +615,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
 
         Component right;
-        if (candidate.curse()) {
-            right = Component.translatable("gui.aetherial.altar.curse");
+        if (locked) {
+            right = Component.translatable("gui.aetherial.altar.curse_locked");
+        } else if (candidate.curse()) {
+            // The row names the fate it is set to, which is what keeps the three-state click legible: a control
+            // whose state a player cannot read is a control they will click past.
+            right = ticked
+                ? Component.translatable(this.curseFate == CurseFate.DESTROYED
+                    ? "gui.aetherial.altar.curse_destroy"
+                    : "gui.aetherial.altar.curse_move")
+                : Component.translatable("gui.aetherial.altar.curse");
         } else if (candidate.overCap()) {
             right = Component.translatable("gui.aetherial.altar.row_price",
                 String.valueOf(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
@@ -557,6 +655,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
+        if (this.isPurge()) {
+            this.extractPurgePriceOrRefusal(graphics, y);
+            return;
+        }
         if (this.isRitual()) {
             this.extractRitualPriceOrRefusal(graphics, chosen, y);
             return;
@@ -605,6 +707,41 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             String.valueOf(AeOverCapExtraction.experienceFor(chosen)),
             String.valueOf(RitualRisk.successPercent(chance))),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
+    }
+
+    /**
+     * Section 6's line, and <b>the warning is a requirement rather than a nicety</b>.
+     *
+     * <p>The section is explicit: the permanent lock <i>must be stated plainly in the ritual GUI before the
+     * player commits, with the current odds shown</i>, because a rare permanent loss the player was warned
+     * about is tense and the same loss unannounced is a trap — and players never forgive a trap. So the line
+     * carries three figures rather than the usual two: the price, the chance of succeeding, and the all-in
+     * chance that committing ends with the curse on for ever.
+     *
+     * <p>That third figure is the <i>unconditional</i> one, not the conditional one {@code CurseRemoval} rolls
+     * with. The conditional figure would understate the thing being warned about, and the failure chance alone
+     * would not mention it at all.
+     *
+     * <p>Drawn in the danger red rather than the mod's violet — {@code AeColours} is the single home for both,
+     * and this is the one line on the panel that is not an invitation.
+     */
+    private void extractPurgePriceOrRefusal(GuiGraphicsExtractor graphics, int y) {
+        CurseVerdict verdict = this.curseVerdict();
+
+        if (!verdict.allowed()) {
+            graphics.text(this.font, Component.translatable(
+                "gui.aetherial.altar.curse_refused." + verdict.name().toLowerCase(Locale.ROOT)),
+                AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+            return;
+        }
+
+        int obelisks = this.menu.room().steps(ComponentRole.WARDING_OBELISK);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.curse_price",
+            String.valueOf(CurseRemoval.ESSENCE),
+            String.valueOf(CurseRemoval.EXPERIENCE),
+            String.valueOf(RitualRisk.successPercent(CurseRemoval.failureChance(obelisks))),
+            String.valueOf(CurseRemoval.warningPercent(CurseRemoval.lockChance(obelisks)))),
+            AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.DANGER);
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

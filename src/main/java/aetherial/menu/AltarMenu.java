@@ -20,6 +20,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.curse.AeCurseRemoval;
+import aetherial.curse.CurseFate;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
@@ -65,6 +67,15 @@ import aetherial.structure.RoomSurvey;
 public class AltarMenu extends AbstractContainerMenu {
     /** The one slot the altar owns. Everything after it in the slot list is the player's own inventory. */
     public static final int INPUT_SLOT = 0;
+
+    /**
+     * The bit that says a curse purge should destroy the curse rather than file it.
+     *
+     * <p>Far above {@code AltarLayout.MAX_ROWS} on purpose, so growing the row limit can never reach it — and
+     * well inside the positive range of the {@code VarInt} the button packet carries at 26.2, so the click is
+     * still a positive id when only this is set.
+     */
+    public static final int DESTROY_FLAG = 1 << 20;
 
     private final ContainerLevelAccess access;
 
@@ -202,9 +213,14 @@ public class AltarMenu extends AbstractContainerMenu {
             ItemStack stack = this.input();
             List<AeExtraction.Candidate> chosen = this.chosen(buttonId);
 
-            boolean moved = chosen.stream().anyMatch(AeExtraction.Candidate::overCap)
-                ? this.ritual(serverLevel, altar, serverPlayer, stack, chosen)
-                : AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
+            boolean moved;
+            if (chosen.stream().anyMatch(AeExtraction.Candidate::curse)) {
+                moved = this.purge(serverLevel, altar, serverPlayer, stack, chosen, fateOf(buttonId));
+            } else if (chosen.stream().anyMatch(AeExtraction.Candidate::overCap)) {
+                moved = this.ritual(serverLevel, altar, serverPlayer, stack, chosen);
+            } else {
+                moved = AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
+            }
 
             // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
             // setItem, and an item whose components changed underneath it would keep showing its old tooltip
@@ -245,6 +261,47 @@ public class AltarMenu extends AbstractContainerMenu {
                 : "message.aetherial.ritual.failed"), true);
         }
         return result.succeeded();
+    }
+
+    /**
+     * Section 6's forced curse removal.
+     *
+     * <p><b>Three outcomes rather than two</b>, so unlike the over-cap ritual this cannot report with a
+     * boolean's worth of message: a purge that failed and a purge that locked the curse on for ever are the
+     * same amount of essence and completely different news. The lock is the harshest thing the mod can do to a
+     * player and section 6 requires it to be legible; being told it in the same breath as an ordinary failure
+     * would be the mod hiding its own worst outcome.
+     *
+     * <p><b>A lock dirties the slot as surely as a success does</b>, which is why this returns what it does.
+     * Nothing came off the item, but something was written to it.
+     */
+    private boolean purge(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
+                          List<AeExtraction.Candidate> chosen, CurseFate fate) {
+        AeCurseRemoval.Result result =
+            AeCurseRemoval.perform(level, altar, AePurse.of(player), stack, chosen, fate);
+
+        if (result.ran()) {
+            String key = result.succeeded()
+                ? (fate == CurseFate.DESTROYED ? "message.aetherial.curse.destroyed" : "message.aetherial.curse.moved")
+                : result.locked() ? "message.aetherial.curse.locked" : "message.aetherial.curse.resisted";
+            player.sendSystemMessage(Component.translatable(key), true);
+        }
+        return result.succeeded() || result.locked();
+    }
+
+    /**
+     * Which fate the click asked for.
+     *
+     * <p>The one piece of this screen that is <b>not</b> derivable from the ticked rows, because it is a
+     * decision about an operation rather than about an enchantment — so it rides as a flag bit beside the mask.
+     * {@link #DESTROY_FLAG} sits far above {@code AltarLayout.MAX_ROWS}, so it can never collide with a row,
+     * and {@link #chosen} already ignores every bit up there.
+     *
+     * <p><b>Absent means {@link CurseFate#MOVED}</b>, which is the conservation rule section 6 sets as the
+     * default. A malformed packet therefore asks for the option that destroys nothing.
+     */
+    private static CurseFate fateOf(int buttonId) {
+        return (buttonId & DESTROY_FLAG) != 0 ? CurseFate.DESTROYED : CurseFate.MOVED;
     }
 
     /**
