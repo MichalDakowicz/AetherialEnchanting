@@ -179,6 +179,8 @@ levels** — the user's call, and it needed arithmetic the game will not do: `Pl
 the balance and is not, because `giveExperienceLevels` never touches it. `ExperiencePoints` mirrors vanilla's
 curve and is pinned by a test on the three totals every player knows.
 
+**The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` is the conversion and **nothing charges through it**. It measures the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the bars are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands.
+
 **How many come off at once is the room's answer, not the item's**: §14 gives extraction to the Unbinding Stone
 and it is the **count** that matters, the same whole-steps curve Braziers use for depth. **Over-cap levels and
 curses are refused with named reasons** rather than priced — each has its own operation in the spec, and
@@ -482,7 +484,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
-| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer. **Game-free and unit-tested**, and the test pins vanilla's curve. |
+| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is *shown* to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip. |
 | `extract/ExtractionCost.java` | What a pull costs, in both currencies — **and what the over-cap ritual stakes**, as a multiplier on that rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
 | `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
