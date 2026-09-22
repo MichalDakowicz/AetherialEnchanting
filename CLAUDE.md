@@ -179,7 +179,7 @@ levels** — the user's call, and it needed arithmetic the game will not do: `Pl
 the balance and is not, because `giveExperienceLevels` never touches it. `ExperiencePoints` mirrors vanilla's
 curve and is pinned by a test on the three totals every player knows.
 
-**The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` is the conversion and **nothing charges through it**. It measures the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the bars are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands.
+**The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` and `EssenceLevels.levelsToSpend` are the conversions and **nothing charges through either**. Both measure the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the levels are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands. **Essence wanted this more than experience did**: it is *read, spent and lost in levels* everywhere else in the mod — the HUD tank, the room page — so a price in points was the one figure on the altar in a unit a player never otherwise meets.
 
 **How many come off at once is the room's answer, not the item's**: §14 gives extraction to the Unbinding Stone
 and it is the **count** that matters, the same whole-steps curve Braziers use for depth. **Over-cap levels and
@@ -468,7 +468,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
 | `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
-| `essence/EssenceLevels.java` | Essence as **levels**. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
+| `essence/EssenceLevels.java` | Essence as **levels**, and `levelsToSpend` — what a points price costs *this* player. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
 | `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
 | `registry/AeEntities.java` | Entity types. One: the essence mote. |
 | `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |

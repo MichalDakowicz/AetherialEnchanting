@@ -23,6 +23,7 @@ import aetherial.curse.CurseRemoval;
 import aetherial.curse.CurseVerdict;
 import aetherial.essence.AeEssence;
 import aetherial.essence.EssenceLevels;
+
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
@@ -643,11 +644,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 : Component.translatable("gui.aetherial.altar.curse");
         } else if (candidate.overCap()) {
             right = Component.translatable("gui.aetherial.altar.row_price",
-                String.valueOf(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
+                this.essencePrice(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
                 this.levelPrice(ExtractionCost.ritualExperienceFor(candidate.level(), candidate.depth())));
         } else {
             right = Component.translatable("gui.aetherial.altar.row_price",
-                String.valueOf(ExtractionCost.essenceFor(candidate.level())),
+                this.essencePrice(ExtractionCost.essenceFor(candidate.level())),
                 this.levelPrice(ExtractionCost.experienceFor(candidate.level())));
         }
 
@@ -684,7 +685,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (verdict.allowed()) {
             int[] levels = chosen.stream().mapToInt(AeExtraction.Candidate::level).toArray();
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
-                String.valueOf(ExtractionCost.essenceForAll(levels)),
+                this.essencePrice(ExtractionCost.essenceForAll(levels)),
                 this.levelPrice(ExtractionCost.experienceForAll(levels))),
                 AltarLayout.LEFT_MARGIN, y, TEXT);
             return;
@@ -718,7 +719,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         }
 
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.ritual_price",
-            String.valueOf(AeOverCapExtraction.essenceFor(chosen)),
+            this.essencePrice(AeOverCapExtraction.essenceFor(chosen)),
             this.levelPrice(AeOverCapExtraction.experienceFor(chosen))),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
     }
@@ -750,7 +751,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         }
 
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.curse_price",
-            String.valueOf(CurseRemoval.ESSENCE), this.levelPrice(CurseRemoval.EXPERIENCE)),
+            this.essencePrice(CurseRemoval.ESSENCE), this.levelPrice(CurseRemoval.EXPERIENCE)),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.DANGER);
     }
 
@@ -820,7 +821,30 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private Component levelPrice(int pointCost) {
         int have = AePurse.reading(this.player).experiencePoints();
-        int levels = ExperiencePoints.levelsToSpend(have, pointCost);
+        return asLevels(ExperiencePoints.levelsToSpend(have, pointCost));
+    }
+
+    /**
+     * The same, for essence — and this one is arguably the more necessary of the two.
+     *
+     * <p>{@code EssenceLevels}' own first sentence is that essence is <b>read, spent and lost in levels</b>:
+     * the HUD tank shows a level and so does the room page. A price quoted in points was therefore the one
+     * figure on this screen in a unit the player never meets anywhere else, which is worse than the experience
+     * case it was copied from.
+     */
+    private Component essencePrice(int pointCost) {
+        int have = AePurse.reading(this.player).essence();
+        return asLevels(EssenceLevels.levelsToSpend(have, pointCost));
+    }
+
+    /**
+     * A level count, or {@code <1} when a real price is too small to move the bar a whole level.
+     *
+     * <p>Zero is a lie about a price that is genuinely being charged, and it is the same mistake the lock
+     * warning's bands exist to avoid: a figure that rounds a real cost away teaches players to stop reading
+     * figures. Shared by both currencies so they cannot disagree about how to say it.
+     */
+    private Component asLevels(int levels) {
         return levels > 0
             ? Component.literal(String.valueOf(levels))
             : Component.translatable("gui.aetherial.altar.under_a_level");
