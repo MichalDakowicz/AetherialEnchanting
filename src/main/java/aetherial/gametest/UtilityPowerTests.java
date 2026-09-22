@@ -21,6 +21,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -53,8 +55,19 @@ import aetherial.integrity.AeIntegrity;
  * Nothing is faked but the trigger.
  */
 public final class UtilityPowerTests {
-    /** Where the vein is built, relative to the test's corner. Clear of the floor so nothing else is iron. */
-    private static final BlockPos ORIGIN = new BlockPos(1, 2, 1);
+    /**
+     * Where the vein is built, relative to the test's corner. Clear of the floor so nothing else is iron.
+     *
+     * <p><b>On the structure's own column — x and z are zero and must stay zero.</b> The two auto-smelt cases
+     * below count <i>entities</i> in a box around this position, and an entity query only sees accessible chunks. The
+     * framework guarantees that for the structure's chunk alone. The test universe's
+     * origin is randomised on every run, so anything offset into the padding lands in the neighbouring chunk on
+     * some runs and reports no drops at all. {@code EssenceOrbTests} carries the full write-up; this file is
+     * where the same bug was waiting to be found. The vein cases are unaffected either way — they assert on
+     * block states, which are not read through entity sections — but one position for all six is worth more
+     * than a rule only half the file obeys.
+     */
+    private static final BlockPos ORIGIN = new BlockPos(0, 2, 0);
 
     private UtilityPowerTests() {}
 
@@ -208,7 +221,11 @@ public final class UtilityPowerTests {
 
         int awarded = 0;
         for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, dropBox(absolute))) {
-            awarded += orb.getValue();
+            // Vanilla can merge the two one-XP awards immediately, with a random 1-in-40 match.
+            // getValue() is per pickup, not the total; Count has no getter, so read its saved form.
+            TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            orb.saveWithoutId(saved);
+            awarded += orb.getValue() * saved.buildResult().getIntOr("Count", 1);
         }
 
         // Ancient debris drops no experience of its own, so every point here came from the smelt.
