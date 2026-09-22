@@ -1,4 +1,4 @@
-"""Draw the altar's exact 280x221 pixel frame and a labelled layout preview.
+"""Draw the altar's exact 280x229 pixel frame and a labelled layout preview.
 
 The frame is intentionally quiet behind text: the motion and colour belong to the
 selection, offerings, and commit, while the stone and metal keep them legible.
@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 TEXTURE = ROOT / "src/main/resources/assets/aetherial/textures/gui/altar_panel.png"
 PREVIEW = ROOT / "docs/altar-inscription-preview.png"
-SIZE = (280, 221)
+SIZE = (280, 229)
 
 stone = (17, 15, 31)
 stone_light = (30, 25, 49)
@@ -67,16 +67,11 @@ def build():
     d.rectangle((7, 41, 272, 134), fill=recess)
     d.rectangle((7, 41, 272, 134), outline=(65, 48, 86))
     line(d, [(9, 43), (270, 43)], (34, 28, 57))
-    d.rectangle((52, 138, 227, 216), fill=(12, 11, 24))
-    d.rectangle((52, 138, 227, 216), outline=(68, 52, 83))
+    d.rectangle((7, 138, 272, 224), fill=(12, 11, 24))
+    d.rectangle((7, 138, 272, 224), outline=(68, 52, 83))
 
-    # An arcane track between the ritual and the player's belongings.
-    for x in range(23, 257, 8):
-        d.point((x, 136), fill=(82, 60, 111))
-    diamond(d, 140, 136, 3, violet)
-    for x in (17, 263):
-        diamond(d, x, 92, 5, (68, 48, 92))
-        d.point((x, 92), fill=gold)
+    # One larger rune marks the divide; the old dotted track and side lozenges crowded the working space.
+    diamond(d, 141, 137, 4, violet)
 
     TEXTURE.parent.mkdir(parents=True, exist_ok=True)
     image.save(TEXTURE)
@@ -84,7 +79,7 @@ def build():
 
 
 def preview(frame):
-    image = Image.new("RGBA", (310, 221), (0, 0, 0, 0))
+    image = Image.new("RGBA", (310, 229), (0, 0, 0, 0))
     image.paste(frame, (0, 0))
     d = ImageDraw.Draw(image)
     font = ImageFont.truetype("C:/Windows/Fonts/consola.ttf", 10)
@@ -93,7 +88,7 @@ def preview(frame):
     muted = (157, 143, 177)
     d.text((14, 7), "AETHERIAL ALTAR", font=font, fill=pale)
     d.text((14, 25), "INSCRIPTION", font=small, fill=gold)
-    for i, mode in enumerate(("room", "extraction", "inscription")):
+    for i, mode in enumerate(("inscription", "extraction", "room")):
         y = 20 + i*30
         selected = mode == "inscription"
         d.rectangle((283, y, 309, y+27),
@@ -134,6 +129,10 @@ def preview(frame):
         for col in range(9):
             x = 59 + col*18
             d.rectangle((x, y, x+16, y+16), fill=(30, 25, 47), outline=(72, 57, 89))
+    for row in range(4):
+        y = 143 + row*18
+        d.rectangle((12, y, 28, y+16), fill=(30, 25, 47), outline=(72, 57, 89))
+    d.rectangle((250, 202, 266, 218), fill=(30, 25, 47), outline=(72, 57, 89))
 
     PREVIEW.parent.mkdir(parents=True, exist_ok=True)
     image.resize((930, 663), Image.Resampling.NEAREST).save(PREVIEW)
@@ -143,7 +142,7 @@ def tab_icon(mode):
     icon = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(icon)
     if mode == "room":
-        d.ellipse((2, 2, 13, 13), outline=gold)
+        d.ellipse((2, 2, 14, 14), outline=gold)
         diamond(d, 8, 8, 4, violet)
         for x, y in ((8, 0), (8, 15), (0, 8), (15, 8)):
             d.point((x, y), fill=(235, 205, 152))

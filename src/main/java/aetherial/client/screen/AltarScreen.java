@@ -18,7 +18,9 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.neoforged.fml.ModList;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -34,6 +36,7 @@ import aetherial.essence.EssenceLevels;
 import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeWidenings;
 import aetherial.enchant.InscriptionCost;
 import aetherial.AetherialEnchanting;
 import aetherial.registry.AeItems;
@@ -176,6 +179,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private int inscriptionLevel = 1;
     private AeInscription.Source inscriptionSource = AeInscription.Source.CRAFT;
     private boolean suppressPageTooltip;
+    private boolean pointerDown;
 
     /**
      * <b>26.2 note:</b> {@code imageWidth} and {@code imageHeight} are {@code final} and are set through the
@@ -193,7 +197,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     @Override
     protected void init() {
         super.init();
-        this.leftPos = (this.width - AltarLayout.totalWidth()) / 2;
+        this.leftPos = AltarLayout.leftPos(this.width, ModList.get().isLoaded("jei"));
 
         for (AltarLayout.Page tab : AltarLayout.Page.values()) {
             this.addRenderableWidget(new ArcaneTabButton(this.leftPos + AltarLayout.tabX(tab),
@@ -248,17 +252,17 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY) {
-        if (this.suppressPageTooltip && !this.overPageRail(mouseX, mouseY)) {
+        if (this.suppressPageTooltip && !this.pointerDown && !this.overPageRail(mouseX, mouseY)) {
             this.suppressPageTooltip = false;
         }
         super.mouseMoved(mouseX, mouseY);
     }
 
     private boolean overPageRail(double mouseX, double mouseY) {
-        int x = this.leftPos + AltarLayout.tabX(AltarLayout.Page.ROOM);
-        int top = this.topPos + AltarLayout.tabY(AltarLayout.Page.ROOM);
-        int bottom = this.topPos + AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) + AltarLayout.TAB_HEIGHT;
-        return mouseX >= x && mouseX < x + AltarLayout.TAB_WIDTH && mouseY >= top && mouseY < bottom;
+        int x = this.leftPos + AltarLayout.tabX(AltarLayout.Page.ROOM) - 4;
+        int top = this.topPos + AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) - 4;
+        int bottom = this.topPos + AltarLayout.tabY(AltarLayout.Page.ROOM) + AltarLayout.TAB_HEIGHT + 4;
+        return mouseX >= x && mouseX < x + AltarLayout.TAB_WIDTH + 8 && mouseY >= top && mouseY < bottom;
     }
 
     private @Nullable Holder<Enchantment> selectedInscription() {
@@ -269,7 +273,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     private List<Holder<Enchantment>> matchingInscriptions() {
         List<Holder<Enchantment>> matches = new ArrayList<>();
+        ItemStack target = this.menu.input();
+        boolean anyItem = target.isEmpty();
+        boolean book = target.is(Items.BOOK) || target.is(Items.ENCHANTED_BOOK);
+        var registries = this.player.level().registryAccess();
         for (Holder<Enchantment> holder : this.menu.inscriptionCatalog()) {
+            if (!anyItem && !book && (!EnchantmentHelper.canStoreEnchantments(target)
+                    || !AeWidenings.canPlace(registries, holder, target))) {
+                continue;
+            }
             String id = holder.unwrapKey().orElseThrow().identifier().toString();
             if (LookupSearch.matches(this.inscriptionQuery, holder.value().description().getString(), id)) {
                 matches.add(holder);
@@ -309,6 +321,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (!ItemStack.matches(inWell, this.lastSeen)) {
             this.lastSeen = inWell.copy();
             this.selection = 0;
+            this.inscriptionIndex = -1;
+            this.inscriptionLevel = 1;
         }
         this.refreshCommit();
     }
@@ -522,6 +536,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        this.pointerDown = true;
         if (this.page == AltarLayout.Page.INSCRIPTION) {
             List<Holder<Enchantment>> matches = this.matchingInscriptions();
             for (int row = 0; row < 4 && this.inscriptionScroll + row < matches.size(); row++) {
@@ -580,6 +595,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        boolean handled = super.mouseReleased(event);
+        this.pointerDown = false;
+        return handled;
     }
 
     @Override
@@ -656,7 +678,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font, this.title, AltarLayout.LEFT_MARGIN, AltarLayout.titleY(), TEXT);
         graphics.text(this.font,
             Component.translatable("gui.aetherial.altar.tab." + this.page.name().toLowerCase(Locale.ROOT)),
-            12, 25, 0xFFFFD494);
+            AltarLayout.LEFT_MARGIN, 25, 0xFFFFD494);
 
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
@@ -682,7 +704,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 graphics.fill(11, y - 1, 168, y + 10, 0xFF503467);
                 graphics.fill(11, y - 1, 13, y + 10, 0xFFD4A9FB);
             }
-            String name = this.font.plainSubstrByWidth(entry.value().description().getString(), 135);
+            String name = this.fitText(entry.value().description().getString(), 135);
             graphics.text(this.font, name, 17, y, chosen ? 0xFFFFD99D : TEXT);
             if (mouseX >= this.leftPos + 12 && mouseX < this.leftPos + 168
                     && mouseY >= this.topPos + y && mouseY < this.topPos + y + 11) {
@@ -709,8 +731,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         boolean risky = AeBacklash.canBacklash(this.player.level().registryAccess(),
             selected, this.inscriptionLevel);
-        String name = this.font.plainSubstrByWidth(selected.value().description().getString(),
-            risky ? 76 : 85);
+        String name = this.fitText(selected.value().description().getString(), risky ? 76 : 85);
         graphics.text(this.font, name, 181, 63, 0xFFFFD99D);
         if (risky) {
             graphics.text(this.font, "!", 261, 63, 0xFFFFB06A);
@@ -752,15 +773,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 price == null ? 0 : price.essence(), price == null ? 0 : price.experience()).getString()
             : Component.translatable("gui.aetherial.altar.inscription.refused."
                 + verdict.name().toLowerCase(Locale.ROOT)).getString();
-        graphics.text(this.font, this.font.plainSubstrByWidth(status, AltarLayout.actionTextWidth()),
-            12, AltarLayout.actionY() + 4, verdict.allowed() ? 0xFFB7E4C0 : 0xFFFFA998);
+        this.extractActionText(graphics, Component.literal(status), AltarLayout.actionY() + 4,
+            verdict.allowed() ? 0xFFB7E4C0 : 0xFFFFA998);
     }
 
     private void extractIngredient(GuiGraphicsExtractor graphics, ItemStack stack,
                                    int needed, int available, int x, int y) {
         if (needed == 0) return;
         graphics.item(stack, x, y);
-        graphics.text(this.font, Integer.toString(available) + "/" + needed,
+        graphics.text(this.font, this.fitText(Integer.toString(available) + "/" + needed,
+                FIGURE_RIGHT - x - 14),
             x + 14, y + 7, available >= needed ? 0xFFB7E4C0 : 0xFFFFA998);
     }
 
@@ -830,13 +852,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int count = room.count(role);
 
         if (count == 0) {
-            graphics.text(this.font, name, AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
-            this.extractFigure(graphics,
-                Component.translatable("gui.aetherial.altar.unlocks." + role.componentName()), y, TEXT_ABSENT);
+            this.extractRoleNameAndFigure(graphics, name,
+                Component.translatable("gui.aetherial.altar.unlocks." + role.componentName()),
+                y, TEXT_ABSENT, TEXT_ABSENT);
             return;
         }
-
-        graphics.text(this.font, name, AltarLayout.LEFT_MARGIN, y, TEXT);
 
         // Compared with a tolerance rather than with !=, because the effective count is a sum of doubles and an
         // unobstructed room lands on 4.0000000001 often enough to matter. A room with nothing walled in must
@@ -863,7 +883,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // The dimmed figure takes the mod's own violet, because it is the one thing on this page a player is
         // meant to go and look at. AeColours is the single home for that value -- see still-open 24. The alpha
         // byte is added here because AeColours holds RGB without it, which is what the tooltip tint wants.
-        this.extractFigure(graphics, figure, y, dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+        this.extractRoleNameAndFigure(graphics, name, figure, y, TEXT,
+            dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+    }
+
+    /** Trims the left label to the live width of its right-aligned figure, preserving a clear gap between them. */
+    private void extractRoleNameAndFigure(GuiGraphicsExtractor graphics, Component name, Component figure,
+                                         int y, int nameColour, int figureColour) {
+        int maxNameWidth = Math.max(0, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN
+            - AltarLayout.SEPARATOR_GAP - this.font.width(figure));
+        graphics.text(this.font, this.fitText(name.getString(), maxNameWidth),
+            AltarLayout.LEFT_MARGIN, y, nameColour);
+        this.extractFigure(graphics, figure, y, figureColour);
     }
 
     /**
@@ -909,9 +940,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + TICK - 2, y + TICK - 3, ticked ? PANEL_DARK : WELL_FILL);
         }
 
-        graphics.text(this.font, candidate.enchantment().value().description(),
-            CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
-
         Component right;
         if (locked) {
             right = Component.translatable("gui.aetherial.altar.curse_locked");
@@ -934,6 +962,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 this.essencePrice(ExtractionCost.essenceFor(candidate.level())),
                 this.levelPrice(ExtractionCost.experienceFor(candidate.level())));
         }
+
+        int rightWidth = this.font.width(right);
+        int nameWidth = Math.max(0, FIGURE_RIGHT - rightWidth - AltarLayout.SEPARATOR_GAP
+            - (CANDIDATE_X + TICK));
+        graphics.text(this.font,
+            this.fitText(candidate.enchantment().value().description().getString(), nameWidth),
+            CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
 
         // A row that is not an ordinary pull takes the mod's violet rather than the grey an ordinary price
         // does. On a curse it says "there is another way to do this"; on an over-cap level it says "this
@@ -967,16 +1002,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         ExtractionVerdict verdict = this.verdict();
         if (verdict.allowed()) {
             int[] levels = chosen.stream().mapToInt(AeExtraction.Candidate::level).toArray();
-            graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
+            this.extractActionText(graphics, Component.translatable("gui.aetherial.altar.price",
                 this.essencePrice(ExtractionCost.essenceForAll(levels)),
-                this.levelPrice(ExtractionCost.experienceForAll(levels))),
-                AltarLayout.LEFT_MARGIN, y, TEXT);
+                this.levelPrice(ExtractionCost.experienceForAll(levels))), y, TEXT);
             return;
         }
 
-        graphics.text(this.font,
+        this.extractActionText(graphics,
             Component.translatable("gui.aetherial.altar.refused." + verdict.name().toLowerCase(Locale.ROOT)),
-            AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+            y, TEXT_ABSENT);
     }
 
     /**
@@ -995,16 +1029,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         OverCapVerdict verdict = this.ritualVerdict();
 
         if (!verdict.allowed()) {
-            graphics.text(this.font, Component.translatable(
-                "gui.aetherial.altar.ritual_refused." + verdict.name().toLowerCase(Locale.ROOT)),
-                AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+            this.extractActionText(graphics, Component.translatable(
+                "gui.aetherial.altar.ritual_refused." + verdict.name().toLowerCase(Locale.ROOT)), y, TEXT_ABSENT);
             return;
         }
 
-        graphics.text(this.font, Component.translatable("gui.aetherial.altar.ritual_price",
+        this.extractActionText(graphics, Component.translatable("gui.aetherial.altar.ritual_price",
             this.essencePrice(AeOverCapExtraction.essenceFor(chosen)),
             this.levelPrice(AeOverCapExtraction.experienceFor(chosen))),
-            AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
+            y, 0xFF000000 | AeColours.AETHERIAL);
     }
 
     /**
@@ -1027,15 +1060,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         CurseVerdict verdict = this.curseVerdict();
 
         if (!verdict.allowed()) {
-            graphics.text(this.font, Component.translatable(
-                "gui.aetherial.altar.curse_refused." + verdict.name().toLowerCase(Locale.ROOT)),
-                AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
+            this.extractActionText(graphics, Component.translatable(
+                "gui.aetherial.altar.curse_refused." + verdict.name().toLowerCase(Locale.ROOT)), y, TEXT_ABSENT);
             return;
         }
 
-        graphics.text(this.font, Component.translatable("gui.aetherial.altar.curse_price",
-            this.essencePrice(CurseRemoval.ESSENCE), this.levelPrice(CurseRemoval.EXPERIENCE)),
-            AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.DANGER);
+        this.extractActionText(graphics, Component.translatable("gui.aetherial.altar.curse_price",
+            this.essencePrice(CurseRemoval.ESSENCE), this.levelPrice(CurseRemoval.EXPERIENCE)), y,
+            0xFF000000 | AeColours.DANGER);
     }
 
     /**
@@ -1136,5 +1168,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */
     private void extractFigure(GuiGraphicsExtractor graphics, Component figure, int y, int colour) {
         graphics.text(this.font, figure, FIGURE_RIGHT - this.font.width(figure), y, colour);
+    }
+
+    /** Draws a short ellipsis when dynamic text would collide with a neighbouring label or leave its inset. */
+    private String fitText(String text, int width) {
+        if (this.font.width(text) <= width) return text;
+        String ellipsis = "…";
+        int textWidth = Math.max(0, width - this.font.width(ellipsis));
+        return this.font.plainSubstrByWidth(text, textWidth) + ellipsis;
+    }
+
+    private void extractActionText(GuiGraphicsExtractor graphics, Component text, int y, int colour) {
+        graphics.text(this.font, this.fitText(text.getString(), AltarLayout.actionTextWidth()),
+            AltarLayout.LEFT_MARGIN, y, colour);
     }
 }

@@ -1601,3 +1601,10 @@ current refusal appear together in the altar's dark arcane screen before commit.
 vertical icon rail outside the frame. The worked item remains in the altar when the screen closes, floats
 above it in the world, and drops if the altar is broken. Search keeps keyboard focus, including the inventory
 key, until the player presses Escape or chooses another control.
+
+With JEI present, the altar is centred in the space before its right-hand item list so the tab rail stays clear.
+The player inventory has its armour column and offhand at the sides, with a twelve-pixel lower margin. Dynamic
+labels are shortened with an ellipsis before they can collide with a figure or panel edge. Inscription shows
+every enchantment for browsing when its item well is empty; with an item present, it shows only enchantments
+supported by that item or explicitly widened onto it. The Room page sits at the bottom of the rail, and the
+decorative divider is a single enlarged rune rather than a dotted track across the work area.
