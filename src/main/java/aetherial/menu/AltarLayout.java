@@ -28,7 +28,7 @@ package aetherial.menu;
  * And each role's qualifier moved <b>onto its own line</b>, folded into the right-hand figure, which costs the
  * two-line layout and keeps every word.
  *
- * <p>The result is a fixed <b>{@value #PANEL_WIDTH}×221</b>, and the height no longer depends on the room at
+ * <p>The result is a fixed <b>{@value #PANEL_WIDTH}×229</b>, and the height no longer depends on the room at
  * all. That is worth more than the pixels: the old panel grew by a line for every absent role, so a player in a
  * bare room got the <i>tallest</i> possible screen at the exact moment they had the least to look at.
  *
@@ -70,6 +70,9 @@ public final class AltarLayout {
     private static final int TAB_GAP = 2;
     public static final int TAB_OUTSIDE_GAP = 3;
 
+    /** JEI's default ingredient list lives on the right; reserve enough GUI pixels to keep our rail clear of it. */
+    public static final int JEI_RIGHT_INSET = 56;
+
     /** Where either page starts. Both begin at the same y, so switching tabs does not move the eye. */
     private static final int CONTENT_TOP = 40;
 
@@ -97,7 +100,7 @@ public final class AltarLayout {
 
     private static final int INVENTORY_GAP = 6;
 
-    private static final int BOTTOM_MARGIN = 4;
+    private static final int BOTTOM_MARGIN = 12;
 
     private AltarLayout() {}
 
@@ -126,8 +129,14 @@ public final class AltarLayout {
         return PANEL_WIDTH + TAB_OUTSIDE_GAP + TAB_WIDTH;
     }
 
+    /** Centers the altar in the space left beside JEI's right-hand list when that overlay is present. */
+    public static int leftPos(int screenWidth, boolean jeiLoaded) {
+        int visibleWidth = screenWidth - (jeiLoaded ? JEI_RIGHT_INSET : 0);
+        return Math.max(0, (visibleWidth - totalWidth()) / 2);
+    }
+
     public static int tabY(Page page) {
-        return TAB_ROW_Y + page.ordinal() * (TAB_HEIGHT + TAB_GAP);
+        return TAB_ROW_Y + (Page.values().length - 1 - page.ordinal()) * (TAB_HEIGHT + TAB_GAP);
     }
 
     public static int tabX(Page page) {
@@ -206,6 +215,25 @@ public final class AltarLayout {
 
     public static int inventoryY(int roles) {
         return contentBottom(roles) + INVENTORY_GAP;
+    }
+
+    /** Armour column, ordered helmet to boots, beside the player's main inventory. */
+    public static int armourX() {
+        return LEFT_MARGIN;
+    }
+
+    public static int armourY(int index, int roles) {
+        if (index < 0 || index >= 4) throw new IllegalArgumentException("armour slot index must be 0..3");
+        return inventoryY(roles) + index * SLOT;
+    }
+
+    /** Offhand sits beside the hotbar, with the ordinary four-pixel separation from the main rows. */
+    public static int offhandX() {
+        return PANEL_WIDTH - LEFT_MARGIN - SLOT;
+    }
+
+    public static int offhandY(int roles) {
+        return inventoryY(roles) + 3 * SLOT + 4;
     }
 
     /**

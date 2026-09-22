@@ -15,13 +15,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ArmorSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.resources.Identifier;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.block.PedestalBlockEntity;
@@ -74,8 +78,19 @@ import aetherial.structure.RoomSurvey;
  * gameplay bug become indistinguishable.
  */
 public class AltarMenu extends AbstractContainerMenu {
-    /** The one slot the altar owns. Everything after it in the slot list is the player's own inventory. */
+    /** The player's ordinary inventory is the 36 slots immediately after the altar's input slot. */
     public static final int INPUT_SLOT = 0;
+    private static final int PLAYER_INVENTORY_SLOTS = 36;
+
+    private static final EquipmentSlot[] ARMOUR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    private static final Map<EquipmentSlot, Identifier> EMPTY_ARMOUR_ICONS = Map.of(
+        EquipmentSlot.HEAD, InventoryMenu.EMPTY_ARMOR_SLOT_HELMET,
+        EquipmentSlot.CHEST, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
+        EquipmentSlot.LEGS, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
+        EquipmentSlot.FEET, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS);
 
     /** Disjoint from extraction's six row bits and its two curse-fate bits. */
     public static final int INSCRIPTION_FLAG = 1 << 28;
@@ -176,6 +191,31 @@ public class AltarMenu extends AbstractContainerMenu {
         });
         this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(),
             AltarLayout.inventoryY(ComponentRole.values().length));
+        this.addEquipmentSlots(inventory);
+    }
+
+    /** Armour and offhand surround the inventory grid in the empty side columns. */
+    private void addEquipmentSlots(Inventory inventory) {
+        for (int index = 0; index < ARMOUR_SLOTS.length; index++) {
+            EquipmentSlot equipment = ARMOUR_SLOTS[index];
+            this.addSlot(new ArmorSlot(inventory, inventory.player, equipment,
+                equipment.getIndex(Inventory.INVENTORY_SIZE), AltarLayout.armourX(),
+                AltarLayout.armourY(index, ComponentRole.values().length), EMPTY_ARMOUR_ICONS.get(equipment)));
+        }
+
+        this.addSlot(new Slot(inventory, Inventory.SLOT_OFFHAND, AltarLayout.offhandX(),
+                AltarLayout.offhandY(ComponentRole.values().length)) {
+            @Override
+            public void setByPlayer(ItemStack stack, ItemStack previous) {
+                inventory.player.onEquipItem(EquipmentSlot.OFFHAND, previous, stack);
+                super.setByPlayer(stack, previous);
+            }
+
+            @Override
+            public Identifier getNoItemIcon() {
+                return InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
+            }
+        });
     }
 
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */
@@ -461,9 +501,10 @@ public class AltarMenu extends AbstractContainerMenu {
         ItemStack inSlot = slot.getItem();
         ItemStack before = inSlot.copy();
         int playerStart = INPUT_SLOT + 1;
+        int playerInventoryEnd = playerStart + PLAYER_INVENTORY_SLOTS;
 
         if (slotIndex == INPUT_SLOT) {
-            if (!this.moveItemStackTo(inSlot, playerStart, this.slots.size(), true)) {
+            if (!this.moveItemStackTo(inSlot, playerStart, playerInventoryEnd, true)) {
                 return ItemStack.EMPTY;
             }
         } else if (!this.moveItemStackTo(inSlot, INPUT_SLOT, playerStart, false)) {

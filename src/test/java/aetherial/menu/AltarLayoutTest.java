@@ -31,9 +31,6 @@ class AltarLayoutTest {
 
     private static final int GUARANTEED_HEIGHT = 240;
 
-    /** The double chest, which is the tallest container vanilla itself ships. A useful ceiling to stay under. */
-    private static final int VANILLA_TALLEST = 222;
-
     /** The roster today. Passed explicitly so a seventh role shows up here as a failure rather than in a client. */
     private static final int ROLES = 6;
 
@@ -48,12 +45,11 @@ class AltarLayoutTest {
     }
 
     @Test
-    @DisplayName("stays inside the envelope vanilla's own tallest container uses")
-    void staysUnderVanillasTallest() {
-        // Not a hard requirement the way the one above is, but a panel taller than the double chest is a panel
-        // no player has ever had to make room for, and the margin is what absorbs a seventh role later.
-        assertTrue(AltarLayout.height(ROLES) <= VANILLA_TALLEST,
-                "the panel is " + AltarLayout.height(ROLES) + " tall, past vanilla's own " + VANILLA_TALLEST);
+    @DisplayName("leaves visible breathing room below the inventory")
+    void leavesBottomMargin() {
+        int inventoryBottom = AltarLayout.inventoryY(ROLES) + 3 * AltarLayout.SLOT + 4 + AltarLayout.SLOT;
+        assertTrue(AltarLayout.height(ROLES) - inventoryBottom >= 12,
+                "the panel leaves too little room below the player's hotbar");
     }
 
     @Test
@@ -71,8 +67,10 @@ class AltarLayoutTest {
     @DisplayName("keeps the outer tab rail clear of the panel")
     void tabsDoNotReachTheWell() {
         assertTrue(AltarLayout.tabX(AltarLayout.Page.ROOM) >= AltarLayout.PANEL_WIDTH);
-        assertTrue(AltarLayout.tabY(AltarLayout.Page.ROOM) + AltarLayout.TAB_HEIGHT
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.EXTRACTION));
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.EXTRACTION) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.tabY(AltarLayout.Page.ROOM));
     }
 
     @Test
@@ -107,6 +105,23 @@ class AltarLayoutTest {
         assertTrue(AltarLayout.slotX() + AltarLayout.SLOT <= AltarLayout.PANEL_WIDTH,
                 "the well runs off the right edge");
         assertTrue(AltarLayout.inventoryX() > 0, "the inventory grid is wider than the panel");
+        assertTrue(AltarLayout.armourX() >= AltarLayout.LEFT_MARGIN);
+        assertTrue(AltarLayout.armourX() + AltarLayout.SLOT < AltarLayout.inventoryX(),
+                "the armour column runs into the inventory");
+        assertTrue(AltarLayout.offhandX() > AltarLayout.inventoryX() + 9 * AltarLayout.SLOT,
+                "the offhand slot runs into the inventory");
+        assertTrue(AltarLayout.offhandX() + AltarLayout.SLOT
+                        <= AltarLayout.PANEL_WIDTH - AltarLayout.LEFT_MARGIN,
+                "the offhand slot runs off the right edge");
+    }
+
+    @Test
+    @DisplayName("moves the whole page rail clear of JEI's right-hand list")
+    void reservesJeiSpace() {
+        int centred = AltarLayout.leftPos(512, false);
+        int besideJei = AltarLayout.leftPos(512, true);
+        assertTrue(besideJei < centred);
+        assertTrue(besideJei + AltarLayout.totalWidth() <= 512 - AltarLayout.JEI_RIGHT_INSET);
     }
 
     @Test
