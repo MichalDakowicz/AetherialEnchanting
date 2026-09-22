@@ -9,6 +9,26 @@ was found.
 Everything here was read out of the decompiled sources or the NeoForge sources jar in the shared Gradle cache,
 and then confirmed by compiling against it. None of it is remembered.
 
+## Client lookup screens and key bindings
+
+Verified against NeoForge 26.2.0.63's merged sources while building the enchantment lookup:
+
+- The current screen is `Minecraft.getInstance().gui.screen()`. The screen methods live on `gui`,
+  including `pushScreenLayer(Screen)`, `popScreenLayer()` and `setScreen(Screen)`.
+- Use a **screen layer** for an inventory lookup. `setScreen` calls the previous screen's `removed`,
+  and `AbstractContainerScreen.removed` calls `menu.removed(player)`. Pushing a layer preserves the
+  container underneath; the default `Screen.onClose()` pops it again.
+- `AbstractContainerScreen.getHoveredSlot()` is public. Copy its item before opening a lookup.
+- `KeyMapping` takes a `KeyMapping.Category`, such as `Category.INVENTORY`. Register via
+  `RegisterKeyMappingsEvent`; consume world clicks on `ClientTickEvent.Post`.
+- GUI key input arrives through `ScreenEvent.KeyPressed.Pre.getKeyEvent()`. Convert with
+  `InputConstants.getKey(KeyEvent)` and use `isActiveAndMatches` to respect modifiers and rebinding.
+  Mouse bindings use `ScreenEvent.MouseButtonPressed.Pre` and `InputConstants.Type.MOUSE.getOrCreate`.
+- `ScrollableLayout(Minecraft, Layout, int, ReserveStrategy)` handles clipping, scroll input and
+  keyboard navigation. Arrange its content, position it, and add its widgets with `visitWidgets`.
+- Override `Screen.extractRenderState(GuiGraphicsExtractor, int, int, float)`, not the old `render`.
+  `EditBox` and `MultiLineTextWidget` retain their font/component constructors.
+
 **Cite these by title, not by number.** They deliberately carry no section numbers: numbering here would
 collide with the shared notebook's, which is the confusion that left the first of them cited but unwritten.
 
