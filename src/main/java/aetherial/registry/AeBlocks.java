@@ -11,22 +11,20 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlock;
+import aetherial.block.PedestalBlock;
 import aetherial.block.ShelfBlock;
 import aetherial.structure.ComponentRole;
 
 /**
  * Block registry — the altar and the five component types of section 14's roster.
  *
- * <p><b>Four of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
+ * <p><b>Three of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
  * scan nothing — such a component's whole job is to exist somewhere and be found by the altar's survey — so
  * giving them classes of their own would be empty subclasses and a migration when they turn out to want
  * different bases.
  *
- * <p>Two blocks here are not plain, each for its own reason. The altar carries
- * {@link aetherial.block.AltarBlockEntity}, where section 2's cached room survey lives. <b>The shelf carries
- * {@link aetherial.block.ShelfBlockEntity}, which is where section 4's library is actually kept</b> — a shelf's
- * job is to hold something, which is a different kind of job from existing and being counted, and it is why
- * breaking an altar does nothing to a player's books.
+ * <p>The altar caches its room survey, shelves store the library and pedestals hold reagent stacks. Those
+ * three blocks answer interactions or preserve state; the others only need to be counted by the room scan.
  *
  * <p><b>The component blocks are found by tag, not by identity.</b> Each role's block is put into a tag named
  * for the role (see {@code AeBlockTags}), and the scan will read tags. It costs nothing here and buys the thing
@@ -65,9 +63,10 @@ public final class AeBlocks {
                     .strength(3.0F)
                     .sound(SoundType.DEEPSLATE));
 
-    /** Application. Holds the offering that fuses into the altar's item. */
-    public static final DeferredBlock<Block> PEDESTAL = component(
+    /** Application. Holds a visible stack of ingredients for an inscription. */
+    public static final DeferredBlock<Block> PEDESTAL = componentWith(
             ComponentRole.PEDESTAL,
+            PedestalBlock::new,
             properties -> properties
                     .mapColor(MapColor.QUARTZ)
                     .strength(3.0F)
@@ -148,8 +147,7 @@ public final class AeBlocks {
     }
 
     /**
-     * A component block with a class of its own. Only the shelf needs one, because only the shelf holds
-     * something.
+     * A component block with a class of its own. Shelves hold books and pedestals hold offerings.
      *
      * <p>Typed as {@code DeferredBlock<Block>} rather than to the subclass on purpose: {@link #BY_ROLE} is one
      * map over all five roles, and widening it to carry each block's own type would spread a wildcard through

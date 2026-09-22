@@ -103,6 +103,7 @@ public final class AltarMenuTests {
         // reader which fell out of step with the writer produces a wrong number here instead of a plausible
         // one -- this field is the whole reason the buffer is worth a test a second time.
         buffer.writeVarInt(LIBRARY_SIZE);
+        AltarMenu.writeInscriptionSnapshot(buffer, null);
 
         AltarMenu menu = new AltarMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), buffer);
         if (menu.librarySize() != LIBRARY_SIZE) {

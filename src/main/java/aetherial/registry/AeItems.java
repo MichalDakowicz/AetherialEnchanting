@@ -1,6 +1,8 @@
 package aetherial.registry;
 
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.world.item.Item;
 import aetherial.AetherialEnchanting;
 
 /**
@@ -14,6 +16,9 @@ import aetherial.AetherialEnchanting;
  */
 public final class AeItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(AetherialEnchanting.MOD_ID);
+
+    /** The focus consumed by each level pushed beyond vanilla's cap. */
+    public static final DeferredItem<Item> AETHERIAL_TOME = ITEMS.registerSimpleItem("aetherial_tome");
 
     private AeItems() {}
 }

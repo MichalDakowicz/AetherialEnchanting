@@ -17,6 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
 import aetherial.client.screen.AltarScreen;
 import aetherial.registry.AeEntities;
+import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeMenus;
 
 /**
@@ -60,6 +61,8 @@ public class AetherialEnchantingClient {
     /** Gives the essence mote something to be drawn as. Without this it exists and is invisible. */
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AeEntities.ESSENCE_ORB.get(), EssenceOrbRenderer::new);
+        event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);
+        event.registerBlockEntityRenderer(AeBlockEntities.ALTAR.get(), AltarItemRenderer::new);
     }
 
     /** Binds the altar's menu to the screen that draws section 2's structure panel. */

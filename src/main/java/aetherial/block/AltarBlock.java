@@ -10,6 +10,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -17,10 +22,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The Aetherial Altar — the one block a player opens, and the origin every structure measurement is taken from.
  *
- * <p><b>It opens section 2's structure panel, and nothing else yet.</b> Section 3's ritual surface — an item, a
- * tome, a chosen enchantment and a commit — is unbuilt and cannot be built until the tome item and the cost
- * exist. What the panel does carry is the half of section 2 that is already true: what the room contains and
- * what obstruction has cost it, which is the feedback that section calls mandatory rather than a nicety.
+ * <p>It opens the structure, extraction and Inscription pages. Its block entity keeps the worked item between
+ * visits, while the room's shelves keep extracted enchantments.
  *
  * <p><b>No ticker</b>, and the block entity's javadoc says why that is a rule rather than an omission.
  *
@@ -36,6 +39,16 @@ public class AltarBlock extends Block implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AltarBlockEntity(pos, state);
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
+        BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (entity instanceof AltarBlockEntity altar && !altar.item().isEmpty()) {
+            drops.add(altar.item().copy());
+        }
+        return drops;
     }
 
     /**

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["BAB", "PPP", "BAB"],
+  "key": {
+    "B": "minecraft:book",
+    "A": "minecraft:amethyst_shard",
+    "P": "minecraft:oak_planks"
+  },
+  "result": {"id": "aetherial:shelf", "count": 1}
+}

@@ -12,7 +12,7 @@ behind them, so a Cellar line should stay one sentence and point here.
 
 ## 1. What the mod is
 
-**Everything to do with enchantments, under one verb: *transfer*.**
+**Everything to do with enchantments, under two linked acts: *transfer* and *inscribe*.**
 
 The mod's premise is that an enchantment is a **substance** — a thing with a location, which can be moved out
 of an item, held somewhere, and put into something else. That single idea is what stops this being a toolbox of
@@ -24,13 +24,15 @@ unrelated blocks, and every feature is the same verb at a different setting:
 | Split a multi-enchantment book | extract, one at a time |
 | Enchantment storage | the library is *where extracted enchantments live* |
 | Apply a stored enchantment | inject: library → item |
+| Make a chosen enchantment | inscribe: pedestal reagents → item or book |
 | **Extended levels past the cap** | inject *past what the item can hold* |
 | **Curse removal** | forced extraction — the curse resists |
 
 **Instability is not the spine; it is the consequence of the spine.** An item has a capacity for enchantment,
 and pushing past it is what makes power unstable. That is why over-cap levels backlash and why curses fight
-being pulled out: both are the material being forced. If a proposed feature does not involve moving
-enchantment substance around, it probably belongs in a different mod.
+being pulled out: both are the material being forced. Inscription gathers that substance from physical
+offerings. If a proposed feature does not involve moving or making enchantment substance, it probably belongs
+in a different mod.
 
 The mod must **feel magical**. That is a design constraint with teeth, not a polish note — see section 3.
 
@@ -1186,15 +1188,14 @@ Seven blocks including the altar, plus a tag that costs nothing to build.
 | Block | Unlocks | Scales with count | Ritual role |
 | --- | --- | --- | --- |
 | **Unbinding Stone** | extraction | how many enchantments come off per ritual | the item's glyphs unravel and stream away to the altar |
-| **Pedestal** | application — an item or book placed on it is fused into the altar's item | how many offerings fuse per ritual | holds the offering; light travels pedestal → altar |
+| **Pedestal** | inscription — holds one reagent stack for a chosen glyph | one distinct reagent stack per pedestal | holds the offering; light travels pedestal → altar |
 | **Aetherial Shelf** | the library | **a fixed number of books each — linear, see below** | pages turn, glyphs lift off and fly to the altar |
 | **Brazier** | over-cap injection **and integrity refill** | **how far past the cap you can reach**, and refill rate and essence efficiency | flares on backlash risk, the fire worsening the deeper you push; pours liquid light onto the item when refilling |
 | **Warding Obelisk** | curse purging | purge odds, and **cuts the permanent-lock chance** | forms a cage of light around the altar during a purge |
 
-**Extraction and application are separate blocks**, and they are the two halves of the mod's one verb. The
-Unbinding Stone takes an enchantment *off*; the Pedestal puts one *on*, by holding an item or book that is
-fused into whatever sits on the altar. Naming them as opposites is deliberate — a player should be able to
-guess what the second one does after using the first.
+**Extraction and inscription are separate blocks.** The Unbinding Stone takes an enchantment *off*; Pedestals
+offer reagents to create a selected enchantment *on* the item or book in the altar. A stored library copy can
+still be transferred without fresh reagents. Section 16 specifies the completed application flow.
 
 **Integrity refill rides on the Brazier** rather than having a block of its own. A drafted Essence Font was cut:
 refilling is upkeep, and gating upkeep behind a block a player might not have built risks stranding them with a
@@ -1399,7 +1400,8 @@ line carries the decision and the question it left behind.
    warning above.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
-4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
+4. ~~Whether the XP-craft tome source survives now that a trader exists.~~ **Decided: the tome is craftable**
+   for the over-cap rite; a future trader may also offer one.
 5. Whether trading him is the *only* early essence source, or one of several. **Decided: one of several.**
    Three are named — mob kills, his trades, and a ritual converting experience to essence — and **mob kills are
    built**, because they were the only one not waiting on an unbuilt subsystem. Open underneath it: the rate,
@@ -1546,14 +1548,56 @@ answers because each leaves a smaller question behind)*
     unbreakable for some other reason is never sealed and never stripped.
 27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
     the library if possible" falls back to when there is no library, no room, or no altar in reach.
-28. The per-enchantment threshold past which the altar demands different reagents rather than more of the
-    same, and what those reagents are. Unbreaking past V, Fortune V and Looting V are the stated cases.
+28. ~~The threshold past which the altar demands different reagents.~~ **Decided:** every registered glyph
+    follows one escalating rarity-and-level recipe: lapis, then amethyst, then diamond, with one Aetherial
+    Tome for a level past vanilla's cap. See section 16.
 29. ~~How wide the altar's permission to ignore `supported_items` goes.~~ **Decided: a curated list**, declared
     as datapack entries beside the ceilings, and the first fourteen pairings are written — see section 7. There
     is no automatic predicate to use instead: `slots` gates only the worn-item effects, so the game honours most
     pairings somewhere and "does this do its job in the way the item is used" stays a judgement. Open
     underneath it: what else earns a place, and whether any pairing should cost more than a legal one.
-30. Which structure component grants the combine-exclusives capability, and where it sits in the unlock order.
-    It should be a later one — see section 7 — but "later" is not a component.
-31. Whether a combined pair costs more than an ordinary application, and whether the cost scales with how many
-    exclusives an item already carries.
+30. ~~Which structure component grants the combine-exclusives capability.~~ **Decided:** a convergence of
+    four Pedestals grants the curated coexistence pairs from section 7.
+31. ~~Whether a combined pair costs more than an ordinary application.~~ **Decided:** the convergence room
+    requirement is the extra gate; its price is otherwise the ordinary inscription price.
+
+---
+
+## 16. Inscription: choose the glyph, build the rite
+
+**Inscription** is the altar's application ritual. Put one item or an ordinary book in the altar, open the
+Inscription tab, search the full registered enchantment catalogue, and choose the exact resulting level. The
+level shown is the level received; there is no random downgrade or undisclosed roll. An ordinary book becomes
+an enchanted book. Existing compatible enchantments remain on the item. The altar checks item support,
+curated widened placements, coexistence, the enchantment's data-defined ceiling, and room gates before
+taking anything.
+
+**Every registered enchantment has a craft route, including curses, treasure enchantments and glyphs from
+other datapacks.** No enchantment needs a bespoke recipe or a lucky table roll. A common recipe generates
+each glyph from lapis; rarity and requested level add amethyst and diamond. Rarity comes from the
+enchantment's registered weight and anvil cost, so new enchantments receive a price without a hard-coded
+list. One pedestal holds each distinct reagent stack. The altar consumes only the required counts, leaving
+surplus visible. Empty-hand use takes an offering back; breaking a pedestal drops it.
+
+The player can instead choose **From shelf** to transfer an exact stored library copy. That route spends the
+copy, essence and experience, but no fresh reagents. It cannot move a library copy above vanilla's maximum;
+the over-cap step is always a craft rite. The server rechecks the actual pedestal stacks, library and wallet
+on commit, and a refusal takes nothing.
+
+The provisional price uses the sum of squares of every level added. Directly inscribing level V therefore
+costs the same base currency as raising I through V one level at a time, so splitting an upgrade cannot
+avoid the expensive steps. The reagent counts also credit the tier already on the item: upgrading III to IV
+asks only for the difference between those tiers, while creating IV on a blank item asks for the whole recipe.
+Each sum is multiplied by the enchantment's rarity band, then by 3 essence points
+and 4 experience points respectively. A level past vanilla's maximum costs four times its ordinary step,
+requires an Aetherial Tome and enough Brazier reach, and advances exactly one level. The tome has a shaped
+crafting recipe using a book, lapis, amethyst and diamonds. The altar and its five operation blocks also
+have survival crafting recipes.
+
+Four Pedestals form a **convergence** for the curated exclusive combinations in section 7. Reagent slots use
+the actual pedestal count; the diminishing power curve does not turn four distinct offerings into a demand
+for sixteen pedestals. Hazardous glyphs require a Brazier as before. Ingredients, level, price and the
+current refusal appear together in the altar's dark arcane screen before commit. The three modes sit on a
+vertical icon rail outside the frame. The worked item remains in the altar when the screen closes, floats
+above it in the world, and drops if the altar is broken. Search keeps keyboard focus, including the inventory
+key, until the player presses Escape or chooses another control.
