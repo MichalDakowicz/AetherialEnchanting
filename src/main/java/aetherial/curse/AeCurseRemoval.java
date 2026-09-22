@@ -179,7 +179,8 @@ public final class AeCurseRemoval {
             // which is what makes "very small" true by construction -- the unconditional odds are the product
             // of two fractions. CurseRemoval carries the whole argument.
             boolean locked = AeConfig.permanentCurseLock()
-                && RitualRisk.fails(CurseRemoval.lockChanceGivenFailure(obeliskSteps),
+                && RitualRisk.fails(
+                    CurseRemoval.lockChanceGivenFailure(obeliskSteps, AeConfig.curseLockChance()),
                     AeRitualDice.of(level).getAsDouble());
             if (locked) {
                 AeCurseLock.lock(stack, candidate.enchantment());

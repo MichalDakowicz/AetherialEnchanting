@@ -243,10 +243,19 @@ Obelisk **both** of §14's jobs — *purge odds, and cuts the permanent-lock cha
 `CurseRemoval.MIN_FAILURE` is **a rule**; `MIN_LOCK` deliberately is **not**, and they are named separately for
 that reason.
 
+**The lock is 0.1%** (the user's number, 2026-09-22). It shipped at 2% for a day, picked so the warning would
+weigh something; that reversed because a permanent loss that size on a routine operation is one players route
+around by never purging at all, which kills the feature the fear was meant to season. **Two config keys, because
+there are two questions**: `permanent_curse_lock` is *should this exist here* (§6 requires the disable) and
+`curse_lock_chance` is *how rare*. A zero in a tuning field reads as "unset" to everyone who did not write it,
+which is why the off switch is not just "set it to 0".
+
 **The warning rounds away from zero**, which is why it has its own function rather than reusing
-`RitualRisk.successPercent`. In a good room the all-in lock chance is a fraction of a per cent and ordinary
-rounding prints `0%` — not a small warning but the absence of one. The figure shown is the **unconditional**
-one. §6 requires the warning before the player commits and this is it.
+`RitualRisk.successPercent` — and at a tenth of a per cent it needs **three bands**: whole numbers at 1%+, one
+decimal below (so `0.1%` prints exactly), and a literal `<0.1` below that, because a well-warded room reaches
+thousandths where `0.1` overstates twenty-five-fold and `0.0` denies it. The figure shown is the
+**unconditional** one, and the clause **leaves the line entirely** when the server has the lock off. §6 requires
+the warning before the player commits and this is it.
 
 **"Moved" is two fates and the player picks** (settled 2026-09-22, user's own answer): **to the shelves**,
 **onto a book**, or **destroyed**. §6 says *moved* and describes a held book; §4 calls a book the transport
@@ -816,6 +825,26 @@ jars rather than downloading fresh ones — version skew between two dev clients
 ⚠ **Datagen with a dev client open leaves the client with new data and old classes**, and the first thing that
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
+
+⚠ **`./gradlew build` with a dev client open is the same hazard and looks like a mod bug.** `runClient` runs
+straight out of `build/classes/java/main`, so a rebuild rewrites class files under the live JVM. Anything
+already loaded keeps running; the next class the client loads for the *first* time comes from the new build, or
+is caught mid-write, and you get
+
+```
+java.lang.NoClassDefFoundError: aetherial/client/screen/AltarScreen$1
+Caused by: java.lang.ClassNotFoundException: aetherial.client.screen.AltarScreen$1
+```
+
+**The `$1` is the tell.** It is a synthetic — an enum switch-map or an anonymous class — which is loaded lazily
+the first time that switch runs, often minutes after the screen opened. So the crash lands nowhere near the
+edit and reads as a bug in whatever the player happened to click. This cost a test round on 2026-09-22: the
+report was "crashed on pedestal open" and the stack was the altar's room page, rewritten by a build in the same
+second. **Check the `.class` mtimes against the crash timestamp before believing any report of a
+`NoClassDefFoundError` on our own class.**
+
+Stopping the Gradle task is **not** enough — it kills the wrapper and leaves the spawned Minecraft JVM running.
+Close the client window, or check for a stray `java` process, before rebuilding.
 
 **Claude has no client.** Anything that needs a *rendered* world — a colour, a bar, a model — goes back to the
 user as a test row, not as a claim that it works. Anything that needs a live world but not a rendered one is a

@@ -170,6 +170,23 @@ public final class AltarLayout {
         return PANEL_WIDTH - LEFT_MARGIN - BUTTON_WIDTH;
     }
 
+    /**
+     * How much room the price-or-refusal sentence actually has, in pixels.
+     *
+     * <p><b>It exists because a line was written that did not fit and nothing checked.</b> The ritual's first
+     * version put the price and the odds on one line — <i>"Stakes 60 essence and 320 xp · 72% to succeed · 2%
+     * to lock it on for good"</i> — which is well over twice this, so it ran under the commit button and off
+     * the panel. The odds moved to the title's line, which is spare on both ritual pages because its usual
+     * figure is the batch size and that is always one for a gamble.
+     *
+     * <p>Kept as arithmetic rather than a comment so {@code AltarLayoutTest} can hold the budget still. The
+     * test cannot measure a string — Minecraft's font needs a game — so what it guards is the <i>space</i>:
+     * a change that narrows this, by widening the button or the margin, fails there rather than in a client.
+     */
+    public static int actionTextWidth() {
+        return buttonX() - LEFT_MARGIN - SEPARATOR_GAP;
+    }
+
     /** The bottom of the taller page. Fixed, so the inventory does not move when tabs are switched. */
     private static int contentBottom(int roles) {
         return Math.max(essenceY(roles) + ROW_HEIGHT, actionY() + BUTTON_HEIGHT);

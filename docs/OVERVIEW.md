@@ -410,12 +410,26 @@ which is exactly what this section says a curse must not become. **`MIN_LOCK` is
 the lock to stay possible in every room, so a tuning pass may take it to zero for the deepest rooms. The two are
 named separately for that reason.
 
-**The warning rounds away from zero, and that is why it has its own function.** In a well-built room the all-in
-lock chance is a fraction of a per cent, and ordinary rounding would print it as `0%` — which is not a small
-warning, it is the absence of one. `CurseRemoval.warningPercent` makes anything that can happen read as at
-least one, and shows nothing only when the chance is genuinely nothing, which is what a server that turned the
-lock off in config gets. The figure shown is the **unconditional** one: the conditional figure would understate
-the thing being warned about, and the failure chance alone would not mention it.
+**The lock is a tenth of a per cent** (set 2026-09-22, the user's own number). It shipped at 2% for one day,
+chosen so the warning would *weigh* something — on the reasoning that a risk a player does not feel is not a
+risk. That reversed on contact with how players actually respond to a permanent loss on a routine operation:
+they do not accept it and move on, they **route around it by never purging at all**, which kills the feature the
+fear was meant to season. At a tenth of a per cent the lock stops being a tax and becomes a story, which is what
+this section means when it asks for a curse to be something a player is genuinely afraid of.
+
+**It is also configurable, in two keys that answer two different questions.** `permanent_curse_lock` is *should
+this outcome exist in my world at all* — the disable this section requires. `curse_lock_chance` is *how rare
+should it be*. Folding them into one number would have meant a server owner turning the feature off by finding
+and trusting a zero, and a zero in a tuning field reads as "unset" to everyone who did not write it.
+
+**The warning rounds away from zero, and that is why it has its own function** — and at a tenth of a per cent it
+needs three bands rather than one. At a per cent or more, a whole number. Below that, one decimal, because
+`0.1%` is the shipped figure and has to be printable exactly. Below *that*, a literal `<0.1`, because a
+well-warded room drives this to thousandths of a per cent where printing `0.1` overstates it twenty-five times
+and printing `0.0` denies it. **The figure shown is the unconditional one** — the conditional would understate
+what is being warned about, and the failure chance alone would not mention it. And when a server has turned the
+lock off, the clause **leaves the line entirely** rather than reading `0%`: a warning about something that
+cannot happen trains players to ignore warnings.
 
 **"Moved" is two fates, not one, and the player picks between them** (settled 2026-09-22). This section says
 *moved* and describes the player *holding a cursed book*; section 4 says a book is the **transport format, not
@@ -1390,10 +1404,13 @@ line carries the decision and the question it left behind.
    integrity invariant settles it rather than a decision being taken: a plain cursed item has no pool at all,
    so a ritual priced in integrity could not be performed on the items it exists for.** The **failure odds**
    are still open, provisional in `CurseRemoval` and at no call site.
-7. ~~The config key that disables the permanent curse lock~~ **— it is `permanent_curse_lock` in `AeConfig`,
-   default true, and turning it off changes nothing else about the ritual.** The **chance** is still open and
-   provisional in `CurseRemoval`, in two halves — the lock is conditional on the failure, so `BASE_LOCK` is
-   what a *failed* purge rolls and `lockChance()` is the all-in figure the GUI states.
+7. ~~The permanent-curse-lock chance, as a number, and the config key that disables it.~~ **Both settled
+   2026-09-22.** The chance is **a tenth of a per cent** all-in at one Warding Obelisk — the user's own number,
+   cut from the 2% it shipped at for a day, because a permanent loss that size on a routine operation is one
+   players route around by never purging. The keys are **`permanent_curse_lock`** (default true; the disable
+   this section requires) and **`curse_lock_chance`** (the rate), and they are two keys because *should this
+   exist* and *how rare* are two questions. `CurseRemoval.BASE_LOCK` is the conditional default the second one
+   overrides; `lockChance()` is the all-in figure the GUI states.
 8. Whether ordinary (non-over-cap) extraction can fail, or only the over-cap and curse rituals. *(The
    over-cap half is now **built and does fail** — see section 5 — so what is left open is narrower than it was:
    whether the ordinary operation should join it. The shape is there to be reused if so; `RitualRisk` is one

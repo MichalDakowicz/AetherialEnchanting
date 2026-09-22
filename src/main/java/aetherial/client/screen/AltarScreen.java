@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 import aetherial.AeColours;
+import aetherial.AeConfig;
 import aetherial.curse.AeCurseLock;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
@@ -590,8 +591,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * stones there are actually come to.
      */
     private void extractRitual(GuiGraphicsExtractor graphics) {
-        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.per_ritual",
-            String.valueOf(AeExtraction.allowance(this.menu.room()))), AltarLayout.allowanceY(), TEXT_ABSENT);
+        this.extractHeadline(graphics);
 
         List<AeExtraction.Candidate> all = this.menu.candidates();
         int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
@@ -716,11 +716,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             return;
         }
 
-        double chance = AeOverCapExtraction.failureChance(this.menu.room(), chosen);
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.ritual_price",
             String.valueOf(AeOverCapExtraction.essenceFor(chosen)),
-            String.valueOf(AeOverCapExtraction.experienceFor(chosen)),
-            String.valueOf(RitualRisk.successPercent(chance))),
+            String.valueOf(AeOverCapExtraction.experienceFor(chosen))),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
     }
 
@@ -750,13 +748,61 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             return;
         }
 
-        int obelisks = this.menu.room().steps(ComponentRole.WARDING_OBELISK);
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.curse_price",
-            String.valueOf(CurseRemoval.ESSENCE),
-            String.valueOf(CurseRemoval.EXPERIENCE),
-            String.valueOf(RitualRisk.successPercent(CurseRemoval.failureChance(obelisks))),
-            String.valueOf(CurseRemoval.warningPercent(CurseRemoval.lockChance(obelisks)))),
+            String.valueOf(CurseRemoval.ESSENCE), String.valueOf(CurseRemoval.EXPERIENCE)),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.DANGER);
+    }
+
+    /**
+     * The figure on the title's line: what this room does per ritual, or — once a gamble is selected — its odds.
+     *
+     * <p><b>The odds live up here because the action line could not hold them.</b> That line starts at the left
+     * margin and stops where the commit button begins, which is 184 pixels; "Stakes 60 essence and 320 xp ·
+     * 72% to succeed · 2% to lock it on for good" is well over twice that, so it would have run under the button
+     * and off the panel. The title's line is the only other horizontal space the page has, and it is spare
+     * precisely when it is needed: its usual figure is the batch size, which is always one for both of the
+     * rituals and so says nothing the player needs.
+     *
+     * <p>So the two halves split along what they are: <b>the price on the action line, beside the button that
+     * charges it; the odds on the title line, above everything</b>. Section 6 requires the lock warning to be
+     * stated plainly before the player commits, and it is — in the mod's danger red, on the line their eye
+     * reaches first.
+     */
+    private void extractHeadline(GuiGraphicsExtractor graphics) {
+        int y = AltarLayout.allowanceY();
+
+        if (this.isPurge() && this.curseVerdict().allowed()) {
+            int obelisks = this.menu.room().steps(ComponentRole.WARDING_OBELISK);
+            // The configured chance, not the shipped default. AeConfig is a SERVER config and so is synced
+            // to this client -- a panel quoting the default at a server that had retuned it would be telling
+            // the player odds nobody was ever going to roll, which is the failure mode section 6's warning
+            // requirement exists to prevent.
+            //
+            // And the whole outcome vanishes from the line when the server has turned it off, rather than
+            // reading "0%": a warning about something that cannot happen trains players to ignore warnings.
+            Component odds = AeConfig.permanentCurseLock()
+                ? Component.translatable("gui.aetherial.altar.curse_odds",
+                    String.valueOf(RitualRisk.successPercent(CurseRemoval.failureChance(obelisks))),
+                    CurseRemoval.warningPercent(
+                        CurseRemoval.lockChance(obelisks, AeConfig.curseLockChance())))
+                : Component.translatable("gui.aetherial.altar.ritual_odds",
+                    String.valueOf(RitualRisk.successPercent(CurseRemoval.failureChance(obelisks))));
+
+            this.extractFigure(graphics, odds, y,
+                AeConfig.permanentCurseLock() ? 0xFF000000 | AeColours.DANGER : 0xFF000000 | AeColours.AETHERIAL);
+            return;
+        }
+
+        if (this.isRitual() && this.ritualVerdict().allowed()) {
+            double chance = AeOverCapExtraction.failureChance(
+                this.menu.room(), this.menu.chosen(this.selection));
+            this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.ritual_odds",
+                String.valueOf(RitualRisk.successPercent(chance))), y, 0xFF000000 | AeColours.AETHERIAL);
+            return;
+        }
+
+        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.per_ritual",
+            String.valueOf(AeExtraction.allowance(this.menu.room()))), y, TEXT_ABSENT);
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */
