@@ -683,7 +683,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
         } else if (this.page == AltarLayout.Page.EXTRACTION) {
-            this.extractRitual(graphics);
+            this.extractRitual(graphics, mouseX, mouseY);
         } else {
             this.extractInscription(graphics, mouseX, mouseY);
         }
@@ -906,13 +906,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * apart; the room page already says "no extraction" when there is no stone at all, so this says what the
      * stones there are actually come to.
      */
-    private void extractRitual(GuiGraphicsExtractor graphics) {
+    private void extractRitual(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         this.extractHeadline(graphics);
 
         List<AeExtraction.Candidate> all = this.menu.candidates();
         int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
         for (int index = 0; index < rows; index++) {
-            this.extractCandidateRow(graphics, all.get(index), index);
+            this.extractCandidateRow(graphics, all.get(index), index, mouseX, mouseY);
         }
 
         this.extractPriceOrRefusal(graphics);
@@ -930,14 +930,27 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * Its price is the one the ritual actually charges — several times the ordinary figure — drawn in the mod's
      * violet, so the difference is visible on the row rather than only after the row is ticked.
      */
-    private void extractCandidateRow(GuiGraphicsExtractor graphics, AeExtraction.Candidate candidate, int index) {
+    private void extractCandidateRow(GuiGraphicsExtractor graphics, AeExtraction.Candidate candidate, int index,
+            int mouseX, int mouseY) {
         int y = AltarLayout.candidateY(index);
         boolean locked = candidate.curse() && AeCurseLock.isLocked(this.menu.input(), candidate.enchantment());
         boolean tickable = candidate.takeable() || candidate.ritualable() || (candidate.curse() && !locked);
         boolean ticked = (this.selection & (1 << index)) != 0;
+        int localMouseX = mouseX - this.leftPos;
+        int localMouseY = mouseY - this.topPos;
+        boolean hovered = tickable && localMouseX >= CANDIDATE_X && localMouseX < FIGURE_RIGHT
+            && localMouseY >= y - 1 && localMouseY < y + AltarLayout.ROW_HEIGHT - 1;
 
+        if (ticked || hovered) {
+            graphics.fill(CANDIDATE_X, y - 1, FIGURE_RIGHT, y + AltarLayout.ROW_HEIGHT - 1,
+                ticked ? 0xFF2C203E : 0xFF211A30);
+        }
+        if (ticked) {
+            graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + 2, y + AltarLayout.ROW_HEIGHT - 1,
+                0xFFD0A7FA);
+        }
         if (tickable) {
-            graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + TICK - 2, y + TICK - 3, ticked ? PANEL_DARK : WELL_FILL);
+            this.extractSelectionBox(graphics, CANDIDATE_X, y + 1, ticked, hovered);
         }
 
         Component right;
@@ -976,6 +989,23 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // gamble. AeColours is the single home for that value -- still-open 24.
         this.extractFigure(graphics, right, y,
             candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
+    }
+
+    /** A visible, stateful target makes the row click read as an enchantment selector, not decorative text. */
+    private void extractSelectionBox(GuiGraphicsExtractor graphics, int x, int y, boolean selected, boolean hovered) {
+        int edge = selected || hovered ? 0xFFC99AF5 : 0xFF806A99;
+        graphics.fill(x, y, x + 8, y + 8, selected ? 0xFF68468E : WELL_FILL);
+        graphics.horizontalLine(x, x + 7, y, edge);
+        graphics.horizontalLine(x, x + 7, y + 7, edge);
+        graphics.verticalLine(x, y, y + 7, edge);
+        graphics.verticalLine(x + 7, y, y + 7, edge);
+        if (selected) {
+            int mark = 0xFFFFE9B5;
+            graphics.fill(x + 1, y + 3, x + 3, y + 5, mark);
+            graphics.fill(x + 2, y + 4, x + 4, y + 6, mark);
+            graphics.fill(x + 3, y + 3, x + 5, y + 5, mark);
+            graphics.fill(x + 4, y + 2, x + 6, y + 4, mark);
+        }
     }
 
     /**

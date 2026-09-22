@@ -144,8 +144,6 @@ def tab_icon(mode):
     if mode == "room":
         d.ellipse((2, 2, 14, 14), outline=gold)
         diamond(d, 8, 8, 4, violet)
-        for x, y in ((8, 0), (8, 15), (0, 8), (15, 8)):
-            d.point((x, y), fill=(235, 205, 152))
     elif mode == "extraction":
         d.polygon([(3, 3), (8, 1), (13, 3), (11, 9), (8, 12), (5, 9)],
                   outline=violet)
