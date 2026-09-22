@@ -64,4 +64,45 @@ public final class ExperiencePoints {
         }
         return whole + (int) Math.floor(Math.max(0.0F, progress) * barSize(level));
     }
+
+    /**
+     * The inverse of {@link #total}: which level a number of points puts a player on.
+     *
+     * <p>Walked rather than solved, because the curve is three straight lines and the closed form is three
+     * quadratics with two boundary cases — arithmetic that is easy to get subtly wrong and impossible to read.
+     * The loop runs once per level and is called from a GUI at most a handful of times a frame.
+     */
+    public static int levelFor(int points) {
+        int level = 0;
+        int remaining = Math.max(0, points);
+        while (remaining >= barSize(level)) {
+            remaining -= barSize(level);
+            level++;
+        }
+        return level;
+    }
+
+    /**
+     * How many whole levels a price in points would cost <b>this</b> player, from where they are standing.
+     *
+     * <p><b>A display conversion, and nothing charges through it.</b> The mod's prices are and stay points —
+     * that is the decision this class exists for, and the class javadoc argues it at length: a price in levels
+     * costs a late-game player something like eight times what it costs a new one for the same service. What
+     * the user asked for is the other half of that, which is not a contradiction: <i>charge the flat thing, and
+     * show the player what it means to them</i>. A veteran sees a smaller number than a novice for the same
+     * price, because for them it genuinely is smaller — that is the balance decision becoming visible rather
+     * than being undone by the display.
+     *
+     * <p>Measured as the drop in the player's own level, not as {@code levelFor(cost)}. Those differ and only
+     * the first is true: the bars are not the same size, so what a price costs depends on which bars it eats,
+     * which depends on where the player is. {@code levelFor(850)} is a fact about 850 points; this is a fact
+     * about this player paying it.
+     *
+     * <p>Clamps at zero rather than going negative, so a price the player cannot afford reads as "all of them"
+     * instead of as a nonsense. That case is unreachable from the price line — the verdict refuses first — but
+     * it is reachable from a row, which is priced whether or not it can be paid for.
+     */
+    public static int levelsToSpend(int currentPoints, int cost) {
+        return levelFor(currentPoints) - levelFor(Math.max(0, currentPoints - Math.max(0, cost)));
+    }
 }

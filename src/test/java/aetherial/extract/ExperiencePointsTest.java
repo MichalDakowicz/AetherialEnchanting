@@ -1,6 +1,7 @@
 package aetherial.extract;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
@@ -58,5 +59,68 @@ class ExperiencePointsTest {
         // doing whatever it likes, and a crash there would be a worse bug than a wrong number by seven.
         assertEquals(0, ExperiencePoints.total(-3, -1.0F));
         assertEquals(7, ExperiencePoints.barSize(-3));
+    }
+
+    @Test
+    @DisplayName("puts a points total back on the level it came from")
+    void levelForIsTheInverseOfTotal() {
+        // The round trip, which is the only way to know the two halves agree. total() is pinned against
+        // vanilla's published figures by the cases above; this pins the inverse against total() rather than
+        // against a second table nobody would maintain.
+        for (int level = 0; level <= 60; level++) {
+            assertEquals(level, ExperiencePoints.levelFor(ExperiencePoints.total(level, 0.0F)),
+                "a full level " + level + " did not read back as itself");
+
+            // And one point short of the next bar is still this level, which is the boundary the walk is most
+            // likely to get wrong by one.
+            int justBefore = ExperiencePoints.total(level + 1, 0.0F) - 1;
+            assertEquals(level, ExperiencePoints.levelFor(justBefore),
+                "one point short of level " + (level + 1) + " did not read as " + level);
+        }
+    }
+
+    @Test
+    @DisplayName("charges a veteran fewer levels than a novice for the same points")
+    void theSamePriceIsFewerLevelsHigherUp() {
+        // The whole point of showing the price in levels: section 5 charges points so the price is the same
+        // wherever a player sits on the curve, and this is what that flatness looks like to the player. A
+        // veteran genuinely does give up less of their bar for it.
+        int price = 850;
+        int novice = ExperiencePoints.total(10, 0.0F);
+        int veteran = ExperiencePoints.total(40, 0.0F);
+
+        assertTrue(ExperiencePoints.levelsToSpend(veteran, price)
+            < ExperiencePoints.levelsToSpend(novice, price));
+    }
+
+    @Test
+    @DisplayName("measures the drop in the player's own level, not the size of the price")
+    void itIsAFactAboutThePlayerNotThePrice() {
+        // levelFor(cost) is a fact about the number; levelsToSpend is a fact about this player paying it. The
+        // bars are not the same size, so the two differ -- and only the second is what the panel is claiming.
+        int price = 850;
+        int veteran = ExperiencePoints.total(40, 0.0F);
+
+        assertNotEquals(ExperiencePoints.levelFor(price), ExperiencePoints.levelsToSpend(veteran, price));
+
+        // Spelled out: paying it from level 40 lands where paying it actually lands.
+        assertEquals(40 - ExperiencePoints.levelFor(veteran - price),
+            ExperiencePoints.levelsToSpend(veteran, price));
+    }
+
+    @Test
+    @DisplayName("never reports a negative number of levels")
+    void clampsAPriceThePlayerCannotAfford() {
+        // Reachable from a candidate row, which is priced whether or not it can be paid for. A negative would
+        // render as "-3 levels", which is worse than the overstatement of saying it costs them everything.
+        int broke = ExperiencePoints.total(2, 0.0F);
+        assertTrue(ExperiencePoints.levelsToSpend(broke, 100_000) >= 0);
+        assertEquals(2, ExperiencePoints.levelsToSpend(broke, 100_000));
+    }
+
+    @Test
+    @DisplayName("costs nothing when nothing is charged")
+    void freeIsFree() {
+        assertEquals(0, ExperiencePoints.levelsToSpend(ExperiencePoints.total(30, 0.0F), 0));
     }
 }

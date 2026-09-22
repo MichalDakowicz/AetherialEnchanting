@@ -26,6 +26,7 @@ import aetherial.essence.EssenceLevels;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
+import aetherial.extract.ExperiencePoints;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.OverCapVerdict;
@@ -643,11 +644,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         } else if (candidate.overCap()) {
             right = Component.translatable("gui.aetherial.altar.row_price",
                 String.valueOf(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
-                String.valueOf(ExtractionCost.ritualExperienceFor(candidate.level(), candidate.depth())));
+                this.levelPrice(ExtractionCost.ritualExperienceFor(candidate.level(), candidate.depth())));
         } else {
             right = Component.translatable("gui.aetherial.altar.row_price",
                 String.valueOf(ExtractionCost.essenceFor(candidate.level())),
-                String.valueOf(ExtractionCost.experienceFor(candidate.level())));
+                this.levelPrice(ExtractionCost.experienceFor(candidate.level())));
         }
 
         // A row that is not an ordinary pull takes the mod's violet rather than the grey an ordinary price
@@ -684,7 +685,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             int[] levels = chosen.stream().mapToInt(AeExtraction.Candidate::level).toArray();
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
                 String.valueOf(ExtractionCost.essenceForAll(levels)),
-                String.valueOf(ExtractionCost.experienceForAll(levels))),
+                this.levelPrice(ExtractionCost.experienceForAll(levels))),
                 AltarLayout.LEFT_MARGIN, y, TEXT);
             return;
         }
@@ -718,7 +719,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.ritual_price",
             String.valueOf(AeOverCapExtraction.essenceFor(chosen)),
-            String.valueOf(AeOverCapExtraction.experienceFor(chosen))),
+            this.levelPrice(AeOverCapExtraction.experienceFor(chosen))),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.AETHERIAL);
     }
 
@@ -749,7 +750,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         }
 
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.curse_price",
-            String.valueOf(CurseRemoval.ESSENCE), String.valueOf(CurseRemoval.EXPERIENCE)),
+            String.valueOf(CurseRemoval.ESSENCE), this.levelPrice(CurseRemoval.EXPERIENCE)),
             AltarLayout.LEFT_MARGIN, y, 0xFF000000 | AeColours.DANGER);
     }
 
@@ -803,6 +804,26 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.per_ritual",
             String.valueOf(AeExtraction.allowance(this.menu.room()))), y, TEXT_ABSENT);
+    }
+
+    /**
+     * A price in experience points, written as what it costs <b>this</b> player in levels.
+     *
+     * <p><b>Display only — the charge is still points</b>, and the two are not in tension. Section 5 charges
+     * points so that the altar's price is the same wherever a player sits on the curve; this says what that
+     * flat price means to the player reading it, which is a smaller number the further along they are. The
+     * balance decision stays, and becomes legible instead of invisible.
+     *
+     * <p>A cost too small to drop a level reads {@code <1} rather than {@code 0}. Zero is a lie about a price
+     * that is genuinely being charged, and it is the same mistake the lock warning's bands exist to avoid —
+     * a figure that rounds a real cost away teaches players to stop reading figures.
+     */
+    private Component levelPrice(int pointCost) {
+        int have = AePurse.reading(this.player).experiencePoints();
+        int levels = ExperiencePoints.levelsToSpend(have, pointCost);
+        return levels > 0
+            ? Component.literal(String.valueOf(levels))
+            : Component.translatable("gui.aetherial.altar.under_a_level");
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

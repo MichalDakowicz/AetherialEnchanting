@@ -243,6 +243,15 @@ from 29 to 30 is 109 points and the bar from 0 to 1 is 7 — so a price in level
 eight times what it costs a new one for the same service. Vanilla accepts that for its own surfaces; this mod
 does not have to, and the altar's price is the same wherever a player sits on the curve.
 
+**It is *shown* in levels, scaled to the player** (settled 2026-09-22, the user's own call), and that is not a
+reversal of the sentence above. The charge stays flat in points; what the panel states is **how many levels this
+price costs you from where you are standing** — eleven at level 30, five at level 40, for the same 850 points.
+Charging the flat thing and showing the player what it means to them is the whole of it: the balance decision is
+kept and made *legible* instead of being hidden behind a unit nobody's HUD displays. `ExperiencePoints.
+levelsToSpend` is the conversion, and **nothing charges through it**. A price too small to drop a level reads
+`<1` rather than `0`, for the same reason the lock warning has bands: a figure that rounds a real cost away
+teaches players to stop reading figures.
+
 **A batch costs the sum of its parts, with no discount for doing several at once.** The stones already pay for
 themselves in tempo, and a price break would mean the same four enchantments cost different amounts depending on
 how the player happened to click.
