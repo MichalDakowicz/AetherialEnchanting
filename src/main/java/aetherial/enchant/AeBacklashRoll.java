@@ -25,6 +25,10 @@ import aetherial.integrity.AeIntegrity;
  * {@link BacklashChance#anyOf} exists for the surfaces that need to <i>state</i> one number for a whole item,
  * and it is a display of this, not a second implementation of it.
  *
+ * <p><b>Grounding is read once and applied to every roll.</b> Section 9's stabiliser reduces the chance rather
+ * than the cost — still-open 25 — so it belongs here, on the chance handed to {@link BacklashChance#chance},
+ * and nowhere in what a firing then costs or does.
+ *
  * <p><b>Scoped to the action.</b> An enchantment is rolled only when its backlash belongs to the use in hand —
  * see {@link BacklashAction}, which exists because Protection's consequence is about an incoming hit and a
  * chestplate is not swung. An enchantment whose action does not match is skipped rather than rolled and left
@@ -100,9 +104,10 @@ public final class AeBacklashRoll {
     public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, RandomSource random) {
         List<Firing> firings = new ArrayList<>();
         boolean depleted = AeIntegrity.isDepleted(stack);
+        int grounding = groundingLevel(stack);
 
         forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
-            if (BacklashChance.fires(BacklashChance.chance(depth, depleted), random.nextDouble())) {
+            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding), random.nextDouble())) {
                 firings.add(new Firing(enchantment, level, depth, flavour));
             }
         });
@@ -125,16 +130,42 @@ public final class AeBacklashRoll {
      */
     public static double chanceFor(RegistryAccess access, ItemStack stack, BacklashAction action) {
         boolean depleted = AeIntegrity.isDepleted(stack);
+        int grounding = groundingLevel(stack);
         List<Double> chances = new ArrayList<>();
 
         forEachDangerous(access, stack, action,
-            (enchantment, level, depth, flavour) -> chances.add(BacklashChance.chance(depth, depleted)));
+            (enchantment, level, depth, flavour) ->
+                chances.add(BacklashChance.chance(depth, depleted, grounding)));
 
         double[] values = new double[chances.size()];
         for (int i = 0; i < values.length; i++) {
             values[i] = chances.get(i);
         }
         return BacklashChance.anyOf(values);
+    }
+
+    /**
+     * How much Grounding this stack carries, or zero.
+     *
+     * <p>Read off {@link DataComponents#ENCHANTMENTS} for the same reason the roll is — an enchanted book
+     * carrying Grounding to the altar is cargo, and would otherwise steady every other item in the hand that
+     * held it. Looked up by iterating the component rather than through {@code EnchantmentHelper}, because the
+     * helper needs a {@code Holder} and getting one means a registry lookup this method has no reason to do:
+     * the component already holds the holders, and {@link Holder#is(net.minecraft.resources.ResourceKey)}
+     * answers the question without resolving anything.
+     *
+     * <p><b>Read once per use, not once per enchantment.</b> Grounding protects the item, so an item carrying
+     * three dangerous enchantments gets one level of protection applied to each of the three rolls rather than
+     * a third of it each — which is what makes the stabiliser worth a slot on a heavily borrowed item at all.
+     */
+    private static int groundingLevel(ItemStack stack) {
+        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        for (Holder<Enchantment> enchantment : enchantments.keySet()) {
+            if (enchantment.is(AeEnchantments.GROUNDING)) {
+                return enchantments.getLevel(enchantment);
+            }
+        }
+        return 0;
     }
 
     /** What {@link #forEachDangerous} hands back for each enchantment that could backlash on this use. */

@@ -127,6 +127,23 @@ own added condition — with the wait on the stack, so two pieces are two indepe
 **each falsified**: unregistering the handler fails exactly those five, and removing the cooldown while leaving
 the pool fails exactly the one that exists for it. **The numbers are provisional and all in `NativePowers`.**
 
+**And section 9's stabiliser is built beside them: `aetherial:grounding`, Grounding.** Still-open 25 asked which
+of three things it reduces and the answer is **chance** — fewer firings, each costing what one costs now — which
+keeps the whole of it as **one term in `BacklashChance`** rather than a second set of numbers arguing with §7's
+table or with the pool. **Multiplicative, not subtractive**, and that is forced: a flat subtraction of anything
+at or above the floor term would take a backlash-native enchantment at level one to *exactly zero*, and a
+stabiliser that makes Siphon perfectly safe deletes half of §9. `MIN_GROUNDING_FACTOR` is the **mirror of
+`MAX_CHANCE`** and is a rule rather than a tuning number: certainty is out of range, and so is safety.
+**It reaches the zero state at a weaker rate** — the user's own answer, and both halves carry weight: *yes*
+because an enchantment that silently stops working when a player most wants it cannot be described honestly on
+the altar panel, *weaker* because the pool has to stay the thing that matters. **Grounding is the one
+enchantment of ours that is not dangerous and the one with no handler** — no timing, no ceiling, no flavour row,
+read straight off the stack by the roll when *something else* fires. **The slot it takes is the entire cost.**
+Altar-only like the other four: it was the obvious discovery hook and the user decided against it. Six unit
+tests and **four gametests, each falsified** — dropping the term fails exactly the two that measure it, letting
+the factor reach zero fails exactly the immunity case, and giving Grounding a timing and a flavour row fails
+exactly the one that says it cannot backlash on itself. **Both rates are provisional and in `BacklashChance`.**
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
 command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
@@ -206,7 +223,7 @@ still-open 10–13.
 | `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
 | `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
-| `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail). |
+| `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs — Grounding's term included. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail, 25's two rates). |
 | `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
 | `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
 | `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
@@ -215,7 +232,7 @@ still-open 10–13.
 | `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
 | `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
 | `enchant/AeStasisFailure.java` | The window's second consumer: Stasis already turned on this hit, so it must not also save. |
-| `enchant/AeEnchantments.java` | The mod's own four. Definitions only — **no effects component**, and the javadoc says why that is forced. |
+| `enchant/AeEnchantments.java` | The mod's own five. Definitions only — **no effects component**, and the javadoc says why that is forced. |
 | `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
 | `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
 | `data/AeEnchantmentProvider.java` | Emits the four definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
@@ -223,6 +240,7 @@ still-open 10–13.
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
+| `gametest/GroundingTests.java` | Is the stabiliser seen, bounded, and harmless on its own? Four cases, **each one falsified**. Reads `chanceFor`, never the roll — §8 forbids certainty. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |

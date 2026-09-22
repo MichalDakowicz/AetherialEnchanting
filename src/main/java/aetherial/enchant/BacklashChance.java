@@ -15,7 +15,9 @@ package aetherial.enchant;
  *
  * <p><b>The numbers here are provisional and this is their only home.</b> Still-open question 21 asks for the
  * chance curve, question 22 for the drain per backlash, and the tail of question 23 for how high the depleted
- * chance sits and whether it keeps scaling. What is built is the mechanism and the shape — the same way
+ * chance sits and whether it keeps scaling. Question 25 <i>is</i> answered — the stabiliser reduces
+ * backlash chance rather than its severity or its drain — and the answer landing here rather than in a
+ * class of its own is the whole content of it. What is built is the mechanism and the shape — the same way
  * {@code Integrity} was built before its pool size was chosen, and {@code StructureCurve} before its exponent.
  * None of these values is spelled out at a call site, so answering those questions is an edit to this file.
  */
@@ -71,6 +73,49 @@ public final class BacklashChance {
     public static final double MAX_CHANCE = 0.95;
 
     /**
+     * How much of a backlash chance one level of Grounding takes away, on an item that still has integrity.
+     *
+     * <p>Section 9's stabiliser, and still-open 25 asked which of three things it reduces — chance, severity or
+     * drain. <b>The answer is chance: fewer firings, each costing exactly what one costs now.</b> That is why it
+     * is a term in this class and nowhere else; the other two readings would have put it in
+     * {@link #DRAIN_PER_BACKLASH} or in {@code BacklashEffects}, and both would have made the stabiliser a
+     * second set of numbers to tune against these ones.
+     *
+     * <p><b>Multiplicative rather than subtractive, and that is forced rather than tidy.</b> A flat subtraction
+     * of anything at or above {@link #BASE_CHANCE} would take a backlash-native enchantment at level one to
+     * exactly zero — a stabiliser that makes Siphon perfectly safe is a stabiliser that deletes half of section
+     * 9. It would also be worth wildly different amounts at different depths: five points off a chance of six
+     * is near-immunity, and five points off a chance of forty is barely felt. A proportion is the same promise
+     * everywhere, and it is a sentence a player can be told — <i>a quarter of the danger, per level</i>.
+     */
+    public static final double GROUNDING_PER_LEVEL = 0.25;
+
+    /**
+     * The same, once the pool is dry — deliberately weaker.
+     *
+     * <p>The user's answer to whether Grounding reaches into the zero state was "yes, but with a smaller
+     * percentage", and both halves of that carry weight. <b>Yes</b>, because an enchantment that silently stops
+     * working at the exact moment a player most wants it is one the altar panel cannot honestly describe, and
+     * because the zero state <i>is</i> backlash — an enchantment that fights backlash and not that would be
+     * fighting a definition rather than a mechanic. <b>Smaller</b>, because the pool is the budget: a Grounding
+     * that blunted zero integrity as hard as it blunts the curve would make running dry a thing to shrug at,
+     * and the pool would stop being the thing the mod is about.
+     */
+    public static final double GROUNDING_PER_LEVEL_DEPLETED = 0.10;
+
+    /**
+     * The most Grounding can ever take away, however many levels of it an item carries.
+     *
+     * <p><b>A rule, not a tuning number</b> — the mirror of {@link #MAX_CHANCE}, and it exists for the same
+     * reason read backwards. Certainty is out of range because section 8 requires a ruined item to still work
+     * occasionally; safety is out of range because an item that can never backlash is an item with no borrowed
+     * power on it, and the mod's whole sentence is that the loan is always owed. It also means a tuning pass
+     * cannot push {@link #GROUNDING_PER_LEVEL} past a third and quietly hand out immunity — the arithmetic
+     * would go negative and the clamp is what catches it.
+     */
+    public static final double MIN_GROUNDING_FACTOR = 0.10;
+
+    /**
      * Integrity spent by one backlash.
      *
      * <p>Flat rather than scaling with depth, which is a choice and not an oversight. Still-open 22 asks for
@@ -112,14 +157,42 @@ public final class BacklashChance {
      * safer than a shallow one at zero. If the answer comes back "flat", this becomes a plain return of
      * {@link #DEPLETED_CHANCE}; if it comes back "scales", the floor stays. Either edit is one line.
      *
-     * @param depthPastCap from {@link OverCap#depthPastCap}. Zero is legitimate and means a backlash-native
-     *                     enchantment at a level vanilla would grant.
-     * @param depleted     whether the item's integrity pool is at zero.
+     * <p><b>Grounding is applied last, to the finished number rather than to the floor or the slope.</b> That
+     * is what makes it one term instead of three: it takes a share of whatever danger the item ended up with,
+     * so it cuts a backlash-native enchantment at depth zero and a deeply borrowed Unbreaking by the same
+     * proportion, and a retune of the curve does not silently change what the stabiliser is worth.
+     *
+     * @param depthPastCap   from {@link OverCap#depthPastCap}. Zero is legitimate and means a backlash-native
+     *                       enchantment at a level vanilla would grant.
+     * @param depleted       whether the item's integrity pool is at zero.
+     * @param groundingLevel the level of Grounding on the same item, or zero for none. Per item and not per
+     *                       enchantment: it sits in its own slot and pays for itself by taking one, so it
+     *                       protects everything on the item rather than being bought against one enchantment.
      */
-    public static double chance(int depthPastCap, boolean depleted) {
+    public static double chance(int depthPastCap, boolean depleted, int groundingLevel) {
         double scaled = BASE_CHANCE + PER_DEPTH * Math.max(0, depthPastCap);
         double raw = depleted ? Math.max(DEPLETED_CHANCE, scaled) : scaled;
-        return Math.clamp(raw, 0.0, MAX_CHANCE);
+        return Math.clamp(raw * groundingFactor(groundingLevel, depleted), 0.0, MAX_CHANCE);
+    }
+
+    /**
+     * The share of the danger that survives this much Grounding — one, for an item carrying none.
+     *
+     * <p>Split out rather than inlined because it is the half of the curve a stabiliser tuning pass actually
+     * touches, and because it is the shape a surface wants to state on its own: the altar panel has to be able
+     * to say <i>this takes half the danger away</i> without recomputing a chance to compare against.
+     *
+     * <p>A level of zero returns exactly one rather than going through the arithmetic, so an item with no
+     * Grounding on it is bit-for-bit the chance it had before this term existed. That matters more than it
+     * looks: every existing test of the curve is a test of the ungrounded case, and a rounding difference
+     * there would have made this change unfalsifiable.
+     */
+    public static double groundingFactor(int groundingLevel, boolean depleted) {
+        if (groundingLevel <= 0) {
+            return 1.0;
+        }
+        double perLevel = depleted ? GROUNDING_PER_LEVEL_DEPLETED : GROUNDING_PER_LEVEL;
+        return Math.max(MIN_GROUNDING_FACTOR, 1.0 - perLevel * groundingLevel);
     }
 
     /**

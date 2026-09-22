@@ -64,9 +64,12 @@ rendered thing, so it is a test row, not a claim:
 ```
 /give @s netherite_sword[enchantments={"aetherial:siphon":1}]
 /give @s netherite_chestplate[enchantments={"aetherial:stasis":1},aetherial:integrity={current:40,max:40}]
+/give @s netherite_pickaxe[enchantments={"aetherial:grounding":3}]
 ```
 
 Expect: the name **violet**, not gray; the numeral vanilla-gray at level 1 (depth 0, nothing borrowed yet).
+Grounding is the third line because it is the only one of ours that goes on a tool, so it is the case that
+proves the tint is not quietly keyed to weapons.
 Then hit something with the sword and watch for the heal; take a fatal hit in the chestplate and watch the
 integrity bar drop by 8 as you survive.
 
@@ -90,8 +93,11 @@ from the spec — section 9 gives four sentences and no figures. The ones most l
 
 Still-open **9** was deliberately left open rather than answered: the four ship **no ceiling entry**, and an
 absent entry already means "not extendable", so shipping nothing is the honest way to leave it. Untouched:
-**16** (the passive-repair enchantment's name and rate), **25** (what the stabiliser reduces), and everything
-about the magician, the rituals and the structure numbers.
+**16** (the passive-repair enchantment's name and rate), and everything about the magician, the rituals and the
+structure numbers.
+
+**25 is answered since**, in the session that built Grounding: the stabiliser reduces backlash *chance*, at a
+weaker rate once the pool is dry. Both rates are provisional and sit with the others in `BacklashChance`.
 
 **Two things were decided this session and are written into `docs/OVERVIEW.md`:**
 

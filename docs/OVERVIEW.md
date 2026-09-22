@@ -552,7 +552,7 @@ component, because **no `post_attack` effect is handed the damage amount** — t
 victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
 They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
 fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
-all four ship altar-only and adding one to the tag is how that would change.
+all five of the mods own enchantments ship altar-only, and adding one to the tag is how that would change.
 
 **Stasis is paid for twice, and that is decided.** It spends **integrity** for the save — the pool is the
 budget, so a dry pool means no save, which is the zero state doing its work rather than a new mechanic — *and*
@@ -571,9 +571,39 @@ from section 7's.
 and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
 consumed, nothing drops") is punchy enough to earn its place.
 
-**The stabiliser** — an aetherial enchantment that lowers backlash chance or slows integrity drain. It competes
-for the same item slots as everything else, creating the mod's central build tension: spend a slot on power, or
-on not being punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
+**The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
+slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
+punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
+
+**It reduces backlash *chance* — still-open 25, decided.** Fewer firings, each costing exactly what one costs
+now. The other two readings were weighed and lost: reducing *severity* would mean a second set of numbers
+sitting beside section 7's table and disagreeing with it, and reducing *drain* would make the stabiliser a
+bigger pool wearing an enchantment's clothes, which the altar can already sell you. Reducing chance keeps the
+whole of it as **one term in `BacklashChance`**, the class that already owns every number of this kind.
+
+**Multiplicative, not subtractive**, and that is forced rather than tidy. A flat subtraction of anything at or
+above the curve's floor term would take a backlash-native enchantment at level one to exactly zero — a
+stabiliser that makes Siphon perfectly safe is one that deletes half of this section — and it would be worth
+wildly different amounts at different depths. A proportion is the same promise everywhere and is a sentence a
+player can be told: *a quarter of the danger, per level*. **It can never reach immunity**, which is the mirror
+of the curve's own refusal to reach certainty: an item that cannot backlash is an item with nothing borrowed
+on it.
+
+**It reaches the zero state too, at a smaller rate.** *Yes*, because an enchantment that silently stops working
+at the moment a player most wants it is one the altar panel cannot honestly describe — and because the zero
+state *is* backlash, so a stabiliser that fought everything except it would be fighting a definition rather
+than a mechanic. *Smaller*, because the pool is the budget, and a Grounding that blunted a dry pool as hard as
+it blunts the curve would make running dry a thing to shrug at.
+
+**Grounding is the one enchantment of ours that is not dangerous**, and it has no handler at all: it declares
+no backlash timing and no ceiling, so it can never reach a level at which the default timing would bite, and it
+is read straight off the stack by the roll when *something else* on the item fires. **The slot it takes is the
+entire cost.** It ships **altar-only** like the other four — it was the obvious candidate for the discovery
+hook above, being harmless, and that was decided against: everything aetherial comes from the altar.
+
+The name is not the spec's own word. *Stabiliser* reads as a noun for a thing you install; every vanilla
+enchantment is a participle or a state. **Grounding** is both, and it is the sentence the mod already tells —
+Arcing's backlash earths through the wielder, and this is what gives the borrowed power somewhere else to go.
 
 **Passive integrity repair** — a later enchantment that slowly restores integrity from the player's stored
 essence, without a visit to the altar. This is deliberately **Mending's analogue**: Mending repairs durability
@@ -995,8 +1025,12 @@ line carries the decision and the question it left behind.
     rather than normalising each enchantment against its own ceiling is part of the decision: it keeps the same
     numeral meaning the same danger on two different items, at the price of Unbreaking's depths 4–7 all reading
     alike.
-25. Whether the stabiliser reduces backlash *chance*, *severity*, or *integrity drain* — they play very
-    differently.
+25. ~~Whether the stabiliser reduces backlash *chance*, *severity*, or *integrity drain*.~~ **Decided:
+    chance.** Fewer firings, each costing what one costs now, which keeps the whole of the stabiliser as one
+    term in `BacklashChance` rather than a second set of numbers arguing with section 7's table or with the
+    pool. It is **multiplicative and cannot reach immunity**, and it **reaches the zero state at a weaker
+    rate** than it reaches the curve — the pool has to stay the thing that matters. Built as
+    `aetherial:grounding`; the two rates are provisional and live with the rest of them in `BacklashChance`.
 
 **Over-cap levels and the altar's reach** *(26 and 29 are decided; they are kept here with their
 answers because each leaves a smaller question behind)*
