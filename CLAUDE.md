@@ -328,7 +328,7 @@ enchantment write instead was the obvious idea and does not work — neither `up
 
 **Only a backlash spends it.** Not every use — that is durability wearing a second name, and §8 rejected it when
 it made integrity a second pool. **It also revokes**: an item whose last dangerous enchantment is extracted
-keeps nothing, so the component's presence means exactly *this item can backlash*. Six gametests, **each
+keeps nothing, so the component's presence means exactly *this item can backlash*. Seven gametests, **each
 falsified**; the floor-term break also fails both Stasis cases, which is the coupling worth knowing —
 `NativePowerTests` sets its own pool, and the grant can widen it.
 
@@ -507,7 +507,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |
 | `integrity/AeIntegrityGrant.java` | Grants and revokes the pool, from one reading of the item. **The invariant is the whole point**, in both directions. |
 | `integrity/AeIntegrityHandler.java` | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work. |
-| `gametest/IntegrityGrantTests.java` | Does a pool appear, get refused, get taken back, widen without refilling, and actually get spent? Six cases, **each falsified**. |
+| `gametest/IntegrityGrantTests.java` | Does a pool appear on created and carried loot, get refused, get taken back, widen without refilling, and actually get spent? Seven cases, **each falsified**. |
 | `gametest/EnchantCommandTests.java` | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message. |
 | `mixin/EnchantCommandMixin.java` | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
