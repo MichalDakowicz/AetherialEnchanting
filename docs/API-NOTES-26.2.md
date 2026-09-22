@@ -492,3 +492,74 @@ something has already put a value in the map, which on a freshly made mock nothi
 written assuming a refusal path that only reads a balance would be reachable on a mock; it is not, and the
 case was dropped rather than worked around. **A code path that so much as asks a synced attachment a question
 is unreachable from a gametest on a mock server player.**
+
+## Gametest geometry is random per run, and an entity query only sees force-loaded chunks
+
+Three separate 26.2 facts. Harmless apart; together they produce an intermittent, never-reproducible test
+failure. The write-up of the one they caused is in `aetherial/gametest/EssenceOrbTests.java`.
+
+### 1. The whole test universe is placed at random, every run
+
+`GameTestServer.startTests`:
+
+```java
+RandomSource random = level.getRandom();
+BlockPos startPos = new BlockPos(random.nextIntBetweenInclusive(-14999992, 14999992), -59,
+                                 random.nextIntBetweenInclusive(-14999992, 14999992));
+```
+
+So **nothing about a test's absolute geometry is stable between runs** — including where its corner sits inside
+its chunk. `StructureGridSpawner` then marches structures `getXsize() + 5` apart in x (14 for a 1x1x1 with
+padding 4) and `getZsize() + 6` in z, `DEFAULT_TESTS_PER_ROW = 8` per row. Neither stride is a multiple of 16,
+so `corner % 16` differs per test *and* per run. **Adding a test anywhere shifts every later test's chunk
+alignment**, which is how an unrelated commit can make a distant test start failing.
+
+### 2. Only the *structure's* chunks are force-loaded, not the padded test box
+
+`TestInstanceBlockEntity.forceLoadChunks()` forces `getStructureBoundingBox().intersectingChunks()` — the
+template's own footprint. For `minecraft:empty` that is **one block, one chunk**. The padding is cleared
+(`clearSpaceForStructure` takes the *padded* box) but never forced. `GameTestInfo.tick` then gates the test on
+`getStructureBoundingBox().intersectingChunks().allMatch(level::areEntitiesActuallyLoadedAndTicking)` — the same
+structure-only set. **Nothing waits for the chunks the padding reaches into.**
+
+`TicketType.FORCED` is a single-chunk ticket at `ChunkMap.FORCED_TICKET_LEVEL`; propagation gives the neighbour
+level 32 and the one beyond it 33, both `FULL` or better and therefore accessible — *once they get there*. In
+freshly generated terrain with dozens of structures loading at once, that is a race.
+
+### 3. An entity query silently skips chunks that are not accessible
+
+`Level.getEntitiesOfClass` → `EntitySectionStorage.forEachAccessibleNonEmptySection`, which tests
+`entitySection.getStatus().isAccessible()`. A section is stamped with its chunk's `Visibility` **when the
+section is created** (`getOrCreateSection` → `chunkVisibility`, defaulting to `Visibility.HIDDEN`), and
+`HIDDEN.isAccessible()` is false.
+
+`ServerLevel.addFreshEntity` does **not** care. It adds the entity, returns `true`, and the entity really is
+there — it is simply invisible to every box query until the chunk is promoted. So
+
+```java
+EssenceOrb.award(level, where, 100);                                    // five orbs, added, true
+level.getEntitiesOfClass(EssenceOrb.class, AABB.ofSize(where, 6, 6, 6)) // []
+```
+
+is a legal same-tick sequence that returns nothing, and it is **position-dependent, not seed-dependent** — which
+is why it never reproduces on a rerun.
+
+### The rule
+
+**In a gametest, put anything you will look for with an entity query on the structure's own column — relative
+`(0, y, 0)`.** A chunk is addressed by x and z alone, so relative x = z = 0 is in the forced chunk whatever the
+universe origin is. Anything offset into the padding is a coin flip on that run's random position.
+Block-state assertions (`helper.getBlockState`) are unaffected — they do not go through entity sections.
+
+Verified by probe under `runGameTestServer`: scattering at relative `(1, 2, 1)` reported
+`sameChunk=true forced=true entitiesTicking=true motes=5`, and the same call at `(60, 2, 60)` reported
+`sameChunk=false forced=false entitiesTicking=false motes=0`.
+
+### Experience-orb value is per pickup, not per entity
+
+`ExperienceOrb.award` can merge into an existing orb before the next tick: `tryMergeToExisting` draws an
+id in `[0, 40)` and, on a matching orb, increments its private `count`. `getValue()` still reports only one
+pickup's value. Thus two points can be either two value-one entities or one value-one entity with Count 2.
+Summing `getValue()` alone made `auto_smelt_pays_the_smelting_experience` intermittently report one point.
+The test now reads `Count` through `saveWithoutId(TagValueOutput)` and sums value times count; no production
+randomness is replaced. Disabling the handler's XP award is the corresponding falsification.

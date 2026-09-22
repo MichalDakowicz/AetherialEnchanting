@@ -52,15 +52,6 @@ public class EssenceOrb extends Entity {
     /** How far a mote will notice a player and start drifting. Vanilla's number. */
     private static final double FOLLOW_RANGE = 8.0;
 
-    /**
-     * The largest a single mote may be.
-     *
-     * <p>A cap rather than a fixed size, so that a big death scatters several motes and reads as a big loss.
-     * Without it a hundred points would be one mote and a player would see no difference between losing a
-     * little and losing a lot.
-     */
-    private static final int MAX_PER_ORB = 24;
-
     private int age;
 
     private @Nullable Player following;
@@ -72,18 +63,16 @@ public class EssenceOrb extends Entity {
     /**
      * Scatters {@code points} of essence at {@code pos} as a handful of motes.
      *
-     * <p>Split rather than dropped whole, for the reason on {@link #MAX_PER_ORB}: the size of the scatter is
-     * the only feedback a player gets about how much they just lost or earned, and one mote says nothing.
+     * <p>Split rather than dropped whole, for the reason on {@link EssenceScatter#MAX_PER_ORB}: the size of the
+     * scatter is the only feedback a player gets about how much they just lost or earned, and one mote says
+     * nothing. <b>The division itself is {@link EssenceScatter}'s</b> and is unit-tested there — it is
+     * arithmetic, and the javadoc on that class says what leaving it here cost.
      *
      * <p>Each mote is given a small random shove so a scatter spreads instead of stacking in one column, which
      * is also what stops several motes occupying one position and being collected as though they were one.
      */
     public static void award(ServerLevel level, Vec3 pos, int points) {
-        int remaining = points;
-        while (remaining > 0) {
-            int value = Math.min(remaining, MAX_PER_ORB);
-            remaining -= value;
-
+        for (int value : EssenceScatter.split(points)) {
             EssenceOrb orb = new EssenceOrb(AeEntities.ESSENCE_ORB.get(), level);
             orb.setValue(value);
             orb.setPos(pos.x, pos.y, pos.z);
