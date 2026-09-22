@@ -182,8 +182,21 @@ rebuilds what the bits mean from its own copy of the stack. **The pockets are a 
 rather than tidy: reading a synced attachment on a mock server player throws, so an operation typed on
 `ServerPlayer` would be one no gametest could reach — and *a refusal costs nothing* is the property most worth
 testing here. Eight gametests, each falsified, **and two were rewritten because the falsification found them
-passing for the wrong reason.** All the numbers are in `ExtractionCost`. **Nothing in the screen has been seen
-in a client.**
+passing for the wrong reason.** All the numbers are in `ExtractionCost`.
+
+**The screen was too tall to fit, and that is why it has tabs.** Minecraft's automatic GUI scale guarantees
+**320×240 and no more**, vanilla's tallest container is 222 — and the first version of this panel was **324 to
+384**, growing a line for every *absent* role, so a player in a bare room got the tallest possible screen at the
+moment they had the least to look at. Stacked, the three things the altar shows come to 368, and **any two of
+them fit**: the structure panel with second lines (150), the ritual (104), and the player's inventory (84, fixed
+by vanilla). So the room and the ritual became **two pages behind a tab strip** — the shape §3's remaining
+rituals need anyway, built once rather than retrofitted three times — and **each role's qualifier folded onto
+its own line**, into the right-hand figure. Every word survived: an absent role's figure *is* what it would
+unlock, because a qualifier saying the operation is unavailable has already said the count is zero. The result
+is a fixed **280×221** whose height no longer depends on the room at all, with the worked item beside the tab
+strip so it stays visible on both pages. `AltarLayoutTest` is the guard — **the bug existed because nothing
+checked** — and it was falsified by putting the two-line rows back, which fails exactly the two bound
+assertions at 291. **Nothing in the screen has been seen in a client.**
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
@@ -347,7 +360,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
-| `menu/AltarLayout.java` | Where everything on the altar screen sits. **Game-free**, because the menu places slots and the screen draws them and they must agree. |
+| `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
 | `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
@@ -356,7 +369,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
 | `menu/AltarMenu.java` | The panel's menu, and extraction's slot. **The selection rides in the button id** — a VarInt at 26.2. Carries the survey and library snapshots; the wire format lives here so `RoomSurvey` stays game-free. |
-| `client/screen/AltarScreen.java` | Section 2's structure panel and section 5's extraction block. Drawn, not textured. **Ticking is client-side**; the verdict it draws is built from the same inputs the server uses. |
+| `client/screen/AltarScreen.java` | Section 2's room and section 5's extraction, **on two tabbed pages**. Drawn, not textured. **Ticking is client-side**; the verdict it draws is built from the same inputs the server uses. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |

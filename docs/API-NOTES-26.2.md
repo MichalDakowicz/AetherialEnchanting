@@ -281,6 +281,25 @@ NeoForge's older `getXSize()` / `getYSize()` are deprecated in favour of them.
 `super`** never draws vanilla's title or inventory labels at all — so hiding the "Inventory" label by moving it
 off-screen is dead code in that case.
 
+### How much room a screen actually has: 320×240, and not one pixel more
+
+`Window` picks the largest integer GUI scale for which the window is still at least **320×240** in GUI pixels,
+so a player on Auto always has that much and may have far more — and a player who forces a high scale on a small
+window has exactly that much. **A screen larger than 320×240 is one some players cannot see all of, and nothing
+tells the mod so**: there is no callback, no clipping, no warning. The bottom is simply missing.
+
+For scale, vanilla's own containers: the double chest is **222** tall, the creative inventory 195, the anvil 166.
+222 is the practical ceiling, because it is the tallest thing players have ever had to make room for.
+
+The player's inventory block is **fixed at 84** — `3 * 18 + 4 + 18` of slots plus a gap — which is most of the
+budget before a mod has drawn anything. In AetherialEnchanting that arithmetic is what forced the altar onto
+tabbed pages: a structure panel, one ritual and the inventory come to 368 stacked, and any two of the three fit.
+
+**Compute the height in a game-free class and unit-test the bound.** `imageHeight` is final (below), so the size
+is decided before the screen object exists, which is exactly the kind of arithmetic that is easy to get wrong
+and invisible until someone opens it. `AltarLayoutTest` is the shape: assert against 320×240, against vanilla's
+222, and that no block overruns the one below it.
+
 ### Slots, and the button click that can carry a whole selection
 
 `addStandardInventorySlots(Container, int left, int top)` lays out the player's 3x9 grid and hotbar at vanilla's

@@ -105,8 +105,13 @@ public class AltarMenu extends AbstractContainerMenu {
         // Anything may go in, including a bare stick. A slot that silently refused would leave the player
         // guessing; the verdict has a sentence for every reason it will not proceed, and "this has nothing to
         // take" is one of them.
-        this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY(room) + 1));
-        this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(), AltarLayout.inventoryY(room));
+        //
+        // Positioned from AltarLayout and not from anything about this room: the panel is a fixed size now, so
+        // the slot is in the same place whatever the player has built. It used to move down as the room grew
+        // absent roles, which was the panel growing a line per role -- see that class for why it does not.
+        this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY() + 1));
+        this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(),
+            AltarLayout.inventoryY(ComponentRole.values().length));
     }
 
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */

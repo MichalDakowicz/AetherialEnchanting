@@ -1,8 +1,5 @@
 package aetherial.menu;
 
-import aetherial.structure.ComponentRole;
-import aetherial.structure.RoomSurvey;
-
 /**
  * Where everything on the altar screen sits, in panel-relative pixels.
  *
@@ -12,139 +9,170 @@ import aetherial.structure.RoomSurvey;
  * somewhere other than where it can be clicked, and there is no test that catches it and no crash when it
  * happens.
  *
- * <p><b>The panel's height cannot change while it is open.</b> {@code imageHeight} is final at 26.2 — see
- * {@code AltarScreen}'s constructor note — and the number of enchantments on the item in the slot changes
- * whenever the player puts a different one in. So the extraction block is sized for {@link #MAX_ROWS} and no
- * more, and an item carrying more than that shows the first {@link #MAX_ROWS} of a list sorted by enchantment
- * id. That is a real limitation rather than a hidden one: it is stated here, the order is deterministic so the
- * same item always shows the same rows, and the fix when it matters is a scroll control rather than a taller
- * panel.
+ * <h2>The height budget, which is what shaped all of this</h2>
+ *
+ * <p>Minecraft's automatic GUI scale guarantees a screen of <b>at least 320×240</b> and no more, and vanilla's
+ * tallest container — the double chest — is 222 tall. The first version of this panel was <b>324 to 384 tall</b>
+ * depending on how many roles carried a second line, so it simply did not fit, which is how the constraint was
+ * found. Stacked, the three things the altar wants to show come to 368:
+ *
+ * <ul>
+ *   <li>the structure panel with a second line per role, 150;
+ *   <li>the extraction ritual, 104;
+ *   <li>the player's own inventory, 84, which is fixed by vanilla;
+ *   <li>plus a title and margins, 30.
+ * </ul>
+ *
+ * <p><b>Any two of those fit and all three do not</b>, side by side or otherwise. So two things changed. The
+ * room and the ritual became <b>two pages behind a tab strip</b> rather than one long column — which is also
+ * the shape section 3's other rituals will need, so the strip is built once instead of retrofitted three times.
+ * And each role's qualifier moved <b>onto its own line</b>, folded into the right-hand figure, which costs the
+ * two-line layout and keeps every word.
+ *
+ * <p>The result is a fixed <b>{@value #PANEL_WIDTH}×221</b>, and the height no longer depends on the room at
+ * all. That is worth more than the pixels: the old panel grew by a line for every absent role, so a player in a
+ * bare room got the <i>tallest</i> possible screen at the exact moment they had the least to look at.
+ *
+ * <p><b>The worked item sits beside the tab strip rather than inside the extraction page</b>, so it stays
+ * visible on both. It is the altar's subject, not one page's field, and a slot that vanished when the player
+ * looked at their room would be a slot they could still click on by accident.
  *
  * <p>Deliberately free of {@code net.minecraft} imports, per the workspace rule — this is arithmetic, and it
  * has to be the same arithmetic on both logical sides.
  */
 public final class AltarLayout {
-    /** Wide enough for the longest line the structure panel can produce. See {@code AltarScreen}. */
-    public static final int PANEL_WIDTH = 216;
+    /**
+     * Wide enough for the longest line either page can produce, and clear of the 320 a scaled screen promises.
+     *
+     * <p>The binding line is a role's: "Warding Obelisks" at about 95px against its qualifier, "no curse
+     * purging", right-aligned. The extraction rows are narrower — a tick box, an enchantment name and a short
+     * price — so the room page is what sets this.
+     */
+    public static final int PANEL_WIDTH = 280;
 
     public static final int LEFT_MARGIN = 8;
     public static final int ROW_HEIGHT = 12;
 
-    /** The "unlocks…" line under an absent role. Tighter than a full row — it belongs to the line above it. */
-    public static final int SUB_ROW_HEIGHT = 10;
-
     /** The gap above and below a rule. */
     public static final int SEPARATOR_GAP = 5;
-
-    public static final int FIRST_ROW = 22;
-
-    /** Matches the gap above the first row, so the panel is not visibly top-heavy. */
-    public static final int BOTTOM_MARGIN = 8;
 
     /** Vanilla's slot: 16 pixels of item in an 18-pixel well. */
     public static final int SLOT = 18;
 
+    private static final int TITLE_Y = 8;
+
+    /** The tab strip, and the row the worked item shares with it. */
+    private static final int TAB_ROW_Y = 20;
+
+    public static final int TAB_HEIGHT = 14;
+
+    public static final int TAB_WIDTH = 62;
+
+    private static final int TAB_GAP = 2;
+
+    /** Where either page starts. Both begin at the same y, so switching tabs does not move the eye. */
+    private static final int CONTENT_TOP = 40;
+
     /**
-     * How many of the item's enchantments the panel can show at once.
+     * How many of the item's enchantments the extraction page can show at once.
      *
      * <p>Six, which covers everything vanilla can put on one item through ordinary play and leaves room for one
-     * of ours beside it. See the class javadoc for why it is a fixed number at all.
+     * of ours beside it. An item carrying more shows the first six of a list sorted by enchantment id — a real
+     * limitation rather than a hidden one: the order is deterministic, so the same item always shows the same
+     * rows, and the fix when it matters is a scroll control rather than a taller panel, which there is no room
+     * for.
      */
     public static final int MAX_ROWS = 6;
 
-    /** The extraction block's own header line, above the slot and the rows. */
-    private static final int HEADER_HEIGHT = ROW_HEIGHT;
-
-    /** The commit button, and the gap above it. */
     public static final int BUTTON_HEIGHT = 16;
 
-    private static final int BUTTON_GAP = 4;
+    /** Narrow and right-aligned, so the price or the refusal has the rest of the line to itself. */
+    public static final int BUTTON_WIDTH = 80;
 
     /** The nine-wide inventory grid, which is what fixes the player block's width. */
     private static final int INVENTORY_WIDTH = 9 * SLOT;
 
-    /** Three rows, a gap, and the hotbar — vanilla's own spacing. */
+    /** Three rows, a gap, and the hotbar — vanilla's own spacing, and not ours to change. */
     private static final int INVENTORY_HEIGHT = 3 * SLOT + 4 + SLOT;
 
-    /** The gap between the extraction block and the player's own inventory. */
-    private static final int INVENTORY_GAP = 8;
+    private static final int INVENTORY_GAP = 6;
+
+    private static final int BOTTOM_MARGIN = 4;
 
     private AltarLayout() {}
 
-    /**
-     * Whether this role's row carries a second line.
-     *
-     * <p><b>The rule, with the text left to the screen.</b> The panel's height is computed from this before the
-     * screen object exists, so a second place deciding which rows are tall is how a panel draws past its own
-     * background. The screen's {@code subLineFor} returns text exactly when this returns true.
-     */
-    public static boolean hasSubLine(ComponentRole role, RoomSurvey room) {
-        return room.count(role) == 0 || role == ComponentRole.BRAZIER || role == ComponentRole.SHELF;
+    /** The two pages, in the order their tabs sit in. */
+    public enum Page {
+        /** Section 2's structure panel: what the room contains, and what obstruction has cost it. */
+        ROOM,
+
+        /** Section 5's ritual: the item, its enchantments, the price, the commit. */
+        EXTRACTION
     }
 
-    /** The role block's own height. Two other measurements are taken from its bottom. */
-    public static int rolesHeight(RoomSurvey room) {
-        int height = 0;
-        for (ComponentRole role : ComponentRole.values()) {
-            height += ROW_HEIGHT + (hasSubLine(role, room) ? SUB_ROW_HEIGHT : 0);
-        }
-        return height;
+    public static int titleY() {
+        return TITLE_Y;
     }
 
-    /** The rule under the role block. */
-    public static int separatorY(RoomSurvey room) {
-        return FIRST_ROW + rolesHeight(room) + SEPARATOR_GAP;
+    /** The allowance figure shares the title's line, which is the only spare space on the page. */
+    public static int allowanceY() {
+        return TITLE_Y;
     }
 
-    /** The player's essence, which is the last line about anything other than this ritual. */
-    public static int essenceY(RoomSurvey room) {
-        return separatorY(room) + 1 + SEPARATOR_GAP;
+    public static int tabY() {
+        return TAB_ROW_Y + (SLOT - TAB_HEIGHT) / 2;
     }
 
-    /** The rule between the room's figures and the ritual itself. */
-    public static int ritualSeparatorY(RoomSurvey room) {
-        return essenceY(room) + ROW_HEIGHT + SEPARATOR_GAP;
+    public static int tabX(Page page) {
+        return LEFT_MARGIN + page.ordinal() * (TAB_WIDTH + TAB_GAP);
     }
 
-    /** "Extraction", and what this room can pull in one go. */
-    public static int extractionHeaderY(RoomSurvey room) {
-        return ritualSeparatorY(room) + 1 + SEPARATOR_GAP;
-    }
-
-    /** The top-left of the item well. */
-    public static int slotY(RoomSurvey room) {
-        return extractionHeaderY(room) + HEADER_HEIGHT;
-    }
-
+    /** Top-right, on the tab strip's row. The item the altar is working on, visible from either page. */
     public static int slotX() {
-        return LEFT_MARGIN;
+        return PANEL_WIDTH - LEFT_MARGIN - SLOT;
     }
 
-    /** The first enchantment row, level with the slot so the two read as one statement. */
-    public static int firstCandidateY(RoomSurvey room) {
-        return slotY(room);
+    public static int slotY() {
+        return TAB_ROW_Y;
     }
 
-    /** Rows start clear of the well rather than under it, so a long name has the whole panel to run into. */
-    public static int candidateX() {
-        return LEFT_MARGIN + SLOT + 6;
+    /** One role's row on the room page. */
+    public static int roleY(int index) {
+        return CONTENT_TOP + index * ROW_HEIGHT;
     }
 
-    public static int candidateY(RoomSurvey room, int index) {
-        return firstCandidateY(room) + index * ROW_HEIGHT;
+    /** The rule between the room's figures and the player's own essence. */
+    public static int roomRuleY(int roles) {
+        return CONTENT_TOP + roles * ROW_HEIGHT + SEPARATOR_GAP;
     }
 
-    /** The commit button's top, below whichever is taller: the rows or the well. */
-    public static int buttonY(RoomSurvey room) {
-        return firstCandidateY(room) + Math.max(MAX_ROWS * ROW_HEIGHT, SLOT) + BUTTON_GAP;
+    public static int essenceY(int roles) {
+        return roomRuleY(roles) + 1 + SEPARATOR_GAP;
+    }
+
+    /** One enchantment's row on the extraction page. */
+    public static int candidateY(int index) {
+        return CONTENT_TOP + index * ROW_HEIGHT;
+    }
+
+    /**
+     * The price-or-refusal line and the commit button, which share it.
+     *
+     * <p>Side by side rather than stacked, and that is the twelve pixels that brought the panel under vanilla's
+     * own tallest. The sentence is left-aligned and the button is right-aligned, so neither has to be sized for
+     * the other.
+     */
+    public static int actionY() {
+        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 4;
     }
 
     public static int buttonX() {
-        return LEFT_MARGIN;
+        return PANEL_WIDTH - LEFT_MARGIN - BUTTON_WIDTH;
     }
 
-    public static int buttonWidth() {
-        return PANEL_WIDTH - 2 * LEFT_MARGIN;
+    /** The bottom of the taller page. Fixed, so the inventory does not move when tabs are switched. */
+    private static int contentBottom(int roles) {
+        return Math.max(essenceY(roles) + ROW_HEIGHT, actionY() + BUTTON_HEIGHT);
     }
 
     /** The player's own inventory, centred on the panel rather than on vanilla's 176. */
@@ -152,12 +180,18 @@ public final class AltarLayout {
         return (PANEL_WIDTH - INVENTORY_WIDTH) / 2;
     }
 
-    public static int inventoryY(RoomSurvey room) {
-        return buttonY(room) + BUTTON_HEIGHT + INVENTORY_GAP;
+    public static int inventoryY(int roles) {
+        return contentBottom(roles) + INVENTORY_GAP;
     }
 
-    /** How tall the whole screen is for this room. The one answer, asked by the constructor. */
-    public static int height(RoomSurvey room) {
-        return inventoryY(room) + INVENTORY_HEIGHT + BOTTOM_MARGIN;
+    /**
+     * How tall the whole screen is.
+     *
+     * <p><b>Takes the number of roles rather than a room</b>, which is the whole of what changed: it is the same
+     * answer for every room, because no row is ever taller than any other now. The parameter is there so the
+     * roster growing a seventh role is a number the panel already knows how to be tall enough for.
+     */
+    public static int height(int roles) {
+        return inventoryY(roles) + INVENTORY_HEIGHT + BOTTOM_MARGIN;
     }
 }

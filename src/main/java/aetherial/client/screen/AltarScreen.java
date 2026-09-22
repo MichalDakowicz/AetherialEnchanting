@@ -28,46 +28,43 @@ import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
 /**
- * Section 2's structure panel, and section 5's extraction under it.
+ * The altar's screen: section 2's structure panel and section 5's extraction, on two pages.
  *
- * <p>Section 2 calls this feedback mandatory rather than a nicety, and gives the reason. Free placement has no
- * "pattern complete" moment, and dimming is invisible — a player who walls a Brazier in has no way to discover
- * that it now counts for a fraction, and would reasonably conclude the mod was broken rather than that their
- * architecture had a price. <b>The dimmed figure is the line this screen exists for</b>; the counts are only
- * what makes it legible.
+ * <p><b>Two pages because three things do not fit in 240 pixels.</b> {@link AltarLayout} carries that
+ * arithmetic, and the first version of this screen was half again too tall for any scaled window. The tab strip
+ * is also the shape section 3's remaining rituals will need — application, curse removal, the over-cap ritual —
+ * so it is built once here rather than retrofitted around each of them.
+ *
+ * <p>Section 2 calls the structure panel mandatory rather than a nicety, and gives the reason. Free placement
+ * has no "pattern complete" moment, and dimming is invisible — a player who walls a Brazier in has no way to
+ * discover that it now counts for a fraction, and would reasonably conclude the mod was broken rather than that
+ * their architecture had a price. <b>The dimmed figure is the line that panel exists for</b>; the counts are
+ * only what makes it legible.
+ *
+ * <p><b>Each role is one line now, with its qualifier folded into the figure.</b> It used to carry a second
+ * line — the layout §2 was designed around — and that cost 10 pixels per role, which is what put the panel past
+ * the ceiling. Every word survived the move: an absent role's figure <i>is</i> what it would unlock, since the
+ * qualifier already says the count is zero, and a Brazier's reach and a Shelf's contents follow their counts
+ * after a separator.
  *
  * <p><b>Drawn rather than textured.</b> There is no panel image, because none of this mod's blocks have
  * textures yet and inventing a GUI sheet before the blocks have a look would be deciding the art style from the
  * least important surface. The panel is fills and bevel lines, which is what vanilla's own container background
- * is made of — and now so are the slot wells, drawn from {@link #extractWell} for the same reason.
+ * is made of — and so are the slot wells.
  *
  * <p><b>Retained mode.</b> Nothing here draws immediately: {@code extractBackground} and {@code extractLabels}
  * submit through a {@link GuiGraphicsExtractor} and the game draws later. {@code extractLabels} runs inside a
  * pose already translated by {@code leftPos}/{@code topPos}, so its coordinates are panel-relative while
  * {@code extractBackground}'s are absolute — §8 and §13 of the workspace API notes carry the whole of this.
  *
- * <h2>The second line under a row</h2>
+ * <h2>The extraction page</h2>
  *
- * <p>A role the room has none of gets a second line naming <b>what it would unlock</b> — extraction, the
- * library, curse purging. Those are section 14's own table, not an invention: each operation component's
- * capability is decided there, and only the <i>order</i> they should be built in is open (still-open 30). So
- * the panel can answer "what do I not have yet" without answering "what should I build next", which is the
- * line it would have to invent.
- *
- * <p><b>No role the player already has repeats that reminder</b> — six of them would bury the figures this
- * screen exists to show. Two roles earn a different second line instead, and only because their count does not
- * answer the question a player actually has: Braziers say how far past the cap they reach, and Shelves say how
- * many books they hold. The <i>rule</i> for which rows are tall lives in {@link AltarLayout#hasSubLine} rather
- * than here, because the panel's height is computed from it before this object exists; {@link #subLineFor}
- * supplies the text and answers for exactly the same rows.
- *
- * <h2>The extraction block</h2>
- *
- * <p>The item in the well, one row per enchantment it carries, and a commit. <b>Ticking is client-side and the
+ * <p>One row per enchantment on the item in the well, a price, and a commit. <b>Ticking is client-side and the
  * whole selection travels on the click</b> — see {@code AltarMenu}, which owns that decision and the bitmask
- * that carries it. Nothing here is authoritative: the verdict drawn under the rows is computed from the same
- * numbers the server has, so that the sentence a player reads is the one the server will act on, but the server
- * reaches its own and the button is only ever a request.
+ * that carries it. Nothing here is authoritative: the verdict drawn beside the button is built from the same
+ * inputs the server uses, through {@code AeExtraction.choiceOf} and {@code priceOf}, so that the sentence a
+ * player reads is the one the server will act on — but the server reaches its own and the button is only ever a
+ * request.
  */
 public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** Vanilla's own container palette, so an untextured panel still reads as a Minecraft screen. */
@@ -98,6 +95,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** How wide a row's tick box is, including the gap after it. */
     private static final int TICK = 9;
 
+    /** Where an enchantment row starts. Full width now that the well has moved up beside the tabs. */
+    private static final int CANDIDATE_X = AltarLayout.LEFT_MARGIN;
+
+    /** Six, and asked once rather than counted at four call sites. */
+    private static final int ROLES = ComponentRole.values().length;
+
     /**
      * The player whose bank the essence line shows.
      *
@@ -108,6 +111,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private final Player player;
 
     /**
+     * Which page is showing. Client-side, and not remembered between openings.
+     *
+     * <p>Opens on the room, deliberately: §2 calls the structure feedback the mandatory half, and a player who
+     * opens a bare altar has nothing to extract and everything to build.
+     */
+    private AltarLayout.Page page = AltarLayout.Page.ROOM;
+
+    /**
      * Which rows are ticked, one bit per candidate.
      *
      * <p>Client-side and transient by design — see {@code AltarMenu}. It is cleared whenever the item in the
@@ -116,7 +127,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private int selection;
 
-    /** What was in the well last frame, so {@link #selection} can notice the item changing under it. */
+    /** What was in the well last tick, so {@link #selection} can notice the item changing under it. */
     private ItemStack lastSeen = ItemStack.EMPTY;
 
     private @Nullable Button commit;
@@ -125,28 +136,43 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * <b>26.2 note:</b> {@code imageWidth} and {@code imageHeight} are {@code final} and are set through the
      * five-argument constructor. Every 1.21-era guide assigns them in the body, which no longer compiles.
      *
-     * <p>That is also why the height comes from a static in {@link AltarLayout} rather than being adjusted
-     * afterwards: the panel grows by a line for every role that carries a second one, and there is no longer a
-     * field to correct once the rows have been counted.
+     * <p>The height comes from {@link AltarLayout} and <b>no longer depends on the room</b>. It used to grow a
+     * line for every absent role, which meant a player in a bare room got the tallest possible screen at the
+     * exact moment they had the least to look at — and, at six absent roles, one that did not fit at all.
      */
     public AltarScreen(AltarMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, AltarLayout.PANEL_WIDTH, AltarLayout.height(menu.room()));
+        super(menu, inventory, title, AltarLayout.PANEL_WIDTH, AltarLayout.height(ROLES));
         this.player = inventory.player;
     }
 
     @Override
     protected void init() {
         super.init();
+
+        for (AltarLayout.Page tab : AltarLayout.Page.values()) {
+            this.addRenderableWidget(Button.builder(
+                    Component.translatable("gui.aetherial.altar.tab." + tab.name().toLowerCase(Locale.ROOT)),
+                    button -> this.show(tab))
+                .bounds(this.leftPos + AltarLayout.tabX(tab), this.topPos + AltarLayout.tabY(),
+                    AltarLayout.TAB_WIDTH, AltarLayout.TAB_HEIGHT)
+                .build());
+        }
+
         this.commit = Button.builder(Component.translatable("gui.aetherial.altar.extract"), button -> this.commit())
-            .bounds(this.leftPos + AltarLayout.buttonX(),
-                this.topPos + AltarLayout.buttonY(this.menu.room()),
-                AltarLayout.buttonWidth(), AltarLayout.BUTTON_HEIGHT)
+            .bounds(this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
+                AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT)
             .build();
         this.addRenderableWidget(this.commit);
+        this.refreshCommit();
+    }
+
+    private void show(AltarLayout.Page tab) {
+        this.page = tab;
+        this.refreshCommit();
     }
 
     /**
-     * Keeps the tick boxes and the button honest between frames.
+     * Keeps the tick boxes and the button honest between ticks.
      *
      * <p>Two things can go stale without anyone clicking: the item in the well can be swapped, which makes
      * every bit in {@link #selection} mean something else, and the verdict can change because the server took
@@ -162,13 +188,25 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.lastSeen = inWell.copy();
             this.selection = 0;
         }
+        this.refreshCommit();
+    }
+
+    /**
+     * The commit button is hidden on the room page rather than merely greyed.
+     *
+     * <p>A disabled button is a promise that something could enable it, and nothing on the room page can. The
+     * worked item stays visible across both pages because it is the altar's subject; the commit does not,
+     * because it belongs to one ritual.
+     */
+    private void refreshCommit() {
         if (this.commit != null) {
-            this.commit.active = this.verdict().allowed();
+            this.commit.visible = this.page == AltarLayout.Page.EXTRACTION;
+            this.commit.active = this.commit.visible && this.verdict().allowed();
         }
     }
 
     /**
-     * The same decision the server will make, from the same numbers.
+     * The same decision the server will make, from the same inputs.
      *
      * <p>Drawn rather than acted on. The client has everything it needs — the stack is in a synced slot, the
      * room and the library's used count came through the open buffer, and essence and experience are synced
@@ -212,62 +250,24 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        List<AeExtraction.Candidate> all = this.menu.candidates();
-        int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
-        RoomSurvey room = this.menu.room();
+        if (this.page == AltarLayout.Page.EXTRACTION) {
+            List<AeExtraction.Candidate> all = this.menu.candidates();
+            int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
 
-        for (int index = 0; index < rows; index++) {
-            int rowY = this.topPos + AltarLayout.candidateY(room, index);
-            int rowX = this.leftPos + AltarLayout.candidateX();
-            boolean inside = event.x() >= rowX && event.x() < this.leftPos + FIGURE_RIGHT
-                && event.y() >= rowY - 1 && event.y() < rowY + AltarLayout.ROW_HEIGHT - 1;
+            for (int index = 0; index < rows; index++) {
+                int rowY = this.topPos + AltarLayout.candidateY(index);
+                int rowX = this.leftPos + CANDIDATE_X;
+                boolean inside = event.x() >= rowX && event.x() < this.leftPos + FIGURE_RIGHT
+                    && event.y() >= rowY - 1 && event.y() < rowY + AltarLayout.ROW_HEIGHT - 1;
 
-            if (inside && all.get(index).takeable()) {
-                this.selection ^= 1 << index;
-                return true;
+                if (inside && all.get(index).takeable()) {
+                    this.selection ^= 1 << index;
+                    this.refreshCommit();
+                    return true;
+                }
             }
         }
         return super.mouseClicked(event, doubleClick);
-    }
-
-    /**
-     * The second line under a role's row, or {@code null} when it has none.
-     *
-     * <p>Answers for exactly the rows {@link AltarLayout#hasSubLine} calls tall, which is what stops the panel
-     * drawing past its own background — the height was computed from that predicate before this object existed.
-     *
-     * <p>Three kinds of line, in order of precedence:
-     *
-     * <ul>
-     *   <li><b>An absent role</b> says what the room is going without. Section 14's own table, and it beats
-     *       everything below because a role you do not have has no figures worth qualifying.</li>
-     *   <li><b>Braziers</b> say how far past the cap they reach. The count alone cannot answer it — the power
-     *       curve diminishes, so four reach two levels and nine reach three, and nobody derives that from a
-     *       tally. A walled-in Brazier reading {@code +0} beside a count of 1 is the whole obstruction lesson
-     *       in one line, which is why it is drawn whatever the reach turns out to be.</li>
-     *   <li><b>Shelves</b> say how many books they hold. Section 14's argument for linear storage is precisely
-     *       that a player can count shelves and know their capacity, so the panel had better do the
-     *       multiplication where they can see it.</li>
-     * </ul>
-     *
-     * <p><b>The shelf line is used-of-capacity now that something can fill it.</b> It was capacity alone while
-     * nothing could file anything, because a used figure would have been a permanent zero — furniture implying
-     * an interaction that was not there. Extraction is that interaction, so the figure moves.
-     */
-    private @Nullable Component subLineFor(ComponentRole role, RoomSurvey room) {
-        if (!AltarLayout.hasSubLine(role, room)) {
-            return null;
-        }
-        if (room.count(role) == 0) {
-            return Component.translatable("gui.aetherial.altar.unlocks." + role.componentName());
-        }
-        return switch (role) {
-            case BRAZIER -> Component.translatable("gui.aetherial.altar.reach", String.valueOf(room.steps(role)));
-            case SHELF -> Component.translatable("gui.aetherial.altar.shelf_capacity",
-                String.valueOf(this.menu.librarySize()),
-                String.valueOf(room.capacity(role, Library.BOOKS_PER_SHELF)));
-            default -> null;
-        };
     }
 
     @Override
@@ -276,7 +276,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         int left = this.leftPos;
         int top = this.topPos;
-        RoomSurvey room = this.menu.room();
 
         // Absolute coordinates: extractBackground runs before the pose is translated for the labels.
         int height = this.getImageHeight();
@@ -286,25 +285,23 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.horizontalLine(left, left + AltarLayout.PANEL_WIDTH - 1, top + height - 1, PANEL_DARK);
         graphics.verticalLine(left + AltarLayout.PANEL_WIDTH - 1, top, top + height - 1, PANEL_DARK);
 
-        // The two rules, drawn here rather than beside the lines they belong to, because extractBackground is
-        // the half of the screen whose coordinates are absolute -- extractLabels runs inside a pose already
-        // translated by leftPos/topPos, and mixing the two conventions in one method is how a divider ends up
-        // one panel-width to the left with nothing to explain it.
-        this.extractRule(graphics, left, top + AltarLayout.separatorY(room));
-        this.extractRule(graphics, left, top + AltarLayout.ritualSeparatorY(room));
+        // The rule on the room page, drawn here rather than beside the essence line it belongs to, because
+        // extractBackground is the half of the screen whose coordinates are absolute -- extractLabels runs
+        // inside a pose already translated by leftPos/topPos, and mixing the two conventions in one method is
+        // how a divider ends up one panel-width to the left with nothing to explain it.
+        if (this.page == AltarLayout.Page.ROOM) {
+            int from = left + AltarLayout.LEFT_MARGIN;
+            int to = left + AltarLayout.PANEL_WIDTH - AltarLayout.LEFT_MARGIN - 1;
+            int y = top + AltarLayout.roomRuleY(ROLES);
+            graphics.horizontalLine(from, to, y, SEPARATOR_DARK);
+            graphics.horizontalLine(from, to, y + 1, SEPARATOR_LIGHT);
+        }
 
         // Every slot gets a well, the altar's and the player's alike. Drawn from the menu's own slot list
         // rather than from the layout, so a slot that moved and a well that did not is impossible.
         for (Slot slot : this.menu.slots) {
             this.extractWell(graphics, left + slot.x - 1, top + slot.y - 1);
         }
-    }
-
-    private void extractRule(GuiGraphicsExtractor graphics, int left, int y) {
-        int from = left + AltarLayout.LEFT_MARGIN;
-        int to = left + AltarLayout.PANEL_WIDTH - AltarLayout.LEFT_MARGIN - 1;
-        graphics.horizontalLine(from, to, y, SEPARATOR_DARK);
-        graphics.horizontalLine(from, to, y + 1, SEPARATOR_LIGHT);
     }
 
     /** One 18×18 slot well: the panel's own bevel, turned inside out. */
@@ -318,146 +315,73 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.text(this.font, this.title, AltarLayout.LEFT_MARGIN, 8, TEXT);
+        graphics.text(this.font, this.title, AltarLayout.LEFT_MARGIN, AltarLayout.titleY(), TEXT);
 
-        RoomSurvey room = this.menu.room();
-        int y = AltarLayout.FIRST_ROW;
-
-        for (ComponentRole role : ComponentRole.values()) {
-            y = this.extractRoleRow(graphics, room, role, y);
+        if (this.page == AltarLayout.Page.ROOM) {
+            this.extractRoom(graphics);
+        } else {
+            this.extractRitual(graphics);
         }
-
-        this.extractEssenceRow(graphics, room);
-        this.extractRitual(graphics, room);
     }
 
-    /**
-     * The player's essence bank — section 10's "the altar's GUI is where the pool is viewed and spent".
-     *
-     * <p><b>Below a rule, because it is a different kind of fact from everything above it.</b> Every other line
-     * on this panel describes the room the player is standing in; this one describes the player, and follows
-     * them to every other altar they ever build. Putting it in the same list would invite it to be read as
-     * something this altar holds, which is precisely the misreading section 10 settled against.
-     *
-     * <p><b>Live, unlike the survey above it.</b> The room is a snapshot taken when the screen opened — see
-     * {@code AltarMenu} — but the bank is a synced data attachment, so it is re-read every frame and is correct
-     * the instant the server changes it. That asymmetry is worth knowing rather than hiding: the figures on
-     * this panel have different freshness, and the reason is that some cost a rescan and one costs a field read.
-     *
-     * <p><b>A level, not a point total</b>, because that is the unit essence is read in (settled 2026-09-21).
-     * The HUD tank shows the same number, and both take it from {@link EssenceLevels} rather than computing it,
-     * so the panel and the corner of the screen cannot disagree.
-     */
-    private void extractEssenceRow(GuiGraphicsExtractor graphics, RoomSurvey room) {
-        int y = AltarLayout.essenceY(room);
-        int level = EssenceLevels.levelFor(AeEssence.balance(this.player));
+    /** Section 2's panel: one line per role, then the player's own essence below a rule. */
+    private void extractRoom(GuiGraphicsExtractor graphics) {
+        RoomSurvey room = this.menu.room();
+        ComponentRole[] roles = ComponentRole.values();
+
+        for (int index = 0; index < roles.length; index++) {
+            this.extractRoleRow(graphics, room, roles[index], AltarLayout.roleY(index));
+        }
+
+        // The player's essence bank -- section 10's "the altar's GUI is where the pool is viewed and spent".
+        //
+        // Below a rule, because it is a different kind of fact from everything above it. Every other line on
+        // this page describes the room the player is standing in; this one describes the player, and follows
+        // them to every other altar they ever build. In the same list it would invite being read as something
+        // this altar holds, which is precisely the misreading section 10 settled against.
+        //
+        // Live, unlike the survey above it: the room is a snapshot taken when the screen opened (see AltarMenu)
+        // but the bank is a synced attachment, so it is re-read every frame. That asymmetry is worth knowing
+        // rather than hiding -- one costs a rescan and the other costs a field read.
+        //
+        // A level, not a point total, because that is the unit essence is read in (settled 2026-09-21). The HUD
+        // tank shows the same number and both take it from EssenceLevels, so the two cannot disagree.
+        int y = AltarLayout.essenceY(roles.length);
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.essence"),
             AltarLayout.LEFT_MARGIN, y, TEXT);
-        this.extractFigure(graphics, Component.literal(String.valueOf(level)), y, TEXT);
+        this.extractFigure(graphics,
+            Component.literal(String.valueOf(EssenceLevels.levelFor(AeEssence.balance(this.player)))), y, TEXT);
     }
 
     /**
-     * Section 5's extraction: a header saying how many this room can pull, the rows, and the price or the
-     * refusal.
+     * One role's line: its name, and one figure carrying both how many the room has and what that comes to.
      *
-     * <p><b>The header states the allowance even when it is zero</b>, which is the same argument the Brazier's
-     * reach line makes: a room with one walled-in Unbinding Stone and a room with none are different situations
-     * and the player has to be able to tell them apart. The role list above already says "no extraction" when
-     * there is no stone at all; this says what the stones there are actually come to.
-     */
-    private void extractRitual(GuiGraphicsExtractor graphics, RoomSurvey room) {
-        int headerY = AltarLayout.extractionHeaderY(room);
-        graphics.text(this.font, Component.translatable("gui.aetherial.altar.extraction"),
-            AltarLayout.LEFT_MARGIN, headerY, TEXT);
-        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.per_ritual",
-            String.valueOf(AeExtraction.allowance(room))), headerY, TEXT_ABSENT);
-
-        List<AeExtraction.Candidate> all = this.menu.candidates();
-        int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
-        for (int index = 0; index < rows; index++) {
-            this.extractCandidateRow(graphics, room, all.get(index), index);
-        }
-
-        this.extractPriceOrRefusal(graphics, room);
-    }
-
-    /**
-     * One enchantment on the item: a tick box, its name and level, and what pulling it costs.
-     *
-     * <p>A curse or an over-cap level is drawn greyed with no box. It is <b>listed rather than hidden</b>
-     * because a player who cannot see the curse on their found sword cannot understand why the altar will not
-     * touch it, and section 6 wants them to go looking for the operation that will.
-     */
-    private void extractCandidateRow(GuiGraphicsExtractor graphics, RoomSurvey room,
-                                     AeExtraction.Candidate candidate, int index) {
-        int x = AltarLayout.candidateX();
-        int y = AltarLayout.candidateY(room, index);
-        boolean takeable = candidate.takeable();
-        boolean ticked = (this.selection & (1 << index)) != 0;
-
-        if (takeable) {
-            graphics.fill(x, y - 1, x + TICK - 2, y + TICK - 3, ticked ? PANEL_DARK : WELL_FILL);
-        }
-
-        Component name = candidate.enchantment().value().description();
-        graphics.text(this.font, name, x + TICK, y, takeable ? TEXT : TEXT_ABSENT);
-
-        Component right = candidate.curse()
-            ? Component.translatable("gui.aetherial.altar.curse")
-            : candidate.overCap()
-                ? Component.translatable("gui.aetherial.altar.over_cap")
-                : Component.translatable("gui.aetherial.altar.row_price",
-                    String.valueOf(ExtractionCost.essenceFor(candidate.level())),
-                    String.valueOf(ExtractionCost.experienceFor(candidate.level())));
-
-        // A refused row's marker takes the mod's violet rather than the grey its name does: grey says "not
-        // available" and the marker is saying "there is another way to do this", which is a thing to go and
-        // look at. AeColours is the single home for that value -- still-open 24.
-        this.extractFigure(graphics, right, y, takeable ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
-    }
-
-    /** What the selection costs, or the one sentence saying why it cannot be paid. */
-    private void extractPriceOrRefusal(GuiGraphicsExtractor graphics, RoomSurvey room) {
-        ExtractionVerdict verdict = this.verdict();
-        int y = AltarLayout.buttonY(room) - AltarLayout.ROW_HEIGHT;
-
-        if (verdict.allowed()) {
-            int[] levels = this.menu.chosen(this.selection).stream()
-                .mapToInt(AeExtraction.Candidate::level).toArray();
-            graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
-                String.valueOf(ExtractionCost.essenceForAll(levels)),
-                String.valueOf(ExtractionCost.experienceForAll(levels))),
-                AltarLayout.LEFT_MARGIN, y, TEXT);
-            return;
-        }
-
-        graphics.text(this.font,
-            Component.translatable("gui.aetherial.altar.refused." + verdict.name().toLowerCase(Locale.ROOT)),
-            AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
-    }
-
-    /**
-     * One role's line: its name, how many the room has, and — for a role obstruction can dim — what they are
-     * actually worth. An absent role gets a second line saying what it would unlock.
+     * <p><b>The qualifier is in the figure, which is what folding the second line away amounts to.</b> An
+     * absent role's figure <i>is</i> what it would unlock — "no curse purging" — because a qualifier that says
+     * the operation is unavailable has already said the count is zero, and "none · no curse purging" would be
+     * saying it twice on a line with no room to. A present Brazier or Shelf keeps its count and gains its
+     * qualifier after a separator, because for those two the count alone cannot answer the question a player
+     * actually has: the power curve diminishes, so four Braziers reach two levels and nine reach three, and
+     * nobody derives that from a tally.
      *
      * <p>The effective figure is shown <b>only when it differs from the count</b>. A room with nothing walled
      * in would otherwise be a column of "4 (4.0)", which trains a player to stop reading the number at exactly
-     * the moment it starts mattering.
+     * the moment it starts mattering. A dimmed figure replaces the qualifier rather than joining it — the walls
+     * are the more urgent of the two things to say, and saying both would put the line back over the width.
      *
-     * <p>A role on the capacity curve is never asked for one. {@link RoomSurvey#effectiveCount} would answer,
-     * but section 14's rule is that storage is not the kind of quantity dimming describes, and showing a dimmed
-     * shelf count would contradict the rule this panel exists to teach.
-     *
-     * @return the y of the next row, since an absent role takes two lines and a present one takes one.
+     * <p>A role on the capacity curve is never asked for a dimmed figure. {@link RoomSurvey#effectiveCount}
+     * would answer, but section 14's rule is that storage is not the kind of quantity dimming describes, and
+     * showing a dimmed shelf count would contradict the rule this panel exists to teach.
      */
-    private int extractRoleRow(GuiGraphicsExtractor graphics, RoomSurvey room, ComponentRole role, int y) {
-        int count = room.count(role);
+    private void extractRoleRow(GuiGraphicsExtractor graphics, RoomSurvey room, ComponentRole role, int y) {
         Component name = Component.translatable("gui.aetherial.altar.role." + role.componentName());
+        int count = room.count(role);
 
         if (count == 0) {
             graphics.text(this.font, name, AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
-            this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.none"), y, TEXT_ABSENT);
-            return this.extractSubLine(graphics, role, room, y);
+            this.extractFigure(graphics,
+                Component.translatable("gui.aetherial.altar.unlocks." + role.componentName()), y, TEXT_ABSENT);
+            return;
         }
 
         graphics.text(this.font, name, AltarLayout.LEFT_MARGIN, y, TEXT);
@@ -474,30 +398,103 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             figure = Component.translatable("gui.aetherial.altar.dimmed",
                 String.valueOf(count), String.format("%.1f", room.effectiveCount(role)));
         } else {
-            figure = Component.literal(String.valueOf(count));
+            figure = switch (role) {
+                case BRAZIER -> Component.translatable("gui.aetherial.altar.count_reach",
+                    String.valueOf(count), String.valueOf(room.steps(role)));
+                case SHELF -> Component.translatable("gui.aetherial.altar.count_books",
+                    String.valueOf(count), String.valueOf(this.menu.librarySize()),
+                    String.valueOf(room.capacity(role, Library.BOOKS_PER_SHELF)));
+                default -> Component.literal(String.valueOf(count));
+            };
         }
 
-        // The dimmed figure takes the mod's own violet, because it is the one thing on this panel a player is
+        // The dimmed figure takes the mod's own violet, because it is the one thing on this page a player is
         // meant to go and look at. AeColours is the single home for that value -- see still-open 24. The alpha
         // byte is added here because AeColours holds RGB without it, which is what the tooltip tint wants.
         this.extractFigure(graphics, figure, y, dimmed ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
-        return this.extractSubLine(graphics, role, room, y);
     }
 
     /**
-     * Draws this role's second line if it has one, and reports where the next row starts.
+     * Section 5's page: what this room can pull, the rows, and the price or the refusal.
      *
-     * <p>The one place a sub-line is drawn, so that it cannot get out of step with {@link #subLineFor}, which
-     * answers for exactly the rows {@link AltarLayout#hasSubLine} made tall.
+     * <p><b>The allowance shares the title's line</b>, which is the only spare space left — and it states the
+     * figure even when it is zero, for the same reason the Brazier's reach does. A room with one walled-in
+     * Unbinding Stone and a room with none are different situations and a player has to be able to tell them
+     * apart; the room page already says "no extraction" when there is no stone at all, so this says what the
+     * stones there are actually come to.
      */
-    private int extractSubLine(GuiGraphicsExtractor graphics, ComponentRole role, RoomSurvey room, int y) {
-        Component subLine = this.subLineFor(role, room);
-        if (subLine == null) {
-            return y + AltarLayout.ROW_HEIGHT;
+    private void extractRitual(GuiGraphicsExtractor graphics) {
+        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.per_ritual",
+            String.valueOf(AeExtraction.allowance(this.menu.room()))), AltarLayout.allowanceY(), TEXT_ABSENT);
+
+        List<AeExtraction.Candidate> all = this.menu.candidates();
+        int rows = Math.min(all.size(), AltarLayout.MAX_ROWS);
+        for (int index = 0; index < rows; index++) {
+            this.extractCandidateRow(graphics, all.get(index), index);
         }
-        graphics.text(this.font, subLine, AltarLayout.LEFT_MARGIN + 14, y + AltarLayout.ROW_HEIGHT - 2,
-            TEXT_ABSENT);
-        return y + AltarLayout.ROW_HEIGHT + AltarLayout.SUB_ROW_HEIGHT;
+
+        this.extractPriceOrRefusal(graphics);
+    }
+
+    /**
+     * One enchantment on the item: a tick box, its name and level, and what pulling it costs.
+     *
+     * <p>A curse or an over-cap level is drawn greyed with no box. It is <b>listed rather than hidden</b>
+     * because a player who cannot see the curse on their found sword cannot understand why the altar will not
+     * touch it, and section 6 wants them to go looking for the operation that will.
+     */
+    private void extractCandidateRow(GuiGraphicsExtractor graphics, AeExtraction.Candidate candidate, int index) {
+        int y = AltarLayout.candidateY(index);
+        boolean takeable = candidate.takeable();
+        boolean ticked = (this.selection & (1 << index)) != 0;
+
+        if (takeable) {
+            graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + TICK - 2, y + TICK - 3, ticked ? PANEL_DARK : WELL_FILL);
+        }
+
+        graphics.text(this.font, candidate.enchantment().value().description(),
+            CANDIDATE_X + TICK, y, takeable ? TEXT : TEXT_ABSENT);
+
+        Component right = candidate.curse()
+            ? Component.translatable("gui.aetherial.altar.curse")
+            : candidate.overCap()
+                ? Component.translatable("gui.aetherial.altar.over_cap")
+                : Component.translatable("gui.aetherial.altar.row_price",
+                    String.valueOf(ExtractionCost.essenceFor(candidate.level())),
+                    String.valueOf(ExtractionCost.experienceFor(candidate.level())));
+
+        // A refused row's marker takes the mod's violet rather than the grey its name does: grey says "not
+        // available" and the marker is saying "there is another way to do this", which is a thing to go and
+        // look at. AeColours is the single home for that value -- still-open 24.
+        this.extractFigure(graphics, right, y, takeable ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
+    }
+
+    /**
+     * What the selection costs, or the one sentence saying why it cannot be paid.
+     *
+     * <p>Left-aligned on the button's own line rather than above it, which is the twelve pixels that brought
+     * this panel under vanilla's tallest. The button is right-aligned and narrow, so neither has to be sized
+     * for the other and a long refusal has the rest of the line.
+     */
+    private void extractPriceOrRefusal(GuiGraphicsExtractor graphics) {
+        ExtractionVerdict verdict = this.verdict();
+
+        // Nudged down so the text sits on the button's centre line rather than on its top edge.
+        int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
+
+        if (verdict.allowed()) {
+            int[] levels = this.menu.chosen(this.selection).stream()
+                .mapToInt(AeExtraction.Candidate::level).toArray();
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.price",
+                String.valueOf(ExtractionCost.essenceForAll(levels)),
+                String.valueOf(ExtractionCost.experienceForAll(levels))),
+                AltarLayout.LEFT_MARGIN, y, TEXT);
+            return;
+        }
+
+        graphics.text(this.font,
+            Component.translatable("gui.aetherial.altar.refused." + verdict.name().toLowerCase(Locale.ROOT)),
+            AltarLayout.LEFT_MARGIN, y, TEXT_ABSENT);
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

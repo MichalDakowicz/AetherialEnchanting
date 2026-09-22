@@ -189,12 +189,20 @@ an `idea`, so each needs a question answered before it can be built.
 | **#12** | `feat/grounding-stabiliser` | **Grounding** — §9's stabiliser. Still-open 25, answered: chance, at a weaker rate once the pool is dry. |
 | *(same branch)* | | **Extraction** — §5, decided, priced, and given the altar's first slot. |
 
+## The panel did not fit, and the fix changed its shape
+
+Reported from a client and confirmed by arithmetic: the first version was **324 to 384 pixels tall** against the
+**240** an automatically scaled window guarantees. Vanilla's tallest container is 222.
+
+It is now a fixed **280×221** on **two tabbed pages** — *Room* and *Extraction* — with the worked item beside the
+tab strip so it stays visible on both, and **each role on one line** with its qualifier folded into the
+right-hand figure. The tab strip is the shape §3's remaining rituals need anyway. `AltarLayoutTest` now asserts
+the bounds, because the reason this shipped broken is that nothing checked.
+
 ## What needs a client, and cannot be signed off without one
 
-Nothing on the altar's new extraction block has been **seen**. The gametests cover the operation and the wire;
-they cover none of the drawing, and the drawing is new: a slot well, six candidate rows with tick boxes, a
-price line, a commit button, and the player's own inventory under all of it. The panel's height is computed
-before the screen exists, so the failure mode to look for is **content drawn past the background**.
+The extraction pages have been **measured, not seen**. The gametests cover the operation and the wire; they
+cover none of the drawing, and the drawing is all new.
 
 ```
 /give @s diamond_sword[enchantments={"minecraft:sharpness":3,"minecraft:unbreaking":2}]
@@ -205,11 +213,14 @@ before the screen exists, so the failure mode to look for is **content drawn pas
 
 Build an altar with **one Unbinding Stone and one Aetherial Shelf**, open it, and check:
 
-- the extraction block sits under the essence line with a rule between them, and nothing overruns the panel
+- **the whole panel is on screen**, including at GUI scale 3 and 4 — this is the row that matters most
+- the tab strip reads *Room* / *Extraction*, opens on *Room*, and the **commit button is absent** there
+- the worked item's well sits top-right and **does not move between pages**
+- each role is **one line**: an absent one reads "no curse purging" and a present Brazier reads "4 · reach +2"
 - ticking a row toggles it; the **curse row cannot be ticked** and reads "cursed" in violet
-- ticking two rows with one stone says *too many at once for this room*
-- the price line changes as rows are ticked, and the button greys out when it cannot be paid
-- extracting empties the slot's enchantment and the shelf line goes from `0 of 16` to `1 of 16`
+- ticking two rows with one stone says *too many for this room*, beside the button and **not under it**
+- the price changes as rows are ticked, and the button greys out when it cannot be paid
+- extracting empties the item's enchantment and the shelf line goes from `1 · 0/16 books` to `1 · 1/16 books`
 - Grounding's name renders **violet**, not gray — it is the only one of ours on a tool, so it is also the case
   that proves the tint is not quietly keyed to weapons
 

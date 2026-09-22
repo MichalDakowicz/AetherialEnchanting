@@ -101,7 +101,16 @@ The known cost of this choice: **a bare altar does very little**, which is a poo
 player can hit a wall without knowing which block they are missing. Two things answer that, and both are
 load-bearing rather than optional:
 
-- **The GUI panel** (above) must name what is missing for the next capability, not merely what is present.
+- **The GUI panel** (above) must name what is missing for the next capability, not merely what is present. It
+  does: an absent role's figure *is* what it would unlock — "no curse purging", "nothing can be applied". That
+  used to be a second line under the row and is now the row's own figure, because **the altar's screen did not
+  fit on a screen**: an automatically scaled window guarantees only 320×240, vanilla's tallest container is
+  222, and a panel that grew a line per *absent* role reached 384 — giving a player in a bare room the tallest
+  screen at the exact moment they had the least to look at. Nothing was cut; the qualifier moved.
+- **The altar's screen is tabbed**, one page for the room and one per ritual. That follows from the same
+  arithmetic: the room panel, one ritual and the player's own inventory come to more than 240 stacked, and any
+  two of them fit. It is also the shape section 3 needs for the rituals still to be built, so it is built once
+  rather than retrofitted around each of them.
 - **The magician performs rituals the player cannot yet** (section 12). A player who cannot purge a curse at
   home can pay him to do it. He is the reason a bare altar is a beginning rather than a dead end — which makes
   him part of the onboarding path, and therefore **he cannot be rare or hard to find.**
