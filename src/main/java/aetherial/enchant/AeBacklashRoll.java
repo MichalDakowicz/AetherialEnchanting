@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import aetherial.integrity.AeIntegrity;
+import aetherial.integrity.AeIntegrityGrant;
 
 /**
  * Rolls one use of one item against the backlash curve, and takes the integrity it costs.
@@ -40,6 +41,12 @@ import aetherial.integrity.AeIntegrity;
  * happened to iterate in once the pool ran low — the deepest enchantment paying full price on one swing and
  * nothing on the next, for no reason a player could ever see. Rolling first and spending once makes the order
  * irrelevant.
+ *
+ * <p><b>It grants the pool it is about to spend.</b> {@code AeIntegrityHandler}'s sweep normally gets there
+ * first, but a sweep is a responsiveness mechanism and this is a correctness one: a use is the moment the
+ * budget has to exist, whatever route put the enchantment on the item and however recently. {@link #chanceFor}
+ * deliberately does <b>not</b> — it is the read a screen makes, on either side, and a display that wrote a
+ * component would be a client deciding authoritative state.
  *
  * <p>Server side. The roll is authoritative state — it spends a component and fizzles an action — and a client
  * that rolled its own would disagree with the server on every swing.
@@ -105,6 +112,15 @@ public final class AeBacklashRoll {
      */
     public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, DoubleSupplier rolls) {
         List<Firing> firings = new ArrayList<>();
+
+        // Before anything is read off the pool, make sure there is one. AeIntegrity.spend's own javadoc says
+        // "a backlash fires only on an over-cap item, which always has one" -- and that was a description of an
+        // intention rather than of the running game until something granted pools. Doing it here rather than
+        // trusting AeIntegrityHandler's sweep to have run makes the sentence true by construction: whatever
+        // route put the enchantment on this item, and however recently, the roll cannot find a dangerous stack
+        // with no budget to spend. Idempotent, so the sweep and this cannot fight.
+        AeIntegrityGrant.ensureFor(access, stack);
+
         boolean depleted = AeIntegrity.isDepleted(stack);
         int grounding = groundingLevel(stack);
 

@@ -111,5 +111,6 @@ public final class AeGameTests {
         GroundingTests.register(event);
         ExtractionTests.register(event);
         EnchantCommandTests.register(event);
+        IntegrityGrantTests.register(event);
     }
 }

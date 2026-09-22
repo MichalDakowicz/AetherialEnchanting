@@ -13,6 +13,7 @@ import aetherial.enchant.AeSoulboundHandler;
 import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
 import aetherial.enchant.AeRenewalHandler;
+import aetherial.integrity.AeIntegrityHandler;
 import aetherial.essence.AeEssenceCommand;
 import aetherial.essence.AeEssenceSources;
 import aetherial.gametest.AeGameTests;
@@ -56,6 +57,7 @@ public class AetherialEnchanting {
         // the mod that acts on a clock rather than on something the player did, so it shares no event with
         // anything already here.
         AeRenewalHandler.register(NeoForge.EVENT_BUS);
+        AeIntegrityHandler.register(NeoForge.EVENT_BUS);
 
         // Section 10's economy rather than section 9's enchantments, which is why it is its own line: this
         // listens to something no enchantment is involved in at all. Order does not matter here -- it neither

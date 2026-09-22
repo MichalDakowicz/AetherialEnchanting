@@ -27,7 +27,7 @@ On `main` at `27377d5`, run on the second machine after the merges:
 | `./gradlew runData runServerData` | `removed stale: 0` on both halves (run pre-merge, on the tip branch) |
 | Live client | **booted once, nothing verified in it** — see below |
 
-**Superseded on 2026-09-22.** On `feat/grounding-stabiliser`: **298 unit tests**, **51/51** gametests, datagen
+**Superseded on 2026-09-22.** On `feat/grounding-stabiliser`: **312 unit tests**, **60/60** gametests, datagen
 clean on both halves. `main` is at `8603466`, with three branches open above it — see *Where the branches are*
 at the bottom of this file.
 
@@ -214,6 +214,8 @@ cover none of the drawing, and the drawing is all new.
 Build an altar with **one Unbinding Stone and one Aetherial Shelf**, open it, and check:
 
 - **the whole panel is on screen**, including at GUI scale 3 and 4 — this is the row that matters most
+- `/enchant @s minecraft:sharpness 7` succeeds and **8 is refused, naming 7 as the limit**; the sword then grows
+  a second bar under its durability, within half a second, without anyone opening the altar
 - the tab strip reads *Room* / *Extraction*, opens on *Room*, and the **commit button is absent** there
 - the worked item's well sits top-right and **does not move between pages**
 - each role is **one line**: an absent one reads "no curse purging" and a present Brazier reads "4 · reach +2"
@@ -242,6 +244,58 @@ Build an altar with **one Unbinding Stone and one Aetherial Shelf**, open it, an
 experience points. They were picked so the price visibly rises and so level one is not free. **Still-open 13
 (books per shelf) makes the library-full path hard to reach on purpose** — sixteen books is a lot of
 extractions — so that refusal is the least exercised of the ten.
+
+---
+
+# Integrity, and /enchant
+
+## Integrity is wired up
+
+**Nothing granted a pool before**, so the bar and the tooltip figure were only reachable through a hand-written
+`/give`, and `AeIntegrity.spend`'s own javadoc — *a backlash fires only on an over-cap item, which always has
+one* — described an intention rather than the running game.
+
+The invariant now holds in both directions: **an item that can backlash has a pool, and an item that cannot does
+not.** Granted from two places on purpose — a throttled sweep over everything a player carries (responsiveness,
+and the breadth §14's *loot fades as its integrity runs out* needs), and the roll itself (correctness: a use is
+the moment the budget has to exist). Hooking the enchantment write was the obvious idea and does not work —
+neither `updateEnchantments` nor `setEnchantments` is handed a `RegistryAccess`, and the timing question is a
+datapack lookup.
+
+**Still-open 22's first half is answered**: the pool scales with what was borrowed. Numbers in `PoolSize`, all
+provisional. **Only a backlash spends it** — not every use, which §8 rejected as durability under a second name.
+
+### One coupling worth knowing
+
+`NativePowerTests` sets its Stasis chestplate's pool by hand, to *one save and not two*. The grant now runs on
+that piece too and will **widen** a pool smaller than what the enchantment earns. It is fine today — Stasis at
+level 1 earns 12 against the test's 16 — but a tuning pass that pushes `PoolSize.BASE` above 16 makes
+`stasis_will_not_save_twice_inside_its_cooldown` pass for a different reason than it was written for. The
+falsification run that set `BASE = 0` found this by failing both Stasis cases, which is the clearest possible
+demonstration that the two are connected.
+
+## /enchant reaches the ceilings
+
+`EnchantCommand` refused any level above `max_level` itself, so the only way to make a Sharpness VII for testing
+was `/give` with a written component — which bypasses everything and is therefore a poor way to test anything.
+A redirect on the comparison fixes it, **respecting the declared ceiling rather than removing the limit**: the
+ceiling is the mod's rule, the altar is held to it, and §37's census says several vanilla enchantments flatline
+well before any number a curious operator would type. `/give` remains the unlimited route.
+
+It **cannot make the command stricter**, which is what makes it safe on every enchantment in the game rather
+than only on ours — `ceilingFor` falls back to the vanilla maximum, and `clampCeiling` clamps a declared ceiling
+*up* to it.
+
+Still enforced, and deliberately not touched: `supported_items` and `exclusive_set`. So `/enchant` will not put
+Protection on an elytra or Infinity beside Mending even though the altar may. Those are `AeWidenings` and
+`AeCoexistence`, both **still unreached**.
+
+## An intermittent gametest, not yet chased
+
+`essence_scatter_adds_up` failed once during this session's falsification runs — *scattering 100 produced no
+motes at all* — and then passed on three consecutive clean runs of the same commit. Nothing under test went near
+essence. It looks like a second instance of the problem PR #10 already fixed once for the backlash coin: the mod
+rolling its own randomness inside somebody else's gametest. `AeBacklashDice` is the shape of the fix.
 
 ---
 

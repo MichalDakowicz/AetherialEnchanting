@@ -44,3 +44,6 @@ repo/
 !**/src/**/repo/
 
 .mcp.json
+# Claude Code local settings and its task worktrees. Machine-local, and the worktrees are whole
+# checkouts of this repo -- committing one would nest the repository inside itself.
+.claude/

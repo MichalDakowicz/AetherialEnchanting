@@ -644,6 +644,21 @@ Three consequences follow, and they are the reason this is written here rather t
 exists because the punishment for ignoring integrity is severe, and a tooltip-only number is precisely what
 players do not read until it is too late.
 
+**Where a pool comes from, and where it goes.** An item gets one **whenever it carries something that can
+backlash**, by whatever route put it there — the altar, the anvil, the enchanting table, `/enchant`, loot, or
+another mod. That breadth is not generosity: §14 makes loot exempt from the Brazier rule on purpose, so *a found
+dangerous item fades as its integrity runs out*, and that sentence requires something to give a pool to an item
+it never saw created. The same rule runs backwards — an item whose last dangerous enchantment is extracted keeps
+**nothing**, because an inert pool would draw a bar on an ordinary item forever. So the component's presence
+means exactly one thing: *this item can backlash*.
+
+**A pool is widened and never shrunk**, except to nothing. Reaching deeper grows the budget and keeps what is
+in it, because widening is not a repair and an item that arrives damaged leaves damaged — the alternative would
+make the altar's refill service free as a side effect of buying a level.
+
+**Only a backlash spends it.** Not every use: that would be durability wearing a second name, which is the
+reading this section rejected when it made integrity a second pool in the first place.
+
 ---
 
 ## 9. New enchantments
@@ -1229,10 +1244,17 @@ line carries the decision and the question it left behind.
     is the more natural probability but approaches certainty asymptotically and never reaches a number a player
     can be told. The floor term is not a tuning choice: section 9's backlash-native enchantments sit at depth
     zero, so a curve that was purely a multiple of depth would make declaring them dangerous mean nothing.)*
-22. Integrity pool size, drain per backlash, and essence cost per point refilled. *(Drain is provisional in
-    `BacklashChance` and is **flat rather than scaling with depth**, which the question's own phrasing asks for
-    — one number. Depth already pays for itself twice, in a higher chance and in what it cost to reach, and
-    charging more per event as well would compound the two.)*
+22. ~~Pool size, drain per backlash, and essence per point refilled.~~ **Pool size is decided: it scales with
+    how much was borrowed.** Each enchantment on the item that can backlash contributes a floor, and each level
+    past its own vanilla cap contributes more on top, summed over the item. The flat reading was weighed and
+    lost because it *punishes depth twice* — a deeper item already backlashes more often, so an equal budget
+    would make the deepest levels run dry fastest while also costing the most to reach. Keying it to the item's
+    own durability lost hardest: §8 chose a second pool precisely so Mending could not make the system free.
+    **The floor term is load-bearing rather than tidy** — §9's base-timed enchantments sit at depth zero, and a
+    purely depth-scaled size would give them a pool of nothing, which is an item born into the depleted state.
+    The values live in `PoolSize` and are provisional; **drain per backlash and essence per point are still
+    open**, in `BacklashChance` and at the altar's refill respectively.
+
 23. ~~What "hardly usable" means mechanically at zero integrity — attack cooldown, mining speed, something
     else.~~ **Decided: every use has a high chance to fizzle — backlash turned permanent.** No new penalty
     mechanic; the zero state is a branch in the backlash chance function, which is why it cannot be built

@@ -199,8 +199,29 @@ checked** — and it was falsified by putting the two-line rows back, which fail
 assertions at 291. **Nothing in the screen has been seen in a client.**
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
-on the tooltip. **Nothing grants a pool yet**, so both surfaces are reachable in a live game only through a
-command — `/give @s diamond_sword[aetherial:integrity={current:12,max:40}]` is the test case.
+on the tooltip.
+
+**And something grants it now, which makes the invariant true rather than intended:** *an item that can backlash
+has a pool, and an item that cannot does not.* `AeIntegrity.spend`'s own javadoc asserted the first half long
+before anything was capable of making it so. **Still-open 22's first half is settled — the pool scales with what
+was borrowed**, a floor per dangerous enchantment plus a slice per level past the cap, summed. The flat reading
+lost because it *punishes depth twice*: a deeper item already backlashes more often, so an equal budget would
+make the deepest levels run dry fastest while costing the most to reach. **The floor term is what makes §9's
+base-timed four work** — they sit at depth zero, and a purely depth-scaled size would give them a pool of
+nothing, which is an item born depleted. Numbers in `PoolSize`, provisional.
+
+**It is granted from two places on purpose.** A throttled sweep over everything a player carries is the
+responsiveness half — it catches loot, other mods, and a datapack reload, which is breadth §14's *loot fades as
+its integrity runs out* actually needs. **The roll grants it too**, and that is the correctness half: a use is
+the moment the budget has to exist, whatever route put the enchantment there and however recently. Hooking the
+enchantment write instead was the obvious idea and does not work — neither `updateEnchantments` nor
+`setEnchantments` is handed a `RegistryAccess`, and the timing question is a datapack lookup.
+
+**Only a backlash spends it.** Not every use — that is durability wearing a second name, and §8 rejected it when
+it made integrity a second pool. **It also revokes**: an item whose last dangerous enchantment is extracted
+keeps nothing, so the component's presence means exactly *this item can backlash*. Six gametests, **each
+falsified**; the floor-term break also fails both Stasis cases, which is the coupling worth knowing —
+`NativePowerTests` sets its own pool, and the grant can widen it.
 
 Also **the tooltip tint**, and with it the mod's first mixin. `Enchantment.getFullname` is
 static and hardcodes every enchantment line's colour, so §11 is unreachable without one — §42 of the workspace
@@ -362,6 +383,12 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
 | `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
 | `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
+| `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |
+| `integrity/AeIntegrityGrant.java` | Grants and revokes the pool, from one reading of the item. **The invariant is the whole point**, in both directions. |
+| `integrity/AeIntegrityHandler.java` | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work. |
+| `gametest/IntegrityGrantTests.java` | Does a pool appear, get refused, get taken back, widen without refilling, and actually get spent? Six cases, **each falsified**. |
+| `gametest/EnchantCommandTests.java` | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message. |
+| `mixin/EnchantCommandMixin.java` | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
