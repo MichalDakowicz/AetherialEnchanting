@@ -1,0 +1,21 @@
+{
+  "anvil_cost": 8,
+  "description": {
+    "translate": "enchantment.aetherial.soulbound"
+  },
+  "max_cost": {
+    "base": 74,
+    "per_level_above_first": 20
+  },
+  "max_level": 1,
+  "min_cost": {
+    "base": 24,
+    "per_level_above_first": 20
+  },
+  "primary_items": "#minecraft:enchantable/durability",
+  "slots": [
+    "any"
+  ],
+  "supported_items": "#minecraft:enchantable/vanishing",
+  "weight": 2
+}

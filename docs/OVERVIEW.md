@@ -108,8 +108,31 @@ load-bearing rather than optional:
 
 ### How it is implemented
 
-**A radius scan must never run per tick.** The structure is a **cached aggregate, invalidated by block updates
-inside the radius**, recomputed only when something actually changes.
+**A radius scan must never run per tick.** The structure is a **cached aggregate**, recomputed only when
+somebody asks and the held answer has gone off. Both halves are now built: `AltarScan` produces a `RoomSurvey`,
+`SurveyCache` decides when one has gone off, and `AltarBlockEntity` is where a cache finally had somewhere to
+live. **The altar does not tick** — it answers when asked, which is the whole reason the cache exists.
+
+**What makes a cached survey go off is its age, not only a block update — and that is a correction to this
+section rather than a shortcut.** The earlier wording said "invalidated by block updates inside the radius,
+recomputed only when something actually changes", and that cannot be delivered completely at 26.2. NeoForge
+publishes `BreakBlockEvent`, `BlockEvent.EntityPlaceEvent`, `PistonEvent` and `ExplosionEvent`, but **there is
+no hook on `Level.setBlock` itself**, so a block changed by a command, by a falling block landing, by another
+mod's builder, or by any of the vanilla paths that do not go through a player would leave the cache confidently
+wrong with nothing ever to correct it. A room that counts a brazier somebody removed an hour ago is a worse
+failure than one that takes a moment to notice, and it is the kind that gets reported as "the mod is broken"
+rather than as a stale number.
+
+So the guarantee is **time**, which nothing can bypass: a survey older than `SurveyCache.MAX_AGE_TICKS` is
+rescanned on the next ask. An explicit `invalidateSurvey()` sits on top of that for callers that *do* know the
+room changed and want it seen at once — the GUI panel and the in-world tethers, when they exist. **The age is
+the correctness guarantee; the signal is only responsiveness.** Trusting the signal and treating time as a
+backstop is the arrangement that looks identical until the day it is wrong.
+
+The signal is deliberately **not yet wired to the block events that do exist**. Nothing consumes a survey today,
+so that wiring would be a mechanism with no observer; it belongs with the first surface that would notice the
+difference. If the tethers ever need instant feedback with no gap at all, the honest way to get it is a mixin on
+`Level.setBlock` — which is a real cost and should be paid deliberately, not assumed.
 
 The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and
 capacities — is **pure arithmetic with no `net.minecraft` imports**, in line with the workspace rule. The
@@ -148,6 +171,45 @@ GUI-stored rather than an item, and it is what makes storage a *system* instead 
 A book is the **transport format, not the storage format** — minted on demand when the player wants to carry an
 enchantment out or hand it to someone. A library holding a thousand enchantments is a list that can be searched
 and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
+
+**The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
+of (enchantment, level): two identical Sharpness V are one row reading "×2", not two entries, which is what
+makes capacity mean what section 14 says it means — shelves hold a number of *books*. **Level is part of the
+identity, not a quantity**: nothing merges two IVs into a V, because the mod runs on transfer (section 1) and
+extraction is lossless (section 5). **Capacity is not stored in it**, but passed in at the moment of an add,
+because capacity is derived from the room and holding a copy would be caching something already saved.
+**A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
+take more, since destroying the overflow would break the conservation rule section 6 relies on.
+
+**The books are in the shelves. The altar is only the surface** (settled 2026-09-21). Your library room is a
+place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking an
+altar does nothing to a player's books**, because the altar never held them. This section's comparison to the
+essence pool is therefore about *storage being a system rather than a container*, and not about where it lives:
+essence went the other way and follows the person, because capacity is a fact about a room in a way a bank
+balance is not.
+
+That makes section 14's linear-capacity rule a **description rather than a formula**. A room holds what its
+shelves hold, so "count shelves and know your capacity" is not arithmetic the altar performs — it is simply
+where the books are. **Books per shelf is 16**, provisional (still-open 13), chosen to be legible rather than
+tuned: the argument for linear storage is that a player can count shelves and know their capacity, and 17 would
+satisfy the arithmetic while defeating the reason for it. Each shelf enforces that limit itself, which is what
+keeps the room's total honest without anyone adding the shelves up and comparing.
+
+**One book goes on one shelf**, and the altar files into the first shelf with room in the scan's own order. Not
+spread evenly: a player's books then fill the same shelves in the same order every time, so losing a shelf has a
+predictable cost rather than taking a random scattering of everything they own — and spreading would mean one
+broken shelf damages every kind at once. A player never sees the distribution, which is the point; six shelves
+with six screens would be the wall of chests this section exists to avoid.
+
+**The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
+and a failed decode reaches the block entity as "nothing stored" — indistinguishable from a shelf that never
+held anything, which is the contents gone. One malformed row costs that row.
+
+⚠ **What a broken *shelf* does with its books is not decided.** Dropping them as minted books is the option
+that fits — a book is this section's transport format, and section 6 conserves enchantment substance unless
+someone chooses otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet
+reachable, because **nothing can file anything into a library**: the extraction ritual of section 5 does not
+exist. It has to be answered before filing is built.
 
 ---
 
@@ -248,7 +310,7 @@ and Feather Falling all fail that rule cleanly, which is the sign the rule is do
 | Power / Punch | the bow misfires and the arrow is consumed |
 | Thorns | the thorns turn inward — **both halves**: the wearer takes the damage, and the piece that backlashed does not also retaliate. The second half is a mixin, because vanilla's retaliation is a data-driven `post_attack` effect with no event in front of it. Suppressed per piece and per enchantment, so one unlucky boot does not stop a helmet retaliating. |
 | Efficiency | a burst of mining fatigue, and the block survives |
-| Fortune / Looting | the drop is consumed — nothing falls. **For Fortune this is now a slip: the block does not break, its mining progress is lost, and the tool takes a brief cooldown.** The earlier wording had the block break and destroy its own drop, which contradicts section 8 and deletes what the player was mining for. Looting needs nothing extra — a cancelled swing kills nothing. |
+| Fortune / Looting | the drop is consumed — nothing falls. **For Fortune this is now a slip: the block does not break, its mining progress is lost, the tool digs badly for a second and takes a chip out of its durability.** The earlier wording had the block break and destroy its own drop, which contradicts section 8 and deletes what the player was mining for. Looting needs nothing extra — a cancelled swing kills nothing. |
 | Protection | the incoming hit lands unreduced |
 | Unbreaking | ironic: integrity drains double for that tick |
 | Mending | **excluded by construction** — it is the thing the integrity pool routes around |
@@ -611,7 +673,17 @@ from XP orbs, this repairs integrity from essence. The parallel is the point —
 shape, and it gives the essence pool a second job beyond ritual payments.
 
 It is **distinct from the stabiliser**: one prevents damage, the other repairs it, and a player should be able
-to choose between them or spend two slots to have both. Its name is not settled.
+to choose between them or spend two slots to have both.
+
+**It is called Renewal** (settled 2026-09-21), and it is **built**: `AeRenewalHandler` on the player tick, with
+its arithmetic in `RenewalRepair`. Three things about the build are decisions rather than details. It repairs
+**only what is equipped**, though it may be *placed* on anything with durability — repairing a chest full of
+gear would make integrity a problem solved by owning backpacks, and Mending draws the same line. It **can never
+backlash**: it ships no `enchantment_backlash` entry and no ceiling, so an enchantment whose job is repairing
+instability is never a source of it, and section 14's Brazier rule does not bind it. And **a player who cannot
+pay gets nothing** — not a free point, not a part-paid one. Renewal's model is Mending and Mending is free, so
+that is the rule most likely to be relaxed by a later edit, and it is the one thing here with tests written
+specifically to stop that.
 
 ### When an enchantment backlashes is declared per enchantment
 
@@ -682,6 +754,52 @@ Two costs were accepted knowingly:
 - An invisible personal resource is **less tangible** than an item or a tank you can look at.
 - It **cannot be automated, piped or shared** between players on a server. Essence is something a player earns,
   not something a base produces.
+
+**The bank is built**: a per-player data attachment, persisted, kept across death, and synced to its owner
+alone. The altar's panel shows it under a rule, separated from the room's own figures because it is a fact
+about the player rather than about the altar. Spending is **all-or-nothing** — a price is paid or the ritual
+does not happen, which is the one place essence deliberately behaves unlike integrity, a pool that drains to
+zero. There is **no cap**, because this section does not give one.
+
+**Essence is a second experience bar** (settled 2026-09-21), and that shapes everything about it:
+
+- **Read in levels, not points.** Points are storage; levels are the interface. The curve is **vanilla's own**
+  — mirrored deliberately, because a player already knows in their hands how fast that bar moves, and a curve
+  of our own would have to be learned for no gain. What makes essence a different resource is the rate it is
+  *earned* at, not the shape of its levels. Only the total is stored; level and progress are derived every time
+  they are asked for, because three fields updated by different paths eventually disagree and one cannot.
+- **It drops, and you walk over it.** Killing something scatters **motes** on the ground rather than adding a
+  number to a hidden bank — a payout you did not see teaches nobody where essence comes from. A scatter is
+  split into several motes rather than one, because the size of the scatter is the only feedback about how much
+  was just gained or lost. Motes are **not** a subclass of vanilla's experience orb: its merging is private and
+  matches on its own class, so a subclass would merge with vanilla orbs and silently convert one resource into
+  the other. The physics are written out instead and there is no merging at all.
+- **A tank in the corner.** A vertical bar bottom-right, always on screen, filling upwards. Vertical rather
+  than horizontal so it is never mistaken for the experience bar at a glance, and always drawn even at nothing
+  — an empty tank is how a player learns the resource exists, and this mod has no other always-visible surface.
+- **Death costs it.** Seven points a level, capped at a hundred, scattered as motes exactly as vanilla scatters
+  experience; **the rest is lost.** A bar death cannot touch is not a bar worth protecting. The two exceptions
+  are vanilla's: returning from the End, and `keepInventory`.
+
+**Essence comes from killing things**, which is the first of three sources named for it — the other two being
+the magician's trades and a ritual that converts experience to essence. Kills came first because they are the
+only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not
+exist, and an experience ritual needs section 3's staging and the altar's commit surface.
+
+**The rate rides vanilla's own experience number** rather than a per-mob table of this mod's own, at a
+provisional quarter-point of essence per point of experience (still-open 5, and `EssenceGain` is its one home).
+Experience is already the game's opinion of how significant a kill was, so a chicken is worth almost nothing and
+a boss is worth a great deal, with no list for this mod to own, get wrong, or fail to extend to modded mobs. It
+also settles *renewable and never dead-ending* by construction, since experience is infinitely renewable.
+
+**Nothing is taken from the player's experience.** Essence is scattered *beside* the experience, not out of it:
+a cut would quietly tax vanilla enchanting, which section 1 is explicit about not doing, and extraction already
+charges experience separately, so experience would be paying twice. **Killing a player scatters nothing** — that
+would make PvP an essence farm and put a currency on killing people, which is nowhere in this spec.
+
+The fraction is paid as a **chance rather than floored**, which is vanilla's own idiom and matters more than it
+looks: at a quarter-point each, a chicken is worth less than one whole point, and integer arithmetic would floor
+that to nothing forever for every small mob in the game.
 
 ---
 
@@ -827,12 +945,30 @@ the end of this section.
 visibly bigger, hotter room. **The room is the progression**, which is what makes the whole free-placement
 design pay for itself. A player's power is legible from the doorway.
 
+**This is now built**, as `UpgradeVerdict.NEEDS_MORE_BRAZIERS`. The reach is `RoomSurvey.steps(BRAZIER)` — the
+power curve already in `StructureCurve`, so at the provisional exponent one Brazier reaches one level past the
+cap, four reach two and nine reach three. **It is a second, separate rule from the Brazier presence gate below,
+not a stronger form of it**, and the two disagree exactly where it matters: a Brazier walled in on every side is
+still *present*, so it still satisfies "anything that can backlash needs a Brazier" — it is somewhere to refill
+integrity — while contributing too little to the curve to reach even one level. That player owns the Brazier
+they would otherwise be told to build, so they are told about their walls instead. Presence is asked first,
+because a room with none at all should hear the simpler sentence. **Measured against the level being created**,
+like the presence rule, since this operation is what makes an at-cap enchantment deeper.
+
+The altar's panel carries it too: a Brazier row gains a line reading **`over-cap reach +N`**, because the curve
+diminishes and no player is going to derive "four reach two" from a tally. A walled-in Brazier reading `+0`
+beside a count of `1` is the whole obstruction lesson in one line.
+
 **Warding Obelisk count cuts the permanent-curse-lock chance.** The harshest mechanic in the mod (section 6)
 becomes answerable by investment rather than by luck. A player who fears it can build against it.
 
 ### Storage capacity is linear — the one exception to diminishing returns
 
 **Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+
+**Literally holds them** — the shelf is the block the books are in, and it is the only component with a block
+entity (settled 2026-09-21; section 4 has the whole of it). So this rule is not a formula the altar applies to a
+tally, it is a description of where things are, which is also why breaking an altar costs a player nothing.
 
 This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
 
@@ -958,7 +1094,12 @@ line carries the decision and the question it left behind.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
 4. Whether the XP-craft tome source survives now that a trader exists, or is replaced by him.
-5. Whether trading him is the *only* early essence source, or one of several.
+5. Whether trading him is the *only* early essence source, or one of several. **Decided: one of several.**
+   Three are named — mob kills, his trades, and a ritual converting experience to essence — and **mob kills are
+   built**, because they were the only one not waiting on an unbuilt subsystem. Open underneath it: the rate,
+   provisional at a quarter-point of essence per point of experience and living only in `EssenceGain`; whether
+   essence should *arrive* visibly, as a collectable orb rather than silently into the bank, which section 10
+   already accepts as a known cost of an invisible resource; and what his trades and the ritual add on top.
 
 **Rituals and operations**
 
@@ -973,9 +1114,21 @@ line carries the decision and the question it left behind.
 
 **The structure**
 
-10. The radius, as a number.
-11. The diminishing-returns curve, and the dimming factor for an obstructed component.
-12. What actually counts as obstruction — any non-air block, any full cube, or something narrower.
+10. The radius, as a number. *(Provisional at **8**, in `AltarScan.RADIUS` and nowhere else. Measured as a
+    **cube rather than a sphere**: a cube is the shape a player builds a room in, and a sphere would make the
+    corners of a square room mysteriously not count. The cost of the scan grows with its cube, which is the
+    practical argument against generosity — 4,913 positions at 8, 35,937 at 16.)*
+11. The diminishing-returns curve, and the dimming factor for an obstructed component. *(The dimming factor is
+    provisional in `Obstruction.DIM_PER_WALL`: **each wall halves** what a component contributes, floored by
+    `StructureCurve.MIN_WEIGHT` so a walled-in component still counts for a tenth. Geometric rather than
+    subtractive so the floor is approached and never crossed by the arithmetic itself.)*
+12. ~~What actually counts as obstruction — any non-air block, any full cube, or something narrower.~~
+    **Decided: a full solid cube, and nothing else.** So a carpet, a torch, a chandelier, a fence, a chain, a
+    slab, a stair and a pane of glass are all **free**, and only a real wall dims anything. This is the answer
+    that matches what free placement is for: a rule that taxed decoration would fight the detailed building
+    the design exists to encourage, which is the same reason vanilla's bookshelf line-of-sight check was
+    rejected. The test is `isCollisionShapeFullBlock` rather than `isSolidRender`, so it asks what a wall *is*
+    rather than how it draws — a full cube of tinted glass is a wall.
 13. Books per Aetherial Shelf, as a number.
 14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
     gets any warning.
@@ -983,7 +1136,13 @@ line carries the decision and the question it left behind.
     block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
     `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
     contributions ambience makes — speed, cost, quirks — are one number or three.
-16. The name of the passive integrity-repair enchantment, and how fast it repairs.
+16. ~~The name of the passive integrity-repair enchantment~~ **— it is Renewal** (2026-09-21), and it is
+    built. **How fast it repairs is still open**, and so is what a point costs: both are provisional in
+    `RenewalRepair` and at no call site, at one point per level every hundred ticks for one essence each. The
+    cost half is really still-open 22's third part — *essence cost per point refilled* — and `RenewalRepair`
+    is deliberately the file the altar's refill should take that number **from** rather than form a second
+    opinion about. A repair the altar and Renewal priced differently would be an arbitrage a player finds
+    before we do.
 17. How much integrity a looted dangerous item carries — it sets how long the teaser window lasts before the
     item fades, which is the first impression the mod makes on most players.
 

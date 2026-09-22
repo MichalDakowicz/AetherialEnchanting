@@ -86,8 +86,18 @@ comes off a block while the other comes off a mob.
 
 **The mining backlash is a slip**, and that is a spec fix rather than a reading. §8 said the block does not
 break; §7's Fortune row said the drop is consumed, which only makes sense if it does. The user settled it: the
-block survives, its mining progress is lost, and the tool takes a brief cooldown. Tempo is the currency §8
-already chose, and nothing a player was mining for is deleted.
+block survives, its mining progress is lost, the tool digs badly for a second and takes a chip. Tempo is the
+currency §8 already chose, and nothing a player was mining for is deleted.
+
+**The cooldown that slip originally used does nothing, and the comment claiming otherwise was wrong.** An item
+cooldown is consulted only on the *use* path — `useItem`, `useItemOn` and their client twins — so on a pickaxe
+it is a sweep across the hotbar icon and no more. The user found it in play; it was then verified in the
+sources. It is **kept as the tell**, because a backlash a player cannot see reads as a dropped input, and the
+real cost is now a **hidden one-second mining fatigue** (no particles, no HUD icon — though
+`EffectsInInventory` filters neither flag, so an inventory opened inside that second still shows it) plus a
+**chip of durability that can never break the tool**. `SlipCost` holds that clamp, game-free and swept across
+every durability, because a slip destroying an over-capped pickaxe would be the worst outcome the mod can
+produce.
 
 **Thorns is the one row that needs vanilla to stop doing something**, and that half is now built too. Every
 other consequence is something the handler does; Thorns' is also the retaliation vanilla fires off the same
@@ -183,10 +193,12 @@ not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four op
 and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
 ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
 rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
-populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **No textures or models are
-authored**: datagen emits `cube_all` placeholders against textures that do not exist, so the dev client renders
-the whole roster as missing-texture blocks. That is deliberate — none of these blocks wants to be a full cube,
-and their shapes are an unmade design decision. **No recipes either**, for the same reason. Datagen has been run
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **The textures are
+placeholders and the models are `cube_all`**: six flat two-tone squares, one hue and one shape each, so the
+roster can be told apart in a dev client while testing the scan. They are deliberately ugly, and
+`textures/block/README.md` says so and says what each shape means. **What these blocks should look like is
+still an unmade design decision**, and a real one: none of them wants to be a full cube. **No recipes either**,
+for the same reason. Datagen has been run
 (`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
 shelf, which is axe and needs no tool, matching vanilla's bookshelf.
 
@@ -198,8 +210,29 @@ result does not depend on the order a scan found things in, and a component can 
 between §2's blanket dimming rule and §14's "count shelves and know their capacity"; the user settled it by
 narrowing the rule rather than excepting it, because a shelf always stores the same amount and dimming that
 would mean nothing. **Dimming is about power; storage is not that kind of quantity.** Both sections now say so.
-Nothing scans the world yet, so nothing calls this; the radius, the dimming factor and books-per-shelf are
-still-open 10–13.
+The radius, the dimming factor and books-per-shelf are still-open 10–13.
+
+Also **the scan itself**, so `StructureCurve` finally has a caller. **Free placement in a cube of radius 8**
+around the altar (still-open 10, provisional) — a cube rather than a sphere, because that is the shape a player
+builds a room in and "inside these walls" is a rule that can be seen. Components are **found by tag**, and a
+block in two roles counts for both rather than letting enum order pick a winner silently.
+
+**Still-open 12 is settled: a full solid cube obstructs, and nothing else does.** So every decoration is free —
+carpets, torches, chandeliers, fences, chains, slabs, stairs, glass — and only a real wall dims anything. That
+is the answer that matches what free placement is *for*; a rule that taxed decoration would fight the detailed
+building the whole design exists to encourage. The test is `isCollisionShapeFullBlock`, not `isSolidRender`, so
+it asks what a wall *is* rather than how it draws.
+
+`Obstruction` walks the line with **Amanatides–Woo rather than a 3D Bresenham or fixed-step sampling**, because
+both of those miss a wall crossed at a shallow angle — and a player who built that wall being told it costs
+nothing is a bug they would never think to report. **Both endpoints are excluded**: a Brazier is a full cube, so
+without that it would dim itself to the floor in every room, invisibly. Each wall halves a component's
+contribution (still-open 11, provisional) with `MIN_WEIGHT` as the floor, so a walled-in component still counts
+for a tenth — section 2 requires dimming never to disable.
+
+`RoomSurvey` is the immutable result, and it **throws rather than answering** if you ask a storage role for power
+or a power role for capacity. `ComponentRole` already makes that choice visible at compile time; this keeps it
+visible at runtime, because the one place it went wrong before was a spec sentence, not a type.
 
 | Path | What it is |
 | --- | --- |
@@ -225,6 +258,7 @@ still-open 10–13.
 | `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
 | `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs — Grounding's term included. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail, 25's two rates). |
 | `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
+| `enchant/AeBacklashDice.java` | The roll itself, and the one place a test can hold it still. A `DoubleSupplier`, not a `RandomSource` — the javadoc says why, and writes up the intermittent suite failure that came of every caller passing the live random. |
 | `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
 | `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
 | `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
@@ -235,29 +269,312 @@ still-open 10–13.
 | `enchant/AeEnchantments.java` | The mod's own five. Definitions only — **no effects component**, and the javadoc says why that is forced. |
 | `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
 | `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
+| `enchant/RenewalRepair.java` | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail). |
+| `enchant/AeRenewalHandler.java` | Renewal on the player tick. Equipped items only — narrower than where the enchantment may be placed, and the javadoc argues the gap. |
 | `data/AeEnchantmentProvider.java` | Emits the four definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
 | `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
 | `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
+| `gametest/BacklashRollTests.java` | Is the coin the one `AeBacklashDice` is holding? Two cases, both falsified. Looting, because it is the one flavour a mock player can survive being hit with. |
+| `gametest/RenewalTests.java` | Does Renewal load? One case, falsified. The repair itself is **not** reachable — reading a synced attachment on a mock throws, and the javadoc records the test that passed for the wrong reason before that was understood. |
 | `gametest/GroundingTests.java` | Is the stabiliser seen, bounded, and harmless on its own? Four cases, **each one falsified**. Reads `chanceFor`, never the roll — §8 forbids certainty. |
 | `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
 | `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
 | `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
+| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. Two Brazier refusals, presence and reach, and the javadoc says why they are not the same rule. |
+| `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
 | `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
 | `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
+| `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
+| `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
+| `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
+| `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
+| `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
+| `essence/EssenceLevels.java` | Essence as **levels**. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
+| `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
+| `registry/AeEntities.java` | Entity types. One: the essence mote. |
+| `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |
+| `client/EssenceHud.java` | The essence tank, bottom-right, always on screen. Reads `EssenceLevels`, decides nothing. |
+| `gametest/EssenceOrbTests.java` | Does a scatter add up? Two cases, falsified. Pickup and death are **not** reachable — the mock-player trap. |
+| `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
+| `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
+| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
+| `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
+| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. |
+| `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
+| `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
+| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
+| `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
+| `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
+| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
+| `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
+| `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
+| `menu/AltarMenu.java` | The panel's menu. **No slots at all.** Carries a survey snapshot; the wire format lives here so `RoomSurvey` stays game-free. |
+| `client/screen/AltarScreen.java` | Section 2's structure panel. Drawn, not textured. **The dimmed figure is the line it exists for.** |
+| `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
+| `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
+| `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
 | `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+Also **the altar as a real block**, which is what §2 said was missing: `AltarScan` could survey a room from the
+day it was written and had **no caller**, because the spec requires the aggregate to be cached and there was
+nowhere to keep a cache. There is now — `AltarBlockEntity`. **It does not tick and it saves nothing**: a survey
+is derived from blocks that are themselves saved, so persisting it would be persisting a cache, and a cache
+restored from disk is one that can be wrong at the worst moment.
+
+**§2's invalidation rule turned out to be undeliverable and the spec was corrected rather than approximated.**
+It said the aggregate is "invalidated by block updates inside the radius"; at 26.2 there is **no hook on
+`Level.setBlock`**, only `BreakBlockEvent`, `EntityPlaceEvent`, `PistonEvent` and `ExplosionEvent` — so a
+command, a falling block or another mod's builder would leave the cache confidently wrong forever. Staleness is
+therefore bounded by **age**, which nothing can bypass, with `invalidateSurvey()` on top for callers that know
+something changed. **The age is the correctness guarantee; the signal is only responsiveness.** The signal is
+not wired to those events yet, deliberately — nothing consumes a survey, so it would be a mechanism with no
+observer.
+
+Three gametests cover it, each falsified: disabling the cache fails exactly *is cached between asks*, making
+`invalidateSurvey` a no-op fails exactly the other two, and making the scan find nothing fails those same two —
+which is what separates "the plumbing works" from "the scan works". **Every assertion is on a delta**, because
+the radius is 8 and the gametest runner lays structures close enough that one test's altar sees another test's
+blocks. This is also `AltarScan`'s first coverage of any kind.
+
+And **the altar's permission rule**, which is what the survey was for. `UpgradeVerdict` answers "will you raise
+this, here" with a **reason** rather than a boolean — `OverCapWriter` already had the boolean, and a GUI cannot
+show one. **The precedence between the refusals is the whole of the class**, because several are true at once
+for almost every failing item and the surface shows one sentence: *what is true of the item before what is true
+of the room*, since only the second kind sounds like a promise. **`AT_CEILING` beats `NEEDS_BRAZIER`** — both
+hold for a maxed Sharpness in a bare room, and "build a Brazier" would be a lie there. `AltarUpgrade` gathers
+the facts and is the first consumer of a `RoomSurvey`, because §14's *anything that can backlash needs a
+Brazier* is a fact about the room. **The Brazier is tested against the raised level, never the current one** —
+this operation is what turns a safe at-cap enchantment into a dangerous over-cap one.
+
+**Neither the cost nor the widening and coexistence gates are there.** The cost needs a tome item, an essence
+pool and still-open 28, none of which exist. `AeWidenings` and `AeCoexistence` stay unreached on purpose: both
+are about *applying* an enchantment an item does not have, and raising a level cannot change what an item
+carries — a check that can never fail is one nobody maintains.
+
+And **the altar opens**, which is the first surface of this mod a player can actually stand in front of.
+§2's **structure panel**: one line per role, how many the room has, and — the line the screen exists for —
+**what obstruction has cost them**, in the mod's violet. §2 calls this feedback mandatory rather than a nicety
+and says why: free placement has no "pattern complete" moment and dimming is invisible, so a player who walls a
+Brazier in would conclude the mod was broken rather than that their architecture had a price.
+
+**No slots, not even the player's inventory** — §3's ritual surface needs a tome item and a cost, and a row of
+slots under a read-only panel would be furniture implying an interaction that is not there. **No panel
+texture** either: inventing a GUI sheet before the blocks have a look would be deciding the art style from the
+least important surface, so it is three fills and two bevel lines.
+
+**The survey is a snapshot taken when the screen opens and is not live.** Stated rather than hidden. It rides
+the menu's extra-data buffer, which costs the mod *no networking subsystem at all*; live updates need a
+payload, a handler and a cadence, and the ritual GUI will need those anyway. Build something, reopen the
+screen. The survey is **rebuilt client-side rather than pre-formatted**, so `RoomSurvey`'s own arithmetic is the
+single source of truth for both sides.
+
+**A role the room has none of gets a second line naming what it would unlock** — no extraction, no library, no
+curse purging. That is §14's own table, not an invention; only the *order* components should be built in is
+open (still-open 30), so the panel answers *what do I not have yet* without answering *what should I build
+next*, which is the line it would have to make up. Only absent roles carry it — six reminders would bury the
+figures the screen exists for — so **the panel is a different height per room**, computed before the
+constructor runs because `imageHeight` is final.
+
+**The survey is written from the menu, not taken again for the buffer.** `ServerPlayer.openMenu` calls
+`createMenu` *first* and the extra-data writer second, so a block that scanned for the buffer would take a
+second, later reading — one more full scan per open, and two answers whose agreement depended on callback
+order. NeoForge's `writeClientSideData` is handed the menu, so there is one survey per open.
+
+**Confirmed in a live client**, 2026-09-21: the altar opens, a bare room lists every role with what it is
+going without, placing components raises the counts on reopen, and a walled-off component reads as
+`2 (1.5 after walls)` in violet. The blocks carry placeholder textures now, so the roster can be told apart
+while testing this.
+
+**Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
+from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
+window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is
+still for repeated *machine* asks, which is what it was always for.
+
+Three gametests cover it, all falsified: swapping the two wire fields fails the round-trip, dropping the length
+prefix on an empty survey fails the bare-altar case with a buffer underrun, and serving `surveyForOpening` from
+the cache fails the staleness case. `imageWidth` and
+`imageHeight` are **`final`** at 26.2 — that and the rest of the screen findings are in `docs/API-NOTES-26.2.md`.
+
+Also **§9's three utility powers** — vein mining, auto-smelt and soulbound. Vein mining and auto-smelt reuse
+Fortune's row, `CONSUME_DROP` on a block break, so neither needed a new consequence; soulbound could not,
+because it has **no use to roll on**, which is why `BacklashAction.ON_DEATH` exists. Its backlash is the user's
+rule: the item comes back **damaged and at zero integrity** rather than lost, since losing it would be the only
+row in §7's table that punishes a player for *owning* an enchantment.
+
+**Both mining powers are gated on `aetherial:ores`** (shipping as `#c:ores`, so modded ores join by
+convention). Without it a vein-mining shovel quarried gravel and auto-smelt turned every cobble into stone.
+**Vein reach doubles per level** — 8, 16, 32 — as `2^(level+2)`, clamped so a command-granted level keeps
+scaling instead of overflowing. **Shift suppresses the vein**, which is the escape hatch an always-on
+enchantment needs. Auto-smelt **pays the smelting experience**, using vanilla's own floor-plus-fraction
+formula; it was paying none.
+
+Four findings from play rather than from tests, all since fixed: the mining slip's **cooldown blocks nothing**
+(item cooldowns gate the *use* path only, so on a pickaxe it is a hotbar sweep — kept as the tell, with a
+hidden one-second mining fatigue at amplifier 2 and a durability chip as the real cost); auto-smelt's missing
+experience; both powers applying to every block; and the vein not being suppressible. **A slip never breaks the
+tool** — `SlipCost` holds that clamp, game-free and swept across every durability.
+
+**Confirmed in a live client**, 2026-09-21, including soulbound's death and respawn cycle — the one path with
+no automated coverage at all, because a gametest cannot press respawn.
+
+Two tests here passed for the wrong reason before being tightened, which is worth remembering: the drop
+assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
+`> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
+bits, so the enchantment got weaker the more absurd the level.
+
+Also **the essence bank**, §10's upkeep resource and the first thing in the mod that belongs to the *player*
+rather than to an item or a block. A **per-player data attachment** — persisted, `copyOnDeath`, and **synced to
+its owner alone**. That last word is the trap: NeoForge's one-argument `sync(StreamCodec)` sends to everyone who
+receives the holding object, which for a player attachment means every other player watching them, so the
+convenient overload would broadcast a private balance across a server. The predicate overload narrows it. What
+the sync buys is that `setData` re-syncs by itself, so the bank needs **no payload, no handler and no cadence** —
+which is why the altar's essence figure is **live** where its structure survey is a snapshot, and that asymmetry
+is written on both surfaces rather than hidden.
+
+**Spending is all-or-nothing, and that is the one place essence deliberately disagrees with integrity.** A pool
+drains and reports what it gave; a *price* is paid or the ritual does not happen, and a partial payment would
+leave the altar deciding what half a ritual means. `Essence.spend` returns an `Optional` so a caller that
+ignores a refusal performs a free ritual rather than an underpaid one — the failure worth making unreachable by
+accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.MAX_VALUE`: plain `+` wraps
+negative, the compact constructor would clamp that to zero, and a bank that empties itself is a bug a player
+quits over rather than reports.
+
+**Essence is a second experience bar** (settled 2026-09-21), which replaced the silent balance it started as.
+Points are storage; **levels are the interface**, on vanilla's own curve — mirrored deliberately, because a
+player already knows how fast that bar moves. `EssenceLevels` is game-free and checked against vanilla's
+published totals (352 / 394 / 1628), so a drift there means essence has stopped being a second xp bar. **Only
+the total is stored**: three fields updated by different paths eventually disagree, one derived number cannot.
+
+**It drops and you walk over it.** A kill scatters **motes**, split into several rather than one, because the
+size of a scatter is the only feedback about how much was gained or lost. **`EssenceOrb` is not an
+`ExperienceOrb` subclass**, and that is correctness rather than taste: vanilla's merging is `private`, cannot be
+overridden, and matches on `EntityTypeTest.forClass(ExperienceOrb.class)` — so a subclass would merge with
+vanilla orbs and quietly turn one resource into the other. The physics are written out instead, with no merging
+at all, which is why `award` splits by a cap.
+
+**A tank bottom-right**, vertical, always drawn. Vertical so it is never mistaken for the xp bar; always drawn
+because an empty tank is how a player learns the resource exists, and the mod has no other permanent surface.
+The renderer reuses **vanilla's orb texture in the mod's violet** — no new art before the blocks have a look,
+the same rule `AltarScreen` follows.
+
+**Death costs it**, seven a level capped at a hundred, scattered as motes; **the rest is lost.** That reversed
+`copyOnDeath`, which was right for a hidden balance and wrong for a bar — so the default became "lose it" and
+the exceptions became explicit, and they are vanilla's: returning from the End, and `keepInventory`.
+
+**Essence comes from kills**, the first of the three sources the user named — the others being the magician's
+trades and an experience-to-essence ritual, both behind subsystems that do not exist. The rate **rides vanilla's
+own experience number** rather than a per-mob table of ours, so a chicken is worth almost nothing and a boss a
+great deal with nothing for this mod to maintain, and §10's *renewable, never dead-ending* falls out by
+construction. **Nothing is taken from the player's xp.** **Killing a player scatters nothing.** The fraction is
+paid as a **chance rather than floored** — at a quarter-point each a chicken is worth less than one whole
+essence, and flooring would pay nothing forever for every small mob.
+
+**What is not covered by a test, and why.** Pickup, the death scatter and the respawn rules all write the synced
+essence attachment through a `ServerPlayer` — and the only server player a gametest can build has a null
+`connection`, so NeoForge's own sync path throws on it. The scatter arithmetic is gametested and falsified; the
+rest are test rows. `docs/API-NOTES-26.2.md` carries the trap.
+
+Two gametests, both falsified — unregistering the attachment fails exactly those two, and weakening
+`canAfford` from `>=` to `>` fails exactly the boundary case in each of the gametest and the unit tests.
+**The write half is not gametested and the reason is a real 26.2 trap**: `makeMockServerPlayer` returns a
+`ServerPlayer` with a null `connection`, and `AttachmentSync.syncUpdate` dereferences it, so a synced write on a
+mock throws. `docs/API-NOTES-26.2.md` carries the whole of it. **Persistence across a save and `copyOnDeath`
+across a respawn are untested** — both need a real player through a real disconnect or death, so they are test
+rows, not claims.
+
+Also **§14's depth gate**, which is the idea the whole component roster is built around and had no
+implementation: *Brazier count gates over-cap depth*, so the room is the progression and a player's power reads
+from the doorway. `StructureCurve.steps` was already exactly this function — its javadoc has said "levels past
+the cap" since it was written — and had no caller, so this is wiring rather than arithmetic. One Brazier reaches
+one level past the cap, four reach two, nine reach three.
+
+**It is a second Brazier rule, not a stronger form of the first**, and that is the part worth keeping straight.
+`NEEDS_BRAZIER` is *presence* — §14's "anything that can backlash needs a Brazier", because the Brazier is the
+only way to refill integrity. `NEEDS_MORE_BRAZIERS` is *power*, which obstruction dims. A Brazier walled in on
+every side answers the first and fails the second, and that player owns the Brazier they would otherwise be told
+to go and build, so they hear about their walls instead. Presence is asked first, because a bare room should get
+the simpler sentence. **Both are measured against the level being created**, never the current one.
+
+The old property test for "the room can only change one verdict" **predicted this exact change and said the
+precedence would have to be re-decided rather than assumed** — it was, and it came out the same: item facts
+before room facts. Both new tests were falsified: removing the gate fails exactly the three depth cases, and
+gating the *current* level instead of the raised one fails the same three.
+
+The panel carries it as an `over-cap reach +N` line under the Brazier row, because the curve diminishes and
+nobody derives "four reach two" from a count. **`AltarUpgrade` still has no caller** — the ritual GUI that would
+ask it does not exist — so the gate is built and unconsumed, exactly as the permission rule already was.
+
+Also **§4's library, as far as it can honestly go**: `Library` is a counted multiset of (enchantment, level),
+game-free and unit-tested, with **capacity passed in rather than stored** — capacity is derived from the room's
+shelves through `StructureCurve.capacity`, and a stored copy would be a cache of something already saved, which
+is the mistake `AltarBlockEntity` refuses to make with the survey. **Two identical Sharpness V are one row
+reading ×2**, which is what makes shelves hold *books* the way §14 says. **Level is identity, not quantity** —
+nothing merges two IVs into a V, because §1 is transfer and §5 is lossless. **A library over capacity is legal**:
+break shelves and it keeps everything and only refuses to take more, since destroying the overflow would break
+the conservation rule §6 leans on. Add and remove both refuse rather than clamp, for the same reason
+`Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
+the player's item and file nothing.
+
+**The books are in the shelves; the altar is only the surface** (settled 2026-09-21). A library room is a place
+you go to, its capacity is its own shelves, and what is filed there stays there — so **breaking an altar does
+nothing to a player's books**, because the altar never held them. §4's comparison to the essence pool is about
+storage being a *system* rather than a container, not about where it lives; essence went the other way, because
+capacity is a fact about a room in a way a bank balance is not.
+
+**This corrects a first attempt that stored the library on `AltarBlockEntity`**, and the mistake is worth
+recording because it read as reasonable: the altar already held the survey, so it looked like the natural home.
+It was wrong twice — it made the shelf a counter rather than a container, and it left every filed book hostage to
+one block a player might mine by accident. `ShelfBlockEntity` is the home now, and it is **the only component
+block with a block entity**, because it is the only one whose job is to hold something rather than to exist and
+be counted.
+
+That also makes §14's linear-capacity rule a **description rather than a formula**: a room holds what its
+shelves hold. **Books per shelf is 16**, provisional, chosen legible rather than tuned — §14's argument is that a
+player can count shelves and know their capacity, and 17 would satisfy the arithmetic while defeating the point.
+Each shelf enforces the limit itself, so the room's total stays honest with nobody adding shelves up.
+
+**`AltarBlockEntity` saves nothing again, and is pure derivation.** The survey is still uncached-to-disk for its
+original reason, and the library is no longer the counter-example it briefly looked like. `AltarScan.componentsOf`
+is new and exists only for this: every other question about a room is *how many*, but books have to be
+**addressed**, not tallied. The shelf list is deliberately **not cached** — a stale position is a shelf that has
+since been mined, and positions are cheap to find and expensive to be wrong about.
+
+**One book goes on one shelf**, filed into the first with room in the scan's stable order. Not spread evenly: a
+player's books fill the same shelves in the same order every time, so losing a shelf costs predictably instead of
+taking a scattering of everything they own. `setLibrary` exists rather than a bare field purely so `setChanged`
+cannot be forgotten — shelves correct in memory and empty after a restart would look like shelves eating books at
+random.
+
+**The codec is lenient row by row on purpose.** A strict one fails the whole list on one bad entry, and a failed
+decode reaches the block entity as "nothing stored", which is indistinguishable from an altar that never held
+anything — the contents gone, to protect the player from one malformed row. §6's conservation rule makes that
+trade obvious in one direction, and the third gametest holds the decision in place.
+
+**Two process notes worth keeping.** The storage tests first drove the codec directly, passed, and proved
+almost nothing: deleting the block entity's `loadAdditional` left them all green. They now go through
+`saveCustomOnly`/`loadCustomOnly` — the public `final` pair that routes through the protected overrides — and
+that falsification fails exactly two of the three. And the lenient-row test initially asserted the wrong row:
+`Library` keeps its contents sorted, so `aetherial:siphon` is row 0, not the entry added first. Both rows are
+now derived from the library itself.
+
+⚠ **What a broken *shelf* does with its books is not decided.** Minting them as dropped books is the option
+that fits — a book is §4's transport format, and §6 conserves enchantment substance unless someone chooses
+otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet reachable, because
+**nothing can file anything into a library** until §5's extraction ritual exists. It has to be answered before
+filing is built.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 
@@ -319,6 +636,12 @@ a test row. A behaviour nobody can see is not the same problem as a behaviour no
 **Falsify a gametest before trusting it.** Break the thing it is supposed to catch, watch that exact test
 fail, put it back. Twice now that has caught a test which passed for the wrong reason — see
 `ThornsBacklashTests`, where the identity case only became a real test once the armour was made unbreakable.
+
+**Every gametest runs with the backlash dice held to `NEVER`**, installed by `AeGameTests.onRegisterTests`. Do
+not remove it: before it existed the mod rolled its own 5% coin inside cases about something else, cancelled
+the event they were asserting on, and produced a failure that moved around and never reproduced. A case that
+wants a backlash holds `AeBacklashDice.ALWAYS` itself and restores **what was there before**, not null — see
+`BacklashRollTests`.
 
 ## How to work here
 

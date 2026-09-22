@@ -259,3 +259,150 @@ carrying `structure`, `maxTicks`, `padding` and the environment holder. Points t
   test comparing a stack to a copy of it is therefore comparing two stacks that have drifted apart — set
   `DataComponents.UNBREAKABLE` on the test's armour if the comparison itself is the thing under test.
 
+---
+
+## `AbstractContainerScreen.imageWidth` and `imageHeight` are `final` at 26.2
+
+Verified while building the altar's structure panel, and it is a compile error rather than a subtle one — which
+is the only reason it is worth a section: every 1.21-era guide and answer sets them in the constructor body.
+
+```java
+protected final int imageWidth;   // net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+protected final int imageHeight;
+
+public AbstractContainerScreen(T menu, Inventory inventory, Component title)                       // 176 x 166
+public AbstractContainerScreen(T menu, Inventory inventory, Component title, int width, int height)
+```
+
+Pass the size to the five-argument constructor. There are also `getImageWidth()` / `getImageHeight()`, and
+NeoForge's older `getXSize()` / `getYSize()` are deprecated in favour of them.
+
+`inventoryLabelY` is still a mutable field, but a screen that overrides `extractLabels` **without calling
+`super`** never draws vanilla's title or inventory labels at all — so hiding the "Inventory" label by moving it
+off-screen is dead code in that case.
+
+### A menu with no slots is fine, and needs two answers anyway
+
+`quickMoveStack(Player, int)` and `stillValid(Player)` are abstract on `AbstractContainerMenu` whatever the slot
+count. Returning `ItemStack.EMPTY` is correct for the first; the second has a protected static helper,
+`stillValid(ContainerLevelAccess, Player, Block)`, which checks the block is still there and the player still
+near it.
+
+### Sending state to a screen without building a networking subsystem
+
+`ServerPlayer.openMenu(MenuProvider, Consumer<RegistryFriendlyByteBuf>)` writes extra data that the client
+constructor reads, matched by registering the type with `IMenuTypeExtension.create(IContainerFactory)`. That is
+enough for a **snapshot at open** — no payload, no handler, no registration. It buys nothing for state that has
+to change while the screen is open, which still needs a real payload.
+
+The buffer is strictly ordered: the client constructor must read exactly what the opener wrote, in order. A
+field written but not read leaves the reader pointing at the wrong bytes rather than throwing, so the failure is
+wrong values on a screen rather than an exception — worth a round-trip test.
+
+**`createMenu` runs before the extra-data writer**, verified in `ServerPlayer.openMenu`:
+
+```java
+AbstractContainerMenu menu = provider.createMenu(this.containerCounter, this.getInventory(), this);
+...
+var extraData = FriendlyByteBufUtil.writeCustomData(buffer -> {
+    provider.writeClientSideData(menu, buffer);      // Neo's hook, handed the menu just built
+    if (extraDataWriter != null) extraDataWriter.accept(buffer);
+}, registryAccess());
+```
+
+That ordering matters whenever the state being sent is *derived* rather than stored. A writer that recomputes it
+takes a **second, later reading** than the one the server menu is holding — an extra computation per open, and
+two answers whose agreement depends on callback order. **Prefer `IMenuProviderExtension.writeClientSideData`**,
+which is handed the menu, so there is exactly one value and the client is sent the same one the server has. The
+`Consumer<RegistryFriendlyByteBuf>` overload is for data that does not come from the menu at all.
+
+---
+
+## Per-player state: `AttachmentType` at 26.2, and the sync overload that leaks it
+
+Verified while building the essence bank in `AeAttachments`. Three things differ from every 1.21-era example,
+and two of them fail in ways that are not compile errors.
+
+**`serialize` takes a `MapCodec`, not a `Codec`.** This one at least fails loudly:
+
+```java
+public Builder<T> serialize(MapCodec<T> codec) { ... }        // 26.2
+```
+
+So `RecordCodecBuilder.mapCodec(...)` rather than `.create(...)`. A plain `Codec` no longer compiles.
+
+**`copyOnDeath()` throws unless a serializer is already set**, so the builder chain only works in one order —
+`serialize(...)` first, then `copyOnDeath()`. Reversed, it is an `IllegalStateException` at registration:
+
+```java
+public Builder<T> copyOnDeath() {
+    if (this.serializer == null)
+        throw new IllegalStateException("copyOnDeath requires a serializer");
+    ...
+}
+```
+
+**`sync(StreamCodec)` sends to everyone who receives the holder, which for a player attachment is every other
+player watching them.** The one-argument overload is `sync((holder, to) -> true, streamCodec)`, and
+`AttachmentSync.syncEntityUpdate` builds the recipient list from `chunkMap.getPlayersWatching(entity)` — plus
+the player themselves, since "players do not track themselves". So the convenient overload broadcasts private
+per-player state across the server, and nothing warns about it. For state that belongs to one person, use the
+predicate overload and narrow it to the holder:
+
+```java
+.sync((holder, to) -> holder == to, ESSENCE_STREAM_CODEC)
+```
+
+**What syncing buys is worth knowing:** `AttachmentHolder.setData` calls `syncData(type)` itself, so a synced
+attachment needs **no payload, no handler and no resend cadence of the mod's own** — the client copy is correct
+the instant the server writes. That is a materially better deal than riding a menu's extra-data buffer (see the
+section above), which is a snapshot taken once when a screen opens.
+
+**But `getData` is not a pure read, and this note used to say it was.** Verified against
+`AttachmentHolder.getData` at 26.2: on a *miss* it materialises the default and syncs it.
+
+```java
+public final <T> T getData(AttachmentType<T> type) {
+    T ret = (T) getAttachmentMap().get(type);
+    if (ret == null) {
+        ret = type.defaultValueSupplier.apply(getExposedHolder());
+        attachments.put(type, ret);
+        syncData(type);                                   // the FIRST read writes and syncs
+    }
+    return ret;
+}
+```
+
+So the **first** read of a synced attachment on a holder that has never had one behaves exactly like a write.
+Every read after it is a map hit and syncs nothing. `getExistingDataOrNull` is the read that never
+materialises, and it is the only one that is genuinely free of side effects.
+
+### The trap this leaves in gametests
+
+**`GameTestHelper.makeMockServerPlayer` returns a `ServerPlayer` with a null `connection`**, and
+`AttachmentSync.syncUpdate` dereferences it with no null check:
+
+```java
+for (var player : players) {
+    if (type.syncHandler.sendToPlayer(holder.getExposedHolder(), player)) {
+        if (player.connection.hasChannel(SyncAttachmentsPayload.TYPE)) {   // NPE on a mock
+```
+
+So **writing a synced attachment on a mock server player throws**, and any API typed on `ServerPlayer` to keep
+client-side writes from compiling is therefore unreachable from a gametest. `makeMockPlayer` is safe — it
+returns a plain anonymous `Player`, which is not a `ServerPlayer` and is not tracked by anyone, so the sync path
+short-circuits on an empty recipient list before it touches a connection.
+
+`makeMockServerPlayerInLevel()` does build a real `Connection`, but it is `@Deprecated(forRemoval = true)` and
+calls `playerList.placeNewPlayer(...)` — it puts a fake player into the server's player list and never takes it
+out, which leaks into every test that runs after it. Not worth it. Keep the `ServerPlayer` signature for the
+compile-time guard, write the arithmetic as a game-free class, and let the gametest cover the read path against
+an attachment set directly on a mock `Player`.
+
+**The trap is wider than it looks, and it cost a gametest to find out.** Because the first `getData` on a
+holder without the attachment materialises the default *and syncs it* (see above), **merely reading a synced
+attachment on a mock `ServerPlayer` throws the same NPE as writing one** — the read is only safe once
+something has already put a value in the map, which on a freshly made mock nothing has. `RenewalTests` was
+written assuming a refusal path that only reads a balance would be reachable on a mock; it is not, and the
+case was dropped rather than worked around. **A code path that so much as asks a synced attachment a question
+is unreachable from a gametest on a mock server player.**

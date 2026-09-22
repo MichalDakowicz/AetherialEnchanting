@@ -10,26 +10,34 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
+import aetherial.block.AltarBlock;
+import aetherial.block.ShelfBlock;
 import aetherial.structure.ComponentRole;
 
 /**
  * Block registry — the altar and the five component types of section 14's roster.
  *
- * <p><b>Plain {@code Block}s, with no behaviour and no block entities yet.</b> That is the shape of this layer
- * rather than an omission: nothing scans the world, so a component has nothing to do but exist and be found,
- * and the altar has no GUI to open. Behaviour arrives with the scan and the ritual staging; giving these blocks
- * classes of their own before then would be five empty subclasses and a migration when they turn out to want
+ * <p><b>Four of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
+ * scan nothing — such a component's whole job is to exist somewhere and be found by the altar's survey — so
+ * giving them classes of their own would be empty subclasses and a migration when they turn out to want
  * different bases.
+ *
+ * <p>Two blocks here are not plain, each for its own reason. The altar carries
+ * {@link aetherial.block.AltarBlockEntity}, where section 2's cached room survey lives. <b>The shelf carries
+ * {@link aetherial.block.ShelfBlockEntity}, which is where section 4's library is actually kept</b> — a shelf's
+ * job is to hold something, which is a different kind of job from existing and being counted, and it is why
+ * breaking an altar does nothing to a player's books.
  *
  * <p><b>The component blocks are found by tag, not by identity.</b> Each role's block is put into a tag named
  * for the role (see {@code AeBlockTags}), and the scan will read tags. It costs nothing here and buys the thing
  * section 14 already asks for in the cheap tier: a datapack can make another block count as a Brazier without
  * this mod knowing it exists.
  *
- * <p><b>No textures or models are authored yet</b>, so datagen emits {@code cube_all} placeholders against
- * texture paths that do not exist and the dev client will render them as missing. That is deliberate and
- * visible rather than quietly wrong — the shapes these blocks want are not full cubes and are a design decision
- * that has not been made.
+ * <p><b>The textures are placeholders and the models are {@code cube_all}.</b> One hue and one shape each, so
+ * the roster can be told apart in a dev client while the structure scan is being tested — see
+ * {@code assets/aetherial/textures/block/README.md}, which says what each shape means and that none of it is a
+ * decision. <b>The shapes these blocks actually want are not full cubes</b>, and that is a design decision that
+ * has not been made.
  */
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
@@ -40,9 +48,9 @@ public final class AeBlocks {
      * <p>Tougher than the components and immune to nothing: it is the centre of a room a player has invested
      * in, but making it unbreakable would mean a misplaced altar is permanent.
      */
-    public static final DeferredBlock<Block> ALTAR = registerWithItem(
+    public static final DeferredBlock<AltarBlock> ALTAR = registerWithItem(
             "aetherial_altar",
-            Block::new,
+            AltarBlock::new,
             properties -> properties
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(4.0F, 1200.0F)
@@ -65,9 +73,13 @@ public final class AeBlocks {
                     .strength(3.0F)
                     .sound(SoundType.CALCITE));
 
-    /** The library. The one component on the capacity curve rather than the power one. */
-    public static final DeferredBlock<Block> SHELF = component(
+    /**
+     * The library. The one component on the capacity curve rather than the power one, and <b>the block the
+     * books are actually in</b> — see {@link aetherial.block.ShelfBlockEntity}.
+     */
+    public static final DeferredBlock<Block> SHELF = componentWith(
             ComponentRole.SHELF,
+            ShelfBlock::new,
             properties -> properties
                     .mapColor(MapColor.WOOD)
                     .strength(1.5F)
@@ -132,7 +144,22 @@ public final class AeBlocks {
     /** A component block, named by its role so the block, its tag and the enum constant cannot drift apart. */
     private static DeferredBlock<Block> component(ComponentRole role,
                                                   UnaryOperator<BlockBehaviour.Properties> properties) {
-        return registerWithItem(role.componentName(), Block::new, properties);
+        return componentWith(role, Block::new, properties);
+    }
+
+    /**
+     * A component block with a class of its own. Only the shelf needs one, because only the shelf holds
+     * something.
+     *
+     * <p>Typed as {@code DeferredBlock<Block>} rather than to the subclass on purpose: {@link #BY_ROLE} is one
+     * map over all five roles, and widening it to carry each block's own type would spread a wildcard through
+     * every datagen provider that walks it for the sake of a cast nothing performs. The block entity is reached
+     * from the {@code BlockEntityType} rather than from here, so the precise type buys nothing.
+     */
+    private static DeferredBlock<Block> componentWith(ComponentRole role,
+                                                      Function<BlockBehaviour.Properties, Block> factory,
+                                                      UnaryOperator<BlockBehaviour.Properties> properties) {
+        return registerWithItem(role.componentName(), factory, properties);
     }
 
     /** Registers a block together with its {@code BlockItem}, so the two cannot drift apart in name. */

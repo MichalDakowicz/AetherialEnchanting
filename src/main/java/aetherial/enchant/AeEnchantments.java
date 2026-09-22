@@ -12,7 +12,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import aetherial.AetherialEnchanting;
 
 /**
- * The mod's own enchantments: section 9's four backlash-native powers, and the stabiliser that fights them.
+ * The mod's own enchantments: section 9's four backlash-native powers, its utility powers, Renewal, and the
+ * stabiliser that fights the first four.
  *
  * <p>These are the <b>second half of the mod's scope</b>, and until now it had no code at all. They are also
  * the first users of several things that were built and unused: {@link BacklashTiming#BASE} had nothing
@@ -27,26 +28,37 @@ import aetherial.AetherialEnchanting;
  *
  * <p><b>None of them is in {@code #minecraft:in_enchanting_table}</b>, and that tag turns out to be section
  * 9's "where each one comes from is declared per enchantment" — vanilla already has the field, so the mod does
- * not need a fifth registry for it. Absent from the tag means the table will never roll it, so all five are
- * altar-only. Grounding was the obvious candidate to put in the tag — it is harmless, and a strangely coloured
- * line off an ordinary table is exactly the discovery hook section 9 describes — and the user decided against
- * it: everything aetherial comes from the altar. Adding one later is one line of a datapack.
+ * not need a fifth registry for it. Absent from the tag means the table will never roll it, so every one of
+ * these is altar-only. Grounding was the obvious candidate to put in the tag — it is harmless, and a strangely
+ * coloured line off an ordinary table is exactly the discovery hook section 9 describes — and the user decided
+ * against it: everything aetherial comes from the altar. Adding one later is one line of a datapack.
  *
  * <p><b>No {@code exclusive_set} between them</b>, deliberately. A weapon carrying Siphon and Echo and Arcing
  * at once is three rolls against the curve on every swing, which is the mod's whole sentence about borrowed
  * power rather than a loophole in it.
  *
- * <p><b>Grounding is the odd one out of the five and deliberately so.</b> It is the only one that is not
- * dangerous — it ships no {@code enchantment_backlash} entry, so it defaults to {@code over_cap}, and with no
- * ceiling either it can never reach a level at which that default would bite. An enchantment whose whole job
- * is to make backlash rarer would be a joke if it could backlash. It is also the only one with no handler:
- * it does nothing on any event, and is read straight off the stack by {@link AeBacklashRoll} when something
- * else on the item rolls. <b>The slot it occupies is the entire cost</b>, which is section 9's build tension
- * stated as plainly as the game can state it — spend a slot on power, or on not being punished for it.
- *
  * <p><b>No ceilings either</b>, which is still-open 9 — whether this mod's own enchantments get over-cap
  * levels on top of their base range. An absent ceiling entry already means "not extendable", so shipping
  * nothing is the honest way to leave the question open rather than a silent answer to it.
+ *
+ * <p><b>Renewal is the one here that is not a power at all.</b> It is section 9's passive integrity repair —
+ * Mending's analogue, restoring integrity from the player's essence — and it is the first of the mod's
+ * enchantments that <i>defends</i> against the instability spine rather than borrowing from it. It carries no
+ * {@code enchantment_backlash} entry and no ceiling, which together mean it can never backlash: an
+ * enchantment whose job is repairing instability being a source of it would be a joke the player pays for.
+ * Its name was still-open 16 and was settled on 2026-09-21; its numbers are in {@link RenewalRepair} and are
+ * not.
+ *
+ * <p><b>Grounding is Renewal's sibling, and section 9 names them as a pair:</b> one prevents the damage, the
+ * other repairs it, and a player should be able to take either or spend two slots on both. It carries no
+ * {@code enchantment_backlash} entry and no ceiling for exactly Renewal's reason, doubled — an enchantment
+ * whose whole job is making backlash rarer would be a joke if it could backlash.
+ *
+ * <p>It is also <b>the only one of ours with no handler at all</b>. It fires on no event: it is read straight
+ * off the stack by {@link AeBacklashRoll} when something <i>else</i> on the item rolls, and reduces that roll's
+ * chance. <b>The slot it occupies is the entire cost</b>, which is section 9's build tension stated as plainly
+ * as the game can state it — spend a slot on power, or on not being punished for it. Which of three things it
+ * reduces was still-open 25 and is settled: chance, at {@link BacklashChance#GROUNDING_PER_LEVEL}.
  */
 public final class AeEnchantments {
     /** Hits heal the wielder for a fraction. Inverted: the heal reverses onto the wielder. */
@@ -60,6 +72,18 @@ public final class AeEnchantments {
 
     /** Nullifies one otherwise-fatal hit. Inverted: it fails, and the hit lands doubled. */
     public static final ResourceKey<Enchantment> STASIS = key("stasis");
+
+    /** Breaks the rest of the vein. Backlash: the swing slips and nothing breaks at all. */
+    public static final ResourceKey<Enchantment> VEIN_MINING = key("vein_mining");
+
+    /** Drops arrive smelted. Backlash: the swing slips and nothing breaks at all. */
+    public static final ResourceKey<Enchantment> AUTO_SMELT = key("auto_smelt");
+
+    /** The item survives your death. Backlash: it comes back spent — nearly broken, and at zero integrity. */
+    public static final ResourceKey<Enchantment> SOULBOUND = key("soulbound");
+
+    /** Slowly restores integrity from the wearer's essence. Mending's analogue, and the pool's second job. */
+    public static final ResourceKey<Enchantment> RENEWAL = key("renewal");
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -86,6 +110,16 @@ public final class AeEnchantments {
 
     /** Three, for every one of them. Provisional, and the same everywhere until play says otherwise. */
     private static final int MAX_LEVEL = 3;
+
+    /**
+     * The ceiling for the two whose effect has no magnitude: auto-smelt and Soulbound.
+     *
+     * <p><b>One, because the effect has no magnitude.</b> A drop is smelted or it is not; there is no second
+     * level of smelted. Giving it three would put a numeral on the tooltip that meant nothing and invite a
+     * player to spend two more levels' worth of cost on nothing — and vanilla's own rule hides the numeral
+     * entirely for a single-level enchantment, so at one it reads exactly as Silk Touch and Mending do.
+     */
+    private static final int SINGLE_LEVEL = 1;
 
     private AeEnchantments() {}
 
@@ -136,21 +170,86 @@ public final class AeEnchantments {
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.ARMOR)).build(STASIS.identifier()));
 
-        // Anything with a durability bar, which is the widest enchantable tag vanilla has and the same one
-        // Unbreaking uses. That breadth is not generosity: backlash reaches a sword, a pickaxe, a bow and a
-        // chestplate through four different BacklashActions, and a stabiliser that could only be put on some
-        // of them would be a stabiliser a player has to learn a table for.
+        // Section 9's utility powers. Mining tools, and mainhand only: both of them act on a block the player
+        // is breaking, and a pickaxe in the offhand is breaking nothing.
+        //
+        // No exclusive_set between these and anything else, which follows the four above rather than being a
+        // fresh decision. Vein mining beside Fortune, or auto-smelt beside Silk Touch, are combinations a
+        // player pays for in slots and in exposure -- more borrowed power on one tool is more rolls against the
+        // curve on every swing, which is the mod's own sentence about it rather than a loophole in it.
+        context.register(VEIN_MINING, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.MINING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.MINING_LOOT_ENCHANTABLE),
+                WEIGHT, MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(VEIN_MINING.identifier()));
+
+        context.register(AUTO_SMELT, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.MINING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.MINING_LOOT_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(AUTO_SMELT.identifier()));
+
+        // Soulbound goes on whatever Curse of Vanishing goes on, which is deliberate: it is that curse's exact
+        // opposite, and the set of things worth keeping through a death is the same set as the things worth
+        // taking away. ANY rather than a slot group, because this is about carrying the item at all -- a
+        // soulbound pickaxe in a backpack is the ordinary case, and MAINHAND would have made it a lie.
+        //
+        // One level, like auto-smelt: an item is kept or it is not.
+        context.register(SOULBOUND, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.VANISHING_ENCHANTABLE),
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
+                8, EquipmentSlotGroup.ANY)).build(SOULBOUND.identifier()));
+
+        // Renewal. Wherever durability goes, which is the same tag Mending and Unbreaking use -- it is that
+        // enchantment's analogue and it should sit in the same places. ANY rather than a slot group for the
+        // same reason Soulbound takes ANY: this is about carrying the item, not about swinging it.
+        //
+        // AeRenewalHandler then repairs only what is equipped, which is narrower than where the enchantment
+        // may be placed. That gap is deliberate and the handler's javadoc argues it: refusing to let a player
+        // put Renewal on a spare sword would be a rule with nothing behind it, while repairing a chest full of
+        // gear would make integrity a problem solved by owning backpacks.
+        //
+        // No enchantment_backlash entry, so it defaults to over_cap -- and with no ceiling entry it has no
+        // over-cap levels to reach, which means Renewal can never backlash. That is the right answer for it
+        // twice over: an enchantment whose job is repairing instability should not be a source of it, and
+        // section 14's Brazier rule only binds what can backlash at base level, so Renewal stays craftable
+        // wherever the altar can reach.
+        context.register(RENEWAL, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
+                WEIGHT, MAX_LEVEL,
+                Enchantment.dynamicCost(26, 20), Enchantment.dynamicCost(76, 20),
+                8, EquipmentSlotGroup.ANY)).build(RENEWAL.identifier()));
+
+        // Grounding, on the same tag and the same terms as Renewal, because section 9 sells them as a choice
+        // between two and a choice is only real if both fit in the same place. That breadth is not generosity
+        // either: backlash reaches a sword, a pickaxe, a bow and a chestplate through four different
+        // BacklashActions, and a stabiliser that could only go on some of them would be one a player has to
+        // learn a table for.
         //
         // ANY rather than a slot group of its own. Grounding has no effects component, so slots -- the one
         // half of a definition the game does enforce -- constrains nothing here; declaring ANY says that
         // truthfully instead of implying a restriction the code does not have. It is read off whichever stack
-        // is being used, by the roll that is already looking at that stack.
+        // is in use, by the roll already looking at that stack.
+        //
+        // The same anvil cost as Renewal, and deliberately: the two are alternatives for one slot, and pricing
+        // the defensive pair differently would make the choice between them partly an economic one when it is
+        // meant to be entirely a question of which problem you have.
         context.register(GROUNDING, Enchantment.enchantment(
             Enchantment.definition(
                 items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE),
                 WEIGHT, MAX_LEVEL,
-                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
-                4, EquipmentSlotGroup.ANY)).build(GROUNDING.identifier()));
+                Enchantment.dynamicCost(28, 20), Enchantment.dynamicCost(78, 20),
+                8, EquipmentSlotGroup.ANY)).build(GROUNDING.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

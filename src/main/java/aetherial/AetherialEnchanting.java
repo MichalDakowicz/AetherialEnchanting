@@ -9,7 +9,12 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
 import aetherial.enchant.AeBacklashHandler;
+import aetherial.enchant.AeSoulboundHandler;
+import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
+import aetherial.enchant.AeRenewalHandler;
+import aetherial.essence.AeEssenceCommand;
+import aetherial.essence.AeEssenceSources;
 import aetherial.gametest.AeGameTests;
 import aetherial.registry.AeRegistries;
 
@@ -37,11 +42,30 @@ public class AetherialEnchanting {
         // belong to the game's lifecycle rather than to loading. Added explicitly rather than by annotation so
         // that this constructor stays the one place that says what the mod listens to.
         AeBacklashHandler.register(NeoForge.EVENT_BUS);
+        // After the backlash handler, and that order is load-bearing rather than tidy: a swing that backlashed
+        // cancels its BreakBlockEvent, and a cancelled event never reaches a listener registered later.
+        AeUtilityHandler.register(NeoForge.EVENT_BUS);
+        AeSoulboundHandler.register(NeoForge.EVENT_BUS);
 
         // Section 9's own powers, on the same bus and for the same reason. Separate from the backlash
         // listeners because one is what these enchantments do and the other is what every enchantment does
         // when it turns -- and the four powers are the only enchantments that are both.
         AeNativePowerHandler.register(NeoForge.EVENT_BUS);
+
+        // Renewal. Its own listener rather than a branch inside one of the others: it is the only thing in
+        // the mod that acts on a clock rather than on something the player did, so it shares no event with
+        // anything already here.
+        AeRenewalHandler.register(NeoForge.EVENT_BUS);
+
+        // Section 10's economy rather than section 9's enchantments, which is why it is its own line: this
+        // listens to something no enchantment is involved in at all. Order does not matter here -- it neither
+        // cancels an event nor reads one another listener writes.
+        AeEssenceSources.register(NeoForge.EVENT_BUS);
+        // /essence, the second experience command. Registered here with the rest of the game-bus listeners
+        // so the constructor stays the one honest answer to what this mod adds to a running game.
+        NeoForge.EVENT_BUS.addListener(
+            (net.neoforged.neoforge.event.RegisterCommandsEvent event) ->
+                AeEssenceCommand.register(event.getDispatcher()));
 
         // Both buses: the tests themselves are registered on the mod bus, and the seam one of them needs is a
         // game-bus listener. Neither does anything unless gametests are enabled for this namespace.

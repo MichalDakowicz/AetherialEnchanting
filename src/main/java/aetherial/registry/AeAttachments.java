@@ -1,0 +1,87 @@
+package aetherial.registry;
+
+import java.util.function.Supplier;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import aetherial.AetherialEnchanting;
+import aetherial.essence.Essence;
+
+/**
+ * State that belongs to a player rather than to any item or block.
+ *
+ * <p>Distinct from {@link AeDataComponents}, which is state one item stack carries, and from
+ * {@link AeDataRegistries}, which is a rule that applies to all of them. This is the third kind: something the
+ * <i>person</i> owns and carries between worlds' worth of altars.
+ */
+public final class AeAttachments {
+    public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+        DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
+
+    /**
+     * <b>26.2 note:</b> {@code AttachmentType.Builder.serialize} takes a {@link MapCodec}, not a {@code Codec}.
+     * Every 1.21-era example passes a plain {@code Codec} and no longer compiles. Kept here rather than on
+     * {@link Essence} for the reason that record's javadoc gives: the unit tests run without
+     * {@code com.mojang.serialization} on the classpath, so a codec field there would make the arithmetic
+     * untestable.
+     *
+     * <p>Non-negative rather than merely an int, so a save edited by hand is rejected at load with a message
+     * rather than silently clamped somewhere further along.
+     */
+    private static final MapCodec<Essence> ESSENCE_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(ExtraCodecs.NON_NEGATIVE_INT.fieldOf("amount").forGetter(Essence::amount))
+            .apply(i, Essence::new)
+    );
+
+    /** One var-int. Typed on {@link ByteBuf} rather than the registry-aware buffer, because the field needs neither. */
+    private static final StreamCodec<ByteBuf, Essence> ESSENCE_STREAM_CODEC =
+        StreamCodec.composite(ByteBufCodecs.VAR_INT, Essence::amount, Essence::new);
+
+    /**
+     * Section 10 — the player's essence bank.
+     *
+     * <p><b>On the player, not on the altar</b>, and that is section 10's own resolution rather than an
+     * implementation preference. Essence is collectable from world one and the altar's GUI is only where it is
+     * <i>viewed and spent</i>; a pool an altar held could not be banked before the first altar existed, and
+     * could be lost to one that was broken, griefed or forgotten. See {@code AeEssence} for the reading half.
+     *
+     * <p><b>Deliberately not {@code copyOnDeath}</b>, and that is a reversal worth recording. It was
+     * {@code copyOnDeath} when essence was a hidden balance: losing banked labour to a creeper read as a
+     * strange tax, since essence cannot be piped, shared or automated and can only be rebuilt by doing the work
+     * again. Essence is now a <b>second experience bar</b> (settled 2026-09-21), and a bar that death cannot
+     * touch is not a bar worth protecting — so the default became "lose it" and the exceptions became
+     * explicit. {@code AeEssenceSources.onClone} is where they are, and they are vanilla's own: returning from
+     * the End, and {@code keepInventory}.
+     *
+     * <p><b>Synced only to its owner</b>, which is the part worth reading twice. The one-argument
+     * {@code sync(StreamCodec)} sends to every client that receives the holding object, and for a player
+     * attachment that means every other player who has your entity in view — so the plain overload would
+     * broadcast one player's private balance across the server for nothing. The predicate overload narrows it
+     * to the holder themselves. {@code setData} then re-syncs on every write with no payload, handler or
+     * cadence of this mod's own, which is why the altar's essence figure is live where its structure survey is
+     * a snapshot.
+     */
+    public static final Supplier<AttachmentType<Essence>> ESSENCE = ATTACHMENTS.register(
+        "essence",
+        () -> AttachmentType.builder(() -> Essence.EMPTY)
+            .serialize(ESSENCE_CODEC)
+            // No copyOnDeath -- see above. Death is handled explicitly so that it can scatter part of the bank
+            // before the rest is lost, which a blanket copy could not express either way.
+            .sync((holder, to) -> holder == to, ESSENCE_STREAM_CODEC)
+            .build());
+
+    private AeAttachments() {}
+
+    public static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+    }
+}

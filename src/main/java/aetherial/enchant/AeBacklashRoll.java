@@ -3,10 +3,10 @@ package aetherial.enchant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.DoubleSupplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -98,16 +98,18 @@ public final class AeBacklashRoll {
      * backlash for the enchantments it is carrying to the altar. A book is cargo, not a tool — nothing on it is
      * in use.
      *
-     * @param random the source to roll against. Passed in rather than taken from the level, so a gametest can
-     *               make a backlash certain instead of swinging until one happens.
+     * @param rolls one number in {@code [0, 1)} per enchantment weighed. Passed in rather than taken from the
+     *              level so that a gametest can make a backlash certain, or impossible, instead of swinging
+     *              until one happens — see {@link AeBacklashDice}, which is where every caller in the mod gets
+     *              it from and which records what an un-held roll cost the test suite.
      */
-    public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, RandomSource random) {
+    public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, DoubleSupplier rolls) {
         List<Firing> firings = new ArrayList<>();
         boolean depleted = AeIntegrity.isDepleted(stack);
         int grounding = groundingLevel(stack);
 
         forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
-            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding), random.nextDouble())) {
+            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding), rolls.getAsDouble())) {
                 firings.add(new Firing(enchantment, level, depth, flavour));
             }
         });
