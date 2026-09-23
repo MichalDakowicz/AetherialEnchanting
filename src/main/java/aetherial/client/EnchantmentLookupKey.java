@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -57,7 +59,7 @@ public final class EnchantmentLookupKey {
         }
     }
 
-    private static void keyPressed(ScreenEvent.KeyPressed.Pre event) {
+    private static void keyPressed(ScreenEvent.KeyPressed.Post event) {
         if (LOOKUP.isActiveAndMatches(InputConstants.getKey(event.getKeyEvent())) && open(event)) {
             event.setCanceled(true);
         }
@@ -71,9 +73,11 @@ public final class EnchantmentLookupKey {
     }
 
     private static boolean open(ScreenEvent event) {
-        // Restrict interception to inventories: typing K in chat, a search field or Controls must remain typing.
+        // Post runs only when the screen did not claim the key. The recursive focus check also catches search
+        // boxes that are screen children without being Screen#getFocused(), which is how several inventory
+        // and overlay search bars are assembled. Together they keep a printable K available for text entry.
         if (!(event.getScreen() instanceof AbstractContainerScreen<?> container)
-                || container.getFocused() instanceof EditBox) {
+                || hasFocusedTextField(event.getScreen())) {
             return false;
         }
         Minecraft client = Minecraft.getInstance();
@@ -84,5 +88,19 @@ public final class EnchantmentLookupKey {
         ItemStack hovered = slot != null && slot.hasItem() ? slot.getItem().copy() : ItemStack.EMPTY;
         client.gui.pushScreenLayer(new EnchantmentLookupScreen(hovered));
         return true;
+    }
+
+    private static boolean hasFocusedTextField(GuiEventListener listener) {
+        if (listener instanceof EditBox box && box.isFocused()) {
+            return true;
+        }
+        if (listener instanceof ContainerEventHandler container) {
+            for (GuiEventListener child : container.children()) {
+                if (hasFocusedTextField(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

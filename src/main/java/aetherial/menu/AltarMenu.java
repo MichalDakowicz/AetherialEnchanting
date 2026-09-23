@@ -38,6 +38,7 @@ import aetherial.block.PedestalBlockEntity;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeOfferingPreparation;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.library.AeLibrary;
@@ -101,6 +102,8 @@ public class AltarMenu extends AbstractContainerMenu {
 
     /** Disjoint from extraction's six row bits and its two curse-fate bits. */
     public static final int INSCRIPTION_FLAG = 1 << 28;
+    public static final int PREPARE_OFFERINGS_FLAG = 1 << 27;
+    public static final int WITHDRAW_BOOK_FLAG = 1 << 26;
     private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
 
     public static int inscriptionButtonId(int catalogIndex, int level, AeInscription.Source source) {
@@ -109,6 +112,18 @@ public class AltarMenu extends AbstractContainerMenu {
         }
         return INSCRIPTION_FLAG | (source == AeInscription.Source.LIBRARY ? LIBRARY_SOURCE_FLAG : 0)
             | (catalogIndex << 8) | level;
+    }
+
+    public static int prepareOfferingsButtonId(int catalogIndex, int level) {
+        return inscriptionButtonId(catalogIndex, level, AeInscription.Source.CRAFT) | PREPARE_OFFERINGS_FLAG;
+    }
+
+    /** Identifies one row in the library snapshot for a server-authoritative one-book withdrawal. */
+    public static int withdrawBookButtonId(int libraryIndex) {
+        if (libraryIndex < 0 || libraryIndex > 0xffff) {
+            throw new IllegalArgumentException("invalid library selection");
+        }
+        return WITHDRAW_BOOK_FLAG | libraryIndex;
     }
 
     /**
@@ -146,7 +161,7 @@ public class AltarMenu extends AbstractContainerMenu {
     private final int librarySize;
     private final int blankBooks;
     private final AeInscription.Offerings offerings;
-    private final Library library;
+    private Library library;
     private final RegistryAccess registries;
     private final List<BlockPos> pedestalPositions;
     private final List<Holder<Enchantment>> inscriptionCatalog;
@@ -269,6 +284,13 @@ public class AltarMenu extends AbstractContainerMenu {
         return this.library;
     }
 
+    /** Removes one row count from this menu's snapshot after a successful or locally predicted withdrawal. */
+    public boolean removeFromLibrarySnapshot(LibraryEntry entry) {
+        var remaining = this.library.remove(entry);
+        remaining.ifPresent(value -> this.library = value);
+        return remaining.isPresent();
+    }
+
     public List<Holder<Enchantment>> inscriptionCatalog() {
         return this.inscriptionCatalog;
     }
@@ -342,7 +364,13 @@ public class AltarMenu extends AbstractContainerMenu {
         }
 
         if ((buttonId & INSCRIPTION_FLAG) != 0) {
+            if ((buttonId & PREPARE_OFFERINGS_FLAG) != 0) {
+                return this.prepareOfferings(serverPlayer, buttonId);
+            }
             return this.inscribe(serverPlayer, buttonId);
+        }
+        if ((buttonId & WITHDRAW_BOOK_FLAG) != 0) {
+            return this.withdrawBook(serverPlayer, buttonId & 0xffff);
         }
 
         this.access.execute((level, pos) -> {
@@ -373,6 +401,50 @@ public class AltarMenu extends AbstractContainerMenu {
                 this.input.setChanged();
                 this.broadcastChanges();
             }
+        });
+        return true;
+    }
+
+    /** Takes one stored entry from the real shelves and returns it as a vanilla enchanted book. */
+    private boolean withdrawBook(ServerPlayer player, int libraryIndex) {
+        List<LibraryEntry> entries = this.library.entries();
+        if (libraryIndex < 0 || libraryIndex >= entries.size()) {
+            return false;
+        }
+        LibraryEntry entry = entries.get(libraryIndex);
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
+                return;
+            }
+            AeLibrary.resolve(level.registryAccess(), entry).ifPresent(enchantment -> {
+                if (!altar.take(level, entry)) {
+                    return;
+                }
+                ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, entry.level()));
+                if (!player.getInventory().add(book)) {
+                    player.drop(book, false);
+                }
+                this.removeFromLibrarySnapshot(entry);
+                this.broadcastChanges();
+            });
+        });
+        return true;
+    }
+
+    private boolean prepareOfferings(ServerPlayer player, int buttonId) {
+        int catalogIndex = (buttonId >>> 8) & 0xffff;
+        int requestedLevel = buttonId & 0xff;
+        if ((buttonId & LIBRARY_SOURCE_FLAG) != 0 || catalogIndex >= this.inscriptionCatalog.size()
+                || requestedLevel < 1) return false;
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return;
+            AeOfferingPreparation.Result result = AeOfferingPreparation.prepare(level, altar, this.input(),
+                this.inscriptionCatalog.get(catalogIndex), requestedLevel);
+            player.sendSystemMessage(Component.translatable("message.aetherial.preparation."
+                + result.name().toLowerCase(java.util.Locale.ROOT)), true);
+            if (result == AeOfferingPreparation.Result.LAUNCHED) player.closeContainer();
         });
         return true;
     }

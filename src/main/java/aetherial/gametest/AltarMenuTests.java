@@ -8,10 +8,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -20,6 +22,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.menu.AltarMenu;
 import aetherial.block.AltarBlockEntity;
+import aetherial.library.AeLibrary;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
 import aetherial.structure.ComponentRole;
@@ -49,6 +52,7 @@ public final class AltarMenuTests {
         AeGameTest.register(event, "altar_menu_empty_survey_survives_the_wire", AltarMenuTests::emptyRoundTrips);
         AeGameTest.register(event, "altar_menu_shift_click_moves_book_to_input", AltarMenuTests::shiftClickMovesToInput);
         AeGameTest.register(event, "altar_menu_shift_right_click_files_book", AltarMenuTests::shiftRightFiles);
+        AeGameTest.register(event, "altar_menu_storage_row_withdraws_book", AltarMenuTests::withdrawsBook);
     }
 
     /** Counts and dimmed figures both come back, for every role the mod has. */
@@ -163,6 +167,44 @@ public final class AltarMenuTests {
         }
         if (!fixture.menu().input().isEmpty()) {
             helper.fail(Component.literal("secondary Shift-click moved the book into the altar slot"));
+        }
+        helper.succeed();
+    }
+
+    private static void withdrawsBook(GameTestHelper helper) {
+        BlockPos altarPos = new BlockPos(1, 1, 1);
+        helper.setBlock(altarPos, AeBlocks.ALTAR.get());
+        helper.setBlock(altarPos.offset(0, 0, 2), AeBlocks.SHELF.get());
+        AltarBlockEntity altar = helper.getBlockEntity(altarPos, AltarBlockEntity.class);
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        LibraryEntry entry = new LibraryEntry("minecraft:sharpness", 3);
+        if (!altar.file(helper.getLevel(), entry)) {
+            helper.fail(Component.literal("fixture could not file Sharpness III"));
+        }
+
+        AltarMenu menu = (AltarMenu) altar.createMenu(2, player.getInventory(), player);
+        menu.clickMenuButton(player, AltarMenu.withdrawBookButtonId(0));
+
+        if (altar.library(helper.getLevel()).count(entry) != 0) {
+            helper.fail(Component.literal("withdrawing left Sharpness III on the shelf"));
+        }
+        if (menu.library().count(entry) != 0) {
+            helper.fail(Component.literal("withdrawing left the open menu's library snapshot stale"));
+        }
+        boolean received = false;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(Items.ENCHANTED_BOOK)
+                    && EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream()
+                        .anyMatch(enchantment -> AeLibrary.entryOf(enchantment,
+                            EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(enchantment))
+                            .equals(entry))) {
+                received = true;
+                break;
+            }
+        }
+        if (!received) {
+            helper.fail(Component.literal("withdrawing did not return a Sharpness III book"));
         }
         helper.succeed();
     }

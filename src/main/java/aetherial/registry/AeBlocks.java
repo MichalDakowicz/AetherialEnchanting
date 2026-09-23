@@ -14,18 +14,19 @@ import aetherial.block.AltarBlock;
 import aetherial.block.BookStorageBlock;
 import aetherial.block.PedestalBlock;
 import aetherial.block.ShelfBlock;
+import aetherial.block.RitualStorageBlock;
 import aetherial.structure.ComponentRole;
 
 /**
- * Block registry — the altar and the five component types of section 14's roster.
+ * Block registry — the altar, section 14's five operation components and the optional reagent store.
  *
  * <p><b>Three of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
  * scan nothing — such a component's whole job is to exist somewhere and be found by the altar's survey — so
  * giving them classes of their own would be empty subclasses and a migration when they turn out to want
  * different bases.
  *
- * <p>The altar caches its room survey, shelves store the library and pedestals hold reagent stacks. Those
- * three blocks answer interactions or preserve state; the others only need to be counted by the room scan.
+ * <p>The altar caches its room survey, shelves store the library, pedestals hold reagent stacks and storage
+ * keeps stock and visible flights. Those blocks preserve state; the others only need to be counted by the room scan.
  *
  * <p><b>The component blocks are found by tag, not by identity.</b> Each role's block is put into a tag named
  * for the role (see {@code AeBlockTags}), and the scan will read tags. It costs nothing here and buys the thing
@@ -88,6 +89,12 @@ public final class AeBlocks {
                     // player places a wall of, and demanding a tool for each one is friction with no gameplay
                     // behind it.
                     .ignitedByLava());
+
+    /** Supplies the four inscription reagents to nearby pedestals when requested at the altar. */
+    public static final DeferredBlock<RitualStorageBlock> RITUAL_STORAGE = registerWithItem(
+            "ritual_storage", RitualStorageBlock::new,
+            properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(2.5F)
+                .sound(SoundType.AMETHYST).requiresCorrectToolForDrops());
 
     /** Over-cap depth and integrity refill. The room's power reads from the doorway by counting these. */
     public static final DeferredBlock<Block> BRAZIER = component(

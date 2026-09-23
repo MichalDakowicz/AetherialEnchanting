@@ -2,15 +2,13 @@
   "itemGroup.aetherial": "Aetherial Enchanting",
   "tooltip.aetherial.integrity": "Integrity %s / %s",
   "tooltip.aetherial.integrity.depleted": "Integrity spent — this item will often fail in use",
-
   "block.aetherial.aetherial_altar": "Aetherial Altar",
   "block.aetherial.unbinding_stone": "Unbinding Stone",
   "block.aetherial.pedestal": "Pedestal",
   "block.aetherial.shelf": "Aetherial Shelf",
   "block.aetherial.brazier": "Brazier",
   "block.aetherial.warding_obelisk": "Warding Obelisk",
-  "block.aetherial.book_storage": "Ritual Book Storage",
-
+  "block.aetherial.book_storage": "Book Storage",
   "gui.aetherial.altar.role.unbinding_stone": "Unbinding Stones",
   "gui.aetherial.altar.role.pedestal": "Pedestals",
   "gui.aetherial.altar.role.shelf": "Aetherial Shelves",
@@ -36,6 +34,7 @@
   "gui.aetherial.altar.storage.enchanted": "Enchanted books",
   "gui.aetherial.altar.storage.enchanted_count": "%s/%s shelved",
   "gui.aetherial.altar.storage.empty": "No enchanted books are stored",
+  "gui.aetherial.altar.storage.withdraw": "Click to withdraw one enchanted book",
   "item.aetherial.aetherial_tome": "Aetherial Tome",
   "gui.aetherial.altar.inscription.search": "Find an enchantment...",
   "gui.aetherial.altar.inscription.empty": "No glyphs match",
@@ -66,13 +65,12 @@
   "gui.aetherial.altar.inscription.refused.needs_currency": "More essence or experience needed",
   "message.aetherial.inscription.succeeded": "The chosen glyph takes shape",
   "gui.aetherial.altar.essence": "Essence",
-
   "gui.aetherial.altar.per_ritual": "%s at a time",
   "gui.aetherial.altar.extract": "Extract",
   "gui.aetherial.altar.ritual": "Ritual",
   "gui.aetherial.altar.purge": "Purge",
   "gui.aetherial.altar.price": "Costs %s essence lv and %s xp lv",
-  "gui.aetherial.altar.row_price": "%s \u00b7 %s lv",
+  "gui.aetherial.altar.row_price": "%s · %s lv",
   "gui.aetherial.altar.under_a_level": "<1",
   "gui.aetherial.altar.curse": "cursed",
   "gui.aetherial.altar.refused.nothing_in_slot": "Put something in the altar",
@@ -124,7 +122,6 @@
   "message.aetherial.curse.locked": "The curse takes root. Nothing will ever take it off now",
   "message.aetherial.ritual.succeeded": "The glyphs come loose and settle on the shelf",
   "message.aetherial.ritual.failed": "The glyphs hold. The offering is spent",
-
   "commands.aetherial.essence.set.negative": "Cannot set a negative amount of essence",
   "commands.aetherial.essence.query.points": "%s has %s essence points",
   "commands.aetherial.essence.query.levels": "%s has essence level %s",
@@ -136,7 +133,6 @@
   "commands.aetherial.essence.set.points.success.multiple": "Set %s essence points on %s players",
   "commands.aetherial.essence.set.levels.success.single": "Set essence level %s on %s",
   "commands.aetherial.essence.set.levels.success.multiple": "Set essence level %s on %s players",
-
   "enchantment.aetherial.siphon": "Siphon",
   "enchantment.aetherial.echo": "Echo",
   "enchantment.aetherial.arcing": "Arcing",
@@ -146,8 +142,6 @@
   "enchantment.aetherial.soulbound": "Soulbound",
   "enchantment.aetherial.renewal": "Renewal",
   "enchantment.aetherial.grounding": "Grounding",
-
-
   "key.aetherial.lookup": "Enchantment lookup",
   "gui.aetherial.lookup.title": "Enchantment lookup",
   "gui.aetherial.lookup.search": "Search enchantments or IDs",
@@ -249,5 +243,14 @@
   "enchantment.aetherial.renewal.desc": "Slowly repairs equipped items' integrity using your stored essence. Higher levels repair faster. It cannot repair without enough essence.",
   "enchantment.aetherial.grounding.desc": "Reduces other enchantments' backlash chances on this item, and at its highest level stops them entirely. It still helps when integrity is empty, but less strongly, and an empty pool always keeps a small chance of turning on you.",
   "aetherial.configuration.full_grounding_cancels_backlash": "Grounding at its ceiling cancels backlash",
-  "aetherial.configuration.full_grounding_cancels_backlash.tooltip": "When on, Grounding at its highest level stops backlash entirely on an item whose integrity pool still has something in it. A dry pool keeps a small chance either way. Turn off to leave a tenth of the danger instead of none of it."
+  "aetherial.configuration.full_grounding_cancels_backlash.tooltip": "When on, Grounding at its highest level stops backlash entirely on an item whose integrity pool still has something in it. A dry pool keeps a small chance either way. Turn off to leave a tenth of the danger instead of none of it.",
+  "block.aetherial.ritual_storage": "Ritual Storage",
+  "gui.aetherial.altar.inscription.prepare": "Prepare Offerings",
+  "message.aetherial.preparation.launched": "Offerings are flying to the pedestals",
+  "message.aetherial.preparation.already_ready": "The pedestals already hold enough reagents",
+  "message.aetherial.preparation.invalid_recipe": "This inscription cannot be prepared yet",
+  "message.aetherial.preparation.no_storage": "Place ritual storage near the altar",
+  "message.aetherial.preparation.insufficient_stock": "Ritual storage lacks the required reagents",
+  "message.aetherial.preparation.no_free_pedestal": "Clear a pedestal for each reagent",
+  "message.aetherial.preparation.in_progress": "Offerings are already on their way"
 }

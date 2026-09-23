@@ -10,19 +10,18 @@ import aetherial.block.AltarBlockEntity;
 import aetherial.block.BookStorageBlockEntity;
 import aetherial.block.PedestalBlockEntity;
 import aetherial.block.ShelfBlockEntity;
+import aetherial.block.RitualStorageBlockEntity;
 
 /**
- * Block entity types: the altar's room view, shelves' books and pedestals' offerings.
+ * Block entity types: the altar's room view, shelves' books, pedestals' offerings and reagent storage.
  *
  * <p><b>26.2 has no {@code BlockEntityType.Builder}</b> — the type is constructed directly from a factory and
  * the blocks it is valid for, which is what the registration below does. Code ported from a 1.21-era guide
  * calls {@code BlockEntityType.Builder.of(...).build(null)} and does not compile. The workspace's other mod
  * carries the same note.
  *
- * <p><b>Nothing here is a ticker, and that is a standing rule rather than a current fact.</b> The altar's job
- * is to answer questions when asked — what is in the room, what may be done here — and every one of those
- * answers is expensive enough that computing it twenty times a second for nobody would be the mod's single
- * worst performance decision. See {@code AltarBlockEntity}.
+ * <p>Storage ticks only while offerings are flying. The altar's room survey remains on demand: scanning
+ * the room twenty times a second would be far costlier than advancing a handful of visible flights.
  */
 public final class AeBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
@@ -48,6 +47,10 @@ public final class AeBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BookStorageBlockEntity>> BOOK_STORAGE =
             BLOCK_ENTITIES.register("book_storage",
                     () -> new BlockEntityType<>(BookStorageBlockEntity::new, AeBlocks.BOOK_STORAGE.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualStorageBlockEntity>> RITUAL_STORAGE =
+            BLOCK_ENTITIES.register("ritual_storage",
+                    () -> new BlockEntityType<>(RitualStorageBlockEntity::new, AeBlocks.RITUAL_STORAGE.get()));
 
     private AeBlockEntities() {}
 }

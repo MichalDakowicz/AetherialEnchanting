@@ -1,4 +1,4 @@
-"""Render the ritual book storage texture and its altar-tab icon as crisp pixel art."""
+"""Render the ordinary-book storage texture and its altar-tab icon as crisp pixel art."""
 
 from pathlib import Path
 

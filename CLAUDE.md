@@ -487,8 +487,12 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
 | `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. Breaking it drops every stored entry as a physical enchanted book. |
 | `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
-| `block/BookStorageBlock.java` | The distinct Ritual Book Storage block for ordinary books. Right-click inserts; empty-hand use retrieves. |
+| `block/BookStorageBlock.java` | The Book Storage block for ordinary books. Right-click inserts; empty-hand use retrieves. It is separate from reagent Ritual Storage. |
 | `block/BookStorageBlockEntity.java` | One persisted stack of ordinary books consumed by extraction and TO_BOOK curse removal. |
+| `block/RitualStorageBlock.java` | The distinct common-reagent store for lapis, amethyst, diamonds and tomes. Its four lid quadrants deposit and withdraw their matching stack. |
+| `block/RitualStorageBlockEntity.java` | Four persisted reagent bins plus reserved in-flight transfers; blocked flights leave stock in storage. |
+| `enchant/AeOfferingPreparation.java` | Atomically plans the selected inscription's missing reagents and launches visible transfers to available pedestals. |
+| `client/RitualStorageRenderer.java` | Draws the four stored reagent stacks and their in-flight copies. |
 | `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
 | `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves, and does a broken shelf return its contents? Five cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
@@ -525,8 +529,9 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
-| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input; secondary Shift-click atomically files an enchanted book into shelves. Carries survey, library, and blank-book snapshots. |
-| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary supply plus scrollable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
+| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, library, and blank-book snapshots. |
+| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary supply plus scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
+| `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
