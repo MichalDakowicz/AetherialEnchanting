@@ -307,8 +307,9 @@ beside the tab strip so it stayed visible on both pages. The approved panel is n
 player's armour, live model, offhand and inventory arranged together below the altar chamber. The hotbar is
 two pixels below the main grid and the lower panel margin is twenty pixels. Page content is inset ten pixels
 from the chamber sides, with the item well inset from its top-right corner and final lines lower in the chamber.
-Extraction's selected row has a single background highlight and a rhombus mark in its checkbox. This layout
-targets at least a **480×270** GUI, so it may clip on screens at Minecraft's minimum GUI size. `AltarLayoutTest` pins the current
+Extraction's selected row has a single background highlight and a rhombus-shaped checkbox with a tick. This
+layout targets at least a **480×270** GUI, so it may clip on screens at Minecraft's minimum GUI size.
+`AltarLayoutTest` pins the current
 artwork dimensions and slot positions. The test client loaded a world with this layout in September 2026;
 the altar screen itself still needs visual inspection in-game.
 

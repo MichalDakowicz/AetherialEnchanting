@@ -976,7 +976,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 ticked ? 0xFF2C203E : 0xFF211A30);
         }
         if (tickable) {
-            this.extractSelectionBox(graphics, CANDIDATE_X, y + 1, ticked, hovered);
+            this.extractSelectionDiamond(graphics, CANDIDATE_X, y + 1, ticked, hovered);
         }
 
         Component right;
@@ -1017,21 +1017,25 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
-    /** A visible, stateful target makes the row click read as an enchantment selector, not decorative text. */
-    private void extractSelectionBox(GuiGraphicsExtractor graphics, int x, int y, boolean selected, boolean hovered) {
+    /** The selector itself is a rhombus; a tick inside it shows the selected state. */
+    private void extractSelectionDiamond(GuiGraphicsExtractor graphics, int x, int y,
+            boolean selected, boolean hovered) {
         int edge = selected || hovered ? 0xFFC99AF5 : 0xFF806A99;
-        graphics.fill(x, y, x + 8, y + 8, selected ? 0xFF68468E : WELL_FILL);
-        graphics.horizontalLine(x, x + 7, y, edge);
-        graphics.horizontalLine(x, x + 7, y + 7, edge);
-        graphics.verticalLine(x, y, y + 7, edge);
-        graphics.verticalLine(x + 7, y, y + 7, edge);
+        int centre = selected ? 0xFF68468E : WELL_FILL;
+        for (int row = 0; row < 8; row++) {
+            int spread = Math.min(row, 7 - row);
+            int from = x + 3 - spread;
+            int to = x + 4 + spread;
+            graphics.horizontalLine(from, to, y + row, centre);
+            graphics.horizontalLine(from, from, y + row, edge);
+            graphics.horizontalLine(to, to, y + row, edge);
+        }
         if (selected) {
             int mark = 0xFFFFE9B5;
-            graphics.horizontalLine(x + 3, x + 4, y + 1, mark);
-            graphics.horizontalLine(x + 2, x + 5, y + 2, mark);
-            graphics.horizontalLine(x + 1, x + 6, y + 3, mark);
-            graphics.horizontalLine(x + 2, x + 5, y + 4, mark);
-            graphics.horizontalLine(x + 3, x + 4, y + 5, mark);
+            graphics.fill(x + 2, y + 3, x + 3, y + 4, mark);
+            graphics.fill(x + 3, y + 4, x + 4, y + 5, mark);
+            graphics.fill(x + 4, y + 3, x + 5, y + 4, mark);
+            graphics.fill(x + 5, y + 2, x + 6, y + 3, mark);
         }
     }
 
