@@ -121,6 +121,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** How wide a row's tick box is, including the gap after it. */
     private static final int TICK = 9;
 
+    /** Leave space between a highlighted row's edge and its rhombus. */
+    private static final int CANDIDATE_INSET = 2;
+
     /** Where an enchantment row starts. Full width now that the well has moved up beside the tabs. */
     private static final int CANDIDATE_X = AltarLayout.LEFT_MARGIN;
 
@@ -976,7 +979,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 ticked ? 0xFF2C203E : 0xFF211A30);
         }
         if (tickable) {
-            this.extractSelectionDiamond(graphics, CANDIDATE_X, y + 1, ticked, hovered);
+            this.extractSelectionDiamond(graphics, CANDIDATE_X + CANDIDATE_INSET, y + 1, ticked, hovered);
         }
 
         Component right;
@@ -1004,16 +1007,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         int rightWidth = this.font.width(right);
         int nameWidth = Math.max(0, FIGURE_RIGHT - rightWidth - AltarLayout.SEPARATOR_GAP
-            - (CANDIDATE_X + TICK));
+            - (CANDIDATE_X + CANDIDATE_INSET + TICK));
         graphics.text(this.font,
             this.fitText(candidate.enchantment().value().description().getString(), nameWidth),
-            CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
+            CANDIDATE_X + CANDIDATE_INSET + TICK, y + 1, tickable ? TEXT : TEXT_ABSENT);
 
         // A row that is not an ordinary pull takes the mod's violet rather than the grey an ordinary price
         // does. On a curse it says "there is another way to do this"; on an over-cap level it says "this
         // figure is not the one above it", which is the whole of what a player needs to notice before they
         // gamble. AeColours is the single home for that value -- still-open 24.
-        this.extractFigure(graphics, right, y,
+        this.extractFigure(graphics, right, y + 1,
             candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
