@@ -1603,7 +1603,9 @@ above it in the world, and drops if the altar is broken. Search keeps keyboard f
 key, until the player presses Escape or chooses another control.
 
 With JEI present, the altar is centred in the space before its right-hand item list so the tab rail stays clear.
-The player inventory has its armour column and offhand at the sides, with a twelve-pixel lower margin. Dynamic
+The 340×264 panel puts the armour column, live player model and offhand together to the left of the main
+inventory grid, all over the ordinary stone background. The hotbar sits two pixels below the grid and has a
+twenty-pixel lower panel margin. The full panel and tab rail need at least a 480×270 GUI area. Dynamic
 labels are shortened with an ellipsis before they can collide with a figure or panel edge. Inscription shows
 every enchantment for browsing when its item well is empty; with an item present, it shows only enchantments
 supported by that item or explicitly widened onto it. The Room page sits at the bottom of the rail, and the

@@ -189,8 +189,10 @@ public class AltarMenu extends AbstractContainerMenu {
                 AltarMenu.this.slotsChanged(AltarMenu.this.input);
             }
         });
-        this.addStandardInventorySlots(inventory, AltarLayout.inventoryX(),
-            AltarLayout.inventoryY(ComponentRole.values().length));
+        int inventoryY = AltarLayout.inventoryY(ComponentRole.values().length);
+        this.addInventoryExtendedSlots(inventory, AltarLayout.inventoryX(), inventoryY);
+        this.addInventoryHotbarSlots(inventory, AltarLayout.inventoryX(),
+            AltarLayout.hotbarY(ComponentRole.values().length));
         this.addEquipmentSlots(inventory);
     }
 

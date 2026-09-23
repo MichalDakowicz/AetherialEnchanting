@@ -7,48 +7,40 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * Does the altar's screen fit on a screen?
+ * Does the altar's screen match the approved artwork and keep its controls inside it?
  *
- * <p><b>These exist because nothing checked, and the answer was no.</b> The first version of the panel came out
- * 324 to 384 pixels tall against the 240 a scaled window promises, and the only way that was discovered was a
- * person opening it and finding the bottom missing. Every assertion below is a bound the layout has to respect,
- * and none of them needs a game — which is the whole reason the geometry was moved out of the screen into a
- * class with no {@code net.minecraft} imports.
+ * <p>The original tests caught a panel that ran past a 320×240 minimum GUI. The approved 340×264 artwork is
+ * intentionally larger, so the current bound is a 480×270 GUI. The geometry still has to match the pixel-art
+ * frame and keep the live player model, equipment and inventory aligned.
  *
  * <p>The numbers here are <b>deliberately pinned</b>, unlike most of this repo's tests. A layout constant is not
  * a tuning number: it either fits or it does not, and a test that only checked relationships would pass on a
  * panel twice too tall.
  */
 class AltarLayoutTest {
-    /**
-     * The smallest GUI vanilla will ever give a screen.
-     *
-     * <p>{@code Window} picks the largest scale for which the window is at least this big in GUI pixels, so a
-     * player on Auto always has 320×240 and may have much more. A screen larger than this is one some players
-     * cannot see all of, and there is no callback that tells the mod so.
-     */
-    private static final int GUARANTEED_WIDTH = 320;
-
-    private static final int GUARANTEED_HEIGHT = 240;
+    private static final int TARGET_WIDTH = 480;
+    private static final int TARGET_HEIGHT = 270;
 
     /** The roster today. Passed explicitly so a seventh role shows up here as a failure rather than in a client. */
     private static final int ROLES = 6;
 
     @Test
-    @DisplayName("fits the smallest screen vanilla will ever hand out")
-    void fitsTheGuaranteedScreen() {
-        assertTrue(AltarLayout.totalWidth() <= GUARANTEED_WIDTH,
+    @DisplayName("matches the approved texture and fits the target GUI scale")
+    void fitsTheTargetScreen() {
+        assertEquals(340, AltarLayout.PANEL_WIDTH);
+        assertEquals(264, AltarLayout.height(ROLES));
+        assertTrue(AltarLayout.totalWidth() <= TARGET_WIDTH,
                 "the panel and outer tabs are " + AltarLayout.totalWidth()
-                    + " wide against a guaranteed " + GUARANTEED_WIDTH);
-        assertTrue(AltarLayout.height(ROLES) <= GUARANTEED_HEIGHT,
-                "the panel is " + AltarLayout.height(ROLES) + " tall against a guaranteed " + GUARANTEED_HEIGHT);
+                    + " wide against a target " + TARGET_WIDTH);
+        assertTrue(AltarLayout.height(ROLES) <= TARGET_HEIGHT,
+                "the panel is " + AltarLayout.height(ROLES) + " tall against a target " + TARGET_HEIGHT);
     }
 
     @Test
     @DisplayName("leaves visible breathing room below the inventory")
     void leavesBottomMargin() {
-        int inventoryBottom = AltarLayout.inventoryY(ROLES) + 3 * AltarLayout.SLOT + 4 + AltarLayout.SLOT;
-        assertTrue(AltarLayout.height(ROLES) - inventoryBottom >= 12,
+        int inventoryBottom = AltarLayout.hotbarY(ROLES) + AltarLayout.SLOT;
+        assertTrue(AltarLayout.height(ROLES) - inventoryBottom >= 20,
                 "the panel leaves too little room below the player's hotbar");
     }
 
@@ -108,11 +100,26 @@ class AltarLayoutTest {
         assertTrue(AltarLayout.armourX() >= AltarLayout.LEFT_MARGIN);
         assertTrue(AltarLayout.armourX() + AltarLayout.SLOT < AltarLayout.inventoryX(),
                 "the armour column runs into the inventory");
-        assertTrue(AltarLayout.offhandX() > AltarLayout.inventoryX() + 9 * AltarLayout.SLOT,
-                "the offhand slot runs into the inventory");
+        assertTrue(AltarLayout.playerLeft() >= AltarLayout.armourX() + AltarLayout.SLOT);
+        assertTrue(AltarLayout.playerRight() <= AltarLayout.offhandX());
         assertTrue(AltarLayout.offhandX() + AltarLayout.SLOT
+                        < AltarLayout.inventoryX(),
+                "the offhand slot runs into the main inventory");
+        assertTrue(AltarLayout.inventoryX() + 9 * AltarLayout.SLOT
                         <= AltarLayout.PANEL_WIDTH - AltarLayout.LEFT_MARGIN,
-                "the offhand slot runs off the right edge");
+                "the main inventory runs off the right edge");
+    }
+
+    @Test
+    @DisplayName("centres the player model against the inventory and tightens the hotbar gap")
+    void playerAndInventoryShareACentre() {
+        assertEquals(2, AltarLayout.hotbarY(ROLES)
+            - (AltarLayout.inventoryY(ROLES) + 3 * AltarLayout.SLOT));
+        assertEquals(AltarLayout.inventoryY(ROLES) + AltarLayout.hotbarY(ROLES) + AltarLayout.SLOT,
+            AltarLayout.playerTop(ROLES) + AltarLayout.playerBottom(ROLES));
+        assertEquals(AltarLayout.armourY(0, ROLES), AltarLayout.playerTop(ROLES));
+        assertEquals(AltarLayout.armourY(3, ROLES) + AltarLayout.SLOT,
+            AltarLayout.playerBottom(ROLES));
     }
 
     @Test
@@ -127,9 +134,8 @@ class AltarLayoutTest {
     @Test
     @DisplayName("leaves the refusal sentence room beside the button")
     void theRefusalHasRoom() {
-        // The refusals share a line with the commit, so the longest of them has to fit in what is left. 180px
-        // at 280 wide, which three of the ten did not until they were shortened -- the arithmetic is here so
-        // that the next one written long fails a build instead of running under a button.
+        // The refusals share a line with the commit. The expanded panel gives them more room, and the arithmetic
+        // remains here so widening the button into their sentence fails a build.
         int available = AltarLayout.buttonX() - AltarLayout.LEFT_MARGIN - 4;
         assertTrue(available >= 170,
                 "only " + available + "px for a refusal, which is not enough for a short sentence");
