@@ -31,6 +31,8 @@ import aetherial.registry.AeBlockTags;
  * this a component" of a block the mod never registered.
  */
 public final class AltarScan {
+    /** One addressable component and the same obstruction weight the room survey gives it. */
+    public record LocatedComponent(BlockPos position, ComponentRole role, double clearness) {}
     /**
      * How far from the altar a component may sit and still count.
      *
@@ -110,6 +112,29 @@ public final class AltarScan {
                 // this list would otherwise be the last one the loop touched. That bug does not throw -- it
                 // makes every shelf in the room look like the same shelf.
                 found.add(pos.immutable());
+            }
+        }
+        return found;
+    }
+
+    /**
+     * The client-side diagnostic view. One walk gathers every role and its real obstruction weight; asking
+     * {@link #componentsOf} once per role would walk the same 17³ room six times for a single visual pulse.
+     * The altar never ticks this method: the client calls it only while the player inspects a room.
+     */
+    public static List<LocatedComponent> locatedComponents(LevelReader level, BlockPos altar) {
+        List<LocatedComponent> found = new ArrayList<>();
+        Obstruction.Blocking blocking = blockingIn(level);
+        for (BlockPos pos : BlockPos.betweenClosed(altar.offset(-RADIUS, -RADIUS, -RADIUS),
+                                                   altar.offset(RADIUS, RADIUS, RADIUS))) {
+            if (pos.equals(altar)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) continue;
+            for (ComponentRole role : ComponentRole.values()) {
+                if (!state.is(AeBlockTags.of(role))) continue;
+                double clearness = role.isDimmedByObstruction()
+                    ? clearnessOf(altar, pos, blocking) : 1.0;
+                found.add(new LocatedComponent(pos.immutable(), role, clearness));
             }
         }
         return found;
