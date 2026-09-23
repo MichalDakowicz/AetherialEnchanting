@@ -4,12 +4,17 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from altar_panel_art import GOLD, VIOLET, diamond, frame, inventory_preview
+from altar_panel_art import GOLD, VIOLET, diamond, frame, inventory_preview, slot
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TEXTURES = ROOT / "src/main/resources/assets/aetherial/textures/gui"
 PREVIEW = ROOT / "docs/altar-inscription-preview.png"
+
+
+def inscription_x(old_x: int) -> int:
+    """Match the Java screen's inset coordinates in the labelled art preview."""
+    return 28 + int((old_x - 11) * 284 / 256 + 0.5)
 
 
 def tab_icon(mode: str) -> Image.Image:
@@ -42,8 +47,9 @@ def preview(panel: Image.Image, tabs: dict[str, Image.Image]) -> None:
     pale = (226, 216, 242)
     muted = (157, 143, 177)
 
-    draw.text((20, 7), "AETHERIAL ALTAR", font=font, fill=pale)
-    draw.text((20, 25), "INSCRIPTION", font=small, fill=GOLD)
+    draw.text((28, 7), "AETHERIAL ALTAR", font=font, fill=pale)
+    draw.text((28, 27), "INSCRIPTION", font=small, fill=GOLD)
+    slot(draw, 294, 25)
 
     for index, mode in enumerate(("inscription", "extraction", "room")):
         y = 20 + index * 30
@@ -55,23 +61,25 @@ def preview(panel: Image.Image, tabs: dict[str, Image.Image]) -> None:
             draw.rectangle((343, y + 4, 344, y + 23), fill=(255, 212, 148))
         image.alpha_composite(tabs[mode], (348, y + 6))
 
-    draw.rectangle((24, 47, 197, 59), fill=(23, 20, 39), outline=(99, 79, 125))
-    draw.text((29, 48), "Search enchantments...", font=small, fill=muted)
+    draw.rectangle((inscription_x(13), 47, inscription_x(166), 59),
+                   fill=(23, 20, 39), outline=(99, 79, 125))
+    draw.text((inscription_x(17), 48), "Search enchantments...", font=small, fill=muted)
     for index, name in enumerate(("Sharpness", "Smite", "Bane of Arthropods", "Power")):
         y = 63 + 12 * index
         if index == 0:
-            draw.rectangle((22, y - 1, 200, y + 10), fill=(58, 39, 81), outline=(132, 85, 180))
-            diamond(draw, 29, y + 4, 3, VIOLET)
-        draw.text((37, y), name, font=small, fill=pale if index == 0 else muted)
+            draw.rectangle((inscription_x(11), y - 1, inscription_x(168), y + 10),
+                           fill=(58, 39, 81), outline=(132, 85, 180))
+        draw.text((inscription_x(17), y), name, font=small, fill=pale if index == 0 else muted)
 
-    draw.line((207, 46, 207, 112), fill=(78, 58, 102))
-    draw.rectangle((215, 45, 312, 59), fill=(44, 34, 62), outline=(128, 97, 155))
-    draw.text((223, 47), "CRAFT GLYPH", font=small, fill=pale)
-    draw.text((215, 63), "SHARPNESS", font=small, fill=(255, 217, 157))
-    draw.text((255, 75), "LEVEL V", font=small, fill=(210, 170, 250))
-    draw.text((20, 123), "165 ESSENCE / 220 XP", font=small, fill=pale)
-    draw.rounded_rectangle((240, 119, 320, 134), radius=2, fill=(75, 45, 112), outline=VIOLET)
-    draw.text((256, 122), "INSCRIBE", font=small, fill=pale)
+    draw.line((inscription_x(174), 46, inscription_x(174), 112), fill=(78, 58, 102))
+    draw.rectangle((inscription_x(181), 45, inscription_x(267), 59),
+                   fill=(44, 34, 62), outline=(128, 97, 155))
+    draw.text((inscription_x(187), 47), "CRAFT GLYPH", font=small, fill=pale)
+    draw.text((inscription_x(181), 63), "SHARPNESS", font=small, fill=(255, 217, 157))
+    draw.text((inscription_x(224), 75), "LEVEL V", font=small, fill=(210, 170, 250))
+    draw.text((28, 132), "165 ESSENCE / 220 XP", font=small, fill=pale)
+    draw.rounded_rectangle((232, 128, 312, 143), radius=2, fill=(75, 45, 112), outline=VIOLET)
+    draw.text((248, 131), "INSCRIBE", font=small, fill=pale)
 
     PREVIEW.parent.mkdir(parents=True, exist_ok=True)
     image.resize((1110, 792), Image.Resampling.NEAREST).save(PREVIEW)

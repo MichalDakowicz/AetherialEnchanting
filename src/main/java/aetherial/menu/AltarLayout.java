@@ -44,7 +44,8 @@ public final class AltarLayout {
     /** The approved pixel-art panel, with an inset altar chamber and the player's equipment beside the grid. */
     public static final int PANEL_WIDTH = 340;
 
-    public static final int LEFT_MARGIN = 20;
+    /** Text and controls sit ten pixels inside the altar chamber's left edge. */
+    public static final int LEFT_MARGIN = 28;
     public static final int ROW_HEIGHT = 12;
 
     /** The gap above and below a rule. */
@@ -69,7 +70,7 @@ public final class AltarLayout {
     public static final int JEI_RIGHT_INSET = 56;
 
     /** Where either page starts. Both begin at the same y, so switching tabs does not move the eye. */
-    private static final int CONTENT_TOP = 40;
+    private static final int CONTENT_TOP = 45;
 
     /**
      * How many of the item's enchantments the extraction page can show at once.
@@ -91,7 +92,8 @@ public final class AltarLayout {
     private static final int HOTBAR_GAP = 2;
     private static final int INVENTORY_HEIGHT = 4 * SLOT + HOTBAR_GAP;
 
-    private static final int INVENTORY_GAP = 35;
+    /** Leaves the inventory at y=170 while the ritual controls use more of the chamber below. */
+    private static final int INVENTORY_GAP = 25;
 
     private static final int BOTTOM_MARGIN = 20;
 
@@ -136,13 +138,13 @@ public final class AltarLayout {
         return PANEL_WIDTH + TAB_OUTSIDE_GAP;
     }
 
-    /** Top-right in the header. The item the altar is working on, visible from every page. */
+    /** Inset at the chamber's top-right. The worked item stays visible on every page. */
     public static int slotX() {
         return PANEL_WIDTH - LEFT_MARGIN - SLOT;
     }
 
     public static int slotY() {
-        return TAB_ROW_Y;
+        return 25;
     }
 
     /** One role's row on the room page. */
@@ -152,7 +154,7 @@ public final class AltarLayout {
 
     /** The rule between the room's figures and the player's own essence. */
     public static int roomRuleY(int roles) {
-        return CONTENT_TOP + roles * ROW_HEIGHT + SEPARATOR_GAP;
+        return CONTENT_TOP + roles * ROW_HEIGHT + 2 * SEPARATOR_GAP;
     }
 
     public static int essenceY(int roles) {
@@ -167,12 +169,11 @@ public final class AltarLayout {
     /**
      * The price-or-refusal line and the commit button, which share it.
      *
-     * <p>Side by side rather than stacked, and that is the twelve pixels that brought the panel under vanilla's
-     * own tallest. The sentence is left-aligned and the button is right-aligned, so neither has to be sized for
-     * the other.
+     * <p>The sentence and button share a line near the chamber's lower edge, leaving the inventory unchanged.
+     * The sentence is left-aligned and the button is right-aligned.
      */
     public static int actionY() {
-        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 7;
+        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 11;
     }
 
     public static int buttonX() {

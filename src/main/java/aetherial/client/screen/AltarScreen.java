@@ -197,7 +197,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     /** Keep the inscription list and detail column in the same proportions inside the wider altar chamber. */
     private static int inscriptionX(int oldX) {
-        return 22 + Math.round((oldX - 11) * 290.0F / 256.0F);
+        return AltarLayout.LEFT_MARGIN + Math.round((oldX - 11) * 284.0F / 256.0F);
     }
 
     @Override
@@ -701,7 +701,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font, this.title, AltarLayout.LEFT_MARGIN, AltarLayout.titleY(), TEXT);
         graphics.text(this.font,
             Component.translatable("gui.aetherial.altar.tab." + this.page.name().toLowerCase(Locale.ROOT)),
-            AltarLayout.LEFT_MARGIN, 25, 0xFFFFD494);
+            AltarLayout.LEFT_MARGIN, 27, 0xFFFFD494);
 
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
@@ -725,7 +725,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             boolean chosen = this.inscriptionIndex == this.menu.inscriptionCatalog().indexOf(entry);
             if (chosen) {
                 graphics.fill(inscriptionX(11), y - 1, inscriptionX(168), y + 10, 0xFF503467);
-                graphics.fill(inscriptionX(11), y - 1, inscriptionX(13), y + 10, 0xFFD4A9FB);
             }
             String name = this.fitText(entry.value().description().getString(),
                 inscriptionX(152) - inscriptionX(17));
@@ -976,10 +975,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             graphics.fill(CANDIDATE_X, y - 1, FIGURE_RIGHT, y + AltarLayout.ROW_HEIGHT - 1,
                 ticked ? 0xFF2C203E : 0xFF211A30);
         }
-        if (ticked) {
-            graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + 2, y + AltarLayout.ROW_HEIGHT - 1,
-                0xFFD0A7FA);
-        }
         if (tickable) {
             this.extractSelectionBox(graphics, CANDIDATE_X, y + 1, ticked, hovered);
         }
@@ -1032,10 +1027,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.verticalLine(x + 7, y, y + 7, edge);
         if (selected) {
             int mark = 0xFFFFE9B5;
-            graphics.fill(x + 1, y + 3, x + 3, y + 5, mark);
-            graphics.fill(x + 2, y + 4, x + 4, y + 6, mark);
-            graphics.fill(x + 3, y + 3, x + 5, y + 5, mark);
-            graphics.fill(x + 4, y + 2, x + 6, y + 4, mark);
+            graphics.horizontalLine(x + 3, x + 4, y + 1, mark);
+            graphics.horizontalLine(x + 2, x + 5, y + 2, mark);
+            graphics.horizontalLine(x + 1, x + 6, y + 3, mark);
+            graphics.horizontalLine(x + 2, x + 5, y + 4, mark);
+            graphics.horizontalLine(x + 3, x + 4, y + 5, mark);
         }
     }
 
