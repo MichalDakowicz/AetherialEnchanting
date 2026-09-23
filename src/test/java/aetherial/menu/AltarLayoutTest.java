@@ -62,11 +62,13 @@ class AltarLayoutTest {
         assertTrue(AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.EXTRACTION));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.EXTRACTION) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.tabY(AltarLayout.Page.STORAGE));
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.STORAGE) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.ROOM));
     }
 
     @Test
-    @DisplayName("leaves both pages clear of the player's inventory")
+    @DisplayName("leaves every page clear of the player's inventory")
     void neitherPageOverrunsTheInventory() {
         int inventoryTop = AltarLayout.inventoryY(ROLES);
 

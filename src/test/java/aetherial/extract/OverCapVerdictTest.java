@@ -21,8 +21,8 @@ class OverCapVerdictTest {
         return decide(choice, 4, 4, 16);
     }
 
-    private static OverCapVerdict decide(OverCapVerdict.Choice choice, int allowance, int reach, int libraryFree) {
-        return OverCapVerdict.decide(true, choice, allowance, reach, libraryFree,
+    private static OverCapVerdict decide(OverCapVerdict.Choice choice, int allowance, int reach, int blankBooks) {
+        return OverCapVerdict.decide(true, choice, allowance, reach, blankBooks,
             new OverCapVerdict.Price(RICH, 100, RICH, 100));
     }
 
@@ -110,12 +110,12 @@ class OverCapVerdictTest {
     }
 
     @Test
-    @DisplayName("refuses a full library before it takes the stake")
-    void libraryFullBeforePrice() {
+    @DisplayName("refuses a missing blank book before it takes the stake")
+    void blankBookBeforePrice() {
         // Asked even though the ritual may fail, and that is the point: a player who won the roll must never
         // then be told the shelves are full. Section 4 is explicit that a full library refuses rather than
         // overflows, so the refusal has to happen before anything is staked.
-        assertEquals(OverCapVerdict.LIBRARY_FULL, decide(one(), 4, 4, 0));
+        assertEquals(OverCapVerdict.NEEDS_BLANK_BOOK, decide(one(), 4, 4, 0));
     }
 
     @Test

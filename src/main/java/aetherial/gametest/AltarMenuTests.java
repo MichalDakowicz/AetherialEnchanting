@@ -3,13 +3,25 @@ package aetherial.gametest;
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.menu.AltarMenu;
+import aetherial.block.AltarBlockEntity;
+import aetherial.library.LibraryEntry;
+import aetherial.registry.AeBlocks;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
@@ -27,6 +39,7 @@ import aetherial.structure.RoomSurvey;
 public final class AltarMenuTests {
     /** Not a round number and not zero, so a mis-read field is a visibly wrong answer rather than a likely one. */
     private static final int LIBRARY_SIZE = 37;
+    private static final int BLANK_BOOKS = 11;
 
     private AltarMenuTests() {}
 
@@ -34,6 +47,8 @@ public final class AltarMenuTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "altar_menu_survey_survives_the_wire", AltarMenuTests::surveyRoundTrips);
         AeGameTest.register(event, "altar_menu_empty_survey_survives_the_wire", AltarMenuTests::emptyRoundTrips);
+        AeGameTest.register(event, "altar_menu_shift_click_moves_book_to_input", AltarMenuTests::shiftClickMovesToInput);
+        AeGameTest.register(event, "altar_menu_shift_right_click_files_book", AltarMenuTests::shiftRightFiles);
     }
 
     /** Counts and dimmed figures both come back, for every role the mod has. */
@@ -103,6 +118,7 @@ public final class AltarMenuTests {
         // reader which fell out of step with the writer produces a wrong number here instead of a plausible
         // one -- this field is the whole reason the buffer is worth a test a second time.
         buffer.writeVarInt(LIBRARY_SIZE);
+        buffer.writeVarInt(BLANK_BOOKS);
         AltarMenu.writeInscriptionSnapshot(buffer, null);
 
         AltarMenu menu = new AltarMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), buffer);
@@ -110,6 +126,62 @@ public final class AltarMenuTests {
             helper.fail(Component.literal("the library size came back as " + menu.librarySize()
                 + " rather than " + LIBRARY_SIZE));
         }
+        if (menu.blankBooks() != BLANK_BOOKS) {
+            helper.fail(Component.literal("the blank-book count came back as " + menu.blankBooks()
+                + " rather than " + BLANK_BOOKS));
+        }
         return menu.room();
     }
+
+    private static void shiftClickMovesToInput(GameTestHelper helper) {
+        MenuFixture fixture = fixture(helper);
+        fixture.player().getInventory().setItem(9, enchantedBook(helper));
+
+        fixture.menu().clicked(1, 0, ContainerInput.QUICK_MOVE, fixture.player());
+
+        if (!fixture.menu().input().is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
+            helper.fail(Component.literal("primary Shift-click did not move the book into the altar slot"));
+        }
+        if (!fixture.altar().library(helper.getLevel()).isEmpty()) {
+            helper.fail(Component.literal("primary Shift-click filed the book instead of moving it"));
+        }
+        helper.succeed();
+    }
+
+    private static void shiftRightFiles(GameTestHelper helper) {
+        MenuFixture fixture = fixture(helper);
+        fixture.player().getInventory().setItem(9, enchantedBook(helper));
+
+        fixture.menu().clicked(1, 1, ContainerInput.QUICK_MOVE, fixture.player());
+
+        if (!fixture.player().getInventory().getItem(9).isEmpty()) {
+            helper.fail(Component.literal("secondary Shift-click did not consume the filed book"));
+        }
+        if (fixture.altar().library(helper.getLevel())
+                .count(new LibraryEntry("minecraft:sharpness", 3)) != 1) {
+            helper.fail(Component.literal("secondary Shift-click did not file Sharpness III"));
+        }
+        if (!fixture.menu().input().isEmpty()) {
+            helper.fail(Component.literal("secondary Shift-click moved the book into the altar slot"));
+        }
+        helper.succeed();
+    }
+
+    private static MenuFixture fixture(GameTestHelper helper) {
+        BlockPos altarPos = new BlockPos(1, 1, 1);
+        helper.setBlock(altarPos, AeBlocks.ALTAR.get());
+        helper.setBlock(altarPos.offset(0, 0, 2), AeBlocks.SHELF.get());
+        AltarBlockEntity altar = helper.getBlockEntity(altarPos, AltarBlockEntity.class);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AltarMenu menu = (AltarMenu) altar.createMenu(1, player.getInventory(), player);
+        return new MenuFixture(altar, player, menu);
+    }
+
+    private static ItemStack enchantedBook(GameTestHelper helper) {
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        return EnchantmentHelper.createBook(new EnchantmentInstance(sharpness, 3));
+    }
+
+    private record MenuFixture(AltarBlockEntity altar, Player player, AltarMenu menu) {}
 }

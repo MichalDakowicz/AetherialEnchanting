@@ -19,6 +19,7 @@ class CurseVerdictTest {
 
     private static CurseVerdict decide(CurseVerdict.Choice choice, CurseFate fate, int obelisks, int libraryFree) {
         return CurseVerdict.decide(true, choice, fate, obelisks, libraryFree,
+            16,
             new CurseVerdict.Price(RICH, 60, RICH, 320));
     }
 
@@ -36,7 +37,7 @@ class CurseVerdictTest {
     @Test
     @DisplayName("asks for an item before anything else")
     void itemFirst() {
-        assertEquals(CurseVerdict.NOTHING_IN_SLOT, CurseVerdict.decide(false, one(), CurseFate.TO_LIBRARY, 0, 0,
+        assertEquals(CurseVerdict.NOTHING_IN_SLOT, CurseVerdict.decide(false, one(), CurseFate.TO_LIBRARY, 0, 0, 0,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
@@ -63,7 +64,7 @@ class CurseVerdictTest {
         // is impossible -- and it is the cruellest sentence the mod can produce, so it has to be the first one
         // said rather than the last.
         CurseVerdict.Choice locked = new CurseVerdict.Choice(1, 1, 1, true);
-        assertEquals(CurseVerdict.LOCKED, CurseVerdict.decide(true, locked, CurseFate.TO_LIBRARY, 0, 0,
+        assertEquals(CurseVerdict.LOCKED, CurseVerdict.decide(true, locked, CurseFate.TO_LIBRARY, 0, 0, 0,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
@@ -96,6 +97,18 @@ class CurseVerdictTest {
     }
 
     @Test
+    @DisplayName("the book fate needs an ordinary book but the other fates do not")
+    void blankBookOnlyMattersWhenBooking() {
+        CurseVerdict.Price rich = new CurseVerdict.Price(RICH, 60, RICH, 320);
+        assertEquals(CurseVerdict.NEEDS_BLANK_BOOK,
+            CurseVerdict.decide(true, one(), CurseFate.TO_BOOK, 4, 16, 0, rich));
+        assertEquals(CurseVerdict.ALLOWED,
+            CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16, 0, rich));
+        assertEquals(CurseVerdict.ALLOWED,
+            CurseVerdict.decide(true, one(), CurseFate.DESTROYED, 4, 16, 0, rich));
+    }
+
+    @Test
     @DisplayName("keeps the two conserving fates together and the destroying one apart")
     void conservationIsThePairing() {
         // The line the mod's own rule is drawn along, asserted so that adding a fourth fate has to decide which
@@ -108,16 +121,16 @@ class CurseVerdictTest {
     @Test
     @DisplayName("says what is true of the room before what is true of the pockets")
     void roomBeforePockets() {
-        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 0, 16,
+        assertEquals(CurseVerdict.NEEDS_WARDING_OBELISK, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 0, 16, 16,
             new CurseVerdict.Price(0, 60, 0, 320)));
     }
 
     @Test
     @DisplayName("names the essence shortfall before the experience one")
     void essenceBeforeExperience() {
-        assertEquals(CurseVerdict.NOT_ENOUGH_ESSENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16,
+        assertEquals(CurseVerdict.NOT_ENOUGH_ESSENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16, 16,
             new CurseVerdict.Price(0, 60, 0, 320)));
-        assertEquals(CurseVerdict.NOT_ENOUGH_EXPERIENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16,
+        assertEquals(CurseVerdict.NOT_ENOUGH_EXPERIENCE, CurseVerdict.decide(true, one(), CurseFate.TO_LIBRARY, 4, 16, 16,
             new CurseVerdict.Price(RICH, 60, 0, 320)));
     }
 }

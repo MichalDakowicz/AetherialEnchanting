@@ -20,7 +20,7 @@ unrelated blocks, and every feature is the same verb at a different setting:
 
 | Feature | The same verb |
 | --- | --- |
-| Strip an enchantment to a book | extract: item → library |
+| Strip an enchantment to a book | extract: item → physical enchanted book |
 | Split a multi-enchantment book | extract, one at a time |
 | Enchantment storage | the library is *where extracted enchantments live* |
 | Apply a stored enchantment | inject: library → item |
@@ -109,7 +109,7 @@ load-bearing rather than optional:
   fit on a screen**: an automatically scaled window guarantees only 320×240, vanilla's tallest container is
   222, and a panel that grew a line per *absent* role reached 384 — giving a player in a bare room the tallest
   screen at the exact moment they had the least to look at. Nothing was cut; the qualifier moved.
-- **The altar's screen is tabbed**, one page for the room and one per ritual. That follows from the same
+- **The altar's screen is tabbed**, with Room, Book Storage, Extraction and Inscription pages. That follows from the same
   arithmetic: the room panel, one ritual and the player's own inventory come to more than 240 stacked, and any
   two of them fit. It is also the shape section 3 needs for the rituals still to be built, so it is built once
   rather than retrofitted around each of them.
@@ -179,8 +179,10 @@ lose things.
 **Enchantments are stored as searchable data, not as stacks of books.** This matches the essence pool being
 GUI-stored rather than an item, and it is what makes storage a *system* instead of a container.
 
-A book is the **transport format, not the storage format** — minted on demand when the player wants to carry an
-enchantment out or hand it to someone. A library holding a thousand enchantments is a list that can be searched
+A book is the **transport format, not the storage format**. Extraction consumes an ordinary book from nearby
+Ritual Book Storage and returns a one-enchantment book to the player's inventory. The altar's Book Storage tab
+shows the nearby ordinary-book supply, shelved total and capacity, plus scrollable counts for every stored
+enchantment. A library holding a thousand enchantments is a list that can be searched
 and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
 
 **The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
@@ -189,8 +191,8 @@ makes capacity mean what section 14 says it means — shelves hold a number of *
 identity, not a quantity**: nothing merges two IVs into a V, because the mod runs on transfer (section 1) and
 extraction is lossless (section 5). **Capacity is not stored in it**, but passed in at the moment of an add,
 because capacity is derived from the room and holding a copy would be caching something already saved.
-**A library over its capacity is a legal state**: break shelves and it keeps everything and merely refuses to
-take more, since destroying the overflow would break the conservation rule section 6 relies on.
+**A library over its capacity is a legal state**: a capacity-rule change keeps everything and merely refuses to
+take more. Physically breaking a shelf returns that shelf's contents as enchanted-book drops.
 
 **The books are in the shelves. The altar is only the surface** (settled 2026-09-21). Your library room is a
 place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking an
@@ -207,20 +209,19 @@ satisfy the arithmetic while defeating the reason for it. Each shelf enforces th
 keeps the room's total honest without anyone adding the shelves up and comparing.
 
 **One book goes on one shelf**, and the altar files into the first shelf with room in the scan's own order. Not
-spread evenly: a player's books then fill the same shelves in the same order every time, so losing a shelf has a
-predictable cost rather than taking a random scattering of everything they own — and spreading would mean one
-broken shelf damages every kind at once. A player never sees the distribution, which is the point; six shelves
+spread evenly: a player's books then fill the same shelves in the same order every time, so breaking a shelf
+returns a predictable group rather than a random scattering of everything they own — and spreading would mean
+one broken shelf spills every kind at once. A player never sees the distribution, which is the point; six shelves
 with six screens would be the wall of chests this section exists to avoid.
 
 **The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
 and a failed decode reaches the block entity as "nothing stored" — indistinguishable from a shelf that never
 held anything, which is the contents gone. One malformed row costs that row.
 
-⚠ **What a broken *shelf* does with its books is not decided.** Dropping them as minted books is the option
-that fits — a book is this section's transport format, and section 6 conserves enchantment substance unless
-someone chooses otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet
-reachable, because **nothing can file anything into a library**: the extraction ritual of section 5 does not
-exist. It has to be answered before filing is built.
+**Breaking a shelf drops every stored entry as a physical enchanted book.** A book is this section's transport
+format, and section 6 conserves enchantment substance unless someone chooses otherwise, so relocating storage
+never silently deletes its contents. Filing is reachable from the open altar: **Shift-right-click an enchanted book to file every stored enchantment
+atomically**. Ordinary Shift-click keeps its container meaning and moves the book into the altar input slot.
 
 ---
 
@@ -265,7 +266,8 @@ matters: `steps(UNBINDING_STONE)`, the same whole-steps curve Braziers use for o
 one enchantment per ritual, so the role means something from the first block placed and keeps meaning something
 after the fourth. A room with none can take nothing at all.
 
-The library's free space is the other limit, and the tighter of the two binds.
+Available ordinary books are the other limit. Each enchantment pulled consumes one book and returns one
+enchanted book to the player; extraction never silently files it into a shelf.
 
 ### What the altar refuses, and in what order
 
@@ -279,8 +281,8 @@ Two orderings inside that were chosen rather than fallen into:
 - **A curse is named before an over-cap level.** Both are "not through this door" and each has a different other
   door; the curse goes first because it is the one a player most often selects by accident, having ticked
   everything on a found item.
-- **A full library is named before "too many chosen".** Unticking cannot fix a library with no room in it, so
-  offering that as the fix is the same mistake as telling someone to build a Brazier that would not have helped.
+- **No blank books is named before "too many chosen".** Unticking cannot fix empty Book Storage, so offering
+  that as the fix is the same mistake as telling someone to build a Brazier that would not have helped.
 
 **An item whose every enchantment is refused is told why, not told it is empty.** A cursed-only sword used to
 answer "nothing on this to take", which is false in the way that matters: there *is* something on it, and the
@@ -308,7 +310,7 @@ they will actually take it.
 
 #### It is built, and here is what the paragraphs above turned into
 
-**The player is never in a mode.** There is no toggle and no third tab: the operation is *derived from the rows
+**The player is never in a mode.** There is no ritual-mode toggle or separate over-cap page: the operation is *derived from the rows
 that are ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of
 every accidental gamble ever shipped, and the alternative chosen instead of a confirmation dialog is that the
 button's **label**, the **price** and the **stated odds** all change in front of the player before they can
@@ -350,11 +352,11 @@ which was a rule this file's author inferred and the user then overturned; this 
 actually contains. If a perfectly safe ritual is ever wanted, that constant is where the decision lands and
 these paragraphs have to change with it.
 
-**The order of operations is the whole of the correctness.** Decide against the real world, file into the
-library (reversible), take the price, *then* roll. Rolling last is not cosmetic: rolling first and paying after
+**The order of operations is the whole of the correctness.** Decide against the real world and verify a blank
+book is available, take the price, *then* roll; only success consumes the book and creates the enchanted
+transport book. Rolling last is not cosmetic: rolling first and paying after
 would mean a failed roll followed by a purse that refuses — a ritual that failed and cost nothing, which is a
-free retry and therefore no gamble at all. Filing before charging means a room a shelf short of what the count
-said costs the player nothing. Every ordering that is not this one leaks somewhere.
+free retry and therefore no gamble at all. Every ordering that is not this one leaks somewhere.
 
 **Failure is told, not shown, and that is labelled a placeholder.** §3 requires the ritual to close the screen
 and play out in the world, where the loss is visible; none of that staging exists. The alternative to an
@@ -444,7 +446,7 @@ cannot happen trains players to ignore warnings.
 
 **"Moved" is two fates, not one, and the player picks between them** (settled 2026-09-22). This section says
 *moved* and describes the player *holding a cursed book*; section 4 says a book is the **transport format, not
-the storage format**, minted on demand. Read together those are two destinations for one verb, and the user's
+the storage format**, made from an ordinary book. Read together those are two destinations for one verb, and the user's
 answer was that **the choice is the player's, in the GUI**. So the altar offers three: **to the shelves**, **onto
 a book**, or **destroyed**.
 
@@ -453,15 +455,16 @@ different moments: a curse pulled off gear you are about to wear wants filing an
 mean to sell or bury has to be something you can carry. An altar that picked one would be making a logistics
 decision for the player every single time.
 
-**Minting needs no item of this mod's own**, which an earlier note in this repo got wrong. Vanilla's enchanted
-book carries any enchantment — curses included — in `STORED_ENCHANTMENTS`, and `EnchantmentHelper.createBook`
-mints one; `ItemStack.enchant` routes to the stored component on an `ENCHANTED_BOOK` rather than to
+**Book output needs no custom item**, but it consumes one ordinary book from nearby Book Storage. Vanilla's
+enchanted book carries any enchantment — curses included — in `STORED_ENCHANTMENTS`, and
+`EnchantmentHelper.createBook` loads one; `ItemStack.enchant` routes to the stored component on an `ENCHANTED_BOOK` rather than to
 `ENCHANTMENTS`, which is exactly what makes the book **cargo rather than a cursed book that curses its
 holder**. What that earlier note had confused this with is §10's aetherial *tomes*, which are a reagent and a
 different thing. A gametest asserts the distinction, because the two would look identical in a screenshot.
 
 **Only one of the three needs shelf space**, which is what gives `LIBRARY_FULL` its conditional shape — and
-**a book is the fate that still works in a room with no library at all**. That matters more than it sounds: it
+**a book is the fate that still works in a room with no library at all, provided Book Storage has a blank**.
+That matters more than it sounds: it
 is what stops the Warding Obelisk being useless without the Aetherial Shelf, which §14 never asks for.
 
 **The fate is a four-state click on the row, and there is no mode toggle anywhere on this screen.** A cursed row

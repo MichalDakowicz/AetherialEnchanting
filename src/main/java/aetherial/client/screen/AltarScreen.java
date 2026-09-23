@@ -49,7 +49,9 @@ import aetherial.extract.ExperiencePoints;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.OverCapVerdict;
+import aetherial.library.AeLibrary;
 import aetherial.library.Library;
+import aetherial.library.LibraryEntry;
 import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarMenu;
 import aetherial.ritual.RitualRisk;
@@ -57,7 +59,7 @@ import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
 /**
- * The altar's screen: the room, extraction and Inscription, on three pages.
+ * The altar's screen: the room, book storage, extraction and Inscription, on four pages.
  *
  * <p><b>Tabbed pages because the room and rituals do not fit together in 240 pixels.</b> {@link AltarLayout} carries that
  * arithmetic, and the first version of this screen was half again too tall for any scaled window. The tab strip
@@ -179,6 +181,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
+    private int storageScroll;
     private int inscriptionIndex = -1;
     private int inscriptionLevel = 1;
     private AeInscription.Source inscriptionSource = AeInscription.Source.CRAFT;
@@ -461,6 +464,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.curseFate,
             room.steps(ComponentRole.WARDING_OBELISK),
             Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeCurseRemoval.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -475,13 +479,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private ExtractionVerdict verdict() {
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
         RoomSurvey room = this.menu.room();
-        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
 
         return ExtractionVerdict.decide(
             !this.menu.input().isEmpty(),
             AeExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
-            Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -496,14 +499,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private OverCapVerdict ritualVerdict() {
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
         RoomSurvey room = this.menu.room();
-        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
 
         return OverCapVerdict.decide(
             !this.menu.input().isEmpty(),
             AeOverCapExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -619,6 +621,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (this.page == AltarLayout.Page.STORAGE
+                && mouseX >= this.leftPos + AltarLayout.LEFT_MARGIN
+                && mouseX < this.leftPos + FIGURE_RIGHT
+                && mouseY >= this.topPos + 74 && mouseY < this.topPos + 146) {
+            this.storageScroll = Math.clamp(this.storageScroll - (int) Math.signum(deltaY),
+                0, Math.max(0, this.menu.library().distinct() - 6));
+            return true;
+        }
         if (this.page == AltarLayout.Page.INSCRIPTION && mouseX >= this.leftPos + inscriptionX(12)
                 && mouseX < this.leftPos + inscriptionX(168) && mouseY >= this.topPos + 62
                 && mouseY < this.topPos + 112) {
@@ -708,10 +718,57 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
+        } else if (this.page == AltarLayout.Page.STORAGE) {
+            this.extractStorage(graphics);
         } else if (this.page == AltarLayout.Page.EXTRACTION) {
             this.extractRitual(graphics, mouseX, mouseY);
         } else {
             this.extractInscription(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Nearby ordinary-book stock and every enchanted book held in the room's shelves. */
+    private void extractStorage(GuiGraphicsExtractor graphics) {
+        int capacity = this.menu.room().capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.ordinary"),
+            AltarLayout.LEFT_MARGIN, 45, TEXT);
+        this.extractFigure(graphics,
+            Component.translatable("gui.aetherial.altar.storage.ordinary_count", this.menu.blankBooks()),
+            45, TEXT);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.enchanted"),
+            AltarLayout.LEFT_MARGIN, 57, TEXT);
+        this.extractFigure(graphics,
+            Component.translatable("gui.aetherial.altar.storage.enchanted_count",
+                this.menu.library().size(), capacity),
+            57, this.menu.library().isOverCapacity(capacity) ? 0xFFFF8E86 : TEXT);
+
+        graphics.horizontalLine(AltarLayout.LEFT_MARGIN, FIGURE_RIGHT - 1, 70, SEPARATOR_DARK);
+        graphics.horizontalLine(AltarLayout.LEFT_MARGIN, FIGURE_RIGHT - 1, 71, SEPARATOR_LIGHT);
+
+        List<LibraryEntry> entries = this.menu.library().entries();
+        int scroll = Math.min(this.storageScroll, Math.max(0, entries.size() - 6));
+        if (entries.isEmpty()) {
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.empty"),
+                AltarLayout.LEFT_MARGIN, 79, TEXT_ABSENT);
+            return;
+        }
+        for (int row = 0; row < 6 && scroll + row < entries.size(); row++) {
+            LibraryEntry entry = entries.get(scroll + row);
+            int y = 77 + row * AltarLayout.ROW_HEIGHT;
+            Component name = AeLibrary.displayName(this.player.level().registryAccess(), entry);
+            graphics.text(this.font, this.fitText(name.getString(), 230),
+                AltarLayout.LEFT_MARGIN, y, TEXT);
+            this.extractFigure(graphics, Component.literal("×" + this.menu.library().count(entry)), y, TEXT);
+        }
+        if (entries.size() > 6) {
+            int trackTop = 77;
+            int trackHeight = 68;
+            int thumbHeight = Math.max(7, 6 * trackHeight / entries.size());
+            int thumbY = trackTop + scroll * (trackHeight - thumbHeight) / (entries.size() - 6);
+            graphics.fill(FIGURE_RIGHT - 3, trackTop, FIGURE_RIGHT - 1, trackTop + trackHeight,
+                0xFF3D2D53);
+            graphics.fill(FIGURE_RIGHT - 4, thumbY, FIGURE_RIGHT, thumbY + thumbHeight,
+                0xFFB982E8);
         }
     }
 

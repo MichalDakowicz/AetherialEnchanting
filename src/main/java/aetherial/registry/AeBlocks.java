@@ -11,6 +11,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlock;
+import aetherial.block.BookStorageBlock;
 import aetherial.block.PedestalBlock;
 import aetherial.block.ShelfBlock;
 import aetherial.structure.ComponentRole;
@@ -107,6 +108,16 @@ public final class AeBlocks {
                     .mapColor(MapColor.COLOR_LIGHT_BLUE)
                     .strength(3.5F)
                     .sound(SoundType.AMETHYST));
+
+    /** Blank-book supply for extraction. It is auxiliary storage, not another power contribution. */
+    public static final DeferredBlock<BookStorageBlock> BOOK_STORAGE = registerWithItem(
+            "book_storage",
+            BookStorageBlock::new,
+            properties -> properties
+                    .mapColor(MapColor.WOOD)
+                    .strength(2.0F)
+                    .sound(SoundType.WOOD)
+                    .ignitedByLava());
 
     /**
      * Every component block, by the role it fills. <b>{@link ComponentRole#AMBIENCE} is absent</b> — the cheap

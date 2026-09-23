@@ -44,8 +44,8 @@ import aetherial.structure.RoomSurvey;
  *
  * <ol>
  *   <li><b>Decide</b> against the real world, never against the check a client made a round trip ago.
- *   <li><b>File into the library</b> when the fate is {@link CurseFate#MOVED}, because that step is reversible
- *       and a room a shelf short of what the count said must cost the player nothing.
+ *   <li><b>Reserve the destination</b>: file reversibly for {@link CurseFate#TO_LIBRARY}, or verify an ordinary
+ *       book remains available for {@link CurseFate#TO_BOOK}.
  *   <li><b>Take the price.</b> The purse can still refuse though the verdict passed.
  *   <li><b>Roll to fail</b>, and only then <b>roll to lock</b>.
  * </ol>
@@ -128,6 +128,7 @@ public final class AeCurseRemoval {
             fate,
             room.steps(ComponentRole.WARDING_OBELISK),
             Math.max(0, altar.libraryCapacity(level) - library.size()),
+            altar.blankBooks(level),
             priceOf(purse, chosen));
     }
 
@@ -151,14 +152,16 @@ public final class AeCurseRemoval {
 
         // Conservation first, and only when the player asked for the shelf. Held before the stake is placed so
         // that a shelf which filled up between the verdict and now costs nothing rather than costing a ritual
-        // price for a curse with nowhere to go. TO_BOOK needs no such reservation: a book is minted out of
-        // nothing at the end, so there is no resource to hold and nothing to give back if the roll is lost.
+        // price for a curse with nowhere to go. TO_BOOK instead verifies an ordinary book is still available;
+        // it is consumed only after a successful roll.
         boolean filed = false;
         if (fate.needsLibrarySpace()) {
             if (!altar.file(level, entry)) {
                 return Result.refused(CurseVerdict.LIBRARY_FULL);
             }
             filed = true;
+        } else if (fate == CurseFate.TO_BOOK && altar.blankBooks(level) <= 0) {
+            return Result.refused(CurseVerdict.NEEDS_BLANK_BOOK);
         }
 
         int obeliskSteps = altar.survey(level).steps(ComponentRole.WARDING_OBELISK);
@@ -212,6 +215,9 @@ public final class AeCurseRemoval {
         ItemStack minted = fate == CurseFate.TO_BOOK
             ? EnchantmentHelper.createBook(new EnchantmentInstance(candidate.enchantment(), candidate.level()))
             : ItemStack.EMPTY;
+        if (!minted.isEmpty() && !altar.consumeBlankBooks(level, 1)) {
+            throw new IllegalStateException("blank book disappeared during one curse removal");
+        }
         return new Result(CurseVerdict.ALLOWED, true, true, false, minted);
     }
 }

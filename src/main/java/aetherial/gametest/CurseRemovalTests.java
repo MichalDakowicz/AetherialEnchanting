@@ -20,6 +20,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
 import aetherial.curse.AeCurseLock;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
@@ -152,6 +153,9 @@ public final class CurseRemovalTests {
         }
         if (!book.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
             helper.fail(Component.literal("the book was enchanted rather than loaded -- it would curse its holder"));
+        }
+        if (altar.blankBooks(level) != 15) {
+            helper.fail(Component.literal("minting the curse did not consume one ordinary book"));
         }
 
         // Nothing reached the shelves. Minting and filing are alternatives, not a pair.
@@ -383,6 +387,9 @@ public final class CurseRemovalTests {
         for (int i = 0; i < shelves; i++) {
             helper.setBlock(at.offset(0, 0, 2 + i), AeBlocks.SHELF.get());
         }
+        BlockPos storagePos = at.offset(-2, 0, 0);
+        helper.setBlock(storagePos, AeBlocks.BOOK_STORAGE.get());
+        helper.getBlockEntity(storagePos, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, 16));
         return helper.getBlockEntity(at, AltarBlockEntity.class);
     }
 

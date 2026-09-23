@@ -8,9 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
-import aetherial.library.AeLibrary;
-import aetherial.library.Library;
-import aetherial.library.LibraryEntry;
 import aetherial.ritual.AeRitualDice;
 import aetherial.ritual.RitualRisk;
 import aetherial.structure.ComponentRole;
@@ -18,7 +15,7 @@ import aetherial.structure.RoomSurvey;
 
 /**
  * Section 5's <b>over-cap extraction ritual</b>, as it happens in a world: one borrowed level comes off an
- * item and into the library, for several times an ordinary price, and it can fail.
+ * item onto an enchanted transport book, for several times an ordinary price, and it can fail.
  *
  * <p>Ordinary extraction has refused an over-cap level since it was written, naming this operation as the door
  * to use instead. This is that door.
@@ -40,13 +37,10 @@ import aetherial.structure.RoomSurvey;
  *   <li><b>Decide</b>, against the real world. The screen's verdict was reached on a client's copy of it one
  *       network round trip ago, and a write path that trusts that is the shape of every duplication exploit
  *       ever shipped.
- *   <li><b>File into the library</b>, which is reversible with {@code altar.take}. Done before anything is
- *       charged so that a room a shelf short of what the count said — two players at two altars sharing one
- *       room — costs the player nothing.
- *   <li><b>Take the price.</b> The purse can still refuse though the verdict passed, because the balance it
- *       read is a moment old. The filing is undone and nothing has happened.
- *   <li><b>Roll.</b> Only now, with the price taken and the shelf space held. A failure here undoes the filing
- *       and <i>keeps the payment</i>, which is the one outcome on this list that is a feature.
+ *   <li><b>Verify a blank book</b> is available. A stale screen snapshot must be a free refusal.
+ *   <li><b>Take the price.</b> The purse can still refuse though the verdict passed.
+ *   <li><b>Roll.</b> Only now, with the price taken. Failure keeps the payment and the blank book; success
+ *       consumes the book and returns it loaded with the enchantment.
  * </ol>
  *
  * <p><b>Rolling last is not cosmetic.</b> Rolling first and paying after would mean a failed roll followed by a
@@ -138,14 +132,12 @@ public final class AeOverCapExtraction {
     public static OverCapVerdict verdict(ServerLevel level, AltarBlockEntity altar, Purse purse, ItemStack stack,
                                          List<AeExtraction.Candidate> chosen) {
         RoomSurvey room = altar.survey(level);
-        Library library = altar.library(level);
-
         return OverCapVerdict.decide(
             !stack.isEmpty(),
             choiceOf(AeExtraction.candidates(stack), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            Math.max(0, altar.libraryCapacity(level) - library.size()),
+            altar.blankBooks(level),
             priceOf(purse, chosen));
     }
 
@@ -165,16 +157,11 @@ public final class AeOverCapExtraction {
         // One, by OverCapVerdict.ONE_AT_A_TIME. Read as the first rather than asserted on, because a verdict
         // that let two through would be a bug in the verdict and failing here would report it as a crash.
         AeExtraction.Candidate candidate = chosen.getFirst();
-        LibraryEntry entry = AeLibrary.entryOf(candidate.enchantment(), candidate.level());
-
-        // Held before the stake is placed, so that a shelf that filled up between the verdict and now costs the
-        // player nothing rather than costing them a ritual price for a book with nowhere to go.
-        if (!altar.file(level, entry)) {
-            return Result.refused(OverCapVerdict.LIBRARY_FULL);
+        if (altar.blankBooks(level) <= 0) {
+            return Result.refused(OverCapVerdict.NEEDS_BLANK_BOOK);
         }
 
         if (!purse.take(essenceFor(chosen), experienceFor(chosen))) {
-            altar.take(level, entry);
             return Result.refused(OverCapVerdict.NOT_ENOUGH_ESSENCE);
         }
 
@@ -183,10 +170,11 @@ public final class AeOverCapExtraction {
         // therefore no gamble at all.
         double chance = failureChance(altar.survey(level), chosen);
         if (RitualRisk.fails(chance, AeRitualDice.of(level).getAsDouble())) {
-            // The filing is undone and the payment is not. Section 5, verbatim: nothing is removed and nothing
-            // is destroyed, and the player loses the XP and essence the ritual cost.
-            altar.take(level, entry);
             return new Result(OverCapVerdict.ALLOWED, true, false, chance);
+        }
+
+        if (!altar.consumeBlankBooks(level, 1)) {
+            throw new IllegalStateException("blank book disappeared during one over-cap extraction");
         }
 
         ItemEnchantments.Mutable remaining =

@@ -25,11 +25,10 @@ import java.util.TreeMap;
  * {@code AltarBlockEntity} refuses to make with the survey for the same reason. So {@link #add} is told the
  * capacity at the moment it is asked, and nothing else here needs to know it.
  *
- * <p><b>Breaking shelves never destroys anything.</b> A library over its capacity is a legal state: it keeps
- * everything it holds and simply refuses to take more until it is under again. The alternative — dropping or
- * deleting the overflow — would break the mod's own rule that enchantment substance is conserved unless someone
- * decides otherwise and pays for it (section 6), and "your library shrank and some books are gone" is the
- * outcome section 14 says nobody would accept.
+ * <p><b>A lower capacity never destroys entries inside a library value.</b> A library over its capacity is a
+ * legal state: it keeps everything it holds and simply refuses to take more until it is under again. A shelf
+ * being mined is handled one layer above this value and returns its entries as physical enchanted-book drops;
+ * this rule protects old saves and datapack/config changes that lower capacity without a physical shelf break.
  *
  * <p>Immutable, like {@code Integrity} and {@code Essence}: every change hands back a new library, so a caller
  * that fails to store the result has changed nothing rather than half of something. Deliberately free of

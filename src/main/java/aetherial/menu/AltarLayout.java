@@ -99,10 +99,13 @@ public final class AltarLayout {
 
     private AltarLayout() {}
 
-    /** The three pages, in the order their icons sit on the outer rail. */
+    /** The four pages, in the order their icons sit on the outer rail. */
     public enum Page {
         /** Section 2's structure panel: what the room contains, and what obstruction has cost it. */
         ROOM,
+
+        /** Ordinary ritual-book supply and the searchable enchantments held by nearby shelves. */
+        STORAGE,
 
         /** Section 5's ritual: the item, its enchantments, the price, the commit. */
         EXTRACTION,

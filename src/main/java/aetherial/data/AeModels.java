@@ -4,8 +4,10 @@ import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.data.PackOutput;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import aetherial.AetherialEnchanting;
 import aetherial.registry.AeBlocks;
+import aetherial.registry.AeItems;
 
 /**
  * Blockstates and item models.
@@ -29,5 +31,7 @@ public class AeModels extends ModelProvider {
     protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
         blockModels.createTrivialCube(AeBlocks.ALTAR.get());
         AeBlocks.BY_ROLE.values().forEach(block -> blockModels.createTrivialCube(block.get()));
+        blockModels.createTrivialCube(AeBlocks.BOOK_STORAGE.get());
+        itemModels.generateFlatItem(AeItems.AETHERIAL_TOME.get(), ModelTemplates.FLAT_ITEM);
     }
 }

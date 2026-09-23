@@ -7,6 +7,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
 import aetherial.block.PedestalBlockEntity;
 import aetherial.block.ShelfBlockEntity;
 
@@ -43,6 +44,10 @@ public final class AeBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PedestalBlockEntity>> PEDESTAL =
             BLOCK_ENTITIES.register("pedestal",
                     () -> new BlockEntityType<>(PedestalBlockEntity::new, AeBlocks.PEDESTAL.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BookStorageBlockEntity>> BOOK_STORAGE =
+            BLOCK_ENTITIES.register("book_storage",
+                    () -> new BlockEntityType<>(BookStorageBlockEntity::new, AeBlocks.BOOK_STORAGE.get()));
 
     private AeBlockEntities() {}
 }

@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -21,10 +22,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ArmorSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.resources.Identifier;
 
 import aetherial.block.AltarBlockEntity;
@@ -34,6 +40,7 @@ import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
+import aetherial.library.AeLibrary;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
@@ -137,6 +144,7 @@ public class AltarMenu extends AbstractContainerMenu {
      * times a constant — so only the used half travels.
      */
     private final int librarySize;
+    private final int blankBooks;
     private final AeInscription.Offerings offerings;
     private final Library library;
     private final RegistryAccess registries;
@@ -154,16 +162,22 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Server side: built from the altar's cached survey and its shelves. */
     public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
                      int librarySize) {
-        this(containerId, inventory, access, room, librarySize,
+        this(containerId, inventory, access, room, librarySize, 0,
             new AeInscription.Offerings(0, 0, 0, 0), Library.EMPTY);
     }
 
     public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
                      int librarySize, AeInscription.Offerings offerings, Library library) {
+        this(containerId, inventory, access, room, librarySize, 0, offerings, library);
+    }
+
+    public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
+                     int librarySize, int blankBooks, AeInscription.Offerings offerings, Library library) {
         super(AeMenus.ALTAR.get(), containerId);
         this.access = access;
         this.room = room;
         this.librarySize = librarySize;
+        this.blankBooks = blankBooks;
         this.offerings = offerings;
         this.library = library;
         this.registries = inventory.player.level().registryAccess();
@@ -223,7 +237,7 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */
     public AltarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer),
-            buffer.readVarInt(), readOfferings(buffer), readLibrary(buffer));
+            buffer.readVarInt(), buffer.readVarInt(), readOfferings(buffer), readLibrary(buffer));
     }
 
     /** What the panel draws. Never null; an altar in a bare room answers zero to everything. */
@@ -234,6 +248,11 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Books already shelved, as of opening. See the field's javadoc for why this is a snapshot. */
     public int librarySize() {
         return this.librarySize;
+    }
+
+    /** Ordinary books available to become enchanted transport books when the screen opened. */
+    public int blankBooks() {
+        return this.blankBooks;
     }
 
     public AeInscription.Offerings offerings() {
@@ -342,6 +361,9 @@ public class AltarMenu extends AbstractContainerMenu {
                 moved = this.ritual(serverLevel, altar, serverPlayer, stack, chosen);
             } else {
                 moved = AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
+                if (moved) {
+                    this.giveEnchantedBooks(serverPlayer, chosen);
+                }
             }
 
             // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
@@ -410,7 +432,21 @@ public class AltarMenu extends AbstractContainerMenu {
                 ? "message.aetherial.ritual.succeeded"
                 : "message.aetherial.ritual.failed"), true);
         }
+        if (result.succeeded()) {
+            this.giveEnchantedBooks(player, chosen);
+        }
         return result.succeeded();
+    }
+
+    /** Gives one physical transport book per extracted enchantment, dropping only when inventory is full. */
+    private void giveEnchantedBooks(ServerPlayer player, List<AeExtraction.Candidate> chosen) {
+        for (AeExtraction.Candidate candidate : chosen) {
+            ItemStack book = EnchantmentHelper.createBook(
+                new EnchantmentInstance(candidate.enchantment(), candidate.level()));
+            if (!player.getInventory().add(book)) {
+                player.drop(book, false);
+            }
+        }
     }
 
     /**
@@ -483,6 +519,48 @@ public class AltarMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
+    }
+
+    /** Shift-right-click files an enchanted book; ordinary Shift-click still uses quick move. */
+    @Override
+    public void clicked(int slotIndex, int buttonNum, ContainerInput input, Player player) {
+        if (input == ContainerInput.QUICK_MOVE && buttonNum == 1
+                && slotIndex > INPUT_SLOT && slotIndex < this.slots.size()
+                && this.slots.get(slotIndex).getItem().is(Items.ENCHANTED_BOOK)) {
+            if (!player.level().isClientSide()) {
+                this.fileBook(player, this.slots.get(slotIndex));
+            }
+            return;
+        }
+        super.clicked(slotIndex, buttonNum, input, player);
+    }
+
+    private void fileBook(Player player, Slot slot) {
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
+                return;
+            }
+            ItemStack book = slot.getItem();
+            ItemEnchantments enchantments =
+                book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            List<LibraryEntry> entries = new ArrayList<>(enchantments.size());
+            for (Holder<Enchantment> enchantment : enchantments.keySet()) {
+                entries.add(AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment)));
+            }
+            if (entries.isEmpty() || !altar.fileAll(level, entries)) {
+                player.sendSystemMessage(Component.translatable("message.aetherial.library.full"));
+                return;
+            }
+            book.shrink(1);
+            if (book.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+            this.broadcastChanges();
+            player.sendSystemMessage(Component.translatable("message.aetherial.library.filed_book"));
+        });
     }
 
     /**

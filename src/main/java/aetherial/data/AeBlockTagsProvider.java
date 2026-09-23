@@ -50,7 +50,9 @@ public class AeBlockTagsProvider extends BlockTagsProvider {
                 .add(key(AeBlocks.BRAZIER.get()))
                 .add(key(AeBlocks.WARDING_OBELISK.get()));
 
-        tag(BlockTags.MINEABLE_WITH_AXE).add(key(AeBlocks.SHELF.get()));
+        tag(BlockTags.MINEABLE_WITH_AXE)
+                .add(key(AeBlocks.SHELF.get()))
+                .add(key(AeBlocks.BOOK_STORAGE.get()));
 
         // Stone tier throughout. These are mid-game blocks by economy rather than by mining gate, and a higher
         // requirement would only mean a player who has earned the recipe cannot pick their own room back up.

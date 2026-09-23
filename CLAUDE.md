@@ -170,7 +170,8 @@ the only thing still keeping it harmless is **the absent flavour row**, the seco
 of two protections to the only one. Five gametests, each falsified.
 
 **Section 5's extraction is built, and it is the first ritual the altar actually performs.** Enchantments come
-off an item and go into the library, and the player pays in essence and experience. **Lossless**, which is §5's
+off an item onto physical enchanted books returned to the player, and the player pays in essence and experience.
+Each output consumes an ordinary book from nearby Book Storage. **Lossless**, which is §5's
 first decision and the reason the feature exists — lossy extraction reads as punitive, players respond by never
 extracting anything, and the library dies with it. **The price scales with the level pulled**, because §5 names
 the risk it accepts (enchantments become fully liquid and the vanilla table stops mattering) and a flat price
@@ -194,7 +195,7 @@ naming since it was written. An over-cap level comes off for several times the p
 failure nothing moves, and the player loses the stake**. That outcome is the only place in the mod where a
 player legitimately pays and receives nothing, so it is the case the suite is built around.
 
-**The player is never in a mode.** No toggle and no third tab: the operation is *derived from the rows that are
+**The player is never in a mode.** No ritual-mode toggle or separate over-cap page: the operation is *derived from the rows that are
 ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of every
 accidental gamble ever shipped, and what replaces a confirmation dialog is that the button's label, the price
 and the **stated odds** all change in front of the player first. The screen cannot build a mixed selection and a
@@ -216,9 +217,9 @@ the `PROCESS` contribution has ever had** — and the one of its three jobs buil
 would delete the section rather than tune it. It is *not* the mirror of `MIN_GROUNDING_FACTOR`, which the user
 overturned — that one was inferred, this one is a sentence §5 contains.
 
-**The order is the whole of the correctness**: decide, file into the library (reversible), take the price, *then*
-roll. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry,
-and therefore no gamble at all. Every other ordering leaks somewhere, and the javadoc walks each one.
+**The order is the whole of the correctness**: decide and verify a blank book, take the price, *then* roll; a
+success consumes the book and returns the enchanted transport book, while failure keeps the stake and the
+blank. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry.
 
 **Failure is told rather than shown, and that is labelled a placeholder.** §3 wants the screen to close and the
 ritual to play out in the world; none of that exists, and the alternative to an action-bar line is silence.
@@ -261,13 +262,13 @@ the warning before the player commits and this is it.
 
 **"Moved" is two fates and the player picks** (settled 2026-09-22, user's own answer): **to the shelves**,
 **onto a book**, or **destroyed**. §6 says *moved* and describes a held book; §4 calls a book the transport
-format minted on demand — two destinations for one verb, wanted at different moments, so the altar offers both
-rather than choosing. **Minting needs no item of ours**, which an earlier note here got wrong:
+format made from an ordinary book — two destinations for one verb, wanted at different moments, so the altar
+offers both rather than choosing. **Book output needs no custom item, but consumes an ordinary book from Book Storage**:
 `EnchantmentHelper.createBook` exists at 26.2 and `ItemStack.enchant` routes to `STORED_ENCHANTMENTS` on an
 `ENCHANTED_BOOK`, which is what makes the book **cargo rather than a book that curses its holder** — a gametest
 asserts that distinction, since the two look identical in a screenshot. What the old note had confused it with
 is §10's *tomes*, a reagent. **Only filing needs shelf space**, so a book is the fate that still works in a room
-with no library — which is what stops the Obelisk being useless without the Shelf.
+with no library, provided a blank is stocked — which stops the Obelisk being useless without the Shelf.
 
 **The fate is a four-state click on the row** — untouched, *to the shelves*, *onto a book*, *will be destroyed*
 — because a row of buttons has nowhere to go: the action line already carries a price, the odds and the lock
@@ -298,8 +299,8 @@ passing for the wrong reason.** All the numbers are in `ExtractionCost`.
 384**, growing a line for every *absent* role, so a player in a bare room got the tallest possible screen at the
 moment they had the least to look at. Stacked, the three things the altar shows come to 368, and **any two of
 them fit**: the structure panel with second lines (150), the ritual (104), and the player's inventory (84, fixed
-by vanilla). So the room and the ritual became **two pages behind a tab strip** — the shape §3's remaining
-rituals need anyway, built once rather than retrofitted three times — and **each role's qualifier folded onto
+by vanilla). So the room and the ritual became **pages behind a tab strip** — now Room, Book Storage,
+Extraction and Inscription — and **each role's qualifier folded onto
 its own line**, into the right-hand figure. Every word survived: an absent role's figure *is* what it would
 unlock, because a qualifier saying the operation is unavailable has already said the count is zero. The result
 was initially a fixed **280×221** screen whose height no longer depended on the room, with the worked item
@@ -484,10 +485,12 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
 | `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
 | `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
-| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. |
+| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. Breaking it drops every stored entry as a physical enchanted book. |
 | `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
+| `block/BookStorageBlock.java` | The distinct Ritual Book Storage block for ordinary books. Right-click inserts; empty-hand use retrieves. |
+| `block/BookStorageBlockEntity.java` | One persisted stack of ordinary books consumed by extraction and TO_BOOK curse removal. |
 | `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
-| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves? Four cases, all falsified. |
+| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves, and does a broken shelf return its contents? Five cases, all falsified. |
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `extract/ExperiencePoints.java` | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is *shown* to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip. |
@@ -497,12 +500,12 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
 | `extract/OverCapVerdict.java` | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.** |
-| `extract/AeOverCapExtraction.java` | That ritual in a world. **The order of operations is the whole of the correctness** — decide, file, charge, *then* roll — and the javadoc walks every other ordering and where it leaks. |
+| `extract/AeOverCapExtraction.java` | That ritual in a world. It verifies a blank book, charges, rolls, and consumes the book only on success. |
 | `ritual/RitualRisk.java` | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule. |
 | `ritual/AeRitualDice.java` | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings. |
 | `gametest/OverCapRitualTests.java` | Does the ritual move it, charge the *ritual* price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason. |
 | `gametest/TestPurse.java` | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted. |
-| `curse/CurseFate.java` | To the shelves, onto a book, or destroyed. **Game-free.** Three because the user settled that the player picks; only the first needs shelf space, and the javadoc says why minting needs no item of ours. |
+| `curse/CurseFate.java` | To the shelves, onto a book, or destroyed. **Game-free.** Only the first needs shelf space; TO_BOOK needs one stored ordinary book. |
 | `curse/CurseRemoval.java` | §6's price and its two rolls. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is a rule and `MIN_LOCK` deliberately is not. |
 | `curse/CurseVerdict.java` | Whether the altar will force a curse off, and which refusal. **Game-free and unit-tested** — `LOCKED` first is the decision it turns on. |
 | `curse/AeCurseLock.java` | The permanent lock on a stack. The only class that touches the component. Appends, never replaces — one lock must not free another. |
@@ -522,8 +525,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
-| `menu/AltarMenu.java` | The panel's menu, and extraction's slot. **The selection rides in the button id** — a VarInt at 26.2. Carries the survey and library snapshots; the wire format lives here so `RoomSurvey` stays game-free. |
-| `client/screen/AltarScreen.java` | Section 2's room and section 5's extraction, **on two tabbed pages**. Drawn, not textured. **Ticking is client-side**; the verdict it draws is built from the same inputs the server uses. |
+| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input; secondary Shift-click atomically files an enchanted book into shelves. Carries survey, library, and blank-book snapshots. |
+| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary supply plus scrollable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
@@ -729,8 +732,8 @@ shelves through `StructureCurve.capacity`, and a stored copy would be a cache of
 is the mistake `AltarBlockEntity` refuses to make with the survey. **Two identical Sharpness V are one row
 reading ×2**, which is what makes shelves hold *books* the way §14 says. **Level is identity, not quantity** —
 nothing merges two IVs into a V, because §1 is transfer and §5 is lossless. **A library over capacity is legal**:
-break shelves and it keeps everything and only refuses to take more, since destroying the overflow would break
-the conservation rule §6 leans on. Add and remove both refuse rather than clamp, for the same reason
+a capacity-rule change keeps everything and only refuses to take more. Physically breaking a shelf instead
+returns that shelf's contents as enchanted-book drops. Add and remove both refuse rather than clamp, for the same reason
 `Essence.spend` does — there is no storing half a book, and a caller that ignored a partial result would consume
 the player's item and file nothing.
 
@@ -759,8 +762,8 @@ is new and exists only for this: every other question about a room is *how many*
 since been mined, and positions are cheap to find and expensive to be wrong about.
 
 **One book goes on one shelf**, filed into the first with room in the scan's stable order. Not spread evenly: a
-player's books fill the same shelves in the same order every time, so losing a shelf costs predictably instead of
-taking a scattering of everything they own. `setLibrary` exists rather than a bare field purely so `setChanged`
+player's books fill the same shelves in the same order every time, so breaking one returns a predictable group
+instead of a scattering of everything they own. `setLibrary` exists rather than a bare field purely so `setChanged`
 cannot be forgotten — shelves correct in memory and empty after a restart would look like shelves eating books at
 random.
 
@@ -776,11 +779,9 @@ that falsification fails exactly two of the three. And the lenient-row test init
 `Library` keeps its contents sorted, so `aetherial:siphon` is row 0, not the entry added first. Both rows are
 now derived from the library itself.
 
-⚠ **What a broken *shelf* does with its books is not decided.** Minting them as dropped books is the option
-that fits — a book is §4's transport format, and §6 conserves enchantment substance unless someone chooses
-otherwise — but nothing implements it, so a shelf mined today loses what is on it. Not yet reachable, because
-**nothing can file anything into a library** until §5's extraction ritual exists. It has to be answered before
-filing is built.
+**Breaking a shelf mints every stored entry back into a physical enchanted-book drop.** A book is §4's
+transport format, and this preserves enchantment substance while making the shelf safe to relocate. A falsified
+gametest requires duplicate entries to produce the same number of physical books.
 
 The over-cap half rests on four sections of the workspace API notes rather than on anything in this repo:
 

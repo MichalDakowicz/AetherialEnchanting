@@ -34,6 +34,7 @@ import aetherial.library.LibraryEntry;
 import aetherial.enchant.AeInscription;
 import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlockEntities;
+import aetherial.registry.AeBlocks;
 import aetherial.structure.AltarScan;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -153,6 +154,41 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return shelves;
     }
 
+    /** Ordinary-book stores in reach, in stable scan order. */
+    public List<BookStorageBlockEntity> bookStorages(ServerLevel level) {
+        List<BookStorageBlockEntity> stores = new ArrayList<>();
+        for (BlockPos pos : AltarScan.blocksOf(level, this.getBlockPos(), AeBlocks.BOOK_STORAGE.get())) {
+            if (level.getBlockEntity(pos) instanceof BookStorageBlockEntity storage) {
+                stores.add(storage);
+            }
+        }
+        return stores;
+    }
+
+    /** Number of ordinary books available to become enchanted transport books. */
+    public int blankBooks(ServerLevel level) {
+        return this.bookStorages(level).stream().mapToInt(BookStorageBlockEntity::count).sum();
+    }
+
+    /** Consumes exactly {@code count} ordinary books, or changes nothing when too few are available. */
+    public boolean consumeBlankBooks(ServerLevel level, int count) {
+        if (count < 0 || this.blankBooks(level) < count) {
+            return false;
+        }
+        int remaining = count;
+        for (BookStorageBlockEntity storage : this.bookStorages(level)) {
+            int taken = Math.min(remaining, storage.count());
+            if (!storage.consume(taken)) {
+                throw new IllegalStateException("book storage changed during one server operation");
+            }
+            remaining -= taken;
+            if (remaining == 0) {
+                return true;
+            }
+        }
+        throw new IllegalStateException("counted blank books could not be consumed");
+    }
+
     /**
      * Everything the room's shelves hold, as one library.
      *
@@ -208,6 +244,19 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return false;
     }
 
+    /** Files every entry atomically; on failure, entries already filed by this call are removed again. */
+    public boolean fileAll(ServerLevel level, List<LibraryEntry> entries) {
+        List<LibraryEntry> filed = new ArrayList<>(entries.size());
+        for (LibraryEntry entry : entries) {
+            if (!this.file(level, entry)) {
+                filed.forEach(done -> this.take(level, done));
+                return false;
+            }
+            filed.add(entry);
+        }
+        return true;
+    }
+
     /**
      * Takes one book of this kind out of whichever shelf has one.
      *
@@ -244,7 +293,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         Library library = this.library(serverLevel);
         return new AltarMenu(containerId, inventory,
             ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel),
-            library.size(), AeInscription.offerings(serverLevel, this), library);
+            library.size(), this.blankBooks(serverLevel), AeInscription.offerings(serverLevel, this), library);
     }
 
     /**
@@ -269,6 +318,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         // again here, so that the two sides are quoting one number -- the mistake this method's javadoc above
         // describes for the survey applies word for word to this.
         buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.librarySize() : 0);
+        buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.blankBooks() : 0);
         AltarMenu.writeInscriptionSnapshot(buffer, menu instanceof AltarMenu altar ? altar : null);
     }
 
