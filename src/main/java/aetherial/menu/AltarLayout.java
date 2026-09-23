@@ -9,17 +9,17 @@ package aetherial.menu;
  * somewhere other than where it can be clicked, and there is no test that catches it and no crash when it
  * happens.
  *
- * <h2>The height budget, which is what shaped all of this</h2>
+ * <h2>The height budget that led to the tabbed design</h2>
  *
- * <p>Minecraft's automatic GUI scale guarantees a screen of <b>at least 320×240</b> and no more, and vanilla's
- * tallest container — the double chest — is 222 tall. The first version of this panel was <b>324 to 384 tall</b>
+ * <p>Minecraft's automatic GUI scale guarantees a screen of <b>at least 320×240</b>, and vanilla's tallest
+ * container — the double chest — is 222 tall. The first version of this panel was <b>324 to 384 tall</b>
  * depending on how many roles carried a second line, so it simply did not fit, which is how the constraint was
  * found. Stacked, the three things the altar wants to show come to 368:
  *
  * <ul>
  *   <li>the structure panel with a second line per role, 150;
  *   <li>the extraction ritual, 104;
- *   <li>the player's own inventory, 84, which is fixed by vanilla;
+ *   <li>the player's own inventory, 84 in the original spacing;
  *   <li>plus a title and margins, 30.
  * </ul>
  *
@@ -28,9 +28,10 @@ package aetherial.menu;
  * And each role's qualifier moved <b>onto its own line</b>, folded into the right-hand figure, which costs the
  * two-line layout and keeps every word.
  *
- * <p>The result is a fixed <b>{@value #PANEL_WIDTH}×229</b>, and the height no longer depends on the room at
- * all. That is worth more than the pixels: the old panel grew by a line for every absent role, so a player in a
- * bare room got the <i>tallest</i> possible screen at the exact moment they had the least to look at.
+ * <p>The approved artwork is <b>{@value #PANEL_WIDTH}×264</b> at today's six roles. It needs at least a
+ * 480×270 GUI area, wider than Minecraft's guaranteed minimum. It gives the player's
+ * equipment and model their own group beside the inventory grid, with the stone background visible around both.
+ * The panel no longer changes size with the room's contents.
  *
  * <p><b>The worked item sits in the common header</b>, so it stays visible on every page. It is the altar's
  * subject, not one page's field, and a slot that vanished when the player
@@ -40,16 +41,11 @@ package aetherial.menu;
  * has to be the same arithmetic on both logical sides.
  */
 public final class AltarLayout {
-    /**
-     * Wide enough for the longest line either page can produce, and clear of the 320 a scaled screen promises.
-     *
-     * <p>The binding line is a role's: "Warding Obelisks" at about 95px against its qualifier, "no curse
-     * purging", right-aligned. The extraction rows are narrower — a tick box, an enchantment name and a short
-     * price — so the room page is what sets this.
-     */
-    public static final int PANEL_WIDTH = 280;
+    /** The approved pixel-art panel, with an inset altar chamber and the player's equipment beside the grid. */
+    public static final int PANEL_WIDTH = 340;
 
-    public static final int LEFT_MARGIN = 8;
+    /** Text and controls sit ten pixels inside the altar chamber's left edge. */
+    public static final int LEFT_MARGIN = 28;
     public static final int ROW_HEIGHT = 12;
 
     /** The gap above and below a rule. */
@@ -74,7 +70,7 @@ public final class AltarLayout {
     public static final int JEI_RIGHT_INSET = 56;
 
     /** Where either page starts. Both begin at the same y, so switching tabs does not move the eye. */
-    private static final int CONTENT_TOP = 40;
+    private static final int CONTENT_TOP = 45;
 
     /**
      * How many of the item's enchantments the extraction page can show at once.
@@ -92,15 +88,14 @@ public final class AltarLayout {
     /** Narrow and right-aligned, so the price or the refusal has the rest of the line to itself. */
     public static final int BUTTON_WIDTH = 80;
 
-    /** The nine-wide inventory grid, which is what fixes the player block's width. */
-    private static final int INVENTORY_WIDTH = 9 * SLOT;
+    /** The approved drawing brings the hotbar two pixels closer than vanilla's four-pixel gap. */
+    private static final int HOTBAR_GAP = 2;
+    private static final int INVENTORY_HEIGHT = 4 * SLOT + HOTBAR_GAP;
 
-    /** Three rows, a gap, and the hotbar — vanilla's own spacing, and not ours to change. */
-    private static final int INVENTORY_HEIGHT = 3 * SLOT + 4 + SLOT;
+    /** Leaves the inventory at y=170 while the ritual controls use more of the chamber below. */
+    private static final int INVENTORY_GAP = 25;
 
-    private static final int INVENTORY_GAP = 6;
-
-    private static final int BOTTOM_MARGIN = 12;
+    private static final int BOTTOM_MARGIN = 20;
 
     private AltarLayout() {}
 
@@ -143,13 +138,13 @@ public final class AltarLayout {
         return PANEL_WIDTH + TAB_OUTSIDE_GAP;
     }
 
-    /** Top-right in the header. The item the altar is working on, visible from every page. */
+    /** Inset at the chamber's top-right. The worked item stays visible on every page. */
     public static int slotX() {
         return PANEL_WIDTH - LEFT_MARGIN - SLOT;
     }
 
     public static int slotY() {
-        return TAB_ROW_Y;
+        return 25;
     }
 
     /** One role's row on the room page. */
@@ -159,7 +154,7 @@ public final class AltarLayout {
 
     /** The rule between the room's figures and the player's own essence. */
     public static int roomRuleY(int roles) {
-        return CONTENT_TOP + roles * ROW_HEIGHT + SEPARATOR_GAP;
+        return CONTENT_TOP + roles * ROW_HEIGHT + 2 * SEPARATOR_GAP;
     }
 
     public static int essenceY(int roles) {
@@ -174,12 +169,11 @@ public final class AltarLayout {
     /**
      * The price-or-refusal line and the commit button, which share it.
      *
-     * <p>Side by side rather than stacked, and that is the twelve pixels that brought the panel under vanilla's
-     * own tallest. The sentence is left-aligned and the button is right-aligned, so neither has to be sized for
-     * the other.
+     * <p>The sentence and button share a line near the chamber's lower edge, leaving the inventory unchanged.
+     * The sentence is left-aligned and the button is right-aligned.
      */
     public static int actionY() {
-        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 7;
+        return CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 11;
     }
 
     public static int buttonX() {
@@ -208,32 +202,52 @@ public final class AltarLayout {
         return Math.max(essenceY(roles) + ROW_HEIGHT, actionY() + BUTTON_HEIGHT);
     }
 
-    /** The player's own inventory, centred on the panel rather than on vanilla's 176. */
+    /** Main grid on the right, leaving room for the equipment and live player model on the left. */
     public static int inventoryX() {
-        return (PANEL_WIDTH - INVENTORY_WIDTH) / 2;
+        return 138;
     }
 
     public static int inventoryY(int roles) {
         return contentBottom(roles) + INVENTORY_GAP;
     }
 
-    /** Armour column, ordered helmet to boots, beside the player's main inventory. */
+    /** Armour column, ordered helmet to boots, beside the live player model. */
     public static int armourX() {
-        return LEFT_MARGIN;
+        return 41;
     }
 
     public static int armourY(int index, int roles) {
         if (index < 0 || index >= 4) throw new IllegalArgumentException("armour slot index must be 0..3");
-        return inventoryY(roles) + index * SLOT;
+        return inventoryY(roles) + 1 + index * SLOT;
     }
 
-    /** Offhand sits beside the hotbar, with the ordinary four-pixel separation from the main rows. */
+    /** Offhand sits at the lower right of the player model, as in vanilla's inventory. */
     public static int offhandX() {
-        return PANEL_WIDTH - LEFT_MARGIN - SLOT;
+        return 110;
     }
 
     public static int offhandY(int roles) {
-        return inventoryY(roles) + 3 * SLOT + 4;
+        return inventoryY(roles) + 55;
+    }
+
+    public static int playerLeft() {
+        return armourX() + SLOT;
+    }
+
+    public static int playerRight() {
+        return playerLeft() + 50;
+    }
+
+    public static int playerTop(int roles) {
+        return inventoryY(roles);
+    }
+
+    public static int playerBottom(int roles) {
+        return playerTop(roles) + 4 * SLOT;
+    }
+
+    public static int hotbarY(int roles) {
+        return inventoryY(roles) + 3 * SLOT + HOTBAR_GAP;
     }
 
     /**

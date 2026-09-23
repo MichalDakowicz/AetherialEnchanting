@@ -294,7 +294,7 @@ testing here. Eight gametests, each falsified, **and two were rewritten because 
 passing for the wrong reason.** All the numbers are in `ExtractionCost`.
 
 **The screen was too tall to fit, and that is why it has tabs.** Minecraft's automatic GUI scale guarantees
-**320×240 and no more**, vanilla's tallest container is 222 — and the first version of this panel was **324 to
+**at least 320×240**, vanilla's tallest container is 222 — and the first version of this panel was **324 to
 384**, growing a line for every *absent* role, so a player in a bare room got the tallest possible screen at the
 moment they had the least to look at. Stacked, the three things the altar shows come to 368, and **any two of
 them fit**: the structure panel with second lines (150), the ritual (104), and the player's inventory (84, fixed
@@ -302,10 +302,16 @@ by vanilla). So the room and the ritual became **two pages behind a tab strip** 
 rituals need anyway, built once rather than retrofitted three times — and **each role's qualifier folded onto
 its own line**, into the right-hand figure. Every word survived: an absent role's figure *is* what it would
 unlock, because a qualifier saying the operation is unavailable has already said the count is zero. The result
-is a fixed **280×221** whose height no longer depends on the room at all, with the worked item beside the tab
-strip so it stays visible on both pages. `AltarLayoutTest` is the guard — **the bug existed because nothing
-checked** — and it was falsified by putting the two-line rows back, which fails exactly the two bound
-assertions at 291. **Nothing in the screen has been seen in a client.**
+was initially a fixed **280×221** screen whose height no longer depended on the room, with the worked item
+beside the tab strip so it stayed visible on both pages. The approved panel is now **340×264**, with the
+player's armour, live model, offhand and inventory arranged together below the altar chamber. The hotbar is
+two pixels below the main grid and the lower panel margin is twenty pixels. Page content is inset ten pixels
+from the chamber sides, with the item well inset from its top-right corner and final lines lower in the chamber.
+Extraction's selected row has a single background highlight and a rhombus-shaped checkbox with a tick. This
+layout targets at least a **480×270** GUI, so it may clip on screens at Minecraft's minimum GUI size.
+`AltarLayoutTest` pins the current
+artwork dimensions and slot positions. The test client loaded a world with this layout in September 2026;
+the altar screen itself still needs visual inspection in-game.
 
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip.
@@ -328,7 +334,7 @@ enchantment write instead was the obvious idea and does not work — neither `up
 
 **Only a backlash spends it.** Not every use — that is durability wearing a second name, and §8 rejected it when
 it made integrity a second pool. **It also revokes**: an item whose last dangerous enchantment is extracted
-keeps nothing, so the component's presence means exactly *this item can backlash*. Six gametests, **each
+keeps nothing, so the component's presence means exactly *this item can backlash*. Seven gametests, **each
 falsified**; the floor-term break also fails both Stasis cases, which is the coupling worth knowing —
 `NativePowerTests` sets its own pool, and the grant can widen it.
 
@@ -507,7 +513,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |
 | `integrity/AeIntegrityGrant.java` | Grants and revokes the pool, from one reading of the item. **The invariant is the whole point**, in both directions. |
 | `integrity/AeIntegrityHandler.java` | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work. |
-| `gametest/IntegrityGrantTests.java` | Does a pool appear, get refused, get taken back, widen without refilling, and actually get spent? Six cases, **each falsified**. |
+| `gametest/IntegrityGrantTests.java` | Does a pool appear on created and carried loot, get refused, get taken back, widen without refilling, and actually get spent? Seven cases, **each falsified**. |
 | `gametest/EnchantCommandTests.java` | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message. |
 | `mixin/EnchantCommandMixin.java` | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |

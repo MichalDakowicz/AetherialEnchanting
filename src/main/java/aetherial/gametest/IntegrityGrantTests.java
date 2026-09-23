@@ -10,10 +10,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.enchant.AeBacklashDice;
@@ -22,6 +24,7 @@ import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.BacklashAction;
 import aetherial.integrity.AeIntegrity;
 import aetherial.integrity.AeIntegrityGrant;
+import aetherial.integrity.AeIntegrityHandler;
 import aetherial.integrity.Integrity;
 import aetherial.integrity.PoolSize;
 
@@ -60,6 +63,8 @@ public final class IntegrityGrantTests {
             IntegrityGrantTests::widensWithoutRefilling);
         AeGameTest.register(event, "integrity_is_actually_spent_by_a_backlash",
             IntegrityGrantTests::backlashSpendsIt);
+        AeGameTest.register(event, "carried_loot_gets_integrity_without_a_brazier",
+            IntegrityGrantTests::carriedLootGetsPool);
     }
 
     private static void grantsForOverCap(GameTestHelper helper) {
@@ -200,6 +205,22 @@ public final class IntegrityGrantTests {
         }
         if (pool.isFull()) {
             helper.fail(Component.literal("the pool is still full after a backlash: " + pool));
+        }
+        helper.succeed();
+    }
+
+    private static void carriedLootGetsPool(GameTestHelper helper) {
+        ItemStack foundSword = enchanted(helper, AeEnchantments.SIPHON, 1);
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        player.getInventory().setItem(0, foundSword);
+
+        // No altar or Brazier is built here: the room gate governs what a player makes, while this sweep is
+        // what lets loot act as the teaser section 14 promises instead of arriving already inert.
+        AeIntegrityHandler.sweep(helper.getLevel(), player);
+
+        Integrity pool = AeIntegrity.on(player.getInventory().getItem(0)).orElse(null);
+        if (pool == null || pool.max() <= 0 || !pool.isFull()) {
+            helper.fail(Component.literal("carried dangerous loot was not granted a fresh pool: " + pool));
         }
         helper.succeed();
     }

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.Holder;
@@ -120,6 +121,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** How wide a row's tick box is, including the gap after it. */
     private static final int TICK = 9;
 
+    /** Leave space between a highlighted row's edge and its rhombus. */
+    private static final int CANDIDATE_INSET = 2;
+
     /** Where an enchantment row starts. Full width now that the well has moved up beside the tabs. */
     private static final int CANDIDATE_X = AltarLayout.LEFT_MARGIN;
 
@@ -194,6 +198,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         this.player = inventory.player;
     }
 
+    /** Keep the inscription list and detail column in the same proportions inside the wider altar chamber. */
+    private static int inscriptionX(int oldX) {
+        return AltarLayout.LEFT_MARGIN + Math.round((oldX - 11) * 284.0F / 256.0F);
+    }
+
     @Override
     protected void init() {
         super.init();
@@ -212,8 +221,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             Component.translatable("gui.aetherial.altar.extract"), button -> this.commit(), () -> false);
         this.addRenderableWidget(this.commit);
 
-        this.searchBox = this.addRenderableWidget(new EditBox(this.font, this.leftPos + 13,
-            this.topPos + 47, 153, 12, Component.translatable("gui.aetherial.altar.inscription.search")));
+        this.searchBox = this.addRenderableWidget(new EditBox(this.font, this.leftPos + inscriptionX(13),
+            this.topPos + 47, inscriptionX(166) - inscriptionX(13), 12,
+            Component.translatable("gui.aetherial.altar.inscription.search")));
         this.searchBox.setBordered(false);
         this.searchBox.setTextColor(TEXT);
         this.searchBox.setHint(Component.translatable("gui.aetherial.altar.inscription.search"));
@@ -224,17 +234,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.inscriptionScroll = 0;
         });
 
-        this.sourceButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + 181,
-            this.topPos + 45, 86, 14, Component.empty(), button -> {
+        this.sourceButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + inscriptionX(181),
+            this.topPos + 45, inscriptionX(267) - inscriptionX(181), 14, Component.empty(), button -> {
                 this.inscriptionSource = this.inscriptionSource == AeInscription.Source.CRAFT
                     ? AeInscription.Source.LIBRARY : AeInscription.Source.CRAFT;
                 this.refreshCommit();
             }, () -> false));
-        this.minusButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + 181,
-            this.topPos + 72, 16, 13, Component.literal("−"), button -> this.changeInscriptionLevel(-1),
+        this.minusButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + inscriptionX(181),
+            this.topPos + 72, inscriptionX(197) - inscriptionX(181), 13, Component.literal("−"),
+            button -> this.changeInscriptionLevel(-1),
             () -> false));
-        this.plusButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + 251,
-            this.topPos + 72, 16, 13, Component.literal("+"), button -> this.changeInscriptionLevel(1),
+        this.plusButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + inscriptionX(251),
+            this.topPos + 72, inscriptionX(267) - inscriptionX(251), 13, Component.literal("+"),
+            button -> this.changeInscriptionLevel(1),
             () -> false));
         this.inscriptionCommit = this.addRenderableWidget(new ArcaneButton(
             this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
@@ -540,9 +552,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (this.page == AltarLayout.Page.INSCRIPTION) {
             List<Holder<Enchantment>> matches = this.matchingInscriptions();
             for (int row = 0; row < 4 && this.inscriptionScroll + row < matches.size(); row++) {
-                int x = this.leftPos + 12;
+                int x = this.leftPos + inscriptionX(12);
                 int y = this.topPos + 63 + 12 * row;
-                if (event.x() >= x && event.x() < x + 155 && event.y() >= y && event.y() < y + 12) {
+                if (event.x() >= x && event.x() < this.leftPos + inscriptionX(167)
+                        && event.y() >= y && event.y() < y + 12) {
                     Holder<Enchantment> chosen = matches.get(this.inscriptionScroll + row);
                     this.inscriptionIndex = this.menu.inscriptionCatalog().indexOf(chosen);
                     this.inscriptionLevel = Math.max(1,
@@ -606,8 +619,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
-        if (this.page == AltarLayout.Page.INSCRIPTION && mouseX >= this.leftPos + 12
-                && mouseX < this.leftPos + 168 && mouseY >= this.topPos + 62
+        if (this.page == AltarLayout.Page.INSCRIPTION && mouseX >= this.leftPos + inscriptionX(12)
+                && mouseX < this.leftPos + inscriptionX(168) && mouseY >= this.topPos + 62
                 && mouseY < this.topPos + 112) {
             this.inscriptionScroll = Math.clamp(this.inscriptionScroll - (int) Math.signum(deltaY),
                 0, Math.max(0, this.matchingInscriptions().size() - 4));
@@ -645,6 +658,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             left, top, 0, 0, AltarLayout.PANEL_WIDTH, this.getImageHeight(),
             AltarLayout.PANEL_WIDTH, this.getImageHeight());
 
+        int playerLeft = left + AltarLayout.playerLeft();
+        int playerRight = left + AltarLayout.playerRight();
+        int playerTop = top + AltarLayout.playerTop(ROLES);
+        int playerBottom = top + AltarLayout.playerBottom(ROLES);
+        // The source panel leaves this rectangle on plain stone. The outline and live model belong to the
+        // screen, not the texture, so the preview always shows the actual player's skin and equipment.
+        graphics.horizontalLine(playerLeft, playerRight - 1, playerTop, PANEL_DARK);
+        graphics.verticalLine(playerLeft, playerTop, playerBottom - 1, PANEL_DARK);
+        graphics.horizontalLine(playerLeft, playerRight - 1, playerBottom - 1, PANEL_LIGHT);
+        graphics.verticalLine(playerRight - 1, playerTop, playerBottom - 1, PANEL_LIGHT);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics,
+            playerLeft, playerTop, playerRight, playerBottom, 40, 0.0F, mouseX, mouseY, this.player);
+
         // The rule on the room page, drawn here rather than beside the essence line it belongs to, because
         // extractBackground is the half of the screen whose coordinates are absolute -- extractLabels runs
         // inside a pose already translated by leftPos/topPos, and mixing the two conventions in one method is
@@ -678,7 +704,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font, this.title, AltarLayout.LEFT_MARGIN, AltarLayout.titleY(), TEXT);
         graphics.text(this.font,
             Component.translatable("gui.aetherial.altar.tab." + this.page.name().toLowerCase(Locale.ROOT)),
-            AltarLayout.LEFT_MARGIN, 25, 0xFFFFD494);
+            AltarLayout.LEFT_MARGIN, 27, 0xFFFFD494);
 
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
@@ -694,19 +720,20 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int scroll = Math.min(this.inscriptionScroll, Math.max(0, matches.size() - 4));
         if (matches.isEmpty()) {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.empty"),
-                13, 68, TEXT_ABSENT);
+                inscriptionX(13), 68, TEXT_ABSENT);
         }
         for (int row = 0; row < 4 && row + scroll < matches.size(); row++) {
             Holder<Enchantment> entry = matches.get(row + scroll);
             int y = 63 + 12 * row;
             boolean chosen = this.inscriptionIndex == this.menu.inscriptionCatalog().indexOf(entry);
             if (chosen) {
-                graphics.fill(11, y - 1, 168, y + 10, 0xFF503467);
-                graphics.fill(11, y - 1, 13, y + 10, 0xFFD4A9FB);
+                graphics.fill(inscriptionX(11), y - 1, inscriptionX(168), y + 10, 0xFF503467);
             }
-            String name = this.fitText(entry.value().description().getString(), 135);
-            graphics.text(this.font, name, 17, y, chosen ? 0xFFFFD99D : TEXT);
-            if (mouseX >= this.leftPos + 12 && mouseX < this.leftPos + 168
+            String name = this.fitText(entry.value().description().getString(),
+                inscriptionX(152) - inscriptionX(17));
+            graphics.text(this.font, name, inscriptionX(17), y, chosen ? 0xFFFFD99D : TEXT);
+            if (mouseX >= this.leftPos + inscriptionX(12)
+                    && mouseX < this.leftPos + inscriptionX(168)
                     && mouseY >= this.topPos + y && mouseY < this.topPos + y + 11) {
                 this.extractInscriptionTooltip(graphics, entry, mouseX, mouseY);
             }
@@ -716,33 +743,36 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             int trackHeight = 46;
             int thumbHeight = Math.max(7, 4 * trackHeight / matches.size());
             int thumbY = trackTop + scroll * (trackHeight - thumbHeight) / (matches.size() - 4);
-            graphics.fill(171, trackTop, 173, trackTop + trackHeight, 0xFF3D2D53);
-            graphics.fill(170, thumbY, 174, thumbY + thumbHeight, 0xFFB982E8);
+            graphics.fill(inscriptionX(171), trackTop, inscriptionX(173), trackTop + trackHeight,
+                0xFF3D2D53);
+            graphics.fill(inscriptionX(170), thumbY, inscriptionX(174), thumbY + thumbHeight,
+                0xFFB982E8);
         }
 
         Holder<Enchantment> selected = this.selectedInscription();
         if (selected == null) {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.choose"),
-                182, 64, TEXT_ABSENT);
+                inscriptionX(182), 64, TEXT_ABSENT);
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.hint"),
-                12, 120, TEXT_ABSENT);
+                inscriptionX(12), 120, TEXT_ABSENT);
             return;
         }
 
         boolean risky = AeBacklash.canBacklash(this.player.level().registryAccess(),
             selected, this.inscriptionLevel);
-        String name = this.fitText(selected.value().description().getString(), risky ? 76 : 85);
-        graphics.text(this.font, name, 181, 63, 0xFFFFD99D);
+        String name = this.fitText(selected.value().description().getString(), risky ? 86 : 96);
+        graphics.text(this.font, name, inscriptionX(181), 63, 0xFFFFD99D);
         if (risky) {
-            graphics.text(this.font, "!", 261, 63, 0xFFFFB06A);
+            graphics.text(this.font, "!", inscriptionX(261), 63, 0xFFFFB06A);
         }
-        if (mouseX >= this.leftPos + 180 && mouseX < this.leftPos + 268
+        if (mouseX >= this.leftPos + inscriptionX(180)
+                && mouseX < this.leftPos + inscriptionX(268)
                 && mouseY >= this.topPos + 61 && mouseY < this.topPos + 73) {
             this.extractInscriptionTooltip(graphics, selected, mouseX, mouseY);
         }
         String level = Component.translatable("gui.aetherial.altar.inscription.level", this.inscriptionLevel)
             .getString();
-        graphics.text(this.font, level, 224 - this.font.width(level) / 2, 75, TEXT);
+        graphics.text(this.font, level, inscriptionX(224) - this.font.width(level) / 2, 75, TEXT);
 
         AeInscription.Verdict verdict = this.menu.inscriptionVerdict(selected,
             this.inscriptionLevel, this.inscriptionSource, this.player);
@@ -756,16 +786,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (price != null && this.inscriptionSource == AeInscription.Source.CRAFT) {
             var need = price.ingredients();
             var have = this.menu.offerings();
-            this.extractIngredient(graphics, new ItemStack(Items.LAPIS_LAZULI), need.lapis(), have.lapis(), 181, 85);
-            this.extractIngredient(graphics, new ItemStack(Items.AMETHYST_SHARD), need.amethyst(), have.amethyst(), 225, 85);
-            this.extractIngredient(graphics, new ItemStack(Items.DIAMOND), need.diamonds(), have.diamonds(), 181, 102);
+            this.extractIngredient(graphics, new ItemStack(Items.LAPIS_LAZULI), need.lapis(), have.lapis(),
+                inscriptionX(181), 85);
+            this.extractIngredient(graphics, new ItemStack(Items.AMETHYST_SHARD), need.amethyst(),
+                have.amethyst(), inscriptionX(225), 85);
+            this.extractIngredient(graphics, new ItemStack(Items.DIAMOND), need.diamonds(), have.diamonds(),
+                inscriptionX(181), 102);
             if (need.tomes() > 0) {
                 this.extractIngredient(graphics, new ItemStack(AeItems.AETHERIAL_TOME.get()),
-                    need.tomes(), have.tomes(), 225, 102);
+                    need.tomes(), have.tomes(), inscriptionX(225), 102);
             }
         } else {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.library_hint"),
-                181, 94, TEXT_ABSENT);
+                inscriptionX(181), 94, TEXT_ABSENT);
         }
 
         String status = verdict.allowed()
@@ -945,12 +978,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             graphics.fill(CANDIDATE_X, y - 1, FIGURE_RIGHT, y + AltarLayout.ROW_HEIGHT - 1,
                 ticked ? 0xFF2C203E : 0xFF211A30);
         }
-        if (ticked) {
-            graphics.fill(CANDIDATE_X, y - 1, CANDIDATE_X + 2, y + AltarLayout.ROW_HEIGHT - 1,
-                0xFFD0A7FA);
-        }
         if (tickable) {
-            this.extractSelectionBox(graphics, CANDIDATE_X, y + 1, ticked, hovered);
+            this.extractSelectionDiamond(graphics, CANDIDATE_X + CANDIDATE_INSET, y + 1, ticked, hovered);
         }
 
         Component right;
@@ -978,33 +1007,38 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         int rightWidth = this.font.width(right);
         int nameWidth = Math.max(0, FIGURE_RIGHT - rightWidth - AltarLayout.SEPARATOR_GAP
-            - (CANDIDATE_X + TICK));
+            - (CANDIDATE_X + CANDIDATE_INSET + TICK));
         graphics.text(this.font,
             this.fitText(candidate.enchantment().value().description().getString(), nameWidth),
-            CANDIDATE_X + TICK, y, tickable ? TEXT : TEXT_ABSENT);
+            CANDIDATE_X + CANDIDATE_INSET + TICK, y + 1, tickable ? TEXT : TEXT_ABSENT);
 
         // A row that is not an ordinary pull takes the mod's violet rather than the grey an ordinary price
         // does. On a curse it says "there is another way to do this"; on an over-cap level it says "this
         // figure is not the one above it", which is the whole of what a player needs to notice before they
         // gamble. AeColours is the single home for that value -- still-open 24.
-        this.extractFigure(graphics, right, y,
+        this.extractFigure(graphics, right, y + 1,
             candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
-    /** A visible, stateful target makes the row click read as an enchantment selector, not decorative text. */
-    private void extractSelectionBox(GuiGraphicsExtractor graphics, int x, int y, boolean selected, boolean hovered) {
+    /** The selector itself is a rhombus; a tick inside it shows the selected state. */
+    private void extractSelectionDiamond(GuiGraphicsExtractor graphics, int x, int y,
+            boolean selected, boolean hovered) {
         int edge = selected || hovered ? 0xFFC99AF5 : 0xFF806A99;
-        graphics.fill(x, y, x + 8, y + 8, selected ? 0xFF68468E : WELL_FILL);
-        graphics.horizontalLine(x, x + 7, y, edge);
-        graphics.horizontalLine(x, x + 7, y + 7, edge);
-        graphics.verticalLine(x, y, y + 7, edge);
-        graphics.verticalLine(x + 7, y, y + 7, edge);
+        int centre = selected ? 0xFF68468E : WELL_FILL;
+        for (int row = 0; row < 8; row++) {
+            int spread = Math.min(row, 7 - row);
+            int from = x + 3 - spread;
+            int to = x + 4 + spread;
+            graphics.horizontalLine(from, to, y + row, centre);
+            graphics.horizontalLine(from, from, y + row, edge);
+            graphics.horizontalLine(to, to, y + row, edge);
+        }
         if (selected) {
             int mark = 0xFFFFE9B5;
-            graphics.fill(x + 1, y + 3, x + 3, y + 5, mark);
-            graphics.fill(x + 2, y + 4, x + 4, y + 6, mark);
-            graphics.fill(x + 3, y + 3, x + 5, y + 5, mark);
-            graphics.fill(x + 4, y + 2, x + 6, y + 4, mark);
+            graphics.fill(x + 2, y + 3, x + 3, y + 4, mark);
+            graphics.fill(x + 3, y + 4, x + 4, y + 5, mark);
+            graphics.fill(x + 4, y + 3, x + 5, y + 4, mark);
+            graphics.fill(x + 5, y + 2, x + 6, y + 3, mark);
         }
     }
 

@@ -37,6 +37,14 @@ public final class InscriptionTests {
         AeGameTest.register(event, "inscription_refusal_leaves_everything_in_place", InscriptionTests::refusal);
         AeGameTest.register(event, "inscription_raises_over_cap_one_step", InscriptionTests::overCap);
         AeGameTest.register(event, "altar_keeps_the_worked_item_after_closing", InscriptionTests::keepsItem);
+        AeGameTest.register(event, "pardoned_enchantments_need_a_pedestal_convergence",
+            InscriptionTests::pardonedPair);
+        AeGameTest.register(event, "unpardoned_enchantments_stay_incompatible",
+            InscriptionTests::unpardonedPair);
+        AeGameTest.register(event, "declared_widening_places_protection_on_elytra",
+            InscriptionTests::widenedPlacement);
+        AeGameTest.register(event, "undeclared_widening_stays_unsupported",
+            InscriptionTests::unwidenedPlacement);
     }
 
     private static void book(GameTestHelper helper) {
@@ -123,10 +131,93 @@ public final class InscriptionTests {
         helper.succeed();
     }
 
+    private static void pardonedPair(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false, 3);
+        Holder<Enchantment> infinity = enchantment(helper, Enchantments.INFINITY);
+        Holder<Enchantment> mending = enchantment(helper, Enchantments.MENDING);
+        ItemStack bow = new ItemStack(Items.BOW);
+        bow.enchant(mending, 1);
+        InscriptionCost.Price cost = AeInscription.price(bow, infinity, 1, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+
+        AeInscription.Result withoutConvergence = AeInscription.perform(helper.getLevel(), altar,
+            purse, bow, infinity, 1, AeInscription.Source.CRAFT);
+        if (withoutConvergence.verdict() != AeInscription.Verdict.NEEDS_CONVERGENCE
+                || !purse.spentNothing() || bow.getEnchantments().getLevel(infinity) != 0) {
+            helper.fail(Component.literal("pardoned pair bypassed the four-pedestal convergence: "
+                + withoutConvergence.verdict()));
+        }
+
+        helper.setBlock(PEDESTALS[3], AeBlocks.PEDESTAL.get());
+        altar.invalidateSurvey();
+        AeInscription.Result withConvergence = AeInscription.perform(helper.getLevel(), altar,
+            purse, bow, infinity, 1, AeInscription.Source.CRAFT);
+        if (!withConvergence.succeeded()
+                || withConvergence.output().getEnchantments().getLevel(infinity) != 1
+                || withConvergence.output().getEnchantments().getLevel(mending) != 1) {
+            helper.fail(Component.literal("convergence did not permit Infinity beside Mending: "
+                + withConvergence.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void unpardonedPair(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> fortune = enchantment(helper, Enchantments.FORTUNE);
+        Holder<Enchantment> silkTouch = enchantment(helper, Enchantments.SILK_TOUCH);
+        ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+        pickaxe.enchant(silkTouch, 1);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            purse, pickaxe, fortune, 1, AeInscription.Source.CRAFT);
+        if (result.verdict() != AeInscription.Verdict.INCOMPATIBLE
+                || !purse.spentNothing() || pickaxe.getEnchantments().getLevel(fortune) != 0) {
+            helper.fail(Component.literal("Fortune was allowed beside Silk Touch: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void widenedPlacement(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> protection = enchantment(helper, Enchantments.PROTECTION);
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        InscriptionCost.Price cost = AeInscription.price(elytra, protection, 1, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            new TestPurse(1_000_000, 1_000_000), elytra, protection, 1, AeInscription.Source.CRAFT);
+        if (!result.succeeded() || result.output().getEnchantments().getLevel(protection) != 1) {
+            helper.fail(Component.literal("declared widening did not place Protection on an elytra: "
+                + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    private static void unwidenedPlacement(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> featherFalling = enchantment(helper, Enchantments.FEATHER_FALLING);
+        ItemStack elytra = new ItemStack(Items.ELYTRA);
+        TestPurse purse = new TestPurse(1_000_000, 1_000_000);
+
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            purse, elytra, featherFalling, 1, AeInscription.Source.CRAFT);
+        if (result.verdict() != AeInscription.Verdict.NOT_SUPPORTED
+                || !purse.spentNothing() || elytra.getEnchantments().getLevel(featherFalling) != 0) {
+            helper.fail(Component.literal("undeclared elytra widening was accepted: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
     private static AltarBlockEntity room(GameTestHelper helper, boolean brazier) {
+        return room(helper, brazier, PEDESTALS.length);
+    }
+
+    private static AltarBlockEntity room(GameTestHelper helper, boolean brazier, int pedestalCount) {
         BlockPos at = ALTAR;
         helper.setBlock(at, AeBlocks.ALTAR.get());
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < pedestalCount; i++) {
             helper.setBlock(PEDESTALS[i], AeBlocks.PEDESTAL.get());
         }
         if (brazier) helper.setBlock(at.offset(2, 0, 2), AeBlocks.BRAZIER.get());
@@ -147,7 +238,12 @@ public final class InscriptionTests {
     }
 
     private static Holder<Enchantment> sharpness(GameTestHelper helper) {
+        return enchantment(helper, Enchantments.SHARPNESS);
+    }
+
+    private static Holder<Enchantment> enchantment(GameTestHelper helper,
+                                                    net.minecraft.resources.ResourceKey<Enchantment> key) {
         return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-            .getOrThrow(Enchantments.SHARPNESS);
+            .getOrThrow(key);
     }
 }
