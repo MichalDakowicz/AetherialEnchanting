@@ -111,14 +111,14 @@ class AltarLayoutTest {
     }
 
     @Test
-    @DisplayName("centres the player model against the inventory and tightens the hotbar gap")
-    void playerAndInventoryShareACentre() {
+    @DisplayName("places the model one pixel above the armour slots and tightens the hotbar gap")
+    void playerBoxSitsOnePixelAboveArmour() {
         assertEquals(2, AltarLayout.hotbarY(ROLES)
             - (AltarLayout.inventoryY(ROLES) + 3 * AltarLayout.SLOT));
-        assertEquals(AltarLayout.inventoryY(ROLES) + AltarLayout.hotbarY(ROLES) + AltarLayout.SLOT,
-            AltarLayout.playerTop(ROLES) + AltarLayout.playerBottom(ROLES));
-        assertEquals(AltarLayout.armourY(0, ROLES), AltarLayout.playerTop(ROLES));
-        assertEquals(AltarLayout.armourY(3, ROLES) + AltarLayout.SLOT,
+        assertEquals(4 * AltarLayout.SLOT,
+            AltarLayout.playerBottom(ROLES) - AltarLayout.playerTop(ROLES));
+        assertEquals(AltarLayout.armourY(0, ROLES) - 1, AltarLayout.playerTop(ROLES));
+        assertEquals(AltarLayout.armourY(3, ROLES) + AltarLayout.SLOT - 1,
             AltarLayout.playerBottom(ROLES));
     }
 

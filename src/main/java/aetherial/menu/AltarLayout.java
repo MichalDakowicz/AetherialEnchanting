@@ -239,7 +239,7 @@ public final class AltarLayout {
     }
 
     public static int playerTop(int roles) {
-        return inventoryY(roles) + 1;
+        return inventoryY(roles);
     }
 
     public static int playerBottom(int roles) {
