@@ -63,6 +63,7 @@ public class AetherialEnchantingClient {
         event.registerEntityRenderer(AeEntities.ESSENCE_ORB.get(), EssenceOrbRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.ALTAR.get(), AltarItemRenderer::new);
+        event.registerBlockEntityRenderer(AeBlockEntities.RITUAL_STORAGE.get(), RitualStorageRenderer::new);
     }
 
     /** Binds the altar's menu to the screen that draws section 2's structure panel. */

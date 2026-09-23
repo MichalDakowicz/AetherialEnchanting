@@ -32,6 +32,7 @@ import aetherial.block.PedestalBlockEntity;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeOfferingPreparation;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.extract.AeExtraction;
@@ -94,6 +95,7 @@ public class AltarMenu extends AbstractContainerMenu {
 
     /** Disjoint from extraction's six row bits and its two curse-fate bits. */
     public static final int INSCRIPTION_FLAG = 1 << 28;
+    public static final int PREPARE_OFFERINGS_FLAG = 1 << 27;
     private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
 
     public static int inscriptionButtonId(int catalogIndex, int level, AeInscription.Source source) {
@@ -102,6 +104,10 @@ public class AltarMenu extends AbstractContainerMenu {
         }
         return INSCRIPTION_FLAG | (source == AeInscription.Source.LIBRARY ? LIBRARY_SOURCE_FLAG : 0)
             | (catalogIndex << 8) | level;
+    }
+
+    public static int prepareOfferingsButtonId(int catalogIndex, int level) {
+        return inscriptionButtonId(catalogIndex, level, AeInscription.Source.CRAFT) | PREPARE_OFFERINGS_FLAG;
     }
 
     /**
@@ -323,6 +329,9 @@ public class AltarMenu extends AbstractContainerMenu {
         }
 
         if ((buttonId & INSCRIPTION_FLAG) != 0) {
+            if ((buttonId & PREPARE_OFFERINGS_FLAG) != 0) {
+                return this.prepareOfferings(serverPlayer, buttonId);
+            }
             return this.inscribe(serverPlayer, buttonId);
         }
 
@@ -351,6 +360,23 @@ public class AltarMenu extends AbstractContainerMenu {
                 this.input.setChanged();
                 this.broadcastChanges();
             }
+        });
+        return true;
+    }
+
+    private boolean prepareOfferings(ServerPlayer player, int buttonId) {
+        int catalogIndex = (buttonId >>> 8) & 0xffff;
+        int requestedLevel = buttonId & 0xff;
+        if ((buttonId & LIBRARY_SOURCE_FLAG) != 0 || catalogIndex >= this.inscriptionCatalog.size()
+                || requestedLevel < 1) return false;
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return;
+            AeOfferingPreparation.Result result = AeOfferingPreparation.prepare(level, altar, this.input(),
+                this.inscriptionCatalog.get(catalogIndex), requestedLevel);
+            player.sendSystemMessage(Component.translatable("message.aetherial.preparation."
+                + result.name().toLowerCase(java.util.Locale.ROOT)), true);
+            if (result == AeOfferingPreparation.Result.LAUNCHED) player.closeContainer();
         });
         return true;
     }

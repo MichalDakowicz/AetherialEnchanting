@@ -12,13 +12,13 @@ import aetherial.registry.AeBlocks;
 /**
  * Block loot.
  *
- * <p>Every block drops itself, and none of them carries anything yet — no component holds items, and the altar
- * has no inventory until the essence pool and the worked-item slot are built. When it does, the drop is the
- * decision to revisit: an altar item that silently carried a full essence pool would make the pool pocketable.
+ * <p>Every block drops itself. The altar, pedestals and ritual storage add their held stacks in their own
+ * {@code getDrops} overrides, so breaking one cannot silently erase a player's item or reagents.
  */
 public class AeBlockLoot extends BlockLootSubProvider {
     private static final List<Block> BLOCKS = Stream
-            .concat(Stream.of(AeBlocks.ALTAR.get()), AeBlocks.BY_ROLE.values().stream().map(holder -> holder.get()))
+            .concat(Stream.of(AeBlocks.ALTAR.get(), AeBlocks.RITUAL_STORAGE.get()),
+                AeBlocks.BY_ROLE.values().stream().map(holder -> holder.get()))
             .toList();
 
     public AeBlockLoot(HolderLookup.Provider registries) {

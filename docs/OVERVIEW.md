@@ -1579,6 +1579,16 @@ enchantment's registered weight and anvil cost, so new enchantments receive a pr
 list. One pedestal holds each distinct reagent stack. The altar consumes only the required counts, leaving
 surplus visible. Empty-hand use takes an offering back; breaking a pedestal drops it.
 
+**Ritual storage** is an optional reagent cache within the altar's room. One block holds one stack each of
+lapis, amethyst shards, diamonds and Aetherial Tomes. Right-click with a reagent to deposit it; the four
+visible stacks occupy the four quadrants of the lid, and an empty-hand click on a quadrant takes its
+unreserved stack back. Breaking the block drops everything it holds. On the Inscription tab, **Prepare
+Offerings** fills only the missing counts for the selected craft. The altar first checks the complete recipe,
+stock and free pedestal space, then closes the screen so the player can watch the stacks rise from storage and
+fly on trails of magical light to their pedestals. The recipe is still committed separately; preparation spends
+no essence or experience. Stock stays in storage until each flight lands. If its destination disappears or
+changes mid-flight, that stock remains in storage for another attempt.
+
 The player can instead choose **From shelf** to transfer an exact stored library copy. That route spends the
 copy, essence and experience, but no fresh reagents. It cannot move a library copy above vanilla's maximum;
 the over-cap step is always a craft rite. The server rechecks the actual pedestal stacks, library and wallet

@@ -173,6 +173,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     private @Nullable Button commit;
     private @Nullable Button inscriptionCommit;
+    private @Nullable Button prepareOfferings;
     private @Nullable Button sourceButton;
     private @Nullable Button minusButton;
     private @Nullable Button plusButton;
@@ -253,6 +254,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
             Component.translatable("gui.aetherial.altar.inscription.commit"), button -> this.commitInscription(),
             () -> false));
+        this.prepareOfferings = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + inscriptionX(13), this.topPos + 113,
+            inscriptionX(166) - inscriptionX(13), 14,
+            Component.translatable("gui.aetherial.altar.inscription.prepare"),
+            button -> this.prepareOfferings(), () -> false));
         this.refreshCommit();
     }
 
@@ -314,6 +320,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (this.selectedInscription() != null && this.minecraft != null && this.minecraft.gameMode != null) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
                 AltarMenu.inscriptionButtonId(this.inscriptionIndex, this.inscriptionLevel, this.inscriptionSource));
+        }
+    }
+
+    private void prepareOfferings() {
+        if (this.selectedInscription() != null && this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.prepareOfferingsButtonId(this.inscriptionIndex, this.inscriptionLevel));
         }
     }
 
@@ -386,6 +399,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.inscriptionCommit.active = selected != null
                 && this.menu.inscriptionVerdict(selected, this.inscriptionLevel,
                     this.inscriptionSource, this.player).allowed();
+        }
+        if (this.prepareOfferings != null) {
+            this.prepareOfferings.visible = inscription && selected != null
+                && this.inscriptionSource == AeInscription.Source.CRAFT;
+            this.prepareOfferings.active = selected != null && !this.menu.input().isEmpty();
         }
     }
 
