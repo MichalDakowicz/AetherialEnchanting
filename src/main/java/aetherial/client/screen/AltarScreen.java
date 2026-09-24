@@ -1156,10 +1156,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             right = Component.translatable("gui.aetherial.altar.row_price",
                 this.essencePrice(ExtractionCost.ritualEssenceFor(candidate.level(), candidate.depth())),
                 this.levelPrice(ExtractionCost.ritualExperienceFor(candidate.level(), candidate.depth())));
-        } else {
+        } else if (candidate.aetherialTier()) {
             right = Component.translatable("gui.aetherial.altar.row_price",
                 this.essencePrice(ExtractionCost.essenceFor(candidate.level())),
                 this.levelPrice(ExtractionCost.experienceFor(candidate.level())));
+        } else {
+            right = Component.translatable("gui.aetherial.altar.row_essence_price",
+                this.essencePrice(ExtractionCost.essenceFor(candidate.level())));
         }
 
         int rightWidth = this.font.width(right);
@@ -1223,9 +1226,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         ExtractionVerdict verdict = this.verdict();
         if (verdict.allowed()) {
             int[] levels = chosen.stream().mapToInt(AeExtraction.Candidate::level).toArray();
-            this.extractActionText(graphics, Component.translatable("gui.aetherial.altar.price",
-                this.essencePrice(ExtractionCost.essenceForAll(levels)),
-                this.levelPrice(ExtractionCost.experienceForAll(levels))), y, TEXT);
+            int experience = AeExtraction.experienceFor(chosen);
+            Component price = experience == 0
+                ? Component.translatable("gui.aetherial.altar.essence_price",
+                    this.essencePrice(ExtractionCost.essenceForAll(levels)))
+                : Component.translatable("gui.aetherial.altar.price",
+                    this.essencePrice(ExtractionCost.essenceForAll(levels)), this.levelPrice(experience));
+            this.extractActionText(graphics, price, y, TEXT);
             return;
         }
 
