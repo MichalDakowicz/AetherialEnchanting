@@ -35,6 +35,7 @@ import net.minecraft.resources.Identifier;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.block.PedestalBlockEntity;
+import aetherial.block.RitualStorageBlockEntity;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
@@ -104,7 +105,9 @@ public class AltarMenu extends AbstractContainerMenu {
     public static final int INSCRIPTION_FLAG = 1 << 28;
     public static final int PREPARE_OFFERINGS_FLAG = 1 << 27;
     public static final int WITHDRAW_BOOK_FLAG = 1 << 26;
+    private static final int PAGE_STATE_FLAG = 1 << 25;
     private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
+    private static final int INSCRIPTION_STATE_FLAG = 1 << 23;
 
     public static int inscriptionButtonId(int catalogIndex, int level, AeInscription.Source source) {
         if (catalogIndex < 0 || catalogIndex > 0xffff || level < 1 || level > 255) {
@@ -124,6 +127,18 @@ public class AltarMenu extends AbstractContainerMenu {
             throw new IllegalArgumentException("invalid library selection");
         }
         return WITHDRAW_BOOK_FLAG | libraryIndex;
+    }
+
+    public static int pageStateButtonId(AltarLayout.Page page) {
+        return PAGE_STATE_FLAG | page.ordinal();
+    }
+
+    public static int inscriptionStateButtonId(int catalogIndex, int level, AeInscription.Source source) {
+        if (catalogIndex < 0 || catalogIndex > 0x7fff || level < 1 || level > 255) {
+            throw new IllegalArgumentException("invalid saved inscription selection");
+        }
+        return INSCRIPTION_STATE_FLAG | (source == AeInscription.Source.LIBRARY ? LIBRARY_SOURCE_FLAG : 0)
+            | (level << 15) | catalogIndex;
     }
 
     /**
@@ -158,9 +173,12 @@ public class AltarMenu extends AbstractContainerMenu {
      * radius it has no reason to have loaded the contents of. Capacity is derivable on both sides — shelf count
      * times a constant — so only the used half travels.
      */
-    private final int librarySize;
-    private final int blankBooks;
+    private int librarySize;
+    private int blankBooks;
+    private AeInscription.Offerings ritualStock;
     private final AeInscription.Offerings offerings;
+    private final AltarViewState openingViewState;
+    private AltarLayout.Page page;
     private Library library;
     private final RegistryAccess registries;
     private final List<BlockPos> pedestalPositions;
@@ -178,6 +196,7 @@ public class AltarMenu extends AbstractContainerMenu {
     public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
                      int librarySize) {
         this(containerId, inventory, access, room, librarySize, 0,
+            new AeInscription.Offerings(0, 0, 0, 0), AltarViewState.DEFAULT,
             new AeInscription.Offerings(0, 0, 0, 0), Library.EMPTY);
     }
 
@@ -188,12 +207,22 @@ public class AltarMenu extends AbstractContainerMenu {
 
     public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
                      int librarySize, int blankBooks, AeInscription.Offerings offerings, Library library) {
+        this(containerId, inventory, access, room, librarySize, blankBooks,
+            new AeInscription.Offerings(0, 0, 0, 0), AltarViewState.DEFAULT, offerings, library);
+    }
+
+    public AltarMenu(int containerId, Inventory inventory, ContainerLevelAccess access, RoomSurvey room,
+                     int librarySize, int blankBooks, AeInscription.Offerings ritualStock,
+                     AltarViewState openingViewState, AeInscription.Offerings offerings, Library library) {
         super(AeMenus.ALTAR.get(), containerId);
         this.access = access;
         this.room = room;
         this.librarySize = librarySize;
         this.blankBooks = blankBooks;
+        this.ritualStock = ritualStock;
         this.offerings = offerings;
+        this.openingViewState = openingViewState;
+        this.page = openingViewState.page();
         this.library = library;
         this.registries = inventory.player.level().registryAccess();
         this.inscriptionCatalog = AeInscription.catalog(this.registries);
@@ -212,6 +241,11 @@ public class AltarMenu extends AbstractContainerMenu {
         // the slot is in the same place whatever the player has built. It used to move down as the room grew
         // absent roles, which was the panel growing a line per role -- see that class for why it does not.
         this.addSlot(new Slot(this.input, INPUT_SLOT, AltarLayout.slotX() + 1, AltarLayout.slotY() + 1) {
+            @Override
+            public boolean isActive() {
+                return AltarMenu.this.page != AltarLayout.Page.STORAGE;
+            }
+
             @Override
             public void setChanged() {
                 super.setChanged();
@@ -252,7 +286,8 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Client side, through {@code IContainerFactory} — the buffer carries the snapshot and the position. */
     public AltarMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer),
-            buffer.readVarInt(), buffer.readVarInt(), readOfferings(buffer), readLibrary(buffer));
+            buffer.readVarInt(), buffer.readVarInt(), readOfferings(buffer), readViewState(buffer),
+            readOfferings(buffer), readLibrary(buffer));
     }
 
     /** What the panel draws. Never null; an altar in a bare room answers zero to everything. */
@@ -268,6 +303,22 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Ordinary books available to become enchanted transport books when the screen opened. */
     public int blankBooks() {
         return this.blankBooks;
+    }
+
+    public AeInscription.Offerings ritualStock() {
+        return this.ritualStock;
+    }
+
+    public AltarViewState openingViewState() {
+        return this.openingViewState;
+    }
+
+    public AltarLayout.Page page() {
+        return this.page;
+    }
+
+    public void setPage(AltarLayout.Page page) {
+        this.page = page;
     }
 
     public AeInscription.Offerings offerings() {
@@ -372,6 +423,30 @@ public class AltarMenu extends AbstractContainerMenu {
         if ((buttonId & WITHDRAW_BOOK_FLAG) != 0) {
             return this.withdrawBook(serverPlayer, buttonId & 0xffff);
         }
+        if ((buttonId & PAGE_STATE_FLAG) != 0) {
+            int ordinal = buttonId & 0x3;
+            if (ordinal >= AltarLayout.Page.values().length) return false;
+            this.page = AltarLayout.Page.values()[ordinal];
+            this.access.execute((level, pos) -> {
+                if (level.getBlockEntity(pos) instanceof AltarBlockEntity altar) altar.setViewPage(this.page);
+            });
+            return true;
+        }
+        if ((buttonId & INSCRIPTION_STATE_FLAG) != 0) {
+            int catalogIndex = buttonId & 0x7fff;
+            int inscriptionLevel = (buttonId >>> 15) & 0xff;
+            if (catalogIndex >= this.inscriptionCatalog.size() || inscriptionLevel < 1) return false;
+            AeInscription.Source source = (buttonId & LIBRARY_SOURCE_FLAG) != 0
+                ? AeInscription.Source.LIBRARY : AeInscription.Source.CRAFT;
+            String enchantmentId = this.inscriptionCatalog.get(catalogIndex).unwrapKey()
+                .orElseThrow().identifier().toString();
+            this.access.execute((level, pos) -> {
+                if (level.getBlockEntity(pos) instanceof AltarBlockEntity altar) {
+                    altar.setInscriptionView(enchantmentId, inscriptionLevel, source);
+                }
+            });
+            return true;
+        }
 
         this.access.execute((level, pos) -> {
             if (!(level instanceof ServerLevel serverLevel)
@@ -426,6 +501,7 @@ public class AltarMenu extends AbstractContainerMenu {
                     player.drop(book, false);
                 }
                 this.removeFromLibrarySnapshot(entry);
+                this.librarySize--;
                 this.broadcastChanges();
             });
         });
@@ -624,6 +700,10 @@ public class AltarMenu extends AbstractContainerMenu {
                 player.sendSystemMessage(Component.translatable("message.aetherial.library.full"));
                 return;
             }
+            for (LibraryEntry entry : entries) {
+                this.library = this.library.add(entry, Integer.MAX_VALUE).orElseThrow();
+                this.librarySize++;
+            }
             book.shrink(1);
             if (book.isEmpty()) {
                 slot.setByPlayer(ItemStack.EMPTY);
@@ -655,6 +735,21 @@ public class AltarMenu extends AbstractContainerMenu {
         int playerStart = INPUT_SLOT + 1;
         int playerInventoryEnd = playerStart + PLAYER_INVENTORY_SLOTS;
 
+        if (slotIndex != INPUT_SLOT && this.page == AltarLayout.Page.STORAGE) {
+            if (inSlot.is(Items.ENCHANTED_BOOK)) {
+                if (!player.level().isClientSide()) this.fileBook(player, slot);
+                return before;
+            }
+            if (inSlot.is(Items.BOOK) || RitualStorageBlockEntity.slotOf(inSlot) >= 0) {
+                if (!player.level().isClientSide()) this.storeSupply(player, slot);
+                return before;
+            }
+            // The worked-item slot is inactive and invisible on this page. Falling through to the ordinary
+            // move would still put an unsupported stack into it, leaving the player with an item they cannot
+            // see or retrieve until changing pages.
+            return ItemStack.EMPTY;
+        }
+
         if (slotIndex == INPUT_SLOT) {
             if (!this.moveItemStackTo(inSlot, playerStart, playerInventoryEnd, true)) {
                 return ItemStack.EMPTY;
@@ -669,6 +764,39 @@ public class AltarMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         return before;
+    }
+
+    private void storeSupply(Player player, Slot slot) {
+        ItemStack stack = slot.getItem();
+        boolean ordinaryBook = stack.is(Items.BOOK);
+        int ritualSlot = RitualStorageBlockEntity.slotOf(stack);
+        int moved = this.access.evaluate((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return 0;
+            return ordinaryBook ? altar.insertBlankBooks(level, stack) : altar.insertRitualItems(level, stack);
+        }, 0);
+        if (moved <= 0) {
+            player.sendSystemMessage(Component.translatable(ordinaryBook
+                ? "message.aetherial.book_storage.full" : "message.aetherial.ritual_storage.full"));
+            return;
+        }
+        stack.shrink(moved);
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        if (ordinaryBook) {
+            this.blankBooks += moved;
+        } else {
+            this.ritualStock = addOffering(this.ritualStock, ritualSlot, moved);
+        }
+        this.broadcastChanges();
+    }
+
+    private static AeInscription.Offerings addOffering(AeInscription.Offerings stock, int slot, int count) {
+        return new AeInscription.Offerings(
+            stock.lapis() + (slot == 0 ? count : 0),
+            stock.amethyst() + (slot == 1 ? count : 0),
+            stock.diamonds() + (slot == 2 ? count : 0),
+            stock.tomes() + (slot == 3 ? count : 0));
     }
 
     /**
@@ -691,12 +819,19 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     public static void writeInscriptionSnapshot(RegistryFriendlyByteBuf buffer, AltarMenu menu) {
+        AeInscription.Offerings ritualStock = menu == null
+            ? new AeInscription.Offerings(0, 0, 0, 0) : menu.ritualStock();
+        writeOfferings(buffer, ritualStock);
+
+        AltarViewState state = menu == null ? AltarViewState.DEFAULT : menu.openingViewState();
+        buffer.writeVarInt(state.page().ordinal());
+        buffer.writeUtf(state.enchantmentId());
+        buffer.writeVarInt(state.level());
+        buffer.writeVarInt(state.source().ordinal());
+
         AeInscription.Offerings offerings = menu == null
             ? new AeInscription.Offerings(0, 0, 0, 0) : menu.offerings();
-        buffer.writeVarInt(offerings.lapis());
-        buffer.writeVarInt(offerings.amethyst());
-        buffer.writeVarInt(offerings.diamonds());
-        buffer.writeVarInt(offerings.tomes());
+        writeOfferings(buffer, offerings);
 
         Map<LibraryEntry, Integer> entries = menu == null ? Map.of() : menu.library().tallies();
         buffer.writeVarInt(entries.size());
@@ -707,9 +842,27 @@ public class AltarMenu extends AbstractContainerMenu {
         });
     }
 
+    private static void writeOfferings(RegistryFriendlyByteBuf buffer, AeInscription.Offerings offerings) {
+        buffer.writeVarInt(offerings.lapis());
+        buffer.writeVarInt(offerings.amethyst());
+        buffer.writeVarInt(offerings.diamonds());
+        buffer.writeVarInt(offerings.tomes());
+    }
+
     private static AeInscription.Offerings readOfferings(RegistryFriendlyByteBuf buffer) {
         return new AeInscription.Offerings(buffer.readVarInt(), buffer.readVarInt(),
             buffer.readVarInt(), buffer.readVarInt());
+    }
+
+    private static AltarViewState readViewState(RegistryFriendlyByteBuf buffer) {
+        AltarLayout.Page[] pages = AltarLayout.Page.values();
+        AeInscription.Source[] sources = AeInscription.Source.values();
+        int page = buffer.readVarInt();
+        String enchantmentId = buffer.readUtf();
+        int level = buffer.readVarInt();
+        int source = buffer.readVarInt();
+        return new AltarViewState(pages[Math.clamp(page, 0, pages.length - 1)], enchantmentId, level,
+            sources[Math.clamp(source, 0, sources.length - 1)]);
     }
 
     private static Library readLibrary(RegistryFriendlyByteBuf buffer) {

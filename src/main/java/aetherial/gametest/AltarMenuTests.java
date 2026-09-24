@@ -8,6 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.player.Player;
@@ -18,10 +20,15 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.menu.AltarMenu;
+import aetherial.menu.AltarLayout;
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
+import aetherial.block.RitualStorageBlockEntity;
+import aetherial.enchant.AeInscription;
 import aetherial.library.AeLibrary;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
@@ -53,6 +60,11 @@ public final class AltarMenuTests {
         AeGameTest.register(event, "altar_menu_shift_click_moves_book_to_input", AltarMenuTests::shiftClickMovesToInput);
         AeGameTest.register(event, "altar_menu_shift_right_click_files_book", AltarMenuTests::shiftRightFiles);
         AeGameTest.register(event, "altar_menu_storage_row_withdraws_book", AltarMenuTests::withdrawsBook);
+        AeGameTest.register(event, "altar_menu_storage_shift_click_files_book", AltarMenuTests::storageShiftFiles);
+        AeGameTest.register(event, "altar_menu_storage_shift_click_stores_supplies",
+            AltarMenuTests::storageShiftStoresSupplies);
+        AeGameTest.register(event, "altar_menu_view_state_survives_reopen", AltarMenuTests::viewStateSurvives);
+        AeGameTest.register(event, "altar_menu_includes_ritual_storage_stock", AltarMenuTests::ritualStock);
     }
 
     /** Counts and dimmed figures both come back, for every role the mod has. */
@@ -167,6 +179,108 @@ public final class AltarMenuTests {
         }
         if (!fixture.menu().input().isEmpty()) {
             helper.fail(Component.literal("secondary Shift-click moved the book into the altar slot"));
+        }
+        helper.succeed();
+    }
+
+    private static void storageShiftFiles(GameTestHelper helper) {
+        MenuFixture fixture = fixture(helper);
+        fixture.player().getInventory().setItem(9, enchantedBook(helper));
+        fixture.menu().setPage(AltarLayout.Page.STORAGE);
+
+        fixture.menu().clicked(1, 0, ContainerInput.QUICK_MOVE, fixture.player());
+
+        if (!fixture.player().getInventory().getItem(9).isEmpty()) {
+            helper.fail(Component.literal("storage-page Shift-click did not consume the filed book"));
+        }
+        if (fixture.altar().library(helper.getLevel())
+                .count(new LibraryEntry("minecraft:sharpness", 3)) != 1) {
+            helper.fail(Component.literal("storage-page Shift-click did not file Sharpness III"));
+        }
+        if (!fixture.menu().input().isEmpty()) {
+            helper.fail(Component.literal("storage-page Shift-click exposed or filled the worked-item slot"));
+        }
+        helper.succeed();
+    }
+
+    private static void storageShiftStoresSupplies(GameTestHelper helper) {
+        BlockPos altarPos = new BlockPos(1, 1, 1);
+        BlockPos bookStoragePos = altarPos.offset(0, 0, 2);
+        BlockPos ritualStoragePos = altarPos.offset(2, 0, 0);
+        helper.setBlock(altarPos, AeBlocks.ALTAR.get());
+        helper.setBlock(bookStoragePos, AeBlocks.BOOK_STORAGE.get());
+        helper.setBlock(ritualStoragePos, AeBlocks.RITUAL_STORAGE.get());
+        AltarBlockEntity altar = helper.getBlockEntity(altarPos, AltarBlockEntity.class);
+        BookStorageBlockEntity books = helper.getBlockEntity(bookStoragePos, BookStorageBlockEntity.class);
+        RitualStorageBlockEntity reagents = helper.getBlockEntity(ritualStoragePos,
+            RitualStorageBlockEntity.class);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AltarMenu menu = (AltarMenu) altar.createMenu(5, player.getInventory(), player);
+        menu.setPage(AltarLayout.Page.STORAGE);
+
+        player.getInventory().setItem(9, new ItemStack(Items.BOOK, 12));
+        menu.clicked(1, 0, ContainerInput.QUICK_MOVE, player);
+        player.getInventory().setItem(10, new ItemStack(Items.LAPIS_LAZULI, 17));
+        menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+        player.getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 5));
+        menu.clicked(3, 0, ContainerInput.QUICK_MOVE, player);
+
+        if (!player.getInventory().getItem(9).isEmpty() || books.count() != 12 || menu.blankBooks() != 12) {
+            helper.fail(Component.literal("storage-page Shift-click did not store and refresh ordinary books"));
+        }
+        if (!player.getInventory().getItem(10).isEmpty() || reagents.available(0) != 17
+                || menu.ritualStock().lapis() != 17) {
+            helper.fail(Component.literal("storage-page Shift-click did not store and refresh recipe items"));
+        }
+        if (player.getInventory().getItem(11).getCount() != 5 || !menu.input().isEmpty()) {
+            helper.fail(Component.literal("storage-page Shift-click put an unsupported item in the hidden slot"));
+        }
+        helper.succeed();
+    }
+
+    private static void viewStateSurvives(GameTestHelper helper) {
+        BlockPos altarPos = new BlockPos(1, 1, 1);
+        helper.setBlock(altarPos, AeBlocks.ALTAR.get());
+        AltarBlockEntity altar = helper.getBlockEntity(altarPos, AltarBlockEntity.class);
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        AltarMenu menu = (AltarMenu) altar.createMenu(3, player.getInventory(), player);
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        int sharpnessIndex = menu.inscriptionCatalog().indexOf(sharpness);
+
+        menu.clickMenuButton(player, AltarMenu.pageStateButtonId(AltarLayout.Page.INSCRIPTION));
+        menu.clickMenuButton(player,
+            AltarMenu.inscriptionStateButtonId(sharpnessIndex, 4, AeInscription.Source.LIBRARY));
+
+        CompoundTag saved = altar.saveCustomOnly(helper.getLevel().registryAccess());
+        AltarBlockEntity loaded = new AltarBlockEntity(helper.absolutePos(altarPos),
+            AeBlocks.ALTAR.get().defaultBlockState());
+        loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING,
+            helper.getLevel().registryAccess(), saved));
+        if (loaded.viewState().page() != AltarLayout.Page.INSCRIPTION
+                || !loaded.viewState().enchantmentId().equals("minecraft:sharpness")
+                || loaded.viewState().level() != 4
+                || loaded.viewState().source() != AeInscription.Source.LIBRARY) {
+            helper.fail(Component.literal("the altar did not reopen on its saved inscription state"));
+        }
+        helper.succeed();
+    }
+
+    private static void ritualStock(GameTestHelper helper) {
+        BlockPos altarPos = new BlockPos(1, 1, 1);
+        BlockPos storagePos = altarPos.offset(0, 0, 2);
+        helper.setBlock(altarPos, AeBlocks.ALTAR.get());
+        helper.setBlock(storagePos, AeBlocks.RITUAL_STORAGE.get());
+        RitualStorageBlockEntity storage = helper.getBlockEntity(storagePos, RitualStorageBlockEntity.class);
+        storage.insert(new ItemStack(Items.LAPIS_LAZULI, 17));
+        storage.insert(new ItemStack(Items.AMETHYST_SHARD, 9));
+
+        AltarBlockEntity altar = helper.getBlockEntity(altarPos, AltarBlockEntity.class);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AltarMenu menu = (AltarMenu) altar.createMenu(4, player.getInventory(), player);
+        if (menu.ritualStock().lapis() != 17 || menu.ritualStock().amethyst() != 9
+                || menu.ritualStock().diamonds() != 0 || menu.ritualStock().tomes() != 0) {
+            helper.fail(Component.literal("the storage page snapshot did not include ritual-storage stock"));
         }
         helper.succeed();
     }

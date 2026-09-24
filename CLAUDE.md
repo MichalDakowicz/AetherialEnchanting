@@ -314,6 +314,14 @@ layout targets at least a **480×270** GUI, so it may clip on screens at Minecra
 artwork dimensions and slot positions. The test client loaded a world with this layout in September 2026;
 the altar screen itself still needs visual inspection in-game.
 
+**The altar now remembers where its screen was left.** Page, inscription glyph, level and source live on the
+altar block entity and cross the menu-open buffer; page changes are applied immediately on the client and then
+saved by a server menu-button packet. On Book Storage the worked-item well is inactive and hidden, the four
+Ritual Storage totals share the page, and ordinary Shift-click routes enchanted books into shelves, ordinary
+books into Book Storage and supported reagents into Ritual Storage. Inscription costs use the same display rule
+as extraction: player-relative essence and experience levels are shown, while the operation still charges the
+fixed point amounts.
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip.
 
@@ -529,11 +537,11 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
-| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, library, and blank-book snapshots. |
-| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary supply plus scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
+| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input except on Storage, where it deposits enchanted books, blank books and ritual reagents; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, storage, library and saved-view snapshots. |
+| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary books, ritual stock and scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
 | `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
-| `block/AltarBlockEntity.java` | The altar's cached view of its room. **Not a ticker, and saves nothing** — both are rules, and the javadoc says why. |
+| `block/AltarBlockEntity.java` | The altar's cached view of its room and persistent worked item/view state. **Not a ticker** — the javadoc says why. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |

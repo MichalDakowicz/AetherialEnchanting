@@ -182,8 +182,11 @@ GUI-stored rather than an item, and it is what makes storage a *system* instead 
 A book is the **transport format, not the storage format**. Extraction consumes an ordinary book from nearby
 Book Storage and returns a one-enchantment book to the player's inventory. The altar's Book Storage tab
 shows the nearby ordinary-book supply, shelved total and capacity, plus scrollable counts for every stored
-enchantment; clicking a row withdraws one matching enchanted book. A library holding a thousand enchantments is a list that can be searched
-and sorted; a chest holding a thousand enchanted books is a thousand item stacks nobody can find anything in.
+enchantment; clicking a row withdraws one matching enchanted book. The same page shows the four nearby ritual
+reagent totals and becomes the deposit surface: Shift-click files enchanted books, fills Book Storage with
+ordinary books, and fills Ritual Storage with supported reagents while the worked-item well is hidden. A
+library holding a thousand enchantments is a list that can be searched and sorted; a chest holding a thousand
+enchanted books is a thousand item stacks nobody can find anything in.
 
 **The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
 of (enchantment, level): two identical Sharpness V are one row reading "×2", not two entries, which is what
@@ -1613,7 +1616,8 @@ for sixteen pedestals. Hazardous glyphs require a Brazier as before. Ingredients
 current refusal appear together in the altar's dark arcane screen before commit. The three modes sit on a
 vertical icon rail outside the frame. The worked item remains in the altar when the screen closes, floats
 above it in the world, and drops if the altar is broken. Search keeps keyboard focus, including the inventory
-key, until the player presses Escape or chooses another control.
+key, until the player presses Escape or chooses another control. Each altar remembers its last page and the
+chosen inscription glyph, level and source, so reopening it returns to the same working view.
 
 With JEI present, the altar is centred in the space before its right-hand item list so the tab rail stays clear.
 The 340×264 panel puts the armour column, live player model and offhand together to the left of the main
