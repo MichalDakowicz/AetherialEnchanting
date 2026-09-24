@@ -113,6 +113,7 @@ public final class AeGameTests {
         LibraryRoomTests.register(event);
         EssenceBankTests.register(event);
         EssenceOrbTests.register(event);
+        EssenceBottleTests.register(event);
         BacklashRollTests.register(event);
         RenewalTests.register(event);
         GroundingTests.register(event);
