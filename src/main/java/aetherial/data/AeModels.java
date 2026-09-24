@@ -5,6 +5,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.item.Items;
 import aetherial.AetherialEnchanting;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeItems;
@@ -34,5 +35,11 @@ public class AeModels extends ModelProvider {
         AeBlocks.BY_ROLE.values().forEach(block -> blockModels.createTrivialCube(block.get()));
         blockModels.createTrivialCube(AeBlocks.BOOK_STORAGE.get());
         itemModels.generateFlatItem(AeItems.AETHERIAL_TOME.get(), ModelTemplates.FLAT_ITEM);
+
+        // Both borrow a vanilla texture until they have art of their own. Generated rather than hand-written,
+        // because ModelProvider refuses to finish with a registered item it has no definition for -- which is
+        // how two hand-written JSONs broke the whole client half of runData.
+        itemModels.generateFlatItem(AeItems.ESSENCE_BOTTLE.get(), Items.EXPERIENCE_BOTTLE, ModelTemplates.FLAT_ITEM);
+        itemModels.generateFlatItem(AeItems.GUIDEBOOK.get(), Items.BOOK, ModelTemplates.FLAT_ITEM);
     }
 }
