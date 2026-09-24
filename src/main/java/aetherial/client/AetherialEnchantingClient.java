@@ -38,6 +38,7 @@ public class AetherialEnchantingClient {
         // The game bus, not the mod bus: a tooltip is built while the game is running, not while it is loading.
         IntegrityTooltip.register(NeoForge.EVENT_BUS);
         EnchantmentLookupKey.register(modBus);
+        GuidebookInput.register();
         StructureTethers.register();
 
         // The mod's config, reachable from the mods list rather than only by editing a file on a server. Worth

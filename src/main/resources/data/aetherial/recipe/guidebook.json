@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["BA"],
+  "key": {
+    "B": "minecraft:book",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "aetherial:guidebook",
+    "count": 1
+  }
+}

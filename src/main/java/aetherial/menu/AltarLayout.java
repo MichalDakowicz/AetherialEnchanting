@@ -99,7 +99,7 @@ public final class AltarLayout {
 
     private AltarLayout() {}
 
-    /** The four pages, in the order their icons sit on the outer rail. */
+    /** Pages in save order; append new pages so saved ordinals keep their meaning. */
     public enum Page {
         /** Section 2's structure panel: what the room contains, and what obstruction has cost it. */
         ROOM,
@@ -111,7 +111,10 @@ public final class AltarLayout {
         EXTRACTION,
 
         /** Freely chosen enchantments, with their exact level and pedestal recipe visible before paying. */
-        INSCRIPTION
+        INSCRIPTION,
+
+        /** The same reference chapters available in the handheld guidebook. */
+        GUIDE
     }
 
     public static int titleY() {

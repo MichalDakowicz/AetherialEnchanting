@@ -248,7 +248,7 @@ public final class AltarMenuTests {
             .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
         int sharpnessIndex = menu.inscriptionCatalog().indexOf(sharpness);
 
-        menu.clickMenuButton(player, AltarMenu.pageStateButtonId(AltarLayout.Page.INSCRIPTION));
+        menu.clickMenuButton(player, AltarMenu.pageStateButtonId(AltarLayout.Page.GUIDE));
         menu.clickMenuButton(player,
             AltarMenu.inscriptionStateButtonId(sharpnessIndex, 4, AeInscription.Source.LIBRARY));
 
@@ -257,11 +257,11 @@ public final class AltarMenuTests {
             AeBlocks.ALTAR.get().defaultBlockState());
         loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING,
             helper.getLevel().registryAccess(), saved));
-        if (loaded.viewState().page() != AltarLayout.Page.INSCRIPTION
+        if (loaded.viewState().page() != AltarLayout.Page.GUIDE
                 || !loaded.viewState().enchantmentId().equals("minecraft:sharpness")
                 || loaded.viewState().level() != 4
                 || loaded.viewState().source() != AeInscription.Source.LIBRARY) {
-            helper.fail(Component.literal("the altar did not reopen on its saved inscription state"));
+            helper.fail(Component.literal("the altar did not reopen on its saved guide and inscription state"));
         }
         helper.succeed();
     }
