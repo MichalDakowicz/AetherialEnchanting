@@ -32,7 +32,11 @@ import aetherial.registry.AeEntities;
  * creative.
  */
 public final class LushCaveEssenceTests {
-    private static final BlockPos PLANT = new BlockPos(1, 1, 1);
+    /**
+     * On the structure's own column, relative x = z = 0, because every case here looks for motes with an entity
+     * query and that only sees force-loaded chunks — the gametest trap in {@code docs/API-NOTES-26.2.md}.
+     */
+    private static final BlockPos PLANT = new BlockPos(0, 1, 0);
 
     private static final DoubleSupplier ALWAYS_PAYS = () -> 0.0;
 
@@ -66,11 +70,12 @@ public final class LushCaveEssenceTests {
 
     /**
      * Two laden vines are clicked; the berries come off only one. The picked one pays and the other does not,
-     * which is the whole reason the pick is checked a tick late rather than paid on the click.
+     * which is the whole reason the pick is checked a tick late rather than paid on the click. Stacked on the
+     * forced column, far enough apart that one's motes cannot land in the other's box.
      */
     private static void berries(GameTestHelper helper) {
-        BlockPos picked = PLANT;
-        BlockPos kept = PLANT.offset(3, 0, 0);
+        BlockPos picked = PLANT.above();
+        BlockPos kept = PLANT.above(5);
         for (BlockPos vine : new BlockPos[] {picked, kept}) {
             helper.setBlock(vine.above(), Blocks.STONE);
             helper.setBlock(vine, Blocks.CAVE_VINES.defaultBlockState().setValue(BlockStateProperties.BERRIES, true));
