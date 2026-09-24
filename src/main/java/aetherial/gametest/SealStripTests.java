@@ -20,9 +20,11 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
 import aetherial.enchant.AeInscription;
 import aetherial.enchant.AeSealStrip;
 import aetherial.enchant.AeUnbreakable;
+import aetherial.enchant.MendingFiling;
 import aetherial.extract.AeExtraction;
 import aetherial.library.AeLibrary;
 import aetherial.library.LibraryEntry;
@@ -31,6 +33,9 @@ import aetherial.registry.AeBlocks;
 
 /**
  * Still-open 27 in a running world: the seal takes Mending off and files it, or leaves it owed for a free removal.
+ *
+ * <p>Filing spends a blank book at the seal, and the free removal also needs an Unbinding Stone — the user's
+ * correction to the first version, which asked for neither.
  *
  * <p><b>These drive {@code AeInscription.complete}, not {@code perform}.</b> Reaching Unbreaking X through the
  * verdict needs seven levels of Brazier reach — forty-nine Braziers — and the verdict is covered by its own suite.
@@ -42,11 +47,17 @@ public final class SealStripTests {
 
     private static final BlockPos SHELF = ALTAR.offset(0, 0, 2);
 
+    private static final BlockPos STONE = ALTAR.offset(2, 0, 0);
+
+    private static final BlockPos BOOKS = ALTAR.offset(-2, 0, 0);
+
     private SealStripTests() {}
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "seal_files_mending_when_the_shelves_have_room", SealStripTests::files);
         AeGameTest.register(event, "seal_leaves_mending_owed_when_there_is_no_room", SealStripTests::owes);
+        AeGameTest.register(event, "seal_leaves_mending_owed_without_a_blank_book", SealStripTests::owesWithoutBook);
+        AeGameTest.register(event, "owed_mending_removal_needs_a_blank_book", SealStripTests::removalNeedsBook);
         AeGameTest.register(event, "owed_mending_files_for_free_once_there_is_room", SealStripTests::paysDebt);
         AeGameTest.register(event, "unbreaking_below_its_ceiling_keeps_mending", SealStripTests::belowCeiling);
         AeGameTest.register(event, "an_item_unbreakable_by_other_means_keeps_mending",
@@ -58,6 +69,7 @@ public final class SealStripTests {
     private static void files(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         AltarBlockEntity altar = altar(helper, true);
+        stockBooks(helper, 3);
         AeInscription.Result result = sealTen(helper, altar, tool(helper, 9));
 
         if (!AeUnbreakable.isSealedByAltar(result.output())) {
@@ -68,6 +80,41 @@ public final class SealStripTests {
         }
         if (altar.library(level).count(mendingEntry(helper)) != 1) {
             helper.fail(Component.literal("the seal's Mending did not reach the shelf: " + altar.library(level)));
+        }
+        if (altar.blankBooks(level) != 2) {
+            helper.fail(Component.literal("filing the seal's Mending did not spend exactly one blank book"));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A shelf with room is not enough on its own: a shelf holds real books, and there is none to fill.
+     *
+     * <p>Held by two guards, and falsified with both removed: {@code MendingFiling.atSeal} refuses first, and
+     * {@code AeSealStrip.strip} takes the filed entry back if the book cannot be spent. Removing either alone
+     * leaves this green, which is the second one doing its job.
+     */
+    private static void owesWithoutBook(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = altar(helper, true);
+        AeInscription.Result result = sealTen(helper, altar, tool(helper, 9));
+        if (result.mending() != AeSealStrip.Outcome.OWED || mendingOn(helper, result.output()) != 1
+                || !altar.library(level).isEmpty()) {
+            helper.fail(Component.literal("a bookless seal came back as " + result.mending()));
+        }
+        helper.succeed();
+    }
+
+    /** The user's correction: the free removal is an extraction, and needs its blank book. */
+    private static void removalNeedsBook(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = altar(helper, true);
+        helper.setBlock(STONE, AeBlocks.UNBINDING_STONE.get());
+        ItemStack sealed = sealTen(helper, altar, tool(helper, 9)).output();
+        altar.invalidateSurvey();
+        MendingFiling verdict = AeSealStrip.fileOwed(level, altar, sealed);
+        if (verdict != MendingFiling.NEEDS_BLANK_BOOK || mendingOn(helper, sealed) != 1) {
+            helper.fail(Component.literal("a free removal with no blank book came back as " + verdict));
         }
         helper.succeed();
     }
@@ -92,12 +139,22 @@ public final class SealStripTests {
         AltarBlockEntity altar = altar(helper, false);
         ItemStack sealed = sealTen(helper, altar, tool(helper, 9)).output();
 
-        if (AeSealStrip.fileOwed(level, altar, sealed)) {
-            helper.fail(Component.literal("owed Mending filed into a room with no shelf"));
-        }
+        // A shelf and a book, but no stone: the user's correction, the removal is an extraction and needs one.
         helper.setBlock(SHELF, AeBlocks.SHELF.get());
-        if (!AeSealStrip.fileOwed(level, altar, sealed)) {
-            helper.fail(Component.literal("owed Mending would not file once a shelf stood there"));
+        stockBooks(helper, 2);
+        altar.invalidateSurvey();
+        MendingFiling stoneless = AeSealStrip.fileOwed(level, altar, sealed);
+        if (stoneless != MendingFiling.NEEDS_UNBINDING_STONE || mendingOn(helper, sealed) != 1) {
+            helper.fail(Component.literal("owed Mending came off with no Unbinding Stone: " + stoneless));
+        }
+        helper.setBlock(STONE, AeBlocks.UNBINDING_STONE.get());
+        altar.invalidateSurvey();
+        MendingFiling filed = AeSealStrip.fileOwed(level, altar, sealed);
+        if (filed != MendingFiling.FILES) {
+            helper.fail(Component.literal("owed Mending would not file with a stone, a book and a shelf: " + filed));
+        }
+        if (altar.blankBooks(level) != 1) {
+            helper.fail(Component.literal("the free removal did not spend exactly one blank book"));
         }
         if (mendingOn(helper, sealed) != 0 || altar.library(level).count(mendingEntry(helper)) != 1) {
             helper.fail(Component.literal("the free removal did not move Mending to the shelf"));
@@ -144,7 +201,7 @@ public final class SealStripTests {
         AltarBlockEntity altar = altar(helper, true);
         ItemStack tool = tool(helper, 9);
 
-        if (AeSealStrip.fileOwed(level, altar, tool) || mendingOn(helper, tool) != 1) {
+        if (AeSealStrip.fileOwed(level, altar, tool) != MendingFiling.NOT_OWED || mendingOn(helper, tool) != 1) {
             helper.fail(Component.literal("the free removal took Mending off an item that was never sealed"));
         }
         helper.succeed();
@@ -158,6 +215,9 @@ public final class SealStripTests {
     private static void throughTheMenu(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         AltarBlockEntity altar = altar(helper, true);
+        helper.setBlock(STONE, AeBlocks.UNBINDING_STONE.get());
+        stockBooks(helper, 1);
+        altar.invalidateSurvey();
         ItemStack sealed = tool(helper, 9);
         sealed.enchant(unbreaking(helper), 10);
         AeUnbreakable.seal(sealed);
@@ -193,6 +253,11 @@ public final class SealStripTests {
     private static AeInscription.Result sealTen(GameTestHelper helper, AltarBlockEntity altar, ItemStack target) {
         return AeInscription.complete(helper.getLevel(), altar, target, unbreaking(helper), 10,
             AeInscription.Source.CRAFT);
+    }
+
+    private static void stockBooks(GameTestHelper helper, int count) {
+        helper.setBlock(BOOKS, AeBlocks.BOOK_STORAGE.get());
+        helper.getBlockEntity(BOOKS, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, count));
     }
 
     private static AltarBlockEntity altar(GameTestHelper helper, boolean shelf) {

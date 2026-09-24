@@ -79,6 +79,11 @@ public final class ExtractionTests {
         if (!sword.getEnchantments().isEmpty()) {
             helper.fail(Component.literal("the enchantment is still on the sword"));
         }
+        // The player report this case now carries: an emptied sword that the Inscription page could never list
+        // anything for again, because extraction left a removal marker in its components. AeItemEnchantments.
+        if (!net.minecraft.world.item.enchantment.EnchantmentHelper.canStoreEnchantments(sword)) {
+            helper.fail(Component.literal("extracting the last enchantment left the sword unable to hold any"));
+        }
         if (altar.blankBooks(level) != 15) {
             helper.fail(Component.literal("extraction did not consume exactly one ordinary book"));
         }

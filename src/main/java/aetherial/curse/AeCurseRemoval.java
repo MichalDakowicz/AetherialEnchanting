@@ -11,6 +11,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.AeConfig;
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.enchant.AeRemovalCleanup;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.Purse;
@@ -197,14 +198,8 @@ public final class AeCurseRemoval {
             new ItemEnchantments.Mutable(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
         remaining.removeIf(held -> held.equals(candidate.enchantment()));
 
-        // The same rule the other two operations follow: an item whose last enchantment was pulled loses the
-        // component rather than keeping an empty one, so it stops reading as enchanted.
-        ItemEnchantments left = remaining.toImmutable();
-        if (left.isEmpty()) {
-            stack.remove(DataComponents.ENCHANTMENTS);
-        } else {
-            stack.set(DataComponents.ENCHANTMENTS, left);
-        }
+        // Written back even when empty, never removed -- see AeItemEnchantments for what removing it did.
+        AeItemEnchantments.replace(stack, remaining.toImmutable());
         AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
 
         // Minted only now, after the roll is won -- a book handed over before the dice would be a curse that

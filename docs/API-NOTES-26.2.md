@@ -655,3 +655,18 @@ raw keys.
   slot's list from one re-seeded with `seed + slot`. Replaying `EnchantmentHelper.getEnchantmentCost` and
   `selectEnchantment` in that order reproduces the table exactly, on either side.
 
+## `stack.remove(ENCHANTMENTS)` does not un-enchant an item — it breaks it (verified 2026-09-24)
+
+Every item's **prototype** carries `DataComponents.ENCHANTMENTS` as `ItemEnchantments.EMPTY`. So `remove` on an
+item that has none of its own does not return it to normal: it writes a **removal marker** into the patch — the
+save shows `"!minecraft:enchantments": {}` — and from then on `stack.has(ENCHANTMENTS)` is false.
+`EnchantmentHelper.canStoreEnchantments` is exactly that `has`, so anything that asks it (this mod's Inscription,
+other mods, anvils that use it) treats the item as unable to carry enchantments at all.
+
+`PatchedDataComponentMap.set(type, value)` drops the patch entry when `value` equals the prototype's, so the fix
+is to write the empty set back — `EnchantmentHelper.setEnchantments(stack, remaining)`, which is how vanilla's
+grindstone empties an item. Glint (`isEnchanted`) and the tooltip read the enchantments' emptiness, not the
+component's presence, so nothing visible depended on removing it.
+
+To recognise a marked item: `stack.getPrototype().has(type)` is still true while `stack.has(type)` is false.
+

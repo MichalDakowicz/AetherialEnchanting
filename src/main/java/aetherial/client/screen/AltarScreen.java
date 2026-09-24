@@ -39,6 +39,7 @@ import aetherial.enchant.AeCeilings;
 import aetherial.enchant.EnchantingTab;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.enchant.AeSealStrip;
 import aetherial.enchant.AeWidenings;
 import aetherial.enchant.InscriptionCost;
@@ -346,7 +347,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         boolean book = target.is(Items.BOOK) || target.is(Items.ENCHANTED_BOOK);
         var registries = this.player.level().registryAccess();
         for (Holder<Enchantment> holder : this.menu.inscriptionCatalog()) {
-            if (!anyItem && !book && (!EnchantmentHelper.canStoreEnchantments(target)
+            if (!anyItem && !book && (!AeItemEnchantments.canHold(target)
                     || !AeWidenings.canPlace(registries, holder, target))) {
                 continue;
             }
@@ -495,8 +496,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     /** Whether the room's shelves have space for one more book, as of opening. */
     private boolean libraryHasRoom() {
+        return this.libraryRoom() > 0;
+    }
+
+    private int libraryRoom() {
         int capacity = this.menu.room().capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
-        return this.menu.librarySize() < capacity;
+        return Math.max(0, capacity - this.menu.librarySize());
+    }
+
+    /** The free removal's verdict, from the same inputs the server reads. */
+    private aetherial.enchant.MendingFiling owedVerdict() {
+        return aetherial.enchant.MendingFiling.removal(this.isOwedFiling(),
+            AeExtraction.allowance(this.menu.room()), this.menu.blankBooks(), this.libraryRoom());
     }
 
     /** Whether the ticked rows describe section 6's forced curse removal. */
@@ -507,7 +518,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** Whether whichever of the three operations the selection describes would go through. */
     private boolean allowed() {
         if (this.isOwedFiling()) {
-            return this.libraryHasRoom();
+            return this.owedVerdict().files();
         }
         if (this.isPurge()) {
             return this.curseVerdict().allowed();
@@ -1171,9 +1182,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             // Still-open 27: the seal takes Mending with it. Said before the commit, on the line a refusal would
             // use, because an enchantment leaving the item is exactly the kind of thing a player must not find
             // out about afterwards -- and which of the two outcomes it is depends on the shelves.
-            String note = Component.translatable(this.libraryHasRoom()
-                ? "gui.aetherial.altar.inscription.seal_files_mending"
-                : "gui.aetherial.altar.inscription.seal_owes_mending").getString();
+            String note = Component.translatable(
+                aetherial.enchant.MendingFiling.atSeal(this.menu.blankBooks(), this.libraryRoom()).files()
+                    ? "gui.aetherial.altar.inscription.seal_files_mending"
+                    : "gui.aetherial.altar.inscription.seal_owes_mending").getString();
             graphics.text(this.font, this.fitText(note, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
                 AltarLayout.LEFT_MARGIN, 149, 0xFF000000 | AeColours.AETHERIAL);
         }
@@ -1430,9 +1442,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
         if (this.isOwedFiling()) {
-            this.extractActionText(graphics, Component.translatable(this.libraryHasRoom()
-                    ? "gui.aetherial.altar.owed_price" : "gui.aetherial.altar.owed_refused"),
-                y, this.libraryHasRoom() ? 0xFF000000 | AeColours.AETHERIAL : TEXT_ABSENT);
+            var owed = this.owedVerdict();
+            this.extractActionText(graphics, Component.translatable(owed.files()
+                    ? "gui.aetherial.altar.owed_price" : owed.messageKey()),
+                y, owed.files() ? 0xFF000000 | AeColours.AETHERIAL : TEXT_ABSENT);
             return;
         }
         if (this.isPurge()) {

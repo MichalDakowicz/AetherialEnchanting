@@ -1610,12 +1610,14 @@ answers because each leaves a smaller question behind)*
     the library if possible" falls back to when there is no library, no room, or no altar in reach.~~ **Decided
     2026-09-24, every branch the user's:** **only at the seal** — the step that takes Unbreaking to its declared
     ceiling and writes `unbreakable` — and never at the steps before it, where the item still wears and Mending
-    still earns its place. **With room on the shelves, Mending is filed** the moment the seal is written. **Without
-    room it stays on the sealed item, inactive** — owed, not lost — and it is inactive by construction rather than
-    by a rule: vanilla's Mending repairs only a damaged item, and an unbreakable one never is. **Owed Mending comes
-    off later for free**, from a zero-cost row in the Extraction tab, **into a shelf once there is room**. "No
-    altar in reach" cannot happen: the seal is only ever written by an altar's inscription. The free removal
-    needs no Unbinding Stone and no blank book, because it finishes the seal's own filing, which needed neither.
+    still earns its place. **With room on the shelves and a blank book in Book Storage, Mending is filed** the
+    moment the seal is written, and the book is spent — a shelf holds real books. **Otherwise it stays on the
+    sealed item, inactive** — owed, not lost — and it is inactive by construction rather than by a rule: vanilla's
+    Mending repairs only a damaged item, and an unbreakable one never is. **Owed Mending comes off later for free**
+    — no essence, no experience — from a zero-cost row in the Extraction tab, into a shelf; **it needs an Unbinding
+    Stone and spends a blank book**, as any extraction does (the user's correction, 2026-09-24, to a first version
+    that asked for neither). "No altar in reach" cannot happen: the seal is only ever written by an altar's
+    inscription.
     An item unbreakable for some other reason is never sealed and so keeps its Mending. `AeSealStrip` is the one
     home for all of it; "owed" is derived from the seal's marker, never stored.
 28. ~~The threshold past which the altar demands different reagents.~~ **Decided:** every registered glyph
