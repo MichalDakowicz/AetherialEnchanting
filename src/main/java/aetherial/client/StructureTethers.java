@@ -91,7 +91,8 @@ public final class StructureTethers {
 
         BlockPos centre = player.blockPosition();
         BlockPos closest = null;
-        int nearest = Integer.MAX_VALUE;
+        // The search cube keeps the iteration simple, but its corners are farther than the advertised range.
+        int nearest = SNEAK_RANGE * SNEAK_RANGE + 1;
         for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-SNEAK_RANGE, -SNEAK_RANGE, -SNEAK_RANGE),
                                                    centre.offset(SNEAK_RANGE, SNEAK_RANGE, SNEAK_RANGE))) {
             int dx = pos.getX() - centre.getX();

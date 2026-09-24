@@ -19,12 +19,11 @@ import aetherial.registry.AeBlockTags;
  * arrangement. There is no schematic to reproduce, because section 2's stated goal is that players build rooms
  * they designed rather than rooms they copied.
  *
- * <p><b>This must never run per tick, and it is now somebody's job to see that it does not.</b> A cube of
- * {@code (2·RADIUS+1)³} positions, each with a line walk behind it, is not a per-tick cost. Section 2 requires
- * the aggregate to be cached; {@link SurveyCache} is that cache and {@code AltarBlockEntity} holds one, so the
- * intended way to ask this question is to ask the altar rather than to call this directly. <b>Calling it
- * directly is not wrong — it is what the cache does — but a caller doing so from a tick handler is the bug this
- * paragraph has existed to prevent since before there was anywhere to put the answer.</b>
+ * <p><b>This must never run every tick.</b> A cube of {@code (2·RADIUS+1)³} positions, each with a line walk
+ * behind it, is not a per-tick cost. Section 2 requires the aggregate to be cached; {@link SurveyCache} is
+ * that cache and {@code AltarBlockEntity} holds one, so server callers ask the altar rather than calling this
+ * directly. The client tether handler scans only when an altar is selected and every 20 ticks while it is
+ * inspected; calling this from that tick handler without its own short-lived cache would be the same bug.
  *
  * <p><b>Components are found by tag, not by block identity.</b> {@code AeBlockTags} carries the reasoning: the
  * cheap tier is made of vanilla's own blocks, which this mod cannot own, so the scan has to be able to ask "is
