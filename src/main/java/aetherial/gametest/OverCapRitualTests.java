@@ -18,10 +18,13 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.block.BookStorageBlockEntity;
+import aetherial.enchant.AeUnbreakable;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.OverCapVerdict;
+import aetherial.integrity.AeIntegrity;
+import aetherial.integrity.AeIntegrityGrant;
 import aetherial.registry.AeBlocks;
 import aetherial.ritual.AeRitualDice;
 
@@ -58,6 +61,10 @@ public final class OverCapRitualTests {
     /** Files every case. */
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "over_cap_ritual_moves_the_level_to_the_shelf", OverCapRitualTests::moves);
+        AeGameTest.register(event, "over_cap_ritual_lifts_unbreaking_seal",
+            OverCapRitualTests::liftsUnbreakingSeal);
+        AeGameTest.register(event, "over_cap_ritual_clears_unused_integrity",
+            OverCapRitualTests::clearsUnusedIntegrity);
         AeGameTest.register(event, "over_cap_ritual_charges_the_ritual_price", OverCapRitualTests::charges);
         AeGameTest.register(event, "over_cap_ritual_failure_keeps_the_price_and_the_item",
             OverCapRitualTests::failureKeepsThePrice);
@@ -92,6 +99,41 @@ public final class OverCapRitualTests {
         }
         if (!altar.library(level).isEmpty()) {
             helper.fail(Component.literal("the ritual filed directly instead of returning a transport book"));
+        }
+        helper.succeed();
+    }
+
+    private static void liftsUnbreakingSeal(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 1, 1);
+        ItemStack sword = enchanted(helper, Enchantments.UNBREAKING, 4);
+        sword.setDamageValue(17);
+        // A migrated or command-edited item may carry the altar marker below today's ceiling. The marker,
+        // rather than an assumed numeric level, is the proof that this unbreakability belongs to the altar.
+        if (!AeUnbreakable.seal(sword)) {
+            helper.fail(Component.literal("fixture could not seal the sword"));
+        }
+
+        AeOverCapExtraction.Result result = pullAll(level, altar, new TestPurse(RICH, RICH), sword);
+        if (!result.succeeded() || AeUnbreakable.isSealedByAltar(sword)
+                || !sword.isDamageableItem() || sword.getDamageValue() != 17) {
+            helper.fail(Component.literal("successful Unbreaking extraction kept the altar seal or lost its wear"));
+        }
+        helper.succeed();
+    }
+
+    private static void clearsUnusedIntegrity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 1, 1);
+        ItemStack sword = enchanted(helper, Enchantments.SHARPNESS, 6);
+        AeIntegrityGrant.ensureFor(level.registryAccess(), sword);
+        if (!AeIntegrity.hasPool(sword)) {
+            helper.fail(Component.literal("fixture could not grant integrity"));
+        }
+
+        AeOverCapExtraction.Result result = pullAll(level, altar, new TestPurse(RICH, RICH), sword);
+        if (!result.succeeded() || AeIntegrity.hasPool(sword)) {
+            helper.fail(Component.literal("successful extraction left an unused integrity pool"));
         }
         helper.succeed();
     }

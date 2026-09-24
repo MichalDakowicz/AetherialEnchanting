@@ -11,6 +11,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.AeConfig;
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeRemovalCleanup;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.Purse;
 import aetherial.library.AeLibrary;
@@ -203,6 +204,7 @@ public final class AeCurseRemoval {
         } else {
             stack.set(DataComponents.ENCHANTMENTS, left);
         }
+        AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
 
         // Minted only now, after the roll is won -- a book handed over before the dice would be a curse that
         // existed twice for as long as the failure branch took to undo it, and undoing a stack already in a

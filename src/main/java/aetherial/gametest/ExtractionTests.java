@@ -17,10 +17,13 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.block.BookStorageBlockEntity;
+import aetherial.enchant.AeEnchantments;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.Purse;
+import aetherial.integrity.AeIntegrity;
+import aetherial.integrity.AeIntegrityGrant;
 import aetherial.registry.AeBlocks;
 
 /**
@@ -51,6 +54,7 @@ public final class ExtractionTests {
     /** Files every case. */
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "extraction_moves_the_enchantment_to_the_shelf", ExtractionTests::moves);
+        AeGameTest.register(event, "extraction_clears_unused_integrity", ExtractionTests::clearsUnusedIntegrity);
         AeGameTest.register(event, "extraction_charges_both_currencies", ExtractionTests::charges);
         AeGameTest.register(event, "extraction_refuses_an_over_cap_level", ExtractionTests::refusesOverCap);
         AeGameTest.register(event, "extraction_refuses_a_curse", ExtractionTests::refusesACurse);
@@ -79,6 +83,22 @@ public final class ExtractionTests {
         }
         if (!altar.library(level).isEmpty()) {
             helper.fail(Component.literal("extraction filed directly instead of returning a transport book"));
+        }
+        helper.succeed();
+    }
+
+    private static void clearsUnusedIntegrity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 1);
+        ItemStack sword = enchanted(helper, AeEnchantments.SIPHON, 1);
+        AeIntegrityGrant.ensureFor(level.registryAccess(), sword);
+        if (!AeIntegrity.hasPool(sword)) {
+            helper.fail(Component.literal("fixture could not grant integrity"));
+        }
+
+        ExtractionVerdict verdict = pullAll(level, altar, new TestPurse(RICH, RICH), sword);
+        if (!verdict.allowed() || AeIntegrity.hasPool(sword)) {
+            helper.fail(Component.literal("ordinary extraction left an unused integrity pool"));
         }
         helper.succeed();
     }

@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeRemovalCleanup;
 import aetherial.ritual.AeRitualDice;
 import aetherial.ritual.RitualRisk;
 import aetherial.structure.ComponentRole;
@@ -191,6 +192,7 @@ public final class AeOverCapExtraction {
         } else {
             stack.set(DataComponents.ENCHANTMENTS, left);
         }
+        AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
         return new Result(OverCapVerdict.ALLOWED, true, true, chance);
     }
 
