@@ -1606,8 +1606,18 @@ answers because each leaves a smaller question behind)*
     way to keep the repair is to keep the level. The stored figure lives in an `aetherial:sealed_damage`
     component whose *presence is the mod's signature* on the vanilla one, so an item that was already
     unbreakable for some other reason is never sealed and never stripped.
-27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
-    the library if possible" falls back to when there is no library, no room, or no altar in reach.
+27. ~~Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
+    the library if possible" falls back to when there is no library, no room, or no altar in reach.~~ **Decided
+    2026-09-24, every branch the user's:** **only at the seal** — the step that takes Unbreaking to its declared
+    ceiling and writes `unbreakable` — and never at the steps before it, where the item still wears and Mending
+    still earns its place. **With room on the shelves, Mending is filed** the moment the seal is written. **Without
+    room it stays on the sealed item, inactive** — owed, not lost — and it is inactive by construction rather than
+    by a rule: vanilla's Mending repairs only a damaged item, and an unbreakable one never is. **Owed Mending comes
+    off later for free**, from a zero-cost row in the Extraction tab, **into a shelf once there is room**. "No
+    altar in reach" cannot happen: the seal is only ever written by an altar's inscription. The free removal
+    needs no Unbinding Stone and no blank book, because it finishes the seal's own filing, which needed neither.
+    An item unbreakable for some other reason is never sealed and so keeps its Mending. `AeSealStrip` is the one
+    home for all of it; "owed" is derived from the seal's marker, never stored.
 28. ~~The threshold past which the altar demands different reagents.~~ **Decided:** every registered glyph
     follows one escalating rarity-and-level recipe: lapis, then amethyst, then diamond, with one Aetherial
     Tome for a level past vanilla's cap. See section 16.

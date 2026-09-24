@@ -78,7 +78,15 @@ public final class AeInscription {
         }
     }
 
-    public record Result(Verdict verdict, ItemStack output) {
+    /**
+     * @param mending what the seal did with the item's Mending, when this inscription wrote one — still-open 27,
+     *                answered in {@link AeSealStrip}. {@link AeSealStrip.Outcome#NONE} for everything else.
+     */
+    public record Result(Verdict verdict, ItemStack output, AeSealStrip.Outcome mending) {
+        public Result(Verdict verdict, ItemStack output) {
+            this(verdict, output, AeSealStrip.Outcome.NONE);
+        }
+
         public boolean succeeded() {
             return this.verdict.allowed();
         }
@@ -214,7 +222,15 @@ public final class AeInscription {
                 throw new IllegalStateException("library changed during an inscription");
             }
         }
-        return new Result(Verdict.ALLOWED, writeResult(level.registryAccess(), target, enchantment, requestedLevel));
+        ItemStack output = writeResult(level.registryAccess(), target, enchantment, requestedLevel);
+
+        // The seal takes Mending with it, on the step that writes the seal and no other. Detected from the
+        // stacks rather than re-derived from the level, so it follows whatever writeResult actually did -- an
+        // item that could not be sealed (already unbreakable, not damageable) keeps its Mending.
+        AeSealStrip.Outcome mending = !AeUnbreakable.isSealedByAltar(target) && AeUnbreakable.isSealedByAltar(output)
+            ? AeSealStrip.onSeal(level, altar, output)
+            : AeSealStrip.Outcome.NONE;
+        return new Result(Verdict.ALLOWED, output, mending);
     }
 
     /**

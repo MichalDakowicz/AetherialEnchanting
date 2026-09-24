@@ -554,6 +554,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save. |
+| `enchant/AeSealStrip.java` | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes. |
+| `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
 | `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
 | `ritual/RitualCost.java` | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here. |
 | `ritual/RitualInterruption.java` | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones. |
@@ -569,6 +571,17 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+**And the seal takes Mending with it** — still-open 27, answered branch by branch by the user (2026-09-24).
+Only on the step that writes the seal, never on the steps below it. With room, Mending is filed into the shelves
+there and then; without, it **stays on the item, owed and inactive** — inactive by construction, since vanilla's
+Mending only repairs a damaged item and an unbreakable one never is — and comes off later **for free** from a
+zero-cost row in the Extraction tab, into a shelf once there is room. **Owed is derived, never stored**: sealed by
+the altar and still carrying Mending. The free removal is instant (nothing to stage: no price, no roll) and needs
+no stone and no blank book, because it finishes the seal's own filing. **Files before it removes**, so a full
+library can never lose it. The Inscription page says which of the two will happen before the commit. Seven
+gametests, each falsified; the menu case uses `makeMockServerPlayerInLevel`, deprecated for removal at 26.2, because
+the path ends in an action-bar line a connectionless mock cannot be sent.
 
 **And §3's staging is built, for all four operations** (2026-09-24): a commit closes the screen and the ritual
 plays out at the altar over seconds, server-authoritative, with the client drawing it from one synced start tick.

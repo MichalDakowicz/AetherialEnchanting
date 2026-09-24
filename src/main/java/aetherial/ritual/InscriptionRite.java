@@ -82,7 +82,11 @@ public final class InscriptionRite implements AltarRite {
         AeInscription.Result result =
             AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source);
         altar.itemContainer().setItem(0, result.output());
-        return RiteOutcome.succeeded("message.aetherial.inscription.succeeded", List.of());
+        return RiteOutcome.succeeded(switch (result.mending()) {
+            case NONE -> "message.aetherial.inscription.succeeded";
+            case FILED -> "message.aetherial.inscription.sealed_mending_filed";
+            case OWED -> "message.aetherial.inscription.sealed_mending_owed";
+        }, List.of());
     }
 
     @Override

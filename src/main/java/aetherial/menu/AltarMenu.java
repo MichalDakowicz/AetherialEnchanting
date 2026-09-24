@@ -41,6 +41,7 @@ import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
 import aetherial.enchant.InscriptionCost;
 import aetherial.enchant.AeOfferingPreparation;
+import aetherial.enchant.AeSealStrip;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.library.AeLibrary;
@@ -108,6 +109,13 @@ public class AltarMenu extends AbstractContainerMenu {
         EquipmentSlot.CHEST, InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE,
         EquipmentSlot.LEGS, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
         EquipmentSlot.FEET, InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS);
+
+    /**
+     * Sent beside an extraction mask whose one row is Mending a seal still owes the library — the free removal
+     * {@link AeSealStrip} describes. Its own bit rather than something derived from the rows, because the same
+     * row on an unsealed item is an ordinary paid pull and the server must not guess which the player meant.
+     */
+    public static final int FILE_OWED_FLAG = 1 << 29;
 
     /** Disjoint from extraction's six row bits and its two curse-fate bits. */
     public static final int INSCRIPTION_FLAG = 1 << 28;
@@ -451,6 +459,9 @@ public class AltarMenu extends AbstractContainerMenu {
             return false;
         }
 
+        if ((buttonId & FILE_OWED_FLAG) != 0) {
+            return this.fileOwedMending(serverPlayer, buttonId & ~FILE_OWED_FLAG);
+        }
         if ((buttonId & INSCRIPTION_FLAG) != 0) {
             if ((buttonId & PREPARE_OFFERINGS_FLAG) != 0) {
                 return this.prepareOfferings(serverPlayer, buttonId);
@@ -516,6 +527,38 @@ public class AltarMenu extends AbstractContainerMenu {
                 rite = new ExtractionRite(chosen);
             }
             altar.beginRitual(serverLevel, rite, AeRitualParty.of(serverPlayer));
+        });
+        return true;
+    }
+
+    /**
+     * Files Mending a seal still owes into the shelves, for nothing.
+     *
+     * <p>Instant rather than a staged ritual, like filing a book by Shift-right-click: it costs nothing and rolls
+     * nothing, so a ritual would be a wait with no drama and no price to stage. Refused while a ritual works the
+     * item, and refused with the library-full line when there is still no room — which leaves Mending owed.
+     */
+    private boolean fileOwedMending(ServerPlayer player, int mask) {
+        List<AeExtraction.Candidate> chosen = this.chosen(mask);
+        if (chosen.size() != 1 || !AeSealStrip.isOwed(this.input(), chosen.getFirst().enchantment())) {
+            return false;
+        }
+        AeExtraction.Candidate owed = chosen.getFirst();
+        this.access.execute((world, pos) -> {
+            if (!(world instanceof ServerLevel level)
+                    || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar) || altar.ritualRunning()) {
+                return;
+            }
+            if (!AeSealStrip.fileOwed(level, altar, this.input())) {
+                player.sendSystemMessage(Component.translatable("message.aetherial.library.full"), true);
+                return;
+            }
+            this.library = this.library.add(AeLibrary.entryOf(owed.enchantment(), owed.level()), Integer.MAX_VALUE)
+                .orElseThrow();
+            this.librarySize++;
+            this.input.setChanged();
+            this.broadcastChanges();
+            player.sendSystemMessage(Component.translatable("message.aetherial.library.filed_owed"), true);
         });
         return true;
     }

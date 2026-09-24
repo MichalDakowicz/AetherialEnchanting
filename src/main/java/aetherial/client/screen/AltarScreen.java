@@ -38,6 +38,7 @@ import aetherial.essence.EssenceLevels;
 import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeSealStrip;
 import aetherial.enchant.AeWidenings;
 import aetherial.enchant.InscriptionCost;
 import aetherial.AetherialEnchanting;
@@ -419,7 +420,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.commit.visible = this.page == AltarLayout.Page.EXTRACTION;
             this.commit.active = this.commit.visible && this.allowed();
             this.commit.setMessage(Component.translatable(
-                this.isPurge() ? "gui.aetherial.altar.purge"
+                this.isOwedFiling() ? "gui.aetherial.altar.file_owed"
+                    : this.isPurge() ? "gui.aetherial.altar.purge"
                     : this.isRitual() ? "gui.aetherial.altar.ritual"
                     : "gui.aetherial.altar.extract"));
         }
@@ -470,6 +472,21 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::overCap);
     }
 
+    /**
+     * Whether the one ticked row is Mending a seal still owes the library — the free removal {@code AeSealStrip}
+     * describes, and a fourth operation rather than a cheap ordinary pull: it goes to a shelf, not onto a book.
+     */
+    private boolean isOwedFiling() {
+        List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
+        return chosen.size() == 1 && AeSealStrip.isOwed(this.menu.input(), chosen.getFirst().enchantment());
+    }
+
+    /** Whether the room's shelves have space for one more book, as of opening. */
+    private boolean libraryHasRoom() {
+        int capacity = this.menu.room().capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+        return this.menu.librarySize() < capacity;
+    }
+
     /** Whether the ticked rows describe section 6's forced curse removal. */
     private boolean isPurge() {
         return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::curse);
@@ -477,6 +494,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     /** Whether whichever of the three operations the selection describes would go through. */
     private boolean allowed() {
+        if (this.isOwedFiling()) {
+            return this.libraryHasRoom();
+        }
         if (this.isPurge()) {
             return this.curseVerdict().allowed();
         }
@@ -586,7 +606,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private void commit() {
         if (this.selection != 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             int id = this.selection;
-            if (this.isPurge()) {
+            if (this.isOwedFiling()) {
+                id |= AltarMenu.FILE_OWED_FLAG;
+            } else if (this.isPurge()) {
                 id |= AltarMenu.fateBits(this.curseFate);
             }
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
@@ -688,7 +710,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     // always one operation's worth. Checked against the row being turned *on* only: turning one
                     // off can never create a mix.
                     boolean turningOn = (this.selection & (1 << index)) == 0;
-                    if (turningOn && (this.isPurge() || row.overCap() != this.isRitual()) && this.selection != 0) {
+                    boolean owedRow = AeSealStrip.isOwed(this.menu.input(), row.enchantment());
+                    if (turningOn && (this.isPurge() || this.isOwedFiling() || owedRow
+                            || row.overCap() != this.isRitual()) && this.selection != 0) {
                         this.selection = 0;
                     }
                     this.selection ^= 1 << index;
@@ -1017,6 +1041,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 + verdict.name().toLowerCase(Locale.ROOT)).getString();
             graphics.text(this.font, this.fitText(refusal, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
                 AltarLayout.LEFT_MARGIN, 149, 0xFFFFA998);
+        } else if (AeSealStrip.sealWouldStrip(this.player.level().registryAccess(), this.menu.input(), selected,
+                this.inscriptionLevel)) {
+            // Still-open 27: the seal takes Mending with it. Said before the commit, on the line a refusal would
+            // use, because an enchantment leaving the item is exactly the kind of thing a player must not find
+            // out about afterwards -- and which of the two outcomes it is depends on the shelves.
+            String note = Component.translatable(this.libraryHasRoom()
+                ? "gui.aetherial.altar.inscription.seal_files_mending"
+                : "gui.aetherial.altar.inscription.seal_owes_mending").getString();
+            graphics.text(this.font, this.fitText(note, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
+                AltarLayout.LEFT_MARGIN, 149, 0xFF000000 | AeColours.AETHERIAL);
         }
     }
 
@@ -1192,9 +1226,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractSelectionDiamond(graphics, CANDIDATE_X + CANDIDATE_INSET, y + 1, ticked, hovered);
         }
 
+        boolean owed = AeSealStrip.isOwed(this.menu.input(), candidate.enchantment());
         Component right;
         if (locked) {
             right = Component.translatable("gui.aetherial.altar.curse_locked");
+        } else if (owed) {
+            right = Component.translatable("gui.aetherial.altar.row_owed");
         } else if (candidate.curse()) {
             // The row names the fate it is set to, which is what keeps the three-state click legible: a control
             // whose state a player cannot read is a control they will click past.
@@ -1230,7 +1267,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // figure is not the one above it", which is the whole of what a player needs to notice before they
         // gamble. AeColours is the single home for that value -- still-open 24.
         this.extractFigure(graphics, right, y + 1,
-            candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
+            candidate.takeable() && !owed ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
     /** The selector itself is a rhombus; a tick inside it shows the selected state. */
@@ -1267,6 +1304,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
+        if (this.isOwedFiling()) {
+            this.extractActionText(graphics, Component.translatable(this.libraryHasRoom()
+                    ? "gui.aetherial.altar.owed_price" : "gui.aetherial.altar.owed_refused"),
+                y, this.libraryHasRoom() ? 0xFF000000 | AeColours.AETHERIAL : TEXT_ABSENT);
+            return;
+        }
         if (this.isPurge()) {
             this.extractPurgePriceOrRefusal(graphics, y);
             return;
