@@ -29,10 +29,10 @@ class BacklashFlavourTest {
          * Everything the mod makes dangerous must have a consequence, and nothing else may have one.
          *
          * <p>There are two ways to become dangerous and the table has to cover both. Section 7's thirteen
-         * ship a <b>ceiling</b> and are dangerous once pushed past it. Section 9's four ship a <b>backlash
-         * timing</b> of {@code base} and are dangerous at levels the game itself would grant. An enchantment
-         * in neither set is not the mod's business; one in either set with no row here is a danger that
-         * silently does not exist, because a firing that cannot be explained is never rolled.
+         * ship a <b>ceiling</b> and are dangerous once pushed past it. Section 9's four native powers and Vision
+         * ship a <b>backlash timing</b> of {@code base} and are dangerous at levels the game itself would grant.
+         * An enchantment in neither set is not the mod's business; one in either set with no row here is a danger
+         * that silently does not exist, because a firing that cannot be explained is never rolled.
          *
          * <p>Both halves are read off the shipped datapack files rather than from a list written here. A list
          * would be a second copy of the thing being checked, and it would drift.
@@ -85,6 +85,16 @@ class BacklashFlavourTest {
             assertTrue(BacklashFlavour.appliesTo("minecraft:protection", BacklashAction.INCOMING_DAMAGE));
             assertFalse(BacklashFlavour.appliesTo("minecraft:protection", BacklashAction.MELEE_ATTACK));
             assertFalse(BacklashFlavour.appliesTo("minecraft:protection", BacklashAction.BLOCK_BREAK));
+        }
+
+        @Test
+        @DisplayName("blinds Vision only on incoming damage")
+        void visionOnlyOnIncomingDamage() {
+            assertEquals(BacklashFlavour.VISION_BLACKOUT,
+                    BacklashFlavour.forEnchantment("aetherial:vision").orElseThrow().flavour());
+            assertTrue(BacklashFlavour.appliesTo("aetherial:vision", BacklashAction.INCOMING_DAMAGE));
+            assertFalse(BacklashFlavour.appliesTo("aetherial:vision", BacklashAction.MELEE_ATTACK));
+            assertFalse(BacklashFlavour.appliesTo("aetherial:vision", BacklashAction.BLOCK_BREAK));
         }
 
         @Test

@@ -670,3 +670,31 @@ component's presence, so nothing visible depended on removing it.
 
 To recognise a marked item: `stack.getPrototype().has(type)` is still true while `stack.has(type)` is false.
 
+## Vision rendering without status effects (verified 2026-09-24)
+
+The Vision enchantment uses client rendering state, not potion effects, for both dark vision and its blackout.
+These APIs and data fields were checked against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar`
+and the locally resolved NeoForge 26.2.0.63 source jar:
+
+- `ViewportEvent.RenderFog` and `ViewportEvent.ComputeFogColor` are client-only events on the main game event
+  bus. RenderFog's `setNearPlaneDistance` and `setFarPlaneDistance` update the environmental fog planes in its
+  mutable `FogData`; the data also has separate `renderDistanceStart` and `renderDistanceEnd` fields.
+- The vanilla `WaterFogEnvironment.setupFog` sets the environmental planes, leaving the render-distance planes
+  available. Vision extends only `environmentalEnd` by 35% of its vanilla value, capped at `renderDistanceEnd`;
+  copying the render end directly erases the underwater depth cue. This leaves the near plane, water color,
+  `skyEnd`, `cloudEnd` and separate render-distance planes to vanilla. The calculation and cap are game-free in
+  `VisionSight.underwaterFarPlane`.
+- `LightmapRenderStateExtractor.extract(LightmapRenderState, float)` builds a client-only render state with
+  public `nightVisionEffectIntensity` and `brightness` fields. The client-only mixin injects at the method tail:
+  level II raises `nightVisionEffectIntensity` to at least 0.4 while preserving a stronger vanilla night-vision or
+  conduit blend, and blackout overrides the lighting inputs after vanilla has populated them. The mixin belongs in
+  the config's `client` array; none of these types may load on a dedicated server.
+- The lightmap shader's `brightness` input is a gamma blend, not a darkness multiplier, so setting it to zero
+  does not black out the world. The shader also divides by the maximum color component in its gamma helper;
+  blackout therefore zeroes sky and block contributions and substitutes a tiny positive ambient color (below
+  8-bit output precision) rather than submitting literal zero, which would make that division undefined.
+- `ByteBufCodecs.VAR_LONG` is available for a persistent world-game-time expiry component that also has to be
+  synchronized to the client. It carries the visual consequence with the helmet without a custom packet. The
+  reader bounds a future expiry to the same 60-tick window, so a value from a world with a later game clock does
+  not revive after moving the helmet to an earlier-clock world.
+
