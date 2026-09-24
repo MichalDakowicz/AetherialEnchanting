@@ -464,7 +464,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
 | `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
 | `enchant/AeStasisFailure.java` | The window's second consumer: Stasis already turned on this hit, so it must not also save. |
-| `enchant/AeEnchantments.java` | The mod's own five. Definitions only — **no effects component**, and the javadoc says why that is forced. |
+| `enchant/AeEnchantments.java` | The mod's own ten. Definitions only — **no effects component**, and the javadoc explains their handlers/rendering. |
+| `enchant/VisionSight.java` | Vision's level threshold and three-second blackout window. **Game-free and unit-tested.** |
 | `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
 | `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
 | `enchant/RenewalRepair.java` | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail). |
@@ -486,7 +487,10 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
 | `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
 | `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
-| `registry/AeDataComponents.java` | Item data components, and the codecs for them. Currently just `aetherial:integrity`. |
+| `registry/AeDataComponents.java` | Item data components and codecs, including the client-synced Vision blackout expiry. |
+| `client/VisionClientEffects.java` | Underwater fog and dark-vision lightmap response from the worn helmet; the vision itself is never a potion effect. |
+| `mixin/LightmapRenderStateExtractorMixin.java` | Client-only bridge that adjusts vanilla's lightmap state for Vision and its blackout. |
+| `gametest/VisionTests.java` | Helmet-only definition, base danger, and incoming-hit blackout. |
 | `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
 | `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |

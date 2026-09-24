@@ -111,6 +111,7 @@ public final class AeGameTests {
 
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
+        VisionTests.register(event);
         AltarSurveyTests.register(event);
         AltarMenuTests.register(event);
         UtilityPowerTests.register(event);

@@ -108,6 +108,19 @@ public final class AeDataComponents {
             .persistent(Codec.LONG));
 
     /**
+     * The world-game-time expiry of Vision's incoming-damage blackout.
+     *
+     * <p>It stays on the helmet rather than the player because the consequence belongs to the piece that
+     * backlashed and its visual state must travel with that piece to the client. {@link aetherial.enchant.VisionSight}
+     * bounds the timestamp when read, so an old value cannot turn into an effect again if the item enters a world
+     * with an earlier clock.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> VISION_BLACKOUT_UNTIL =
+        DATA_COMPONENTS.registerComponentType("vision_blackout_until", builder -> builder
+            .persistent(Codec.LONG)
+            .networkSynchronized(ByteBufCodecs.VAR_LONG));
+
+    /**
      * Section 6 — the curses that are locked onto this item and that no further ritual will ever remove.
      *
      * <p>The harshest outcome anywhere in the mod, and the section says so deliberately: a curse should be

@@ -12,19 +12,20 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import aetherial.AetherialEnchanting;
 
 /**
- * The mod's own enchantments: section 9's four backlash-native powers, its utility powers, Renewal, and the
- * stabiliser that fights the first four.
+ * The mod's own enchantments: section 9's four backlash-native powers, Vision, its utility powers, Renewal,
+ * and the stabiliser that fights the first four.
  *
  * <p>These are the <b>second half of the mod's scope</b>, and until now it had no code at all. They are also
  * the first users of several things that were built and unused: {@link BacklashTiming#BASE} had nothing
  * declaring it, the {@code enchantment_backlash} registry shipped empty, and the tooltip tint's rule that
  * <i>ours take the aetherial colour</i> had no enchantment of ours to colour.
  *
- * <p><b>Definitions only — no effects component.</b> Every one of the four powers needs the amount of damage that
- * was just dealt, and no {@code post_attack} effect is given it: the dispatch hands over the victim and the
- * damage source and nothing else. So the powers live in {@link AeNativePowerHandler} on the game bus, the same
- * place the backlash already lives, and these entries carry only what a definition must carry. That is not a
- * shortcut around the data-driven design; it is the only side of the line the information is on.
+ * <p><b>Definitions only — no effects component.</b> Every one of the four weapon powers needs the amount of
+ * damage that was just dealt, and no {@code post_attack} effect is given it: the dispatch hands over the victim
+ * and the damage source and nothing else. So the powers live in {@link AeNativePowerHandler} on the game bus,
+ * the same place the backlash already lives. Vision has a different reason: its effect is a client-rendered
+ * lightmap rule driven by the worn helmet, and its blackout is the synced expiry written by the damage handler.
+ * Neither is an enchantment effects component; these entries carry only what their definitions need.
  *
  * <p><b>None of them is in {@code #minecraft:in_enchanting_table}</b>, and that tag turns out to be section
  * 9's "where each one comes from is declared per enchantment" — vanilla already has the field, so the mod does
@@ -99,6 +100,9 @@ public final class AeEnchantments {
     /** Slowly restores integrity from the wearer's essence. Mending's analogue, and the pool's second job. */
     public static final ResourceKey<Enchantment> RENEWAL = key("renewal");
 
+    /** Clears underwater fog at I and adds dark vision at II; incoming backlash blacks out the wearer briefly. */
+    public static final ResourceKey<Enchantment> VISION = key("vision");
+
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
      *
@@ -135,10 +139,13 @@ public final class AeEnchantments {
      */
     private static final int SINGLE_LEVEL = 1;
 
+    /** Vision has one step for underwater sight and one for dark vision. */
+    private static final int VISION_MAX_LEVEL = 2;
+
     private AeEnchantments() {}
 
     /**
-     * Writes the five definitions. Called from datagen, which emits the JSON these ship as.
+     * Writes the ten definitions. Called from datagen, which emits the JSON these ship as.
      *
      * <p>Enchantments are a datapack registry, so there is no {@code DeferredRegister} for them: the mod ships
      * generated JSON under {@code data/aetherial/enchantment/} and the game loads it like any pack's.
@@ -264,6 +271,17 @@ public final class AeEnchantments {
                 WEIGHT, MAX_LEVEL,
                 Enchantment.dynamicCost(28, 20), Enchantment.dynamicCost(78, 20),
                 8, EquipmentSlotGroup.ANY)).build(GROUNDING.identifier()));
+
+        // Vision belongs to helmets, and the supported-item tag and slot group both say so: the first keeps it
+        // out of other equipment types, while the second makes the restriction hold when worn effects run.
+        // It stays altar-only by remaining absent from minecraft:in_enchanting_table.
+        context.register(VISION, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HEAD_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.HEAD_ARMOR_ENCHANTABLE),
+                WEIGHT, VISION_MAX_LEVEL,
+                Enchantment.dynamicCost(30, 20), Enchantment.dynamicCost(80, 20),
+                8, EquipmentSlotGroup.HEAD)).build(VISION.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {
