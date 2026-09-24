@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.extract.Purse;
@@ -26,6 +27,14 @@ public interface RitualParty {
 
     /** One line on the action bar. */
     void tell(Component message);
+
+    /**
+     * The player behind the party, for what only a player has — an enchantment seed to move on, a stat to count, an
+     * advancement to trigger. Empty for a test's party, which is why a rite treats these as extras.
+     */
+    default Optional<ServerPlayer> player() {
+        return Optional.empty();
+    }
 
     /** Finds the party again, at every checkpoint. Empty means they have left the world. */
     @FunctionalInterface

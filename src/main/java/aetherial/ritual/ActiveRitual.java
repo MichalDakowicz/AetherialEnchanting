@@ -124,7 +124,7 @@ public final class ActiveRitual {
         this.paid = this.paid.plus(instalment);
 
         if (kind.isFinished(elapsed)) {
-            return Optional.of(new Conclusion.Completed(this.rite.complete(level, altar)));
+            return Optional.of(new Conclusion.Completed(this.rite.complete(level, altar, party.get())));
         }
         this.stream(level, altar.getBlockPos());
         return Optional.empty();

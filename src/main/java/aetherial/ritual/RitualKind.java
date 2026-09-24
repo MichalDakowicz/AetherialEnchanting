@@ -29,7 +29,13 @@ public enum RitualKind {
     CURSE_REMOVAL(100),
 
     /** Section 16's application, pulling the offerings in from the pedestals. */
-    INSCRIPTION(80);
+    INSCRIPTION(80),
+
+    /**
+     * The enchanting page's fourth offer — the user's "quick ritual". Two seconds: long enough to be a rite and to
+     * be interrupted, short enough that the table still feels like a table.
+     */
+    ENCHANTING(40);
 
     /** Ticks between two checkpoints. The last tick of a ritual is always one as well. */
     public static final int CHECK_INTERVAL = 10;

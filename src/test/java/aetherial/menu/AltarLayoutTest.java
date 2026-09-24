@@ -74,12 +74,13 @@ class AltarLayoutTest {
     }
 
     @Test
-    @DisplayName("fits three enchanting offers above the action line, and the lapis well inside the chamber")
+    @DisplayName("fits every enchanting offer above the action line, and the lapis well inside the chamber")
     void enchantingFits() {
         assertTrue(AltarLayout.offerY(0) >= AltarLayout.slotY() + AltarLayout.SLOT,
             "the first offer would sit under the worked item's well");
-        assertTrue(AltarLayout.offerY(2) + AltarLayout.OFFER_HEIGHT <= AltarLayout.actionY(),
-            "the third offer would run into the action line");
+        int last = aetherial.enchant.EnchantingTab.OFFERS - 1;
+        assertTrue(AltarLayout.offerY(last) + AltarLayout.OFFER_HEIGHT <= AltarLayout.actionY(),
+            "the last offer would run into the action line");
         assertTrue(AltarLayout.lapisSlotY() + AltarLayout.SLOT <= AltarLayout.inventoryY(ROLES),
             "the lapis well would overlap the inventory");
     }

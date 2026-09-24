@@ -200,11 +200,11 @@ public class AltarMenu extends AbstractContainerMenu {
     private final Player player;
 
     /**
-     * The enchanting page's lapis well. <b>Menu-local and handed back on close</b>, as vanilla's table does it —
-     * the worked item is the altar's and stays in it, but lapis left in a well is lapis the player forgot about.
-     * When it is empty the page draws on the room's ritual storage instead; the user's answer.
+     * The enchanting page's lapis well: the altar's own container on the server, a synced local one on the client,
+     * exactly as the worked item's slot is. When it is empty the page draws on the room's ritual storage instead;
+     * the user's answer. {@code AltarBlockEntity} says why it is kept in the altar.
      */
-    private final SimpleContainer lapis = new SimpleContainer(1);
+    private final Container lapis;
 
     /** The lapis well's index in {@link #slots}, after every slot that existed before it. */
     public static final int LAPIS_SLOT = 1 + 36 + 4 + 1;
@@ -294,6 +294,10 @@ public class AltarMenu extends AbstractContainerMenu {
             ? new SimpleContainer(1)
             : this.access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof AltarBlockEntity altar
                 ? altar.itemContainer() : new SimpleContainer(1), new SimpleContainer(1));
+        this.lapis = inventory.player.level().isClientSide()
+            ? new SimpleContainer(1)
+            : this.access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof AltarBlockEntity altar
+                ? altar.lapisContainer() : new SimpleContainer(1), new SimpleContainer(1));
 
         // Anything may go in, including a bare stick. A slot that silently refused would leave the player
         // guessing; the verdict has a sentence for every reason it will not proceed, and "this has nothing to
@@ -386,7 +390,7 @@ public class AltarMenu extends AbstractContainerMenu {
     /** What one offer will give. The same function the server enchants with, on the synced seed and cost. */
     public List<EnchantmentInstance> offer(int slot) {
         return AeEnchantingTable.offer(this.registries, this.input(), this.enchantingSeed(), slot,
-            this.offerCosts[slot]);
+            this.offerCosts[slot], this.room.steps(ComponentRole.BRAZIER));
     }
 
     /** The room's enchanting power, from the survey this screen opened with. */
@@ -407,8 +411,9 @@ public class AltarMenu extends AbstractContainerMenu {
                 return;
             }
             int seed = this.player.getEnchantmentSeed();
-            int[] costs = AeEnchantingTable.costs(server, pos, this.input(), seed,
-                EnchantingTab.power(altar.survey(server)));
+            RoomSurvey survey = altar.survey(server);
+            int[] costs = AeEnchantingTable.costs(server, pos, this.input(), seed, EnchantingTab.power(survey),
+                survey.has(ComponentRole.BRAZIER));
             System.arraycopy(costs, 0, this.offerCosts, 0, costs.length);
             this.seedLow.set(seed & 0xFFFF);
             this.seedHigh.set(seed >>> 16);
@@ -726,14 +731,17 @@ public class AltarMenu extends AbstractContainerMenu {
             }
             ItemStack item = this.input();
             int seed = player.getEnchantmentSeed();
-            int[] costs = AeEnchantingTable.costs(level, pos, item, seed, EnchantingTab.power(altar.survey(level)));
+            RoomSurvey survey = altar.survey(level);
+            int[] costs = AeEnchantingTable.costs(level, pos, item, seed, EnchantingTab.power(survey),
+                survey.has(ComponentRole.BRAZIER));
             if (!Arrays.equals(costs, this.offerCosts)) {
                 this.refreshOffers();
                 player.sendSystemMessage(Component.translatable("message.aetherial.enchanting.offers_changed"), true);
                 return;
             }
             int cost = costs[slot];
-            List<EnchantmentInstance> chosen = AeEnchantingTable.offer(level.registryAccess(), item, seed, slot, cost);
+            List<EnchantmentInstance> chosen = AeEnchantingTable.offer(level.registryAccess(), item, seed, slot, cost,
+                survey.steps(ComponentRole.BRAZIER));
             if (chosen.isEmpty()) {
                 return;
             }
@@ -741,6 +749,10 @@ public class AltarMenu extends AbstractContainerMenu {
             int levels = EnchantingTab.levelPrice(slot, cost, player.experienceLevel);
             int lapisCost = EnchantingTab.lapisPrice(slot);
             boolean free = player.hasInfiniteMaterials();
+            if (slot == EnchantingTab.FOURTH) {
+                this.beginFourth(level, altar, player, chosen, levels, lapisCost, free);
+                return;
+            }
             if (!free && player.experienceLevel < levels) {
                 player.sendSystemMessage(Component.translatable("message.aetherial.enchanting.needs_levels",
                     levels), true);
@@ -764,6 +776,36 @@ public class AltarMenu extends AbstractContainerMenu {
             this.refreshOffers();
         });
         return true;
+    }
+
+    /**
+     * The fourth offer: checked here, then handed to the altar as a quick rite that takes the price as it goes.
+     *
+     * <p>Everything is checked before anything moves, so a refusal costs nothing, and the levels are turned into
+     * the experience points they are worth to this player now — the currency a rite can take in instalments.
+     */
+    private void beginFourth(ServerLevel level, AltarBlockEntity altar, ServerPlayer player,
+                             List<EnchantmentInstance> chosen, int levels, int lapisCost, boolean free) {
+        Purse purse = AePurse.of(player);
+        String refusal = null;
+        if (!free && purse.essence() < EnchantingTab.FOURTH_ESSENCE) {
+            refusal = "message.aetherial.enchanting.needs_essence";
+        } else if (!free && player.experienceLevel < levels) {
+            refusal = "message.aetherial.enchanting.needs_levels";
+        } else if (!free && altar.lapisAvailable(level) < lapisCost) {
+            refusal = "message.aetherial.enchanting.needs_lapis";
+        }
+        if (refusal != null) {
+            player.sendSystemMessage(Component.translatable(refusal, refusal.endsWith("lapis") ? lapisCost
+                : refusal.endsWith("levels") ? levels : EnchantingTab.FOURTH_ESSENCE), true);
+            return;
+        }
+        int points = free ? 0
+            : aetherial.extract.ExperiencePoints.total(player.experienceLevel, player.experienceProgress)
+                - aetherial.extract.ExperiencePoints.total(player.experienceLevel - levels, player.experienceProgress);
+        aetherial.ritual.RitualCost price = free ? aetherial.ritual.RitualCost.FREE
+            : new aetherial.ritual.RitualCost(EnchantingTab.FOURTH_ESSENCE, points, lapisCost, 0, 0, 0);
+        altar.beginRitual(level, new aetherial.ritual.EnchantingRite(chosen, price), AeRitualParty.of(player));
     }
 
     /**
@@ -791,28 +833,8 @@ public class AltarMenu extends AbstractContainerMenu {
         return true;
     }
 
-    /**
-     * Spends lapis from the well first and the room's ritual storage for the rest, or spends nothing.
-     *
-     * <p>The user's answer was that the page takes from storage <i>when the well is empty</i>; a well holding
-     * less than the price is read the same way for the part it cannot cover, because refusing a player who has
-     * one lapis in the well and a chest-load in storage would be the page being difficult on purpose.
-     */
     private boolean spendLapis(ServerLevel level, AltarBlockEntity altar, int count) {
-        ItemStack well = this.lapis.getItem(0);
-        int fromWell = Math.min(count, well.getCount());
-        int fromStorage = count - fromWell;
-        if (fromStorage > 0 && altar.ritualStock(level).lapis() < fromStorage) {
-            return false;
-        }
-        if (fromStorage > 0 && !altar.consumeRitualItems(level, 0, fromStorage)) {
-            return false;
-        }
-        if (fromWell > 0) {
-            well.shrink(fromWell);
-            this.lapis.setChanged();
-        }
-        return true;
+        return altar.spendLapis(level, count);
     }
 
     /** Takes one stored entry from the real shelves and returns it as a vanilla enchanted book. */
@@ -918,8 +940,6 @@ public class AltarMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        // The lapis well is the menu's own and goes back to the player, as vanilla's table hands its lapis back.
-        this.access.execute((level, pos) -> this.clearContainer(player, this.lapis));
     }
 
     /** Shift-right-click files an enchanted book; ordinary Shift-click still uses quick move. */

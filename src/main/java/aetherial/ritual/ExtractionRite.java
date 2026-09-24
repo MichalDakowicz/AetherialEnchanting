@@ -51,7 +51,7 @@ public final class ExtractionRite implements AltarRite {
     }
 
     @Override
-    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar) {
+    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeExtraction.complete(level, altar, altar.item(), this.chosen);
         altar.itemContainer().setChanged();
         List<ItemStack> books = this.chosen.stream()

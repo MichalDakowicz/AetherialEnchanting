@@ -46,6 +46,11 @@ public final class AeRitualParty {
             public void tell(Component message) {
                 player.sendSystemMessage(message, true);
             }
+
+            @Override
+            public Optional<ServerPlayer> player() {
+                return Optional.of(player);
+            }
         };
     }
 }

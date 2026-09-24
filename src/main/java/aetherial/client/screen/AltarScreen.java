@@ -939,8 +939,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         boolean hovered = localX >= CANDIDATE_X && localX < FIGURE_RIGHT
             && localY >= y && localY < y + AltarLayout.OFFER_HEIGHT - 2;
 
+        boolean fourth = slot == EnchantingTab.FOURTH;
         if (cost <= 0 || offer.isEmpty()) {
-            graphics.text(this.font, Component.translatable("gui.aetherial.altar.enchanting.no_offer"),
+            // The fourth offer is the altar's own and borrows past the cap, so it waits for a Brazier -- and says so,
+            // because a row reading "no offer" would hide the one component that would make it appear.
+            boolean needsBrazier = fourth && !this.menu.room().has(ComponentRole.BRAZIER);
+            graphics.text(this.font, Component.translatable(needsBrazier
+                    ? "gui.aetherial.altar.enchanting.needs_brazier" : "gui.aetherial.altar.enchanting.no_offer"),
                 CANDIDATE_X + CANDIDATE_INSET, y + 2, TEXT_ABSENT);
             return;
         }
@@ -949,14 +954,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int lapisCost = EnchantingTab.lapisPrice(slot);
         boolean premium = levels > slot + 1;
         boolean affordable = this.player.hasInfiniteMaterials()
-            || (this.player.experienceLevel >= levels && this.menu.lapisAvailable() >= lapisCost);
+            || (this.player.experienceLevel >= levels && this.menu.lapisAvailable() >= lapisCost
+                && (!fourth || AePurse.reading(this.player).essence() >= EnchantingTab.FOURTH_ESSENCE));
         if (hovered && affordable) {
             graphics.fill(CANDIDATE_X, y, FIGURE_RIGHT, y + AltarLayout.OFFER_HEIGHT - 2, 0xFF2C203E);
         }
 
-        Component price = Component.translatable("gui.aetherial.altar.enchanting.price", levels, lapisCost);
+        Component price = fourth
+            ? Component.translatable("gui.aetherial.altar.enchanting.rite_price", levels, lapisCost,
+                this.essencePrice(EnchantingTab.FOURTH_ESSENCE))
+            : Component.translatable("gui.aetherial.altar.enchanting.price", levels, lapisCost);
         this.extractFigure(graphics, price, y + 2,
-            !affordable ? 0xFFFFA998 : premium ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+            !affordable ? 0xFFFFA998 : premium || fourth ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
 
         List<String> names = new ArrayList<>();
         for (var instance : offer) {
@@ -968,7 +977,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font, this.fitText(String.join(", ", names), nameWidth),
             CANDIDATE_X + CANDIDATE_INSET, y + 2, affordable ? TEXT : TEXT_ABSENT);
 
-        // The premium's reason, so a player paying five levels knows what would have made it three.
+        // The premium's reason, so a player paying five levels knows what would have made it three. The fourth
+        // offer's line says what it is instead: a rite at the altar, which the others are not.
+        if (fourth && !premium) {
+            graphics.text(this.font, this.fitText(Component.translatable(
+                    "gui.aetherial.altar.enchanting.rite_hint").getString(),
+                    FIGURE_RIGHT - CANDIDATE_X - CANDIDATE_INSET),
+                CANDIDATE_X + CANDIDATE_INSET, y + 11, TEXT_ABSENT);
+        }
         if (premium) {
             graphics.text(this.font, this.fitText(Component.translatable(
                     "gui.aetherial.altar.enchanting.premium", cost, slot + 1).getString(),

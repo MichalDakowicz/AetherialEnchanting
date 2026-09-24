@@ -135,8 +135,11 @@ public final class AltarLayout {
         Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.INSCRIPTION, Page.ENCHANTING, Page.GUIDE
     };
 
-    /** How tall one enchanting offer is: its enchantments on one line, and what skipping its requirement costs. */
-    public static final int OFFER_HEIGHT = 22;
+    /**
+     * How tall one enchanting offer is: its enchantments on one line, and what skipping its requirement costs.
+     * Twenty, so the altar's fourth offer fits above the action line beside vanilla's three.
+     */
+    public static final int OFFER_HEIGHT = 20;
 
     public static int titleY() {
         return TITLE_Y;

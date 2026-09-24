@@ -60,7 +60,7 @@ public final class OverCapRite implements AltarRite {
     }
 
     @Override
-    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar) {
+    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeExtraction.Candidate candidate = this.chosen.getFirst();
         AeOverCapExtraction.Result result =
             AeOverCapExtraction.complete(level, altar, altar.item(), candidate, this.failureChance);

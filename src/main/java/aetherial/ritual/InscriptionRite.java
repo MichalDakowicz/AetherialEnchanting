@@ -78,7 +78,7 @@ public final class InscriptionRite implements AltarRite {
     }
 
     @Override
-    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar) {
+    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeInscription.Result result =
             AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source);
         altar.itemContainer().setItem(0, result.output());

@@ -59,6 +59,12 @@ public final class EnchantingTabTests {
         AeGameTest.register(event, "enchanting_the_offer_shown_is_the_offer_given",
             (helper) -> withPlayer(helper, EnchantingTabTests::shownIsGiven));
         AeGameTest.register(event, "a_vanilla_bookshelf_counts_as_ambience", EnchantingTabTests::bookshelf);
+        AeGameTest.register(event, "enchanting_fourth_offer_waits_for_a_brazier", EnchantingTabTests::fourthNeedsBrazier);
+        AeGameTest.register(event, "enchanting_fourth_offer_is_a_rite_that_costs_essence", 200,
+            EnchantingTabTests::fourthRite);
+        AeGameTest.register(event, "enchanting_fourth_offer_stops_when_its_brazier_goes", 200,
+            EnchantingTabTests::fourthInterrupted);
+        AeGameTest.register(event, "enchanting_fourth_offer_borrows_at_most_one_level", EnchantingTabTests::borrows);
     }
 
     private static void atThirty(GameTestHelper helper, ServerPlayer player) {
@@ -161,6 +167,120 @@ public final class EnchantingTabTests {
         int after = altar.survey(level).count(ComponentRole.AMBIENCE);
         if (after != before + 1) {
             helper.fail(Component.literal("a bookshelf moved ambience from " + before + " to " + after));
+        }
+        helper.succeed();
+    }
+
+    /** No Brazier, no fourth offer — and vanilla's three are still there. */
+    private static void fourthNeedsBrazier(GameTestHelper helper) {
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        helper.setBlock(ALTAR, AeBlocks.ALTAR.get());
+        AltarBlockEntity altar = altar(helper);
+        altar.itemContainer().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+        AltarMenu menu = (AltarMenu) altar.createMenu(9, player.getInventory(), player);
+        if (menu.offerCost(TOP) <= 0 || menu.offerCost(EnchantingTab.FOURTH) != 0) {
+            helper.fail(Component.literal("a Brazierless room offered " + menu.offerCost(TOP) + " / "
+                + menu.offerCost(EnchantingTab.FOURTH)));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The user's two answers together: the fourth offer is a quick rite at the altar, and it costs essence on top
+     * of its four levels and four lapis. The item is untouched until the rite ends, and then carries exactly what
+     * the page showed.
+     */
+    private static void fourthRite(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        AltarMenu menu = room(helper, player, 50, EnchantingTab.lapisPrice(EnchantingTab.FOURTH));
+        aetherial.essence.AeEssence.setPoints(player, 500);
+        List<EnchantmentInstance> shown = menu.offer(EnchantingTab.FOURTH);
+        if (menu.offerCost(EnchantingTab.FOURTH) != 40 || shown.isEmpty()) {
+            helper.fail(Component.literal("a full room's fourth offer was " + menu.offerCost(EnchantingTab.FOURTH)));
+        }
+        menu.clickMenuButton(player, AltarMenu.ENCHANT_FLAG | EnchantingTab.FOURTH);
+        if (!altar(helper).ritualRunning() || enchanted(helper)) {
+            helper.fail(Component.literal("the fourth offer did not begin a rite, or landed at once"));
+        }
+        helper.runAfterDelay(aetherial.ritual.RitualKind.ENCHANTING.durationTicks() + 15, () -> {
+            try {
+                ItemStack item = altar(helper).item();
+                for (EnchantmentInstance instance : shown) {
+                    if (item.getEnchantments().getLevel(instance.enchantment()) != instance.level()) {
+                        helper.fail(Component.literal("the rite gave " + item.getEnchantments() + " not " + shown));
+                    }
+                }
+                if (aetherial.essence.AeEssence.balance(player) != 500 - EnchantingTab.FOURTH_ESSENCE) {
+                    helper.fail(Component.literal("the rite left " + aetherial.essence.AeEssence.balance(player)
+                        + " essence"));
+                }
+                if (player.experienceLevel != 50 - EnchantingTab.FOURTH_LEVELS) {
+                    helper.fail(Component.literal("the rite left level " + player.experienceLevel));
+                }
+                if (menu.lapisInWell() != 0) {
+                    helper.fail(Component.literal("the rite left " + menu.lapisInWell() + " lapis in the well"));
+                }
+                helper.succeed();
+            } finally {
+                helper.getLevel().getServer().getPlayerList().remove(player);
+            }
+        });
+    }
+
+    /** The user's "required component removed": pulling the Braziers out stops the rite with the sword bare. */
+    private static void fourthInterrupted(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        AltarMenu menu = room(helper, player, 50, EnchantingTab.lapisPrice(EnchantingTab.FOURTH));
+        aetherial.essence.AeEssence.setPoints(player, 500);
+        menu.clickMenuButton(player, AltarMenu.ENCHANT_FLAG | EnchantingTab.FOURTH);
+        helper.runAfterDelay(15, () -> {
+            for (BlockPos brazier : BRAZIERS) {
+                helper.setBlock(brazier, Blocks.AIR);
+            }
+        });
+        helper.runAfterDelay(aetherial.ritual.RitualKind.ENCHANTING.durationTicks() + 15, () -> {
+            try {
+                if (enchanted(helper) || altar(helper).ritualRunning()) {
+                    helper.fail(Component.literal("the rite went on without its Brazier"));
+                }
+                if (aetherial.essence.AeEssence.balance(player) <= 500 - EnchantingTab.FOURTH_ESSENCE) {
+                    helper.fail(Component.literal("an interrupted rite took all of its essence"));
+                }
+                helper.succeed();
+            } finally {
+                helper.getLevel().getServer().getPlayerList().remove(player);
+            }
+        });
+    }
+
+    /**
+     * Over two hundred seeds, the fourth offer borrows past the cap at least once, never by more than one level,
+     * and never at all in a room whose Braziers reach nothing. Seeds are fixed, so this is the same run every time.
+     */
+    private static void borrows(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        int borrowed = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            for (EnchantmentInstance instance : aetherial.enchant.AeEnchantingTable.offer(access, sword, seed,
+                    EnchantingTab.FOURTH, 40, 1)) {
+                int max = instance.enchantment().value().getMaxLevel();
+                if (instance.level() > max + 1) {
+                    helper.fail(Component.literal("the fourth offer borrowed two levels: " + instance));
+                }
+                if (instance.level() == max + 1) {
+                    borrowed++;
+                }
+            }
+            for (EnchantmentInstance instance : aetherial.enchant.AeEnchantingTable.offer(access, sword, seed,
+                    EnchantingTab.FOURTH, 40, 0)) {
+                if (instance.level() > instance.enchantment().value().getMaxLevel()) {
+                    helper.fail(Component.literal("a room with no reach borrowed a level: " + instance));
+                }
+            }
+        }
+        if (borrowed == 0) {
+            helper.fail(Component.literal("two hundred fourth offers never borrowed a level"));
         }
         helper.succeed();
     }

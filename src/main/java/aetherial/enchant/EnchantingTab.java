@@ -21,6 +21,11 @@ import aetherial.structure.RoomSurvey;
  *   <li><b>A reroll costs {@value #REROLL_LAPIS} lapis.</b> It draws a new set of offers — vanilla's enchantment
  *       seed, moved on the same way enchanting moves it.
  *   <li><b>Every enchantment an offer will give is shown</b>, rather than vanilla's one clue.
+ *   <li><b>A fourth offer, the altar's own</b> — the user's addition. It is rolled as if the table stood among
+ *       more than vanilla's fifteen bookshelves, so it reaches stronger vanilla enchantments, and it <b>can raise one
+ *       of them a level past the vanilla cap</b>. That is borrowing, so it needs a Brazier, obeys the backlash
+ *       rules, and is priced like one: {@value #FOURTH_LEVELS} levels and {@value #FOURTH_LEVELS} lapis on the same
+ *       premium rule, <b>plus essence</b>, and it plays out as a short ritual at the altar rather than in the click.
  *   <li><b>The offers' strength is the room's</b>: every component counts, with its own weight per role, and the
  *       mod's blocks count for more than a vanilla one. <b>Vanilla bookshelves count too</b>, as ambience — the
  *       same role that makes rituals better, so a library of bookshelves is worth building for both.
@@ -32,8 +37,31 @@ import aetherial.structure.RoomSurvey;
  * table without a wall of shelves.
  */
 public final class EnchantingTab {
-    /** Vanilla's three offers. */
-    public static final int OFFERS = 3;
+    /** Vanilla's three offers, and the altar's fourth. */
+    public static final int OFFERS = 4;
+
+    /** The offers vanilla's own table would make. */
+    public static final int VANILLA_OFFERS = 3;
+
+    /** The fourth offer's slot. */
+    public static final int FOURTH = 3;
+
+    /** The fourth offer's base price in levels and in lapis, before any premium. */
+    public static final int FOURTH_LEVELS = FOURTH + 1;
+
+    /** What the fourth offer costs in essence, on top of levels and lapis. Provisional. */
+    public static final int FOURTH_ESSENCE = 60;
+
+    /**
+     * How many bookshelves past the room's power the fourth offer is rolled as, and the most it can reach.
+     * Provisional: a full room rolls as twenty, so its requirement is forty where the third offer's is thirty.
+     */
+    public static final int FOURTH_BOOKCASE_BONUS = 5;
+
+    public static final int FOURTH_MAX_BOOKCASES = 20;
+
+    /** How often the fourth offer raises one of its enchantments past the vanilla cap. Provisional. */
+    public static final double OVER_CAP_CHANCE = 0.5;
 
     /** What skipping an offer's level requirement adds to its price, in levels. */
     public static final int PREMIUM = 2;
@@ -96,6 +124,41 @@ public final class EnchantingTab {
         return playerLevel >= requirement ? base : base + PREMIUM;
     }
 
+    /** The bookcases the fourth offer is rolled as. */
+    public static int fourthBookcases(int power) {
+        return Math.min(FOURTH_MAX_BOOKCASES, Math.max(0, power) + FOURTH_BOOKCASE_BONUS);
+    }
+
+    /**
+     * The fourth offer's level requirement: vanilla's third-offer formula, fed more bookcases than vanilla allows.
+     *
+     * <p>{@code EnchantmentHelper.getEnchantmentCost} clamps its bookcases to fifteen before it does anything, so
+     * "as if past fifteen" cannot be asked of it; this is that function's third branch with the clamp moved.
+     *
+     * @param firstRoll  a draw in {@code [0, 8)}, vanilla's first.
+     * @param secondRoll a draw in {@code [0, bookcases]}, vanilla's second.
+     */
+    public static int fourthRequirement(int firstRoll, int secondRoll, int power) {
+        int bookcases = fourthBookcases(power);
+        int selected = firstRoll + 1 + (bookcases >> 1) + secondRoll;
+        return Math.max(selected, bookcases * 2);
+    }
+
+    /**
+     * Which of the fourth offer's enchantments is raised past the cap, or -1 for none.
+     *
+     * @param chanceRoll a draw in {@code [0, 1)} deciding whether one is raised at all.
+     * @param pickRoll   a draw in {@code [0, 1)} choosing which.
+     * @param eligible   how many sit at their vanilla cap with a declared ceiling above it, in a room whose
+     *                   Braziers reach one level past the cap.
+     */
+    public static int overCapPick(double chanceRoll, double pickRoll, int eligible) {
+        if (eligible <= 0 || chanceRoll >= OVER_CAP_CHANCE) {
+            return -1;
+        }
+        return Math.min(eligible - 1, (int) (Math.max(0.0, pickRoll) * eligible));
+    }
+
     /** What an offer costs in lapis: vanilla's own, one per position. */
     public static int lapisPrice(int slot) {
         requireSlot(slot);
@@ -104,7 +167,7 @@ public final class EnchantingTab {
 
     private static void requireSlot(int slot) {
         if (slot < 0 || slot >= OFFERS) {
-            throw new IllegalArgumentException("an enchanting offer is slot 0, 1 or 2");
+            throw new IllegalArgumentException("an enchanting offer is slot 0, 1, 2 or the altar's fourth");
         }
     }
 }

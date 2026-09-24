@@ -559,7 +559,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
 | `enchant/EnchantingTab.java` | The enchanting page's rules: room power from weighted roles, the premium price, the reroll. **Game-free and unit-tested.** The **one home** for the weights. |
 | `enchant/AeEnchantingTable.java` | Vanilla's own offer functions, in vanilla's order. **Both sides call `offer`** — the client draws every enchantment from the synced seed and cost. |
-| `gametest/EnchantingTabTests.java` | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience. Seven cases, each falsified. |
+| `ritual/EnchantingRite.java` | The fourth offer as a quick rite: levels as points, essence and lapis in instalments, the offer fixed at the commit, stopped by losing its Brazier. |
+| `gametest/EnchantingTabTests.java` | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience, and the fourth offer: needs a Brazier, is a rite that costs essence, stops without its Brazier, borrows at most one level. Eleven cases, each falsified. |
 | `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
 | `ritual/RitualCost.java` | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here. |
 | `ritual/RitualInterruption.java` | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones. |
@@ -583,8 +584,12 @@ offer is one the table would have made. **No level requirement, a two-level prem
 ritual storage**, and **every enchantment an offer gives is shown**. Power is 0 to 15 from **weighted roles** — a
 vanilla bookshelf one, the mod's blocks two or three — and **vanilla bookshelves are now ambience**, by
 `#minecraft:enchantment_power_provider`, so they help rituals too. Only costs and the seed are synced (the seed in
-two halves: a data slot is a `short`); the client computes the lists with the server's function. Instant, like
-the table. The tab icon is a placeholder.
+two halves: a data slot is a `short`); the client computes the lists with the server's function. **A fourth offer**,
+the altar's own: rolled as if past fifteen bookshelves (a full room asks 40), it **can raise one enchantment a level
+past the cap**, needs a Brazier, costs 4 levels + 4 lapis on the same premium rule **plus essence**, and plays out
+as a **quick staged rite** (`EnchantingRite`, two seconds) — the user's answers. The first three stay instant, like
+the table. The lapis well now lives in the altar so the rite can draw on it after the screen closes. The tab icon
+is a placeholder.
 
 **And the seal takes Mending with it** — still-open 27, answered branch by branch by the user (2026-09-24).
 Only on the step that writes the seal, never on the steps below it. With room, Mending is filed into the shelves

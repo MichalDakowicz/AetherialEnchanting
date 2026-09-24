@@ -58,7 +58,7 @@ public final class CurseRite implements AltarRite {
     }
 
     @Override
-    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar) {
+    public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeCurseRemoval.Result result = AeCurseRemoval.complete(level, altar, altar.item(),
             this.chosen.getFirst(), this.fate, this.obeliskSteps);
 

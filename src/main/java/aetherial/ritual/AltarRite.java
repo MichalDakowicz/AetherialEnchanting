@@ -45,8 +45,12 @@ public interface AltarRite {
      */
     default void consume(ServerLevel level, AltarBlockEntity altar, RitualCost instalment) {}
 
-    /** Does the operation, once the whole price is paid. Rolls, for a rite that can fail. */
-    RiteOutcome complete(ServerLevel level, AltarBlockEntity altar);
+    /**
+     * Does the operation, once the whole price is paid. Rolls, for a rite that can fail.
+     *
+     * @param party who the ritual is for, found on this very tick — the last instalment was just charged to them.
+     */
+    RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party);
 
     /** Which components the light streams from while it runs — the ones doing the work. */
     ComponentRole focus();

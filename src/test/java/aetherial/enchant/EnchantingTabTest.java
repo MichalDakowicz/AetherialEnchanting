@@ -34,10 +34,45 @@ class EnchantingTabTest {
     }
 
     @Test
-    @DisplayName("refuses a fourth offer")
-    void threeOffers() {
-        assertThrows(IllegalArgumentException.class, () -> EnchantingTab.levelPrice(3, 0, 0));
+    @DisplayName("the fourth offer costs four levels and four lapis, and the same premium below its requirement")
+    void fourthOffer() {
+        assertEquals(4, EnchantingTab.levelPrice(EnchantingTab.FOURTH, 40, 40));
+        assertEquals(6, EnchantingTab.levelPrice(EnchantingTab.FOURTH, 40, 39));
+        assertEquals(4, EnchantingTab.lapisPrice(EnchantingTab.FOURTH));
+        assertTrue(EnchantingTab.FOURTH_ESSENCE > 0);
+    }
+
+    @Test
+    @DisplayName("refuses a fifth offer")
+    void fourOffers() {
+        assertThrows(IllegalArgumentException.class, () -> EnchantingTab.levelPrice(4, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> EnchantingTab.lapisPrice(-1));
+    }
+
+    @Test
+    @DisplayName("the fourth offer is rolled past fifteen bookshelves: a full room's requirement is forty")
+    void fourthRequirement() {
+        assertEquals(20, EnchantingTab.fourthBookcases(15));
+        assertEquals(20, EnchantingTab.fourthBookcases(40));
+        for (int first = 0; first < 8; first++) {
+            for (int second = 0; second <= 20; second++) {
+                assertEquals(40, EnchantingTab.fourthRequirement(first, second, 15));
+            }
+        }
+        // And it always asks more than the third offer could at the same power, which is what makes it stronger.
+        for (int power = 0; power <= EnchantingTab.MAX_POWER; power++) {
+            assertTrue(EnchantingTab.fourthRequirement(0, 0, power) > power * 2);
+        }
+    }
+
+    @Test
+    @DisplayName("raises one enchantment past the cap sometimes, never when nothing is eligible")
+    void overCapPick() {
+        assertEquals(-1, EnchantingTab.overCapPick(0.0, 0.0, 0));
+        assertEquals(-1, EnchantingTab.overCapPick(EnchantingTab.OVER_CAP_CHANCE, 0.0, 3));
+        assertEquals(0, EnchantingTab.overCapPick(0.0, 0.0, 3));
+        assertEquals(2, EnchantingTab.overCapPick(0.0, 0.9999, 3));
+        assertEquals(2, EnchantingTab.overCapPick(0.0, 1.0, 3));
     }
 
     @Test

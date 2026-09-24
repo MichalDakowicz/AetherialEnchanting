@@ -113,6 +113,19 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         }
     };
 
+    /**
+     * The enchanting page's lapis well. <b>Kept in the altar, like the worked item</b>, rather than in the screen
+     * and handed back on close as vanilla's table does — because the fourth offer is a rite that runs after the
+     * screen has closed, and draws its lapis as it goes. Drops when the altar is broken.
+     */
+    private final SimpleContainer lapis = new SimpleContainer(1) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            AltarBlockEntity.this.setChanged();
+        }
+    };
+
     public AltarBlockEntity(BlockPos pos, BlockState state) {
         super(AeBlockEntities.ALTAR.get(), pos, state);
     }
@@ -126,10 +139,42 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return this.item.getItem(0);
     }
 
+    /** The lapis well; the menu's server slot uses this container directly. */
+    public Container lapisContainer() {
+        return this.lapis;
+    }
+
+    /** Lapis the enchanting page can spend: the well, then the room's ritual storage. */
+    public int lapisAvailable(ServerLevel level) {
+        return this.lapis.getItem(0).getCount() + this.ritualStock(level).lapis();
+    }
+
+    /**
+     * Spends lapis from the well first and ritual storage for the rest, or spends nothing.
+     *
+     * <p>The user's answer was that the page takes from storage <i>when the well is empty</i>; a well holding less
+     * than the price is read the same way for the part it cannot cover, because refusing a player who has one lapis
+     * in the well and a chest-load in storage would be the page being difficult on purpose.
+     */
+    public boolean spendLapis(ServerLevel level, int count) {
+        ItemStack well = this.lapis.getItem(0);
+        int fromWell = Math.min(count, well.getCount());
+        int fromStorage = count - fromWell;
+        if (fromStorage > 0 && !this.consumeRitualItems(level, 0, fromStorage)) {
+            return false;
+        }
+        if (fromWell > 0) {
+            well.shrink(fromWell);
+            this.lapis.setChanged();
+        }
+        return true;
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         if (!this.item().isEmpty()) output.store("worked_item", ItemStack.CODEC, this.item());
+        if (!this.lapis.getItem(0).isEmpty()) output.store("lapis_well", ItemStack.CODEC, this.lapis.getItem(0));
         output.putInt("view_page", this.viewState.page().ordinal());
         if (!this.viewState.enchantmentId().isEmpty()) {
             output.store("view_enchantment", Codec.STRING, this.viewState.enchantmentId());
@@ -142,6 +187,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.item.setItem(0, input.read("worked_item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        this.lapis.setItem(0, input.read("lapis_well", ItemStack.CODEC).orElse(ItemStack.EMPTY));
         AltarLayout.Page[] pages = AltarLayout.Page.values();
         AeInscription.Source[] sources = AeInscription.Source.values();
         int page = input.getIntOr("view_page", 0);

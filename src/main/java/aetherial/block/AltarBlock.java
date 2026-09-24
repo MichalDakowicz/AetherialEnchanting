@@ -54,6 +54,9 @@ public class AltarBlock extends Block implements EntityBlock {
         if (entity instanceof AltarBlockEntity altar && !altar.item().isEmpty()) {
             drops.add(altar.item().copy());
         }
+        if (entity instanceof AltarBlockEntity altar && !altar.lapisContainer().getItem(0).isEmpty()) {
+            drops.add(altar.lapisContainer().getItem(0).copy());
+        }
         return drops;
     }
 

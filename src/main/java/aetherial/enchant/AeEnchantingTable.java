@@ -36,25 +36,33 @@ public final class AeEnchantingTable {
     private AeEnchantingTable() {}
 
     /**
-     * The three offers' vanilla level requirements, 0 where there is no offer.
+     * The four offers' level requirements, 0 where there is no offer.
      *
-     * <p>Mirrors vanilla's loop exactly, including the NeoForge hook other mods use to adjust an offer's level, so
-     * a mod that tunes the enchanting table tunes this too. Server side in practice; the client is sent these.
+     * <p>The first three mirror vanilla's loop exactly, including the NeoForge hook other mods use to adjust an
+     * offer's level, so a mod that tunes the enchanting table tunes this too. <b>The fourth is drawn after them from
+     * the same random</b>, so it is as fixed by the seed as they are; it is the altar's own and is not passed to the
+     * hook, which other mods wrote for slots 0 to 2. It exists only in a room with a Brazier. Server side in
+     * practice; the client is sent these.
      */
-    public static int[] costs(Level level, BlockPos pos, ItemStack item, int seed, int power) {
+    public static int[] costs(Level level, BlockPos pos, ItemStack item, int seed, int power, boolean fourthUnlocked) {
         int[] costs = new int[EnchantingTab.OFFERS];
         if (item.isEmpty() || !item.isEnchantable()) {
             return costs;
         }
         RandomSource random = RandomSource.create();
         random.setSeed(seed);
-        for (int slot = 0; slot < EnchantingTab.OFFERS; slot++) {
+        for (int slot = 0; slot < EnchantingTab.VANILLA_OFFERS; slot++) {
             costs[slot] = EnchantmentHelper.getEnchantmentCost(random, slot, power, item);
             if (costs[slot] < slot + 1) {
                 costs[slot] = 0;
             }
             costs[slot] = net.neoforged.neoforge.event.EventHooks.onEnchantmentLevelSet(level, pos, slot, power,
                 item, costs[slot]);
+        }
+        if (fourthUnlocked) {
+            int first = random.nextInt(8);
+            int second = random.nextInt(EnchantingTab.fourthBookcases(power) + 1);
+            costs[EnchantingTab.FOURTH] = EnchantingTab.fourthRequirement(first, second, power);
         }
         return costs;
     }
@@ -67,6 +75,19 @@ public final class AeEnchantingTable {
      */
     public static List<EnchantmentInstance> offer(RegistryAccess access, ItemStack item, int seed, int slot,
                                                   int cost) {
+        return offer(access, item, seed, slot, cost, 0);
+    }
+
+    /**
+     * The same, with the room's Brazier reach — which the fourth offer needs to raise an enchantment past the cap.
+     *
+     * <p><b>The raise is drawn from the offer's own random, after the list</b>, so it is part of the offer: the
+     * client shows the raised level, and a reroll is the only way to draw again. It picks among the enchantments
+     * sitting exactly at their vanilla cap with a declared ceiling above it, and only when the Braziers reach one
+     * level past the cap — the same reach an inscription of that level would need.
+     */
+    public static List<EnchantmentInstance> offer(RegistryAccess access, ItemStack item, int seed, int slot,
+                                                  int cost, int brazierReach) {
         if (cost <= 0 || item.isEmpty() || !item.isEnchantable()) {
             return List.of();
         }
@@ -81,6 +102,27 @@ public final class AeEnchantingTable {
         if (item.is(Items.BOOK) && list.size() > 1) {
             list.remove(random.nextInt(list.size()));
         }
+        if (slot == EnchantingTab.FOURTH && brazierReach >= 1) {
+            raiseOne(access, list, random);
+        }
         return list;
+    }
+
+    /** The fourth offer's borrowed level, when the seed grants one. */
+    private static void raiseOne(RegistryAccess access, List<EnchantmentInstance> list, RandomSource random) {
+        List<Integer> eligible = new java.util.ArrayList<>();
+        for (int index = 0; index < list.size(); index++) {
+            EnchantmentInstance instance = list.get(index);
+            int max = instance.enchantment().value().getMaxLevel();
+            if (instance.level() == max && AeCeilings.ceilingFor(access, instance.enchantment()) > max) {
+                eligible.add(index);
+            }
+        }
+        int pick = EnchantingTab.overCapPick(random.nextDouble(), random.nextDouble(), eligible.size());
+        if (pick >= 0) {
+            int index = eligible.get(pick);
+            EnchantmentInstance raised = list.get(index);
+            list.set(index, new EnchantmentInstance(raised.enchantment(), raised.level() + 1));
+        }
     }
 }
