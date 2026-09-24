@@ -1022,8 +1022,8 @@ mod, and building new ones is a second project.
 
 ### Essence — the upkeep resource
 
-Renewable. It pays for integrity refills and for extraction, and it is **a per-player pool, not an item and not
-a per-altar tank.**
+Renewable. It pays for integrity refills and for extraction, and its **bank is a per-player pool, not an item or
+a per-altar tank.** A thrown bottle can scatter motes into that bank without storing the bank itself.
 
 The player banks essence from world one; any altar they build simply spends from that personal pool, and the
 altar's GUI is where the pool is *viewed and spent*, not where it lives. This was the resolution to a genuine
@@ -1066,8 +1066,13 @@ zero. There is **no cap**, because this section does not give one.
   experience; **the rest is lost.** A bar death cannot touch is not a bar worth protecting. The two exceptions
   are vanilla's: returning from the End, and `keepInventory`.
 
-**Essence comes from killing things**, which is the first of three sources named for it — the other two being
-the magician's trades and a ritual that converts experience to essence. Kills came first because they are the
+**Bottle of Essence** (settled 2026-09-24) is thrown and dispensed like a vanilla Bottle o' Enchanting. On
+impact it scatters 3–11 essence points as motes, with no vanilla XP. It is added at a provisional 12% chance,
+one or two bottles, to vanilla structure chest tables whose own entries can give enchanted books. The magician
+will also trade it once his profession exists; that trade is part of the separate magician work.
+
+**Essence comes from killing things**, with structure-chest bottles as an additional findable source. The
+magician's trades and a ritual that converts experience to essence are also planned. Kills came first because they are the
 only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not
 exist, and an experience ritual needs section 3's staging and the altar's commit surface.
 

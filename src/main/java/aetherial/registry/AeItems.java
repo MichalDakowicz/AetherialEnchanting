@@ -4,6 +4,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.minecraft.world.item.Item;
 import aetherial.AetherialEnchanting;
+import aetherial.item.EssenceBottleItem;
 import aetherial.item.GuidebookItem;
 
 /**
@@ -17,6 +18,10 @@ public final class AeItems {
 
     /** The focus consumed by each level pushed beyond vanilla's cap. */
     public static final DeferredItem<Item> AETHERIAL_TOME = ITEMS.registerSimpleItem("aetherial_tome");
+
+    /** A throwable source of the player's second experience pool. */
+    public static final DeferredItem<EssenceBottleItem> ESSENCE_BOTTLE =
+        ITEMS.registerItem("essence_bottle", EssenceBottleItem::new);
 
     /** A portable reference for the altar, components, recipes and enchantments. */
     public static final DeferredItem<GuidebookItem> GUIDEBOOK =

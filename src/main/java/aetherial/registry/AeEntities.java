@@ -10,9 +10,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import aetherial.AetherialEnchanting;
 import aetherial.essence.EssenceOrb;
+import aetherial.essence.ThrownEssenceBottle;
 
 /**
- * The mod's entity types. One, so far.
+ * The mod's motes and throwable bottle.
  *
  * <p>{@link MobCategory#MISC} because a mote is not a creature: it must never count towards a mob cap, never be
  * spawned by natural spawning, and never be culled as though it were wildlife.
@@ -40,6 +41,16 @@ public final class AeEntities {
             .updateInterval(20)
             // 26.2 takes the entity's own ResourceKey, not the registry key plus an id.
             .build(ResourceKey.create(Registries.ENTITY_TYPE, AetherialEnchanting.id("essence_orb"))));
+
+    /** Vanilla bottle dimensions and tracking so the thrown item follows the familiar arc. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownEssenceBottle>> THROWN_ESSENCE_BOTTLE =
+        ENTITIES.register("thrown_essence_bottle", () -> EntityType.Builder
+            .<ThrownEssenceBottle>of(ThrownEssenceBottle::new, MobCategory.MISC)
+            .noLootTable()
+            .sized(0.25F, 0.25F)
+            .clientTrackingRange(4)
+            .updateInterval(10)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE, AetherialEnchanting.id("thrown_essence_bottle"))));
 
     private AeEntities() {}
 
