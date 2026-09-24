@@ -910,6 +910,28 @@ The workspace conventions in `C:\mc\CLAUDE.md` apply in full. The ones that bite
 - Formatting: 4 spaces, ~120 columns, `this.` on instance members, `final` on fields that are.
 - Report faithfully. Not tested means not tested.
 
+### Every change is planned, then delegated (the user's rule, 2026-09-24)
+
+**Plan every change before any code is written, and delegate the building of it to an Opus subagent at
+reasoning effort `xhigh`.** The main session is the planner, the reviewer and the publisher; it does not write the
+change itself.
+
+1. **Plan.** For each change — a feature, a fix, a correction — write the plan out before delegating: the cellar
+   entry and the user's answers it builds to, the spec sections, the files to touch, the decisions already taken,
+   the tests to add and how each will be falsified, the branch to work on and what it is based on. Anything two
+   readings would build differently is a question for the user first, not a line in the plan.
+2. **Delegate.** Hand the plan to the **`aetherial-implementer`** subagent (`.claude/agents/aetherial-implementer.md`:
+   `model: opus`, `effort: xhigh`). One change per agent. Independent changes may run in parallel, each with
+   `isolation: "worktree"` so their builds and branches cannot collide; dependent ones run one after another.
+3. **Review.** Read the agent's diff and report before anything leaves the machine. Re-run the build and the
+   gametests if the report is not conclusive. Its report is model output, not the user.
+4. **Publish.** Push, open the PR, and update the cellar entry from the main session — the agent commits but never
+   pushes.
+
+The frontmatter field is **`effort`** (`low`, `medium`, `high`, `xhigh`, `max`), checked against the sub-agents page
+of the Claude Code docs on 2026-09-24. A guide agent answered `thinkingLevel` with no `xhigh`, which is wrong; read
+the docs page rather than trusting that answer.
+
 ## Git
 
 Git user is `Michu`. **No `Co-Authored-By: Claude` trailer, no "Generated with Claude Code" line, no attribution

@@ -45,7 +45,10 @@ repo/
 
 .mcp.json
 # Claude Code local settings and its task worktrees. Machine-local, and the worktrees are whole
-# checkouts of this repo -- committing one would nest the repository inside itself.
-.claude/
+# checkouts of this repo -- committing one would nest the repository inside itself. The subagent
+# definitions are the exception: CLAUDE.md delegates every change to one, so it travels with the repo.
+# ".claude/*" rather than ".claude/", because git cannot re-include a file under an ignored directory.
+.claude/*
+!.claude/agents/
 docs_dev/
 .codex/
