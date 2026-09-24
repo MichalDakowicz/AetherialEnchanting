@@ -100,7 +100,7 @@ public final class AeEnchantments {
     /** Slowly restores integrity from the wearer's essence. Mending's analogue, and the pool's second job. */
     public static final ResourceKey<Enchantment> RENEWAL = key("renewal");
 
-    /** Clears underwater fog at I and adds dark vision at II; incoming backlash blacks out the wearer briefly. */
+    /** Extends underwater visibility at I and adds dark vision at II; incoming backlash blacks out the wearer briefly. */
     public static final ResourceKey<Enchantment> VISION = key("vision");
 
     /**

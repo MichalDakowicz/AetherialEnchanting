@@ -680,12 +680,15 @@ and the locally resolved NeoForge 26.2.0.63 source jar:
   bus. RenderFog's `setNearPlaneDistance` and `setFarPlaneDistance` update the environmental fog planes in its
   mutable `FogData`; the data also has separate `renderDistanceStart` and `renderDistanceEnd` fields.
 - The vanilla `WaterFogEnvironment.setupFog` sets the environmental planes, leaving the render-distance planes
-  available. Copying the latter into the former removes the underwater wall while preserving distance fog.
+  available. Vision extends only `environmentalEnd` by 35% of its vanilla value, capped at `renderDistanceEnd`;
+  copying the render end directly erases the underwater depth cue. This leaves the near plane, water color,
+  `skyEnd`, `cloudEnd` and separate render-distance planes to vanilla. The calculation and cap are game-free in
+  `VisionSight.underwaterFarPlane`.
 - `LightmapRenderStateExtractor.extract(LightmapRenderState, float)` builds a client-only render state with
   public `nightVisionEffectIntensity` and `brightness` fields. The client-only mixin injects at the method tail:
-  level II can set the lightmap's own night-vision blend, while blackout overrides the lighting inputs after
-  vanilla has populated them. The mixin belongs in the config's `client` array; none of these types may load on
-  a dedicated server.
+  level II raises `nightVisionEffectIntensity` to at least 0.4 while preserving a stronger vanilla night-vision or
+  conduit blend, and blackout overrides the lighting inputs after vanilla has populated them. The mixin belongs in
+  the config's `client` array; none of these types may load on a dedicated server.
 - The lightmap shader's `brightness` input is a gamma blend, not a darkness multiplier, so setting it to zero
   does not black out the world. The shader also divides by the maximum color component in its gamma helper;
   blackout therefore zeroes sky and block contributions and substitutes a tiny positive ambient color (below

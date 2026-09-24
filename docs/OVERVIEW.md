@@ -895,11 +895,13 @@ They live on the game bus beside the backlash instead. **Their source is settled
 fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
 all ten of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
 
-**Vision** is a helmet enchantment with two levels and its own incoming-damage backlash. Level I removes the
-underwater environmental fog while preserving ordinary render-distance fog; level II additionally uses the
-lightmap's night-vision blend for dark vision. Neither benefit is a potion effect. A backlash stores an expiry
-60 game ticks ahead on the firing helmet; that synced item component drives a three-second black render override
-on the client, without an effect or a bespoke packet. Its `base` timing makes both levels dangerous from level I.
+**Vision** is a helmet enchantment with two levels and its own incoming-damage backlash. Level I extends the
+underwater environmental far plane by 35% of its vanilla range, capped at the ordinary render-distance end and
+leaving the vanilla near plane, water color and ambience intact; level II adds a 0.4 floor to the lightmap's
+night-vision blend, while a stronger vanilla night-vision or conduit blend remains in control. Neither benefit is
+a potion effect. A backlash stores an expiry 60 game ticks ahead on the firing helmet; that synced item component
+drives a three-second black render override on the client, without an effect or a bespoke packet. Its `base`
+timing makes both levels dangerous from level I.
 
 **Stasis is paid for twice, and that is decided.** It spends **integrity** for the save — the pool is the
 budget, so a dry pool means no save, which is the zero state doing its work rather than a new mechanic — *and*

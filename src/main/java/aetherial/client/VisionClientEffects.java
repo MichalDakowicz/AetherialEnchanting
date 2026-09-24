@@ -39,13 +39,10 @@ public final class VisionClientEffects {
         }
 
         if (sight.level() > 0 && event.getType() == FogType.WATER) {
-            // WaterFogEnvironment changes only the environmental planes. Reusing the already-computed render
-            // planes removes the water wall while leaving ordinary distance fog intact at the horizon.
+            // Copying the render-distance end erased the underwater depth cue; extend only the environmental far
+            // plane by its own range and cap it there, leaving vanilla's near plane, water color and ambience alone.
             var fog = event.getFogData();
-            event.setNearPlaneDistance(fog.renderDistanceStart);
-            event.setFarPlaneDistance(fog.renderDistanceEnd);
-            fog.skyEnd = fog.renderDistanceEnd;
-            fog.cloudEnd = fog.renderDistanceEnd;
+            event.setFarPlaneDistance(VisionSight.underwaterFarPlane(fog.environmentalEnd, fog.renderDistanceEnd));
         }
     }
 
@@ -70,8 +67,9 @@ public final class VisionClientEffects {
             state.darknessEffectScale = 0.0F;
             state.ambientColor = BLACKOUT_AMBIENT;
         } else if (VisionSight.hasDarkVision(sight.level())) {
-            // The lightmap's own night-vision blend gives vanilla's lighting response without applying an effect.
-            state.nightVisionEffectIntensity = 1.0F;
+            // Keep the existing blend when a potion or conduit already gives stronger sight; Vision contributes
+            // only its floor rather than replacing a vanilla benefit.
+            state.nightVisionEffectIntensity = VisionSight.darkVisionIntensity(state.nightVisionEffectIntensity);
         }
     }
 
