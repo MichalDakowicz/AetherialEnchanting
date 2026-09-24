@@ -38,6 +38,7 @@ import aetherial.essence.EssenceLevels;
 import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.enchant.AeWidenings;
 import aetherial.enchant.InscriptionCost;
 import aetherial.AetherialEnchanting;
@@ -338,7 +339,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         boolean book = target.is(Items.BOOK) || target.is(Items.ENCHANTED_BOOK);
         var registries = this.player.level().registryAccess();
         for (Holder<Enchantment> holder : this.menu.inscriptionCatalog()) {
-            if (!anyItem && !book && (!EnchantmentHelper.canStoreEnchantments(target)
+            if (!anyItem && !book && (!AeItemEnchantments.canHold(target)
                     || !AeWidenings.canPlace(registries, holder, target))) {
                 continue;
             }

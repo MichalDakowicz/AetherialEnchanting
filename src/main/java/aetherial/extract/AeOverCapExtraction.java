@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.enchant.AeRemovalCleanup;
 import aetherial.ritual.AeRitualDice;
 import aetherial.ritual.RitualRisk;
@@ -182,16 +183,8 @@ public final class AeOverCapExtraction {
             new ItemEnchantments.Mutable(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
         remaining.removeIf(held -> held.equals(candidate.enchantment()));
 
-        // An item whose last enchantment was pulled loses the component rather than keeping an empty one, so it
-        // stops reading as enchanted -- no glint, and no empty tooltip section. The same rule AeExtraction
-        // follows, and for the same reason: ItemEnchantments.EMPTY is not the same thing to the rest of the
-        // game as no component at all.
-        ItemEnchantments left = remaining.toImmutable();
-        if (left.isEmpty()) {
-            stack.remove(DataComponents.ENCHANTMENTS);
-        } else {
-            stack.set(DataComponents.ENCHANTMENTS, left);
-        }
+        // Written back even when empty, never removed -- see AeItemEnchantments for what removing it did.
+        AeItemEnchantments.replace(stack, remaining.toImmutable());
         AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
         return new Result(OverCapVerdict.ALLOWED, true, true, chance);
     }

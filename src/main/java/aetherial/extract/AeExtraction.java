@@ -15,6 +15,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.enchant.AeRemovalCleanup;
 import aetherial.enchant.OverCap;
 import aetherial.structure.ComponentRole;
@@ -226,15 +227,9 @@ public final class AeExtraction {
             new ItemEnchantments.Mutable(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
         remaining.removeIf(taken::contains);
 
-        // An item whose last enchantment was pulled loses the component rather than keeping an empty one, so it
-        // stops reading as enchanted -- no glint, and no empty tooltip section. ItemEnchantments.EMPTY is not
-        // the same thing to the rest of the game as no component at all.
-        ItemEnchantments left = remaining.toImmutable();
-        if (left.isEmpty()) {
-            stack.remove(DataComponents.ENCHANTMENTS);
-        } else {
-            stack.set(DataComponents.ENCHANTMENTS, left);
-        }
+        // Written back even when empty, never removed: removing it left a marker that made the item unable to hold
+        // enchantments again. AeItemEnchantments has the whole of it.
+        AeItemEnchantments.replace(stack, remaining.toImmutable());
         for (Candidate candidate : chosen) {
             AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
         }
