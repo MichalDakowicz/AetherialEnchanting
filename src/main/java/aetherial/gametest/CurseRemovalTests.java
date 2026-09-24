@@ -114,6 +114,11 @@ public final class CurseRemovalTests {
         if (!altar.library(level).isEmpty()) {
             helper.fail(Component.literal("a destroyed curse was filed anyway: " + altar.library(level)));
         }
+        // Emptied, and still an item that can take enchantments -- see AeItemEnchantments for the marker the
+        // old removal left, which made an emptied helmet un-enchantable for good.
+        if (!net.minecraft.world.item.enchantment.EnchantmentHelper.canStoreEnchantments(helmet)) {
+            helper.fail(Component.literal("purging the last curse left the helmet unable to hold enchantments"));
+        }
         helper.succeed();
     }
 

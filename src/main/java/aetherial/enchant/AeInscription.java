@@ -117,7 +117,7 @@ public final class AeInscription {
         if (target.isEmpty()) return Verdict.NO_ITEM;
         if (target.getCount() != 1) return Verdict.ONE_ITEM_AT_A_TIME;
         if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
-                && !EnchantmentHelper.canStoreEnchantments(target)) {
+                && !AeItemEnchantments.canHold(target)) {
             return Verdict.CANNOT_HOLD_ENCHANTMENTS;
         }
         if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
