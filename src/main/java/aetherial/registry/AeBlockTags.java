@@ -53,6 +53,13 @@ public final class AeBlockTags {
      */
     public static final TagKey<Block> ORES = BlockTags.create(AetherialEnchanting.id("ores"));
 
+    /**
+     * The lush cave's plants whose breaking can scatter essence. A tag rather than a list so a datapack can add
+     * another mod's cave flora. Glow berries are not in it: they pay when <i>picked</i>, which is a state change
+     * on the vine rather than a block breaking, and {@code AeCaveEssence} handles them apart.
+     */
+    public static final TagKey<Block> LUSH_ESSENCE = BlockTags.create(AetherialEnchanting.id("lush_essence"));
+
     private AeBlockTags() {}
 
     /** The tag naming every block that fills this role. */
