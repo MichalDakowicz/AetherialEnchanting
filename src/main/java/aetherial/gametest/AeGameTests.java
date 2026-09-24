@@ -126,5 +126,6 @@ public final class AeGameTests {
         EnchantmentInspectionTests.register(event);
         InscriptionTests.register(event);
         RitualStorageTests.register(event);
+        RitualStagingTests.register(event);
     }
 }

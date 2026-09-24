@@ -16,7 +16,6 @@ import aetherial.extract.AeExtraction;
 import aetherial.extract.Purse;
 import aetherial.library.AeLibrary;
 import aetherial.library.Library;
-import aetherial.library.LibraryEntry;
 import aetherial.ritual.AeRitualDice;
 import aetherial.ritual.RitualRisk;
 import aetherial.structure.ComponentRole;
@@ -45,10 +44,10 @@ import aetherial.structure.RoomSurvey;
  *
  * <ol>
  *   <li><b>Decide</b> against the real world, never against the check a client made a round trip ago.
- *   <li><b>Reserve the destination</b>: file reversibly for {@link CurseFate#TO_LIBRARY}, or verify an ordinary
- *       book remains available for {@link CurseFate#TO_BOOK}.
  *   <li><b>Take the price.</b> The purse can still refuse though the verdict passed.
  *   <li><b>Roll to fail</b>, and only then <b>roll to lock</b>.
+ *   <li><b>Only on a win, deliver the curse</b> to its fate — a shelf, or a book consumed from Book Storage. The
+ *       verdict checked the destination on the same tick; {@link #complete} says why it is no longer reserved.
  * </ol>
  *
  * <p>Rolling before paying would make a failed ritual free, which is a free retry and therefore no ritual at
@@ -149,36 +148,30 @@ public final class AeCurseRemoval {
         // One, by CurseVerdict.ONE_AT_A_TIME. Read as the first rather than asserted on: a verdict that let two
         // through would be a bug in the verdict, and failing here would report it as a crash.
         AeExtraction.Candidate candidate = chosen.getFirst();
-        LibraryEntry entry = AeLibrary.entryOf(candidate.enchantment(), candidate.level());
-
-        // Conservation first, and only when the player asked for the shelf. Held before the stake is placed so
-        // that a shelf which filled up between the verdict and now costs nothing rather than costing a ritual
-        // price for a curse with nowhere to go. TO_BOOK instead verifies an ordinary book is still available;
-        // it is consumed only after a successful roll.
-        boolean filed = false;
-        if (fate.needsLibrarySpace()) {
-            if (!altar.file(level, entry)) {
-                return Result.refused(CurseVerdict.LIBRARY_FULL);
-            }
-            filed = true;
-        } else if (fate == CurseFate.TO_BOOK && altar.blankBooks(level) <= 0) {
-            return Result.refused(CurseVerdict.NEEDS_BLANK_BOOK);
-        }
-
         int obeliskSteps = altar.survey(level).steps(ComponentRole.WARDING_OBELISK);
 
         if (!purse.take(CurseRemoval.ESSENCE, CurseRemoval.EXPERIENCE)) {
-            if (filed) {
-                altar.take(level, entry);
-            }
             return Result.refused(CurseVerdict.NOT_ENOUGH_ESSENCE);
         }
+        return complete(level, altar, stack, candidate, fate, obeliskSteps);
+    }
 
+    /**
+     * The half of {@link #perform} that happens once the price is paid: both rolls, and on a win the curse's fate.
+     *
+     * <p><b>Split out for section 3's staging</b>, where the price is taken in instalments across the ritual and
+     * this runs at its end, against the Obelisk count the player was shown the odds for.
+     *
+     * <p><b>The destination is not reserved in advance any more</b>, and it used to be: the curse was filed before
+     * the stake was placed and taken back out on a failure. That was a guard against a shelf filling up between
+     * the verdict and the write, and it was never reachable — both happen on one server tick. Under staging it
+     * became a hazard instead: a curse sitting on a shelf for the length of a ritual is a curse a broken shelf
+     * drops as a book while it is still on the helmet. Every caller asks the verdict, which checks the room for
+     * the destination, on the same tick as this; a destination missing here is a bug and is thrown.
+     */
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                  AeExtraction.Candidate candidate, CurseFate fate, int obeliskSteps) {
         if (RitualRisk.fails(CurseRemoval.failureChance(obeliskSteps), AeRitualDice.of(level).getAsDouble())) {
-            if (filed) {
-                altar.take(level, entry);
-            }
-
             // The second roll, and only here. A lock is a failure that held rather than an outcome of its own,
             // which is what makes "very small" true by construction -- the unconditional odds are the product
             // of two fractions. CurseRemoval carries the whole argument.
@@ -190,6 +183,14 @@ public final class AeCurseRemoval {
                 AeCurseLock.lock(stack, candidate.enchantment());
             }
             return new Result(CurseVerdict.ALLOWED, true, false, locked, ItemStack.EMPTY);
+        }
+
+        // Filed before the curse comes off rather than after, so that the one way this can go wrong -- a bug that
+        // let the shelves fill between the verdict and here -- throws with the curse still on the item instead of
+        // with it on nothing.
+        if (fate.needsLibrarySpace()
+                && !altar.file(level, AeLibrary.entryOf(candidate.enchantment(), candidate.level()))) {
+            throw new IllegalStateException("library filled up during one curse removal");
         }
 
         ItemEnchantments.Mutable remaining =

@@ -170,36 +170,68 @@ public final class AeInscription {
         return Verdict.ALLOWED;
     }
 
+    /** The verdict, read off the real room: its survey, its pedestals and its shelves. */
+    public static Verdict verdict(ServerLevel level, AltarBlockEntity altar, Purse purse, ItemStack target,
+                                  Holder<Enchantment> enchantment, int requestedLevel, Source source) {
+        return check(level.registryAccess(), target, enchantment, requestedLevel, source, altar.survey(level),
+            offerings(level, altar), altar.library(level), purse);
+    }
+
     /** Rebuilds the verdict from the world immediately before any payment or offering moves. */
     public static Result perform(ServerLevel level, AltarBlockEntity altar, Purse purse, ItemStack target,
                                  Holder<Enchantment> enchantment, int requestedLevel, Source source) {
-        List<PedestalBlockEntity> pedestals = pedestals(level, altar.getBlockPos());
-        Offerings offerings = Offerings.of(pedestals.stream().map(PedestalBlockEntity::offering).toList());
-        RoomSurvey room = altar.survey(level);
-        Library library = altar.library(level);
-        Verdict verdict = check(level.registryAccess(), target, enchantment, requestedLevel,
-            source, room, offerings, library, purse);
+        Verdict verdict = verdict(level, altar, purse, target, enchantment, requestedLevel, source);
         if (!verdict.allowed()) return new Result(verdict, ItemStack.EMPTY);
 
         InscriptionCost.Price price = price(target, enchantment, requestedLevel, source);
-        ItemStack output = writeResult(level.registryAccess(), target, enchantment, requestedLevel);
         if (!purse.take(price.essence(), price.experience())) {
             return new Result(Verdict.NEEDS_CURRENCY, ItemStack.EMPTY);
         }
+        if (source == Source.CRAFT) {
+            InscriptionCost.Ingredients needed = price.ingredients();
+            consumeOfferings(level, altar.getBlockPos(),
+                needed.lapis(), needed.amethyst(), needed.diamonds(), needed.tomes());
+        }
+        return complete(level, altar, target, enchantment, requestedLevel, source);
+    }
 
+    /**
+     * The half of {@link #perform} that happens once the price and the offerings are paid: a library copy is
+     * taken, for that source, and the result is written.
+     *
+     * <p><b>Split out for section 3's staging</b>, where the currencies and the pedestals' reagents are drawn in
+     * instalments across the ritual and this runs at its end. The library copy is not an instalment — it is the
+     * enchantment being moved, so it moves once, with the result.
+     *
+     * @return the result, whose output the caller puts in the altar. The target is not modified.
+     */
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack target,
+                                  Holder<Enchantment> enchantment, int requestedLevel, Source source) {
         if (source == Source.LIBRARY) {
             // A validated take on this server tick cannot fail without a second writer changing the shelf
             // inside the purse call. Keep that invariant explicit rather than silently minting a copy.
             if (!altar.take(level, AeLibrary.entryOf(enchantment, requestedLevel))) {
                 throw new IllegalStateException("library changed during an inscription");
             }
-        } else {
-            consume(pedestals, Items.LAPIS_LAZULI, price.ingredients().lapis());
-            consume(pedestals, Items.AMETHYST_SHARD, price.ingredients().amethyst());
-            consume(pedestals, Items.DIAMOND, price.ingredients().diamonds());
-            consume(pedestals, AeItems.AETHERIAL_TOME.get(), price.ingredients().tomes());
         }
-        return new Result(Verdict.ALLOWED, output);
+        return new Result(Verdict.ALLOWED, writeResult(level.registryAccess(), target, enchantment, requestedLevel));
+    }
+
+    /**
+     * Draws exactly these counts of each reagent off the room's pedestals.
+     *
+     * <p>All at once for an instant {@link #perform}; a checkpoint's share at a time under staging, which is what
+     * lets a player watch the stacks shrink while the glyph forms, and what leaves the rest on the pedestals when
+     * the ritual is interrupted. Throws when the pedestals hold less — every caller has just asked the verdict,
+     * which counted them.
+     */
+    public static void consumeOfferings(Level level, BlockPos altar, int lapis, int amethyst, int diamonds,
+                                        int tomes) {
+        List<PedestalBlockEntity> pedestals = pedestals(level, altar);
+        consume(pedestals, Items.LAPIS_LAZULI, lapis);
+        consume(pedestals, Items.AMETHYST_SHARD, amethyst);
+        consume(pedestals, Items.DIAMOND, diamonds);
+        consume(pedestals, AeItems.AETHERIAL_TOME.get(), tomes);
     }
 
     private static ItemStack writeResult(RegistryAccess access, ItemStack target,

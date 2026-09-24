@@ -55,6 +55,17 @@ final class TestPurse implements Purse {
         return true;
     }
 
+    /**
+     * Empties the pockets without it counting as spending — the player paid for something else meanwhile.
+     *
+     * <p>For section 3's staging, where a ritual takes its price in instalments and the case worth having is the
+     * one where the money runs out halfway.
+     */
+    void loseEverything() {
+        this.essence = 0;
+        this.experience = 0;
+    }
+
     int essenceSpent() {
         return this.essenceSpent;
     }

@@ -39,6 +39,7 @@ import aetherial.block.RitualStorageBlockEntity;
 import aetherial.curse.AeCurseRemoval;
 import aetherial.curse.CurseFate;
 import aetherial.enchant.AeInscription;
+import aetherial.enchant.InscriptionCost;
 import aetherial.enchant.AeOfferingPreparation;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
@@ -46,8 +47,15 @@ import aetherial.library.AeLibrary;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.AePurse;
+import aetherial.extract.Purse;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
+import aetherial.ritual.AeRitualParty;
+import aetherial.ritual.AltarRite;
+import aetherial.ritual.CurseRite;
+import aetherial.ritual.ExtractionRite;
+import aetherial.ritual.InscriptionRite;
+import aetherial.ritual.OverCapRite;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.AltarScan;
 import aetherial.structure.RoomSurvey;
@@ -246,6 +254,18 @@ public class AltarMenu extends AbstractContainerMenu {
                 return AltarMenu.this.page != AltarLayout.Page.STORAGE;
             }
 
+            // The item is being worked. The altar closes every screen on it when a ritual begins and will not
+            // open while one runs, so this is the backstop for a screen that was somehow still open.
+            @Override
+            public boolean mayPickup(Player player) {
+                return !AltarMenu.this.ritualRunning() && super.mayPickup(player);
+            }
+
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return !AltarMenu.this.ritualRunning() && super.mayPlace(stack);
+            }
+
             @Override
             public void setChanged() {
                 super.setChanged();
@@ -387,6 +407,17 @@ public class AltarMenu extends AbstractContainerMenu {
         return stillValid(this.access, player, AeBlocks.ALTAR.get());
     }
 
+    /** Whether this screen belongs to the altar at that position. */
+    public boolean isAt(BlockPos pos) {
+        return this.access.evaluate((level, at) -> at.equals(pos), false);
+    }
+
+    /** Whether the altar is mid-ritual. Correct on both sides. */
+    private boolean ritualRunning() {
+        return this.access.evaluate((level, pos) -> level.getBlockEntity(pos) instanceof AltarBlockEntity altar
+            && altar.ritualRunning(), false);
+    }
+
     /**
      * Commits whichever of the two extractions the selection describes. The button id <i>is</i> the selection —
      * see the class javadoc.
@@ -404,6 +435,12 @@ public class AltarMenu extends AbstractContainerMenu {
      * <p>Server side only in practice, because that is where the packet lands; the guard is against a client
      * that calls it locally to feel responsive, which would run the ritual against a world it cannot change and
      * report an answer the server never agreed to.
+     *
+     * <p><b>A commit begins a ritual; it does not perform one.</b> Section 3: the GUI is for the decision and the
+     * world is for the drama. The verdict is asked here, against the real world, so a refusal still costs
+     * nothing and still happens with the screen open; an allowed commit hands the operation to the altar as a
+     * rite, the screen closes, and the price, the roll and the result play out at the altar over the next few
+     * seconds. {@code ActiveRitual} carries the order it does them in.
      *
      * <p>Returns true when the click was understood, not when the ritual succeeded. That is what the
      * superclass's contract means by the boolean, and a refusal is a perfectly well-understood click.
@@ -456,26 +493,29 @@ public class AltarMenu extends AbstractContainerMenu {
 
             ItemStack stack = this.input();
             List<AeExtraction.Candidate> chosen = this.chosen(buttonId);
+            Purse purse = AePurse.of(serverPlayer);
 
-            boolean moved;
+            AltarRite rite;
             if (chosen.stream().anyMatch(AeExtraction.Candidate::curse)) {
-                moved = this.purge(serverLevel, altar, serverPlayer, stack, chosen, fateOf(buttonId));
-            } else if (chosen.stream().anyMatch(AeExtraction.Candidate::overCap)) {
-                moved = this.ritual(serverLevel, altar, serverPlayer, stack, chosen);
-            } else {
-                moved = AeExtraction.perform(serverLevel, altar, AePurse.of(serverPlayer), stack, chosen).allowed();
-                if (moved) {
-                    this.giveEnchantedBooks(serverPlayer, chosen);
+                CurseFate fate = fateOf(buttonId);
+                if (!AeCurseRemoval.verdict(serverLevel, altar, purse, stack, chosen, fate).allowed()) {
+                    return;
                 }
+                rite = new CurseRite(chosen, fate,
+                    altar.survey(serverLevel).steps(ComponentRole.WARDING_OBELISK));
+            } else if (chosen.stream().anyMatch(AeExtraction.Candidate::overCap)) {
+                if (!AeOverCapExtraction.verdict(serverLevel, altar, purse, stack, chosen).allowed()) {
+                    return;
+                }
+                rite = new OverCapRite(chosen,
+                    AeOverCapExtraction.failureChance(altar.survey(serverLevel), chosen));
+            } else {
+                if (!AeExtraction.verdict(serverLevel, altar, purse, stack, chosen).allowed()) {
+                    return;
+                }
+                rite = new ExtractionRite(chosen);
             }
-
-            // The stack is mutated in place, so the slot has to be told: SimpleContainer only notices a
-            // setItem, and an item whose components changed underneath it would keep showing its old tooltip
-            // until something else happened to dirty the menu.
-            if (moved) {
-                this.input.setChanged();
-                this.broadcastChanges();
-            }
+            altar.beginRitual(serverLevel, rite, AeRitualParty.of(serverPlayer));
         });
         return true;
     }
@@ -539,103 +579,19 @@ public class AltarMenu extends AbstractContainerMenu {
                     || !(levelWorld.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
                 return;
             }
-            AeInscription.Result result = AeInscription.perform(levelWorld, altar, AePurse.of(player),
-                this.input(), catalog.get(catalogIndex), level, source);
-            if (result.succeeded()) {
-                this.input.setItem(INPUT_SLOT, result.output());
-                this.broadcastChanges();
+            Holder<Enchantment> enchantment = catalog.get(catalogIndex);
+            AeInscription.Verdict verdict = AeInscription.verdict(levelWorld, altar, AePurse.of(player),
+                this.input(), enchantment, level, source);
+            if (!verdict.allowed()) {
+                player.sendSystemMessage(Component.translatable("gui.aetherial.altar.inscription.refused."
+                    + verdict.name().toLowerCase(java.util.Locale.ROOT)), true);
+                return;
             }
-            player.sendSystemMessage(Component.translatable(result.succeeded()
-                ? "message.aetherial.inscription.succeeded"
-                : "gui.aetherial.altar.inscription.refused."
-                    + result.verdict().name().toLowerCase(java.util.Locale.ROOT)), true);
+            InscriptionCost.Price price = AeInscription.price(this.input(), enchantment, level, source);
+            altar.beginRitual(levelWorld, new InscriptionRite(enchantment, level, source, price),
+                AeRitualParty.of(player));
         });
         return true;
-    }
-
-    /**
-     * Section 5's over-cap ritual, and the one place in the mod where a player is told an outcome rather than
-     * shown one.
-     *
-     * <p><b>An action-bar line is a placeholder and is labelled one.</b> Section 3 is explicit that the GUI is
-     * for the decision and the world is for the drama — the ritual should close the screen and play out over
-     * ticks, with the failure happening where the player can see it. None of that staging exists yet, and the
-     * alternative to a message is <i>silence</i>: a player who stakes several hundred essence, loses the roll
-     * and is shown nothing at all has been given a bug rather than a gamble. Section 5 requires the loss to be
-     * legible, so it is legible in the cheapest way that is honest, and section 3 will replace it.
-     *
-     * <p>Only a success dirties the slot, which is why this returns what it does. A failure changed the purse
-     * and nothing else.
-     */
-    private boolean ritual(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
-                           List<AeExtraction.Candidate> chosen) {
-        AeOverCapExtraction.Result result =
-            AeOverCapExtraction.perform(level, altar, AePurse.of(player), stack, chosen);
-
-        if (result.ran()) {
-            // 26.2 note: Player#displayClientMessage is gone. ServerPlayer#sendSystemMessage(Component,
-            // boolean overlay) replaces it, and overlay = true is the action bar -- the workspace API
-            // notes already carry the rename.
-            player.sendSystemMessage(Component.translatable(result.succeeded()
-                ? "message.aetherial.ritual.succeeded"
-                : "message.aetherial.ritual.failed"), true);
-        }
-        if (result.succeeded()) {
-            this.giveEnchantedBooks(player, chosen);
-        }
-        return result.succeeded();
-    }
-
-    /** Gives one physical transport book per extracted enchantment, dropping only when inventory is full. */
-    private void giveEnchantedBooks(ServerPlayer player, List<AeExtraction.Candidate> chosen) {
-        for (AeExtraction.Candidate candidate : chosen) {
-            ItemStack book = EnchantmentHelper.createBook(
-                new EnchantmentInstance(candidate.enchantment(), candidate.level()));
-            if (!player.getInventory().add(book)) {
-                player.drop(book, false);
-            }
-        }
-    }
-
-    /**
-     * Section 6's forced curse removal.
-     *
-     * <p><b>Three outcomes rather than two</b>, so unlike the over-cap ritual this cannot report with a
-     * boolean's worth of message: a purge that failed and a purge that locked the curse on for ever are the
-     * same amount of essence and completely different news. The lock is the harshest thing the mod can do to a
-     * player and section 6 requires it to be legible; being told it in the same breath as an ordinary failure
-     * would be the mod hiding its own worst outcome.
-     *
-     * <p><b>A lock dirties the slot as surely as a success does</b>, which is why this returns what it does.
-     * Nothing came off the item, but something was written to it.
-     */
-    private boolean purge(ServerLevel level, AltarBlockEntity altar, ServerPlayer player, ItemStack stack,
-                          List<AeExtraction.Candidate> chosen, CurseFate fate) {
-        AeCurseRemoval.Result result =
-            AeCurseRemoval.perform(level, altar, AePurse.of(player), stack, chosen, fate);
-
-        // The minted book, handed over here because this is where a real player is -- AeCurseRemoval takes a
-        // Purse rather than a ServerPlayer so a gametest can reach it at all, which means it can build the
-        // stack and cannot give it away. Dropped at the player's feet when the inventory is full, which is
-        // what every vanilla surface does and is the only alternative to deleting what they just paid for.
-        if (!result.minted().isEmpty() && !player.getInventory().add(result.minted())) {
-            player.drop(result.minted(), false);
-        }
-
-        if (result.ran()) {
-            String key;
-            if (!result.succeeded()) {
-                key = result.locked() ? "message.aetherial.curse.locked" : "message.aetherial.curse.resisted";
-            } else {
-                key = switch (fate) {
-                    case TO_LIBRARY -> "message.aetherial.curse.filed";
-                    case TO_BOOK -> "message.aetherial.curse.booked";
-                    case DESTROYED -> "message.aetherial.curse.destroyed";
-                };
-            }
-            player.sendSystemMessage(Component.translatable(key), true);
-        }
-        return result.succeeded() || result.locked();
     }
 
     /**

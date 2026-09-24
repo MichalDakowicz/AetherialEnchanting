@@ -217,6 +217,20 @@ public final class AeExtraction {
         if (!purse.take(essenceCost, experienceCost)) {
             return ExtractionVerdict.NOT_ENOUGH_ESSENCE;
         }
+        complete(level, altar, stack, chosen);
+        return ExtractionVerdict.ALLOWED;
+    }
+
+    /**
+     * The half of {@link #perform} that happens once the price is paid: the books are consumed and the
+     * enchantments come off.
+     *
+     * <p><b>Split out for section 3's staging</b>, where the price is taken in instalments across the ritual and
+     * this runs at its end. Both callers have asked the verdict on the same tick before reaching here, so the
+     * blank books are there; a shortfall is a bug and is thrown rather than papered over.
+     */
+    public static void complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                List<Candidate> chosen) {
         if (!altar.consumeBlankBooks(level, chosen.size())) {
             throw new IllegalStateException("blank books disappeared during one extraction");
         }
@@ -238,6 +252,5 @@ public final class AeExtraction {
         for (Candidate candidate : chosen) {
             AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
         }
-        return ExtractionVerdict.ALLOWED;
     }
 }
