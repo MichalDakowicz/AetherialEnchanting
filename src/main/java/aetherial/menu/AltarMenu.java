@@ -532,11 +532,12 @@ public class AltarMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Files Mending a seal still owes into the shelves, for nothing.
+     * Files Mending a seal still owes into the shelves, for no essence and no experience — but with an Unbinding
+     * Stone in the room and a blank book spent, as any extraction needs.
      *
-     * <p>Instant rather than a staged ritual, like filing a book by Shift-right-click: it costs nothing and rolls
-     * nothing, so a ritual would be a wait with no drama and no price to stage. Refused while a ritual works the
-     * item, and refused with the library-full line when there is still no room — which leaves Mending owed.
+     * <p>Instant rather than a staged ritual, like filing a book by Shift-right-click: it costs no currency and
+     * rolls nothing, so a ritual would be a wait with no drama and no price to stage. Refused while a ritual works
+     * the item, and refused with {@code MendingFiling}'s own line otherwise — which leaves Mending owed.
      */
     private boolean fileOwedMending(ServerPlayer player, int mask) {
         List<AeExtraction.Candidate> chosen = this.chosen(mask);
@@ -549,10 +550,12 @@ public class AltarMenu extends AbstractContainerMenu {
                     || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar) || altar.ritualRunning()) {
                 return;
             }
-            if (!AeSealStrip.fileOwed(level, altar, this.input())) {
-                player.sendSystemMessage(Component.translatable("message.aetherial.library.full"), true);
+            var filing = AeSealStrip.fileOwed(level, altar, this.input());
+            if (!filing.files()) {
+                player.sendSystemMessage(Component.translatable(filing.messageKey()), true);
                 return;
             }
+            this.blankBooks = Math.max(0, this.blankBooks - 1);
             this.library = this.library.add(AeLibrary.entryOf(owed.enchantment(), owed.level()), Integer.MAX_VALUE)
                 .orElseThrow();
             this.librarySize++;

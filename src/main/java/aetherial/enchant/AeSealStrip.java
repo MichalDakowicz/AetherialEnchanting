@@ -14,7 +14,9 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.extract.AeExtraction;
 import aetherial.library.AeLibrary;
+import aetherial.library.LibraryEntry;
 
 /**
  * Still-open 27, answered: <b>sealing an item unbreakable takes its Mending off and files it into the library.</b>
@@ -27,19 +29,19 @@ import aetherial.library.AeLibrary;
  *   <li><b>Only at the seal</b>, when Unbreaking reaches its declared ceiling and becomes vanilla's own
  *       {@code unbreakable} — not at every step of Unbreaking. Below the seal the item still wears, and Mending
  *       still earns its place.
- *   <li><b>With room on the shelves, Mending is filed</b> the moment the seal is written.
- *   <li><b>Without room, it stays on the item, inactive</b> — owed rather than lost. It is inactive by
- *       construction, not by a rule of this mod's: vanilla's Mending only ever repairs an item that is damaged,
- *       and an unbreakable item never is.
- *   <li><b>Owed Mending comes off later for free</b>, from the altar's Extraction tab, and goes to a shelf once
- *       there is room. Free because the seal already paid for it; to a shelf because that is where the seal would
- *       have put it.
+ *   <li><b>With room on the shelves and a blank book in Book Storage, Mending is filed</b> the moment the seal
+ *       is written, and the book is spent — a shelf holds real books, so filing one uses one.
+ *   <li><b>Otherwise it stays on the item, inactive</b> — owed rather than lost. It is inactive by construction,
+ *       not by a rule of this mod's: vanilla's Mending only ever repairs an item that is damaged, and an
+ *       unbreakable item never is.
+ *   <li><b>Owed Mending comes off later for free</b>, from the altar's Extraction tab, and goes to a shelf.
+ *       Free means no essence and no experience. <b>It needs an Unbinding Stone and a blank book</b>, as any
+ *       extraction does.
  * </ul>
  *
- * <p><b>The free removal needs no Unbinding Stone and no blank book</b>, and that is this class reading the answer
- * rather than adding to it. It finishes the seal's own filing, which needed neither: a room built for raising
- * Unbreaking — pedestals and Braziers — must be able to complete what its own rite began, and a stone required
- * only for this would be a toll on a debt.
+ * <p><b>That last requirement corrects this class's first version</b>, which asked for neither on the grounds that
+ * the removal only finished the seal's own filing. The user overruled it: taking an enchantment off an item is
+ * extraction, and extraction has its stone and its book whatever it costs. {@link MendingFiling} holds both rules.
  *
  * <p><b>"Owed" is derived, never stored</b>: an item sealed by the altar and still carrying Mending owes it. The
  * alternative, a marker written when the filing failed, would be a second fact that can disagree with the first —
@@ -84,38 +86,62 @@ public final class AeSealStrip {
     }
 
     /**
-     * Called the moment a seal is written. Files Mending if there is room, or leaves it owed.
+     * Called the moment a seal is written. Files Mending when a shelf has room and a blank book is stocked, or
+     * leaves it owed.
      *
-     * <p>The item arrives already sealed. Nothing is charged here: the seal's rite paid for everything.
+     * <p>The item arrives already sealed. Nothing else is charged here: the seal's rite paid for itself.
      */
     public static Outcome onSeal(ServerLevel level, AltarBlockEntity altar, ItemStack sealed) {
         Optional<Holder<Enchantment>> mending = mending(sealed);
         if (mending.isEmpty() || !AeUnbreakable.isSealedByAltar(sealed)) {
             return Outcome.NONE;
         }
-        return strip(level, altar, sealed, mending.get()) ? Outcome.FILED : Outcome.OWED;
+        MendingFiling filing = MendingFiling.atSeal(altar.blankBooks(level), roomLeft(level, altar));
+        return filing.files() && strip(level, altar, sealed, mending.get()) ? Outcome.FILED : Outcome.OWED;
+    }
+
+    /** The free removal's verdict against this room, for the server and for a test. */
+    public static MendingFiling removalVerdict(ServerLevel level, AltarBlockEntity altar, ItemStack stack) {
+        Optional<Holder<Enchantment>> mending = mending(stack);
+        return MendingFiling.removal(mending.isPresent() && isOwed(stack, mending.get()),
+            AeExtraction.allowance(altar.survey(level)), altar.blankBooks(level), roomLeft(level, altar));
     }
 
     /**
-     * The free removal, later. Files owed Mending into a shelf, or does nothing when the shelves are still full.
+     * The free removal, later: files owed Mending into a shelf, spending a blank book and nothing else.
      *
-     * @return whether it came off. False leaves the item exactly as it was.
+     * @return the verdict. Anything but {@link MendingFiling#FILES} leaves the item and the room exactly as they were.
      */
-    public static boolean fileOwed(ServerLevel level, AltarBlockEntity altar, ItemStack stack) {
-        Optional<Holder<Enchantment>> mending = mending(stack);
-        return mending.isPresent() && isOwed(stack, mending.get()) && strip(level, altar, stack, mending.get());
+    public static MendingFiling fileOwed(ServerLevel level, AltarBlockEntity altar, ItemStack stack) {
+        MendingFiling verdict = removalVerdict(level, altar, stack);
+        if (!verdict.files()) {
+            return verdict;
+        }
+        return strip(level, altar, stack, mending(stack).orElseThrow()) ? MendingFiling.FILES : MendingFiling.LIBRARY_FULL;
     }
 
-    /** Files first and removes only once filed, so a full library leaves Mending exactly where it was. */
+    private static int roomLeft(ServerLevel level, AltarBlockEntity altar) {
+        return Math.max(0, altar.libraryCapacity(level) - altar.library(level).size());
+    }
+
+    /**
+     * Files first, then spends the book, and removes Mending only once both are done — so a shelf or a book that
+     * vanished between the verdict and here leaves Mending exactly where it was, with nothing spent.
+     */
     private static boolean strip(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
                                  Holder<Enchantment> mending) {
         ItemEnchantments carried = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        if (!altar.file(level, AeLibrary.entryOf(mending, carried.getLevel(mending)))) {
+        LibraryEntry entry = AeLibrary.entryOf(mending, carried.getLevel(mending));
+        if (!altar.file(level, entry)) {
+            return false;
+        }
+        if (!altar.consumeBlankBooks(level, 1)) {
+            altar.take(level, entry);
             return false;
         }
         ItemEnchantments.Mutable remaining = new ItemEnchantments.Mutable(carried);
         remaining.removeIf(held -> held.equals(mending));
-        EnchantmentHelper.setEnchantments(stack, remaining.toImmutable());
+        AeItemEnchantments.replace(stack, remaining.toImmutable());
         AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, mending);
         return true;
     }

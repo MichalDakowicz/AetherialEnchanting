@@ -554,6 +554,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
 | `block/AltarBlockEntity.java` | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save. |
+| `enchant/MendingFiling.java` | When the seal's Mending can reach a shelf: a book at the seal, a stone and a book for the free removal. **Game-free and unit-tested.** |
 | `enchant/AeSealStrip.java` | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes. |
 | `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
 | `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
@@ -574,12 +575,13 @@ visible at runtime, because the one place it went wrong before was a spec senten
 
 **And the seal takes Mending with it** — still-open 27, answered branch by branch by the user (2026-09-24).
 Only on the step that writes the seal, never on the steps below it. With room, Mending is filed into the shelves
-there and then; without, it **stays on the item, owed and inactive** — inactive by construction, since vanilla's
-Mending only repairs a damaged item and an unbreakable one never is — and comes off later **for free** from a
-zero-cost row in the Extraction tab, into a shelf once there is room. **Owed is derived, never stored**: sealed by
-the altar and still carrying Mending. The free removal is instant (nothing to stage: no price, no roll) and needs
-no stone and no blank book, because it finishes the seal's own filing. **Files before it removes**, so a full
-library can never lose it. The Inscription page says which of the two will happen before the commit. Seven
+there and then, **spending a blank book**; without room or a book, it **stays on the item, owed and inactive** —
+inactive by construction, since vanilla's Mending only repairs a damaged item and an unbreakable one never is —
+and comes off later **for free** (no essence, no experience) from a zero-cost row in the Extraction tab, into a
+shelf. **The free removal needs an Unbinding Stone and a blank book** — the user's correction to a first version
+that asked for neither; `MendingFiling` holds both rules, game-free. **Owed is derived, never stored**: sealed by
+the altar and still carrying Mending. The removal is instant (nothing to stage: no price, no roll). **Files, then
+spends the book, then removes**, so a shelf or a book that vanished in between can never lose it. The Inscription page says which of the two will happen before the commit. Seven
 gametests, each falsified; the menu case uses `makeMockServerPlayerInLevel`, deprecated for removal at 26.2, because
 the path ends in an action-bar line a connectionless mock cannot be sent.
 
