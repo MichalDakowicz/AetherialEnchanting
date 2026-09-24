@@ -539,7 +539,8 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
 | `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
-| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never run per tick** — ask the altar, which caches. |
+| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never scan every tick** — server callers ask the altar, which caches; the client renderer keeps its own short-lived result. |
+| `client/StructureTethers.java` | The in-world diagnostic pulse. Looking at an altar or sneaking near one scans client-side on selection and every 20 ticks while active; power and process dim with obstruction, shelves stay bright. **Its rendered visibility still needs a client-world check.** |
 | `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
 | `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
 | `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input except on Storage, where it deposits enchanted books, blank books and ritual reagents; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, storage, library and saved-view snapshots. |
@@ -567,8 +568,8 @@ It said the aggregate is "invalidated by block updates inside the radius"; at 26
 command, a falling block or another mod's builder would leave the cache confidently wrong forever. Staleness is
 therefore bounded by **age**, which nothing can bypass, with `invalidateSurvey()` on top for callers that know
 something changed. **The age is the correctness guarantee; the signal is only responsiveness.** The signal is
-not wired to those events yet, deliberately — nothing consumes a survey, so it would be a mechanism with no
-observer.
+not wired to those events yet. The GUI reads a fresh survey on open and the client tethers refresh their own
+scan within 20 ticks while active, so neither currently calls `invalidateSurvey()`.
 
 Three gametests cover it, each falsified: disabling the cache fails exactly *is cached between asks*, making
 `invalidateSurvey` a no-op fails exactly the other two, and making the scan find nothing fails those same two —

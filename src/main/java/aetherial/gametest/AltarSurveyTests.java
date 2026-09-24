@@ -12,6 +12,7 @@ import aetherial.block.AltarBlockEntity;
 import aetherial.menu.AltarMenu;
 import aetherial.registry.AeBlocks;
 import aetherial.structure.ComponentRole;
+import aetherial.structure.AltarScan;
 import aetherial.structure.RoomSurvey;
 
 /**
@@ -51,6 +52,8 @@ public final class AltarSurveyTests {
             AltarSurveyTests::rescansAfterInvalidate);
         AeGameTest.register(event, "altar_survey_for_opening_is_never_cached",
             AltarSurveyTests::openingIsNeverCached);
+        AeGameTest.register(event, "structure_tethers_dim_power_but_not_shelf_capacity",
+            AltarSurveyTests::tetherBrightness);
     }
 
     /**
@@ -152,6 +155,33 @@ public final class AltarSurveyTests {
             helper.fail(Component.literal(
                 "opening the altar after placing an obelisk moved the count by " + (after - before)
                     + " rather than by 1, so the panel would have shown a stale room"));
+        }
+        helper.succeed();
+    }
+
+    /** The world feedback must agree with the survey's obstruction rule, including its storage exception. */
+    private static void tetherBrightness(GameTestHelper helper) {
+        BlockPos altar = new BlockPos(5, 1, 5);
+        BlockPos brazier = altar.offset(3, 0, 0);
+        BlockPos shelf = altar.offset(0, 0, 3);
+        helper.setBlock(altar, AeBlocks.ALTAR.get());
+        helper.setBlock(brazier, AeBlocks.BRAZIER.get());
+        helper.setBlock(shelf, AeBlocks.SHELF.get());
+        helper.setBlock(altar.offset(1, 0, 0), Blocks.STONE);
+        helper.setBlock(altar.offset(0, 0, 1), Blocks.STONE);
+
+        var located = AltarScan.locatedComponents(helper.getLevel(), helper.absolutePos(altar));
+        double brazierWeight = located.stream()
+            .filter(component -> component.position().equals(helper.absolutePos(brazier))
+                && component.role() == ComponentRole.BRAZIER)
+            .findFirst().orElseThrow().clearness();
+        double shelfWeight = located.stream()
+            .filter(component -> component.position().equals(helper.absolutePos(shelf))
+                && component.role() == ComponentRole.SHELF)
+            .findFirst().orElseThrow().clearness();
+        if (!(brazierWeight < 1.0 && brazierWeight > 0.0) || shelfWeight != 1.0) {
+            helper.fail(Component.literal("tethers misread wall dimming: brazier "
+                + brazierWeight + ", shelf " + shelfWeight));
         }
         helper.succeed();
     }

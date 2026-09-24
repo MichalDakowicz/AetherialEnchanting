@@ -136,13 +136,14 @@ rather than as a stale number.
 
 So the guarantee is **time**, which nothing can bypass: a survey older than `SurveyCache.MAX_AGE_TICKS` is
 rescanned on the next ask. An explicit `invalidateSurvey()` sits on top of that for callers that *do* know the
-room changed and want it seen at once — the GUI panel and the in-world tethers, when they exist. **The age is
-the correctness guarantee; the signal is only responsiveness.** Trusting the signal and treating time as a
-backstop is the arrangement that looks identical until the day it is wrong.
+room changed and want it seen at once. The GUI reads a fresh survey when it opens; the in-world tethers scan
+client-side while the player inspects the altar and refresh within 20 ticks. Neither surface currently calls
+`invalidateSurvey()`. **The age is the correctness guarantee; the signal is only responsiveness.** Trusting the
+signal and treating time as a backstop is the arrangement that looks identical until the day it is wrong.
 
-The signal is deliberately **not yet wired to the block events that do exist**. Nothing consumes a survey today,
-so that wiring would be a mechanism with no observer; it belongs with the first surface that would notice the
-difference. If the tethers ever need instant feedback with no gap at all, the honest way to get it is a mixin on
+The signal is deliberately **not yet wired to the block events that do exist**. The GUI takes a fresh reading on
+open and the tethers bound their own staleness to one second, so those events would not improve either surface's
+correctness. If the tethers ever need instant feedback with no gap at all, the honest way to get it is a mixin on
 `Level.setBlock` — which is a real cost and should be paid deliberately, not assumed.
 
 The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and
