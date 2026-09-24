@@ -109,7 +109,7 @@ load-bearing rather than optional:
   fit on a screen**: an automatically scaled window guarantees only 320×240, vanilla's tallest container is
   222, and a panel that grew a line per *absent* role reached 384 — giving a player in a bare room the tallest
   screen at the exact moment they had the least to look at. Nothing was cut; the qualifier moved.
-- **The altar's screen is tabbed**, with Room, Book Storage, Extraction and Inscription pages. That follows from the same
+- **The altar's screen is tabbed**, with Room, Book Storage, Extraction, Inscription and Guide pages. That follows from the same
   arithmetic: the room panel, one ritual and the player's own inventory come to more than 240 stacked, and any
   two of them fit. It is also the shape section 3 needs for the rituals still to be built, so it is built once
   rather than retrofitted around each of them.
@@ -1184,6 +1184,11 @@ Two reasons this beats the alternatives:
 A static guidebook (Patchouli or similar) was rejected for the same reason the guide exists at all: pictures
 and prose are exactly what explains dimming and diminishing returns badly.
 
+**Reference guide added 2026-09-24.** The separate Cellar request settled a craftable guidebook and an altar Guide
+tab covering the mod's blocks, items, recipes and rituals, with a searchable catalogue of all registered vanilla
+and Aetherial enchantments. Both entry points use the same translated chapters. This is a reference for rules and
+ingredients; the in-world hologram above remains the intended way to teach room placement and dimming by sight.
+
 **Architectural consequence.** The structure renderer is now load-bearing for three separate features —
 diagnostics (tethers), the guide (holograms), and the ritual visuals (beams travelling to components). It
 should be designed once, properly, as a first-class part of the mod rather than grown three times.
@@ -1499,7 +1504,8 @@ line carries the decision and the question it left behind.
 
 **The guide**
 
-18. How the guide is opened — a keybind, an item, or a button in the altar GUI.
+18. ~~How the guide is opened~~ — the reference opens from a craftable guidebook and the altar's Guide tab
+    (2026-09-24); the in-world hologram's launch gesture remains to be designed with that feature.
 19. Whether a hologram can teach obstruction dimming at all, or whether that one rule needs the GUI panel to
     carry it.
 

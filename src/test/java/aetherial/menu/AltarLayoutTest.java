@@ -59,12 +59,16 @@ class AltarLayoutTest {
     @DisplayName("keeps the outer tab rail clear of the panel")
     void tabsDoNotReachTheWell() {
         assertTrue(AltarLayout.tabX(AltarLayout.Page.ROOM) >= AltarLayout.PANEL_WIDTH);
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.GUIDE) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.tabY(AltarLayout.Page.INSCRIPTION));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.EXTRACTION));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.EXTRACTION) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.STORAGE));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.STORAGE) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.ROOM));
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.ROOM) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.height(ROLES));
     }
 
     @Test
