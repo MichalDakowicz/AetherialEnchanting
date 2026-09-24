@@ -237,8 +237,10 @@ create a transport book. Removing Unbreaking also lifts an altar-owned unbreakab
 dangerous enchantment clears an unused integrity pool. It is an admin edit, not a player route around the
 prices below.
 
-**Lossless.** The player gets exactly what was on the item, and the price is paid in **essence and XP** rather
-than in degradation. Lossy extraction was rejected: it reads as punitive, and players respond by never
+**Lossless.** The player gets exactly what was on the item, and the price is paid in **essence** rather
+than in degradation. Ordinary vanilla levels cost no XP to remove; levels above the vanilla cap and this mod's
+own enchantments also cost XP. Applying an enchantment still costs both essence and XP. Lossy extraction was
+rejected: it reads as punitive, and players respond by never
 extracting anything, which kills the feature and the library with it.
 
 The risk this accepts, and which the numbers must watch: enchantments become fully liquid, and the vanilla
@@ -251,7 +253,7 @@ route to a top-tier book, which is precisely the liquidity the paragraph above w
 the library a place to keep what you earned rather than a laundry for it. The constants are provisional and live
 in `ExtractionCost`.
 
-**Experience is charged in points, not levels** (decided 2026-09-22). A level is not a fixed quantity — the bar
+**When XP is charged, it is charged in points, not levels** (decided 2026-09-22). A level is not a fixed quantity — the bar
 from 29 to 30 is 109 points and the bar from 0 to 1 is 7 — so a price in levels costs a late-game player roughly
 eight times what it costs a new one for the same service. Vanilla accepts that for its own surfaces; this mod
 does not have to, and the altar's price is the same wherever a player sits on the curve.

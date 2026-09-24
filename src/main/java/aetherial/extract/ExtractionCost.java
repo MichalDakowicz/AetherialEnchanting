@@ -1,10 +1,10 @@
 package aetherial.extract;
 
 /**
- * What one extraction costs, in essence and in experience points.
+ * What one extraction costs in essence, and what an aetherial-tier extraction costs in experience points.
  *
  * <p>Section 5 fixes two things about this and leaves the rest open. Extraction is <b>lossless</b> — the player
- * gets exactly what was on the item — and it is paid in <b>essence and XP</b> rather than in degradation,
+ * gets exactly what was on the item — and it is paid in <b>essence</b> rather than in degradation,
  * because lossy extraction reads as punitive and players respond by never extracting anything, which kills the
  * feature and the library with it.
  *
@@ -14,7 +14,8 @@ package aetherial.extract;
  * cheapest route to a top-tier book, which is exactly the liquidity the section warns about; a scaling one
  * makes the library a place to keep what you earned rather than a laundry for it.
  *
- * <p><b>Charged in experience points, not levels.</b> The user's call, and the reasoning is in
+ * <p><b>When XP applies, charged in experience points, not levels.</b> Ordinary vanilla levels cost only essence
+ * to remove; over-cap levels and this mod's own enchantments also cost XP. The reasoning is in
  * {@link ExperiencePoints}: a level is not a fixed quantity, so a price in levels costs a level-40 player many
  * times what it costs a level-5 one for the same service.
  *
@@ -57,7 +58,7 @@ public final class ExtractionCost {
         return ESSENCE_BASE + ESSENCE_PER_LEVEL * Math.max(1, level);
     }
 
-    /** The experience, in points, one enchantment at this level costs to pull. */
+    /** The experience, in points, one aetherial-tier enchantment at this level costs to pull. */
     public static int experienceFor(int level) {
         return EXPERIENCE_BASE + EXPERIENCE_PER_LEVEL * Math.max(1, level);
     }
@@ -79,7 +80,7 @@ public final class ExtractionCost {
         return total;
     }
 
-    /** The experience for a whole ritual, in points. Summed, for the reason {@link #essenceForAll} gives. */
+    /** The experience for a batch of aetherial-tier enchantments, in points. */
     public static int experienceForAll(int... levels) {
         int total = 0;
         for (int level : levels) {

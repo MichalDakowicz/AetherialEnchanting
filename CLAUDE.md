@@ -327,6 +327,10 @@ books into Book Storage and supported reagents into Ritual Storage. Inscription 
 as extraction: player-relative essence and experience levels are shown, while the operation still charges the
 fixed point amounts.
 
+**Removal now prices ordinary vanilla enchantments in essence alone.** A level past the vanilla cap and any
+enchantment in this mod's namespace still costs XP to pull; applying any enchantment still costs both. The
+selection price, server payment and altar labels all use the same tier test.
+
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip.
 
@@ -511,7 +515,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
 | `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
 | `extract/ExperiencePoints.java` | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is *shown* to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip. |
-| `extract/ExtractionCost.java` | What a pull costs, in both currencies — **and what the over-cap ritual stakes**, as a multiplier on that rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
+| `extract/ExtractionCost.java` | Essence for every pull and XP for aetherial-tier pulls — **and what the over-cap ritual stakes**, as a multiplier on those curves rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
 | `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |

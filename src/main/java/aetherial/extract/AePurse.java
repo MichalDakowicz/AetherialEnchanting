@@ -9,9 +9,9 @@ import aetherial.essence.AeEssence;
  * A real player's pockets, behind {@link Purse}.
  *
  * <p>The only class that pairs the mod's own currency with vanilla's. Keeping that pairing in one place is
- * what lets {@link AeExtraction} charge both without knowing that one is a data attachment and the other is
- * three fields on {@code Player} that do not agree with each other — see {@link ExperiencePoints} for the
- * second of those.
+ * what lets {@link AeExtraction} charge the currencies it needs without knowing that one is a data attachment
+ * and the other is three fields on {@code Player} that do not agree with each other — see
+ * {@link ExperiencePoints} for the second of those.
  */
 public final class AePurse {
     private AePurse() {}

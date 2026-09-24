@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
+import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlockEntity;
 import aetherial.enchant.OverCap;
 import aetherial.structure.ComponentRole;
@@ -20,7 +21,7 @@ import aetherial.structure.RoomSurvey;
 
 /**
  * Section 5's extraction, as it happens in a world: enchantments come off an item onto physical enchanted
- * books, and the player pays in essence and experience.
+ * books, and the player pays in essence; aetherial-tier enchantments also cost experience.
  *
  * <p><b>Lossless, and that is the whole of section 5's first decision.</b> What comes off is exactly what was
  * on — same enchantment, same level — because lossy extraction reads as punitive and players respond by never
@@ -34,7 +35,7 @@ import aetherial.structure.RoomSurvey;
  * of every duplication exploit ever shipped. It is the same split {@code AltarUpgrade} and {@code OverCapWriter}
  * already use.
  *
- * <p><b>Both prices are taken before anything is removed, and the whole ritual is refused if either cannot
+ * <p><b>The price is taken before anything is removed, and the whole ritual is refused if it cannot
  * be.</b> The alternative — strip first, charge after — leaves a player who ran out of essence between the two
  * with an item that lost its enchantments for free. The order here makes that state unreachable rather than
  * unlikely.
@@ -50,8 +51,8 @@ import aetherial.structure.RoomSurvey;
  * worth testing here is that a refusal costs nothing. The seam is the same one {@code AeBacklashDice} makes
  * for the backlash coin.
  *
- * <p>Server side throughout. It spends a player's banked essence and their experience and rewrites an item's
- * components, none of which a client may decide.
+ * <p>Server side throughout. It spends a player's banked essence, sometimes their experience, and rewrites an
+ * item's components, none of which a client may decide.
  */
 public final class AeExtraction {
     private AeExtraction() {}
@@ -69,6 +70,13 @@ public final class AeExtraction {
      *                    between what a screen charges and what a server takes.
      */
     public record Candidate(Holder<Enchantment> enchantment, int level, boolean curse, int depth) {
+        /** Borrowed levels and this mod's own enchantments keep the XP stake when pulled. */
+        public boolean aetherialTier() {
+            return this.overCap() || this.enchantment.unwrapKey()
+                .map(key -> AetherialEnchanting.MOD_ID.equals(key.identifier().getNamespace()))
+                .orElse(false);
+        }
+
         /** Whether it sits past its vanilla cap at all. Section 5's ritual, not ordinary extraction. */
         public boolean overCap() {
             return this.depth > 0;
@@ -167,7 +175,15 @@ public final class AeExtraction {
         int[] levels = chosen.stream().mapToInt(Candidate::level).toArray();
         return new ExtractionVerdict.Price(
             purse.essence(), ExtractionCost.essenceForAll(levels),
-            purse.experiencePoints(), ExtractionCost.experienceForAll(levels));
+            purse.experiencePoints(), experienceFor(chosen));
+    }
+
+    /** Only aetherial-tier rows charge XP; shared by the verdict, server payment and screen. */
+    public static int experienceFor(List<Candidate> chosen) {
+        return chosen.stream()
+            .filter(Candidate::aetherialTier)
+            .mapToInt(candidate -> ExtractionCost.experienceFor(candidate.level()))
+            .sum();
     }
 
     /**
@@ -186,7 +202,7 @@ public final class AeExtraction {
 
         int[] levels = chosen.stream().mapToInt(Candidate::level).toArray();
         int essenceCost = ExtractionCost.essenceForAll(levels);
-        int experienceCost = ExtractionCost.experienceForAll(levels);
+        int experienceCost = experienceFor(chosen);
 
         // Recheck the mutable room resource immediately before taking payment. A second altar may have used a
         // book after the screen rendered its snapshot; that must be a free refusal, not a paid surprise.
@@ -194,7 +210,7 @@ public final class AeExtraction {
             return ExtractionVerdict.NEEDS_BLANK_BOOKS;
         }
 
-        // Both halves of the price, atomically, and only now. The purse can still say no even though the
+        // Both currencies, when owed, atomically and only now. The purse can still say no even though the
         // verdict said yes -- the balance it read is a moment old, and a tick of essence drain between the two
         // is cheap to imagine. Paying for nothing is the one outcome this whole ordering exists to prevent.
         if (!purse.take(essenceCost, experienceCost)) {
