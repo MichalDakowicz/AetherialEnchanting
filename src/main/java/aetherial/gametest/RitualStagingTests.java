@@ -57,6 +57,9 @@ public final class RitualStagingTests {
 
     private static final BlockPos BOOKS = ALTAR.offset(-2, 0, 0);
 
+    /** The one column a gametest's entity query can trust: see {@link #altarBroken}. */
+    private static final BlockPos FORCED = new BlockPos(0, 1, 0);
+
     private RitualStagingTests() {}
 
     public static void register(RegisterGameTestsEvent event) {
@@ -220,10 +223,18 @@ public final class RitualStagingTests {
         helper.succeed();
     }
 
-    /** The user's other interruption. The item drops as the block does, unchanged, and no book is made. */
+    /**
+     * The user's other interruption. The item drops as the block does, unchanged, and no book is made.
+     *
+     * <p><b>This room sits on the structure's own column</b>, relative x = z = 0, unlike the others here. It is the
+     * one case that looks for an entity, and an entity query only sees force-loaded chunks — the gametest trap in
+     * {@code docs/API-NOTES-26.2.md}. The first version stood the altar at (1, 1, 1) and failed about one run in
+     * three with the drop really there, which is that trap exactly. The column comes with a ring of barriers the
+     * runner puts round it, which {@code extractionRoom} clears, because a barrier is a wall to the scan.
+     */
     private static void altarBroken(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        AltarBlockEntity altar = extractionRoom(helper);
+        AltarBlockEntity altar = extractionRoom(helper, FORCED);
         worked(helper, altar, Enchantments.SHARPNESS, 3);
         TestParty party = new TestParty(new TestPurse(RICH, RICH));
         ExtractionRite rite = new ExtractionRite(AeExtraction.candidates(altar.item()));
@@ -233,8 +244,8 @@ public final class RitualStagingTests {
         // mercy of its own pop velocity and of the runner clearing a neighbouring case's bounds, and this case
         // once failed that way with the mechanism working.
         helper.runAfterDelay(25, () -> {
-            level.destroyBlock(helper.absolutePos(ALTAR), true);
-            boolean dropped = helper.getEntities(EntityTypes.ITEM, ALTAR, 3.0).stream()
+            level.destroyBlock(helper.absolutePos(FORCED), true);
+            boolean dropped = helper.getEntities(EntityTypes.ITEM, FORCED, 1.5).stream()
                 .map(ItemEntity::getItem)
                 .anyMatch(stack -> stack.is(Items.DIAMOND_SWORD) && sharpnessOn(helper, stack) == 3);
             if (!dropped) {
@@ -312,11 +323,26 @@ public final class RitualStagingTests {
 
     /** An altar with one Unbinding Stone and a Book Storage of sixteen. */
     private static AltarBlockEntity extractionRoom(GameTestHelper helper) {
-        helper.setBlock(ALTAR, AeBlocks.ALTAR.get());
-        helper.setBlock(STONE, AeBlocks.UNBINDING_STONE.get());
-        helper.setBlock(BOOKS, AeBlocks.BOOK_STORAGE.get());
-        helper.getBlockEntity(BOOKS, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, 16));
-        return helper.getBlockEntity(ALTAR, AltarBlockEntity.class);
+        return extractionRoom(helper, ALTAR);
+    }
+
+    private static AltarBlockEntity extractionRoom(GameTestHelper helper, BlockPos at) {
+        // The runner boxes a test's own column in barriers, and a barrier is a full cube -- so on the forced
+        // column every component would be dimmed by a wall the room's builder never placed. Cleared at the
+        // altar's height, which is the only height its lines to these components cross.
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                if ((x != 0 || z != 0) && helper.getBlockState(at.offset(x, 0, z)).is(Blocks.BARRIER)) {
+                    helper.setBlock(at.offset(x, 0, z), Blocks.AIR);
+                }
+            }
+        }
+        BlockPos books = at.offset(BOOKS.subtract(ALTAR));
+        helper.setBlock(at, AeBlocks.ALTAR.get());
+        helper.setBlock(at.offset(STONE.subtract(ALTAR)), AeBlocks.UNBINDING_STONE.get());
+        helper.setBlock(books, AeBlocks.BOOK_STORAGE.get());
+        helper.getBlockEntity(books, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, 16));
+        return helper.getBlockEntity(at, AltarBlockEntity.class);
     }
 
     /** A sword carrying one enchantment, placed in the altar as the worked item. */
