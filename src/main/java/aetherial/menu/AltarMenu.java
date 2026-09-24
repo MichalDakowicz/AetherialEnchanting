@@ -424,7 +424,7 @@ public class AltarMenu extends AbstractContainerMenu {
             return this.withdrawBook(serverPlayer, buttonId & 0xffff);
         }
         if ((buttonId & PAGE_STATE_FLAG) != 0) {
-            int ordinal = buttonId & 0x3;
+            int ordinal = buttonId & 0x7;
             if (ordinal >= AltarLayout.Page.values().length) return false;
             this.page = AltarLayout.Page.values()[ordinal];
             this.access.execute((level, pos) -> {

@@ -5,6 +5,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.minecraft.world.item.Item;
 import aetherial.AetherialEnchanting;
 import aetherial.item.EssenceBottleItem;
+import aetherial.item.GuidebookItem;
 
 /**
  * Item registry.
@@ -21,6 +22,10 @@ public final class AeItems {
     /** A throwable source of the player's second experience pool. */
     public static final DeferredItem<EssenceBottleItem> ESSENCE_BOTTLE =
         ITEMS.registerItem("essence_bottle", EssenceBottleItem::new);
+
+    /** A portable reference for the altar, components, recipes and enchantments. */
+    public static final DeferredItem<GuidebookItem> GUIDEBOOK =
+        ITEMS.registerItem("guidebook", GuidebookItem::new, properties -> properties.stacksTo(1));
 
     private AeItems() {}
 }
