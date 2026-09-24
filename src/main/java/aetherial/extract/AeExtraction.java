@@ -15,6 +15,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlockEntity;
+import aetherial.enchant.AeRemovalCleanup;
 import aetherial.enchant.OverCap;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -233,6 +234,9 @@ public final class AeExtraction {
             stack.remove(DataComponents.ENCHANTMENTS);
         } else {
             stack.set(DataComponents.ENCHANTMENTS, left);
+        }
+        for (Candidate candidate : chosen) {
+            AeRemovalCleanup.afterRemoving(level.registryAccess(), stack, candidate.enchantment());
         }
         return ExtractionVerdict.ALLOWED;
     }
