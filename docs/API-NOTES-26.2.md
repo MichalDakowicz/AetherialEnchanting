@@ -670,3 +670,12 @@ component's presence, so nothing visible depended on removing it.
 
 To recognise a marked item: `stack.getPrototype().has(type)` is still true while `stack.has(type)` is false.
 
+## ModDevGradle 2.0.144 `gameDirectory` is the run's working directory
+
+Verified against the resolved `moddev-gradle-2.0.144.jar` bytecode. `net.neoforged.moddevgradle.dsl.RunModel`
+exposes `getGameDirectory(): DirectoryProperty`, conventionally set to the project directory's `run` folder.
+`net.neoforged.moddevgradle.internal.RunGameTask.exec()` creates that directory and passes it to
+`JavaExec.setWorkingDir`. A run that must not discover optional jars in `run/mods` therefore needs its own
+`gameDirectory`; Aetherial Enchanting gives `gameTestServer` `run/gameTestServer` so its mock-player tests do
+not depend on the client/server compatibility set.
+
