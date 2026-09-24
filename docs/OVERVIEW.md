@@ -231,6 +231,12 @@ atomically**. Ordinary Shift-click keeps its container meaning and moves the boo
 
 ## 5. Extraction
 
+**`/unenchant <enchantment>` is a gamemaster command for the held item.** It removes the named enchantment
+directly, including one stored on an enchanted book. It does not run an altar ritual, spend essence or XP, or
+create a transport book. Removing Unbreaking also lifts an altar-owned unbreakable seal; removing the last
+dangerous enchantment clears an unused integrity pool. It is an admin edit, not a player route around the
+prices below.
+
 **Lossless.** The player gets exactly what was on the item, and the price is paid in **essence** rather
 than in degradation. Ordinary vanilla levels cost no XP to remove; levels above the vanilla cap and this mod's
 own enchantments also cost XP. Applying an enchantment still costs both essence and XP. Lossy extraction was

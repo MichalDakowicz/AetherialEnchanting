@@ -520,6 +520,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
 | `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
 | `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
+| `enchant/AeUnenchantCommand.java` | Gamemaster `/unenchant <enchantment>` removes one named enchantment from the held item or book without an altar transaction, and reconciles the seal and integrity pool. |
 | `extract/OverCapVerdict.java` | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.** |
 | `extract/AeOverCapExtraction.java` | That ritual in a world. It verifies a blank book, charges, rolls, and consumes the book only on success. |
 | `ritual/RitualRisk.java` | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule. |
@@ -539,6 +540,7 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `integrity/AeIntegrityHandler.java` | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work. |
 | `gametest/IntegrityGrantTests.java` | Does a pool appear on created and carried loot, get refused, get taken back, widen without refilling, and actually get spent? Seven cases, **each falsified**. |
 | `gametest/EnchantCommandTests.java` | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message. |
+| `gametest/UnenchantCommandTests.java` | Exercises `/unenchant` on equipment and books, including seal and integrity cleanup; each new case was falsified. |
 | `mixin/EnchantCommandMixin.java` | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment. |
 | `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
 | `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
