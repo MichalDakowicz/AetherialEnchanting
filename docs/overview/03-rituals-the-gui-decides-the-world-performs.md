@@ -1,0 +1,53 @@
+[← Overview](../OVERVIEW.md)
+
+## 3. Rituals: the GUI decides, the world performs
+
+**The GUI is for the decision. The world is for the drama.** The player opens the altar, chooses what to
+extract or inject, and commits — then **the GUI closes and the ritual runs in the world over several seconds**:
+the item floating and turning, light travelling between pedestals, the enchantment visibly leaving one object
+and entering another.
+
+This is a structural decision, not a cosmetic one, and it constrains the implementation:
+
+- An operation is **staged over ticks with server-authoritative progress that clients render**. It is not an
+  instant GUI transaction with particles bolted on.
+- **The wait is part of the cost.** A ritual you must stand near and protect is a different thing from a button.
+- **Failure is visible** — it happens in the world, where the player can see what went wrong.
+- The ritual can be **interrupted**, which is only meaningful because it takes time.
+
+A progress bar in an open GUI was rejected: it makes the player stare at a menu while the spectacle happens
+behind it, wasting the animation entirely. A ritual with no GUI at all was rejected too — choosing *which* of
+six enchantments to pull off an item cannot be expressed by arranging blocks, and players would guess wrong and
+lose things.
+
+**Built (2026-09-24), for all four operations** — extraction, the over-cap ritual, curse removal and inscription.
+The three answers it waited on are the user's:
+
+- **The price is paid in instalments across the ritual**, not at the commit and not at the result. Essence,
+  experience and an inscription's pedestal reagents are drawn at checkpoints; blank books and library copies are
+  not instalments, because they become the result and move once, with it.
+- **An interruption returns the item and refunds everything not yet used.** Nothing actually refunds: the part
+  not yet used was never taken. That is why the instalment design was chosen over taking the price at the commit
+  and handing back a remainder — a refund is code that must run on every way a ritual can end early, including
+  a chunk unloading or a server stopping, and an instalment that was never taken cannot fail to come back.
+- **Only breaking the altar or removing a required component interrupts.** Walking away and taking damage were
+  offered and turned down. "Required" is whatever the operation's own verdict needs, asked again at every
+  checkpoint against a fresh scan, with what has been paid credited back — so pulling out a Brazier, an
+  Unbinding Stone or a pedestal's offering, or filling the shelves a curse was headed for, stops the ritual with
+  the reason the screen would have given.
+
+Three further interruptions are forced rather than chosen: the player **running short** partway (the alternative
+is finishing unpaid), the **worked item changing** (a backstop — the altar closes every screen on itself when a
+ritual begins and refuses to open until it ends), and the player **leaving the world**, whose pockets cannot be
+charged. A ritual is **never saved**; one cut short by a restart ends as an interruption would.
+
+**The roll lands at the end**, after the last instalment, **against the odds stated at the commit** — the over-cap
+risk and the Obelisk count are fixed when the ritual begins. Removing decoration mid-ritual does not stop it,
+because ambience unlocks nothing, and does not change a roll already promised.
+
+Checkpoints are every ten ticks. Durations are provisional, in `RitualKind`: three seconds for an extraction, four
+for an inscription, five for the two gambles so the roll can be watched. **Ambience does not shorten them yet** —
+"faster" is one of its three jobs in section 14, but whether those are one number or three is still-open 15.
+In the world: the item rises and spins up, light streams from the working components at each checkpoint, and the
+end is a burst — light for a success, smoke for a failure, souls and the elder guardian's curse for a lock. The
+action-bar lines stay alongside, because nothing of this has been seen in a client yet.

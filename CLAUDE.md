@@ -7,10 +7,13 @@ where the shared 26.2 API knowledge lives. This file is about *this repo*.
 
 A NeoForge mod, id `aetherial`, for **Minecraft 26.2 / NeoForge 26.2.x**, Java 25.
 
-**The spec is [`docs/OVERVIEW.md`](docs/OVERVIEW.md). Read it before proposing anything.** It was written in
-the design session of 2026-09-20 and everything in it is confirmed by the user except its own *Still open*
-list. Ideas that were raised, liked and deliberately set aside live in [`docs/IDEAS.md`](docs/IDEAS.md) — they
-are not scope, and reviving one needs the user to say so.
+**The spec index is [`docs/OVERVIEW.md`](docs/OVERVIEW.md); its numbered sections live in
+[`docs/overview/`](docs/overview/). Read the relevant pages before proposing anything.** The sections
+were written in the design session of 2026-09-20 and everything in them is confirmed by the user
+except the questions in
+[`docs/overview/OPEN-QUESTIONS.md`](docs/overview/OPEN-QUESTIONS.md). Ideas that were raised,
+liked and deliberately set aside live in [`docs/IDEAS.md`](docs/IDEAS.md) — they are not scope, and
+reviving one needs the user to say so.
 
 The mod has **two halves, and both are in scope**:
 
@@ -29,8 +32,10 @@ The four load-bearing decisions, so a session does not have to open the spec to 
   keeps Mending from making the whole system free.
 - **Each enchantment declares its own ceiling.** There is no global "+N" rule.
 
-Still-open questions are the numbered list at the bottom of `docs/OVERVIEW.md`. **Do not pick an answer to one
-silently** — ask, then write the answer into the spec *and* back into the Cellar entry it belongs to.
+Still-open questions are collected in
+[`docs/overview/OPEN-QUESTIONS.md`](docs/overview/OPEN-QUESTIONS.md).
+**Do not pick an answer to one silently** — ask, then write the answer into the spec
+*and* back into the Cellar entry it belongs to.
 
 The Cellar project `aetherial enchanting` holds one entry per codeable subsystem, each pointing at a section of
 the spec. The two original `idea` entries keep the design decisions as appended lines. One `research` entry is

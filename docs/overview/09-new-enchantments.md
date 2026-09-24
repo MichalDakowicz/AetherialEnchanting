@@ -1,0 +1,170 @@
+[← Overview](../OVERVIEW.md)
+
+## 9. New enchantments
+
+Three groups, all registered normally as this mod's own entries.
+
+**Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
+There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
+power, others exist only through the altar, and which is which is a data field rather than a global policy.
+
+This is what makes discovery work without weakening the altar. A player who pulls a strangely coloured
+enchantment off an ordinary table has a reason to go and find out what it is — and the ones that never appear
+on a table stay unmistakably the mod's own.
+
+**Backlash-native powers** — designed so the backlash is the power inverted, which means each gets its
+consequence for free:
+
+| Enchantment | Effect | Backlash |
+| --- | --- | --- |
+| Siphon | hits heal the wielder for a fraction | the heal reverses onto the wielder |
+| Echo | the strike repeats at reduced damage | the echo lands on the wielder |
+| Arcing | damage chains to nearby mobs | the chain earths through the wielder |
+| Stasis (armour) | nullifies one otherwise-fatal hit | it fails, and the hit lands doubled |
+
+**All four are built.** Their definitions ship as generated datapack JSON and none of them carries an effects
+component, because **no `post_attack` effect is handed the damage amount** — the dispatch gives an effect the
+victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
+They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
+fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
+all five of the mods own enchantments ship altar-only, and adding one to the tag is how that would change.
+
+**Stasis is paid for twice, and that is decided.** It spends **integrity** for the save — the pool is the
+budget, so a dry pool means no save, which is the zero state doing its work rather than a new mechanic — *and*
+it goes on a **cooldown**, because the pool alone would turn a full pool into a short spell of immortality
+rather than a number of second chances spread through a fight. The level buys a shorter wait, not a cheaper
+save: making it do both would mean a higher level is better in every direction at once, which is the shape the
+pool exists to avoid. The wait is held in an `aetherial:stasis_ready_at` component **on the stack**, so two
+pieces of Stasis armour are two independent second chances.
+
+**Their consequences scale with level, not with depth past the cap.** All four are `base`-timed — dangerous at
+levels the game itself would grant, where depth is zero — so a depth-scaled consequence would be no consequence
+at all for the levels most players will ever see. This is the one place section 9's rows differ arithmetically
+from section 7's.
+
+**Utility powers** — vein mining, auto-smelt, soulbound and similar. These drift from the enchanting fantasy
+and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
+consumed, nothing drops") is punchy enough to earn its place.
+
+**The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
+slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
+punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
+
+**It reduces backlash *chance* — still-open 25, decided.** Fewer firings, each costing exactly what one costs
+now. The other two readings were weighed and lost: reducing *severity* would mean a second set of numbers
+sitting beside section 7's table and disagreeing with it, and reducing *drain* would make the stabiliser a
+bigger pool wearing an enchantment's clothes, which the altar can already sell you. Reducing chance keeps the
+whole of it as **one term in `BacklashChance`**, the class that already owns every number of this kind.
+
+**Multiplicative, not subtractive**, and that is forced rather than tidy. A flat subtraction of anything at or
+above the curve's floor term would take a backlash-native enchantment at level one to exactly zero — a
+stabiliser that makes Siphon perfectly safe is one that deletes half of this section — and it would be worth
+wildly different amounts at different depths. A proportion is the same promise everywhere and is a sentence a
+player can be told: *a quarter of the danger, per level*.
+
+**And at the fourth level it reaches nothing, which is now the shipped rule.** This paragraph used to end *it
+can never reach immunity*, the mirror of the curve's own refusal to reach certainty, and that was deliberately
+overturned: a quarter per level means the fourth level is where `1 - 0.25 × level` lands on exactly zero, so
+the cancel is not a rule bolted onto the curve but **the curve being allowed to terminate where it always
+wanted to**. The level is derived in `BacklashChance.cancelsAt()` rather than written down, so retuning the
+per-level share moves it instead of leaving a stale 4 behind.
+
+**The sentence the old rule protected survives, by a better route.** *An item that cannot backlash is an item
+with nothing borrowed on it* was the argument, and it is kept by `GROUNDING_CANCELLED_DEPLETED_CHANCE`: **a dry
+pool still turns on the most grounded item in the game**, at a small flat chance. So *the loan is always owed*
+is still literally true at every level the mod can grant — what changed is that the loan is collected at the
+moment the budget runs out rather than continuously. The residual is flat and deliberately not scaled by
+depth: the cancel is total for the curve, and letting depth back in through the one branch it does not zero
+would reintroduce, in the only place it still applied, the slope the player was told their Grounding removed.
+
+**It is a config key, `full_grounding_cancels_backlash`, and it defaults to on.** Immunity is the mod's stance
+rather than an accommodation; the key exists for servers that want `MIN_GROUNDING_FACTOR` back, under which no
+amount of Grounding ever buys silence. Turning it off changes no other number and invalidates no item, which
+is what made a config key the right shape for this rather than a datapack entry. It is a **server** config, so
+it is the world's answer and not the player's, and it syncs to clients — which section 15's lookup screen
+genuinely needs, since a client computing odds from its own defaults would confidently show numbers the server
+was never going to roll. This is the mod's **first** config; section 6's permanent curse lock was promised one
+long before and now has a spine to hang off.
+
+**It reaches the zero state too, at a smaller rate.** *Yes*, because an enchantment that silently stops working
+at the moment a player most wants it is one the altar panel cannot honestly describe — and because the zero
+state *is* backlash, so a stabiliser that fought everything except it would be fighting a definition rather
+than a mechanic. *Smaller*, because the pool is the budget, and a Grounding that blunted a dry pool as hard as
+it blunts the curve would make running dry a thing to shrug at.
+
+**Grounding has no handler at all**, which makes it the only one of ours that fires on no event: it is read
+straight off the stack by the roll when *something else* on the item fires. **The slot it takes is the entire
+cost.**
+
+**Why it cannot backlash on itself, corrected.** This used to say it declares no backlash timing *and no
+ceiling*, "so it can never reach a level at which the default timing would bite". **It has a ceiling now**, and
+that reasoning is dead: at its ceiling Grounding *is* over cap, `BacklashTiming.DEFAULT` answers yes, and the
+first gate opens. The only thing still refusing it is **the second gate — the absent row in section 7's flavour
+table**, which an enchantment with no consequence the mod can name can never pass. That absence went from one
+of two protections to the only one without a line of code changing anywhere, which is the kind of thing found
+by a player rather than by a reader, so `grounding_does_not_itself_backlash` now walks every level up to and
+including the ceiling instead of checking level one. It ships **altar-only** like everything else of ours — it was the obvious candidate for the
+discovery hook above, being harmless, and that was decided against: everything aetherial comes from the altar.
+
+**It is placed and priced exactly as Renewal is** — the same `#enchantable/durability`, the same `any` slot
+group, the same anvil cost. The two are no longer *identical*, because Grounding now declares a ceiling and
+Renewal does not; the choice the paragraph below sells is unaffected, since a ceiling is something the altar
+offers afterwards rather than a term in what either costs to fit. That is deliberate rather than lazy: the paragraph below sells the two as a choice
+for one slot, and a choice is only real if both fit in the same place and cost the same to fit. Pricing them
+apart would have made the decision partly economic when it is meant to be entirely about which problem you
+have.
+
+The name is not the spec's own word. *Stabiliser* reads as a noun for a thing you install; every vanilla
+enchantment is a participle or a state. **Grounding** is both, and it is the sentence the mod already tells —
+Arcing's backlash earths through the wielder, and this is what gives the borrowed power somewhere else to go.
+
+**Passive integrity repair** — a later enchantment that slowly restores integrity from the player's stored
+essence, without a visit to the altar. This is deliberately **Mending's analogue**: Mending repairs durability
+from XP orbs, this repairs integrity from essence. The parallel is the point — a player already understands the
+shape, and it gives the essence pool a second job beyond ritual payments.
+
+It is **distinct from the stabiliser**: one prevents damage, the other repairs it, and a player should be able
+to choose between them or spend two slots to have both.
+
+**It is called Renewal** (settled 2026-09-21), and it is **built**: `AeRenewalHandler` on the player tick, with
+its arithmetic in `RenewalRepair`. Three things about the build are decisions rather than details. It repairs
+**only what is equipped**, though it may be *placed* on anything with durability — repairing a chest full of
+gear would make integrity a problem solved by owning backpacks, and Mending draws the same line. It **can never
+backlash**: it ships no `enchantment_backlash` entry and no ceiling, so an enchantment whose job is repairing
+instability is never a source of it, and section 14's Brazier rule does not bind it. And **a player who cannot
+pay gets nothing** — not a free point, not a part-paid one. Renewal's model is Mending and Mending is free, so
+that is the rule most likely to be relaxed by a later edit, and it is the one thing here with tests written
+specifically to stop that.
+
+### When an enchantment backlashes is declared per enchantment
+
+Some aetherial enchantments are dangerous from level one; others only once pushed past their cap. **This is a
+data field**, like the ceiling (section 7) and the source (above), not a global rule.
+
+It ships as a **fourth datapack registry**, `data/<namespace>/aetherial/enchantment_backlash/<enchantment>.json`,
+holding one value: `"timing": "base"` or `"timing": "over_cap"`. **Absent means `over_cap`** — the ordinary
+borrowed-power rule — so only the dangerous ones have to say anything, and a half-written pack can never make
+an enchantment newly dangerous. It is a registry of its own rather than a field on the ceiling entry because
+the ceiling registry treats *an entry exists* as meaningful in itself; a field there could not be declared
+without also declaring a ceiling, and an enchantment dangerous at level one with no over-cap levels would have
+to file a decoy number.
+
+The cost of that flexibility is real and was accepted: **"backlash means over-cap" stops being a rule that can
+be taught**, and a player cannot tell whether an enchantment is safe without checking it. Something therefore
+has to carry that information — an enchantment that can turn on you must say so.
+
+**And it is not the tooltip.** This section used to say it was, and that was overruled once there was something
+to weigh it against: spelling an enchantment's effects out on the tooltip is too many lines, and a tooltip that
+grows a paragraph per enchantment is worse than one that says less. The warning lives in two places instead:
+
+- **On the altar, while you are applying it.** This is the moment the information is actually load-bearing —
+  the player is choosing to take the enchantment on, and the GUI has the room to say what it does and what it
+  costs in full sentences rather than in a word.
+- **In a lookup screen, on a shortcut**, for afterwards. Applying it is one moment and owning it is the rest of
+  the game, so there has to be a way back to the same text without visiting an altar.
+
+Section 11's tooltip therefore keeps doing only what it already does: colour by depth past the cap, and name the
+enchantment as ours or vanilla's. It does not grow a danger line.
+
+**Any enchantment that can backlash at base level requires a Brazier to create or apply** — the rule that keeps
+integrity drain and integrity refill gated behind the same block. See section 14.
