@@ -134,9 +134,15 @@ public final class LibraryRoomTests {
         helper.succeed();
     }
 
-    /** Mining storage must never silently delete the enchantments it held. */
+    /**
+     * Mining storage must never silently delete the enchantments it held.
+     *
+     * <p><b>On the structure's own column</b>, relative x = z = 0: the drops are looked for with an entity query,
+     * and that only sees force-loaded chunks — the gametest trap in {@code docs/API-NOTES-26.2.md}. At (2, 1, 1)
+     * this failed now and then with the books really on the ground.
+     */
     private static void breakingShelfDropsBooks(GameTestHelper helper) {
-        BlockPos relative = new BlockPos(2, 1, 1);
+        BlockPos relative = new BlockPos(0, 1, 0);
         BlockPos absolute = helper.absolutePos(relative);
         helper.setBlock(relative, AeBlocks.SHELF.get());
         ShelfBlockEntity shelf = helper.getBlockEntity(relative, ShelfBlockEntity.class);
