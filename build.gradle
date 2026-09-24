@@ -54,6 +54,9 @@ neoForge {
 
         gameTestServer {
             type = 'gameTestServer'
+            // The client and server share run/mods for compatibility checks, but those optional jars make a poor
+            // test fixture. ModDevGradle uses this directory as the JVM working directory, so isolate its scan.
+            gameDirectory.set(layout.projectDirectory.dir('run/gameTestServer'))
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
@@ -122,10 +125,10 @@ tasks.named('test', Test).configure {
  * A {@code Sync}, not a {@code Copy}: `run/mods` is made to *match* the source, so removing a jar there removes
  * it from the next run rather than leaving a version of it behind to be puzzled over.
  *
- * **Wired to the client and server runs only.** Not to `runGameTestServer`, deliberately -- a gametest result
- * that depended on which third-party mods happened to be in a folder would not be a test of this mod. Not to
- * the datagen runs either, for the stronger version of the same reason: another mod's data providers joining
- * the run would write files into `src/generated/`.
+ * **Wired to the client and server runs only.** Those runs share `run/mods` for compatibility checks;
+ * `runGameTestServer` uses its own `run/gameTestServer` working directory, so attaching this sync there would
+ * undermine the suite's isolation. Not to the datagen runs either, where another mod's data providers could
+ * write files into `src/generated/`.
  */
 var syncDevMods = tasks.register('syncDevMods', Sync) {
     description = 'Copies third-party jars into the dev run folder so the client boots with them.'

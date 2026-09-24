@@ -698,3 +698,12 @@ and the locally resolved NeoForge 26.2.0.63 source jar:
   reader bounds a future expiry to the same 60-tick window, so a value from a world with a later game clock does
   not revive after moving the helmet to an earlier-clock world.
 
+## ModDevGradle 2.0.144 `gameDirectory` is the run's working directory
+
+Verified against the resolved `moddev-gradle-2.0.144.jar` bytecode. `net.neoforged.moddevgradle.dsl.RunModel`
+exposes `getGameDirectory(): DirectoryProperty`, conventionally set to the project directory's `run` folder.
+`net.neoforged.moddevgradle.internal.RunGameTask.exec()` creates that directory and passes it to
+`JavaExec.setWorkingDir`. A run that must not discover optional jars in `run/mods` therefore needs its own
+`gameDirectory`; Aetherial Enchanting gives `gameTestServer` `run/gameTestServer` so its mock-player tests do
+not depend on the client/server compatibility set.
+

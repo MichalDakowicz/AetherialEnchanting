@@ -921,6 +921,9 @@ PowerShell for pulling one file out of the sources jar.
 set (JEI, Jade, Sodium, the Sophisticated trio, …). A local `mods/` folder here overrides it. Reuse the shared
 jars rather than downloading fresh ones — version skew between two dev clients wastes a test round.
 
+`runGameTestServer` uses `run/gameTestServer` as its game directory, separate from the client/server `run/mods`
+folder. The compatibility jars do not enter the gametest suite, where mock-player tests must run without them.
+
 ⚠ **Datagen with a dev client open leaves the client with new data and old classes**, and the first thing that
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
