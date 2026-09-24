@@ -590,6 +590,16 @@ Verified by probe under `runGameTestServer`: scattering at relative `(1, 2, 1)` 
 `sameChunk=true forced=true entitiesTicking=true motes=5`, and the same call at `(60, 2, 60)` reported
 `sameChunk=false forced=false entitiesTicking=false motes=0`.
 
+### 4. The forced column comes boxed in barriers
+
+On `minecraft:empty` with padding, the runner leaves **barriers** in the 3×2×3 ring round the structure's own
+column — relative x and z in `[-1, 1]`, y in `[0, 1]`, everything but (0, y, 0) itself. Verified by probe
+2026-09-24. A barrier is a full solid cube, so to this mod's structure scan it is **a wall**: an altar stood on the
+forced column sees every component through one, at half weight, and an Unbinding Stone two blocks away is dimmed
+below the one step extraction needs. A case that must look for an entity *and* read a room has to put its altar on
+the column and clear the ring at the altar's height. Cases that stand their altar at (1, 1, 1) never noticed,
+because that position *is* a barrier and placing the altar replaced it.
+
 ### Experience-orb value is per pickup, not per entity
 
 `ExperienceOrb.award` can merge into an existing orb before the next tick: `tryMergeToExisting` draws an
