@@ -43,6 +43,12 @@ public class AeBlockTagsProvider extends BlockTagsProvider {
         // modded ore that follows the convention is included without this mod knowing it exists.
         tag(AeBlockTags.ORES).addTag(net.neoforged.neoforge.common.Tags.Blocks.ORES);
 
+        // The lush cave's own plants, which sometimes give up essence when broken -- the user's list.
+        tag(AeBlockTags.LUSH_ESSENCE)
+                .add(key(Blocks.AZALEA))
+                .add(key(Blocks.FLOWERING_AZALEA))
+                .add(key(Blocks.SPORE_BLOSSOM));
+
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(key(AeBlocks.ALTAR.get()))
                 .add(key(AeBlocks.UNBINDING_STONE.get()))

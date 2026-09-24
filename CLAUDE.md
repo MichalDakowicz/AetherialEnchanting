@@ -492,6 +492,9 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
 | `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
 | `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
+| `essence/CaveEssence.java` | What lush caves pay: plant harvests and loose motes in the air. **Game-free and unit-tested.** The **one home** for those rates, provisional and kept below a kill's floor. |
+| `essence/AeCaveEssence.java` | Those two where they meet the game. Picks are checked **a tick after the click**, so a click that picked nothing pays nothing. Its own dice seam, held never to pay across the gametest server. |
+| `gametest/LushCaveEssenceTests.java` | A spore blossom pays, stone does not, a picked vine pays and a clicked-but-laden one does not. Three cases, each falsified. The air half is **not** covered — no lush-cave biome in the test world. |
 | `essence/EssenceLevels.java` | Essence as **levels**, and `levelsToSpend` — what a points price costs *this* player. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
 | `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
 | `registry/AeEntities.java` | Entity types. One: the essence mote. |

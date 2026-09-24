@@ -16,6 +16,7 @@ import aetherial.enchant.AeNativePowerHandler;
 import aetherial.enchant.AeRenewalHandler;
 import aetherial.integrity.AeIntegrityHandler;
 import aetherial.essence.AeEssenceCommand;
+import aetherial.essence.AeCaveEssence;
 import aetherial.essence.AeEssenceSources;
 import aetherial.gametest.AeGameTests;
 import aetherial.registry.AeRegistries;
@@ -69,6 +70,7 @@ public class AetherialEnchanting {
         // listens to something no enchantment is involved in at all. Order does not matter here -- it neither
         // cancels an event nor reads one another listener writes.
         AeEssenceSources.register(NeoForge.EVENT_BUS);
+        AeCaveEssence.register(NeoForge.EVENT_BUS);
         // Commands are registered here with the rest of the game-bus listeners so the constructor stays the
         // one honest answer to what this mod adds to a running game.
         NeoForge.EVENT_BUS.addListener(

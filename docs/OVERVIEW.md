@@ -1071,6 +1071,15 @@ impact it scatters 3–11 essence points as motes, with no vanilla XP. It is add
 one or two bottles, to vanilla structure chest tables whose own entries can give enchanted books. The magician
 will also trade it once his profession exists; that trade is part of the separate magician work.
 
+**Lush caves give up a little essence** (settled 2026-09-24, the user's two answers together): picking glow
+berries, or breaking an azalea, a flowering azalea or a spore blossom, **sometimes** scatters a few motes, and
+**loose motes now and then appear in the air** near a player standing in a lush cave — a place that looks magical
+should be a little magical. Player-caused only, like kills. The plants are a tag, `aetherial:lush_essence`, so a
+datapack can add another mod's cave flora; glow berries are handled apart because they pay when *picked*, a state
+change on the vine rather than a block breaking, and a pick is checked a tick after the click so a click that
+picked nothing pays nothing. The rates are provisional and small on purpose — an expected harvest is worth less
+than one essence, so a bed of azaleas never out-earns fighting — and live in `CaveEssence`.
+
 **Essence comes from killing things**, with structure-chest bottles as an additional findable source. The
 magician's trades and a ritual that converts experience to essence are also planned. Kills came first because they are the
 only one of the three not behind an unbuilt subsystem: the magician needs a villager profession that does not

@@ -11,6 +11,7 @@ import net.neoforged.neoforge.server.loading.ServerModLoader;
 
 import aetherial.AetherialEnchanting;
 import aetherial.enchant.AeBacklashDice;
+import aetherial.essence.AeCaveEssence;
 import aetherial.ritual.AeRitualDice;
 
 /**
@@ -104,6 +105,10 @@ public final class AeGameTests {
         // and it is the only place that should touch this.
         AeRitualDice.hold(AeRitualDice.NEVER_FAILS);
 
+        // And the lush caves' essence, held to never pay, for the same reason: a case that breaks an azalea for
+        // some other purpose must not find motes it did not ask for. LushCaveEssenceTests holds it to pay.
+        AeCaveEssence.hold(() -> 1.0);
+
         ThornsBacklashTests.register(event);
         NativePowerTests.register(event);
         AltarSurveyTests.register(event);
@@ -126,5 +131,6 @@ public final class AeGameTests {
         EnchantmentInspectionTests.register(event);
         InscriptionTests.register(event);
         RitualStorageTests.register(event);
+        LushCaveEssenceTests.register(event);
     }
 }
