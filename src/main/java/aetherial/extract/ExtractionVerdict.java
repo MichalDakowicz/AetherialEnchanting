@@ -100,11 +100,11 @@ public enum ExtractionVerdict {
      */
     TOO_MANY_CHOSEN,
 
-    /** Not enough essence. Section 5's price, half of it. */
+    /** Not enough essence. Every extraction pays this price. */
     NOT_ENOUGH_ESSENCE,
 
     /**
-     * Not enough experience — measured in <b>points</b>, not levels.
+     * Not enough experience for an aetherial-tier enchantment — measured in <b>points</b>, not levels.
      *
      * <p>Last, and that is the whole of the third tier of the precedence rule. Both halves of the price are
      * things a player can go and get in an afternoon, so telling them about a shortfall is only useful once

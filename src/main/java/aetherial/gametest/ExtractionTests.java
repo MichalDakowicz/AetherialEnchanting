@@ -31,7 +31,7 @@ import aetherial.registry.AeBlocks;
  *
  * <p>The decision and the price are unit-tested and need no game. What these answer is everything the
  * arithmetic cannot see: that the enchantment actually leaves the stack, that it actually arrives on a shelf,
- * that both currencies are actually taken, and — the case worth the most — that <b>a refusal costs nothing</b>.
+ * that the right currencies are actually taken, and — the case worth the most — that <b>a refusal costs nothing</b>.
  * A verdict that says no and takes the essence anyway would be the worst bug this feature could have, and it
  * is invisible to every test that only checks the verdict.
  *
@@ -55,7 +55,8 @@ public final class ExtractionTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "extraction_moves_the_enchantment_to_the_shelf", ExtractionTests::moves);
         AeGameTest.register(event, "extraction_clears_unused_integrity", ExtractionTests::clearsUnusedIntegrity);
-        AeGameTest.register(event, "extraction_charges_both_currencies", ExtractionTests::charges);
+        AeGameTest.register(event, "extraction_charges_vanilla_essence_only", ExtractionTests::chargesVanilla);
+        AeGameTest.register(event, "extraction_charges_aetherial_experience", ExtractionTests::chargesAetherial);
         AeGameTest.register(event, "extraction_refuses_an_over_cap_level", ExtractionTests::refusesOverCap);
         AeGameTest.register(event, "extraction_refuses_a_curse", ExtractionTests::refusesACurse);
         AeGameTest.register(event, "extraction_needs_an_unbinding_stone", ExtractionTests::needsAStone);
@@ -103,12 +104,15 @@ public final class ExtractionTests {
         helper.succeed();
     }
 
-    private static void charges(GameTestHelper helper) {
+    private static void chargesVanilla(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         AltarBlockEntity altar = room(helper, 1, 1);
-        TestPurse purse = new TestPurse(RICH, RICH);
+        TestPurse purse = new TestPurse(RICH, 0);
 
-        pullAll(level, altar, purse, enchanted(helper, Enchantments.SHARPNESS, 3));
+        ExtractionVerdict verdict = pullAll(level, altar, purse, enchanted(helper, Enchantments.SHARPNESS, 3));
+        if (!verdict.allowed()) {
+            helper.fail(Component.literal("ordinary vanilla extraction needed XP: " + verdict));
+        }
 
         // Measured against the cost function rather than against a number, so the case survives every tuning
         // pass on constants that are all still provisional.
@@ -116,9 +120,38 @@ public final class ExtractionTests {
             helper.fail(Component.literal("essence spent was " + purse.essenceSpent()
                 + " rather than " + ExtractionCost.essenceFor(3)));
         }
-        if (purse.experienceSpent() != ExtractionCost.experienceFor(3)) {
-            helper.fail(Component.literal("experience spent was " + purse.experienceSpent()
-                + " rather than " + ExtractionCost.experienceFor(3)));
+        if (purse.experienceSpent() != 0) {
+            helper.fail(Component.literal("ordinary vanilla extraction spent XP"));
+        }
+        helper.succeed();
+    }
+
+    private static void chargesAetherial(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = room(helper, 1, 1);
+        ItemStack sword = enchanted(helper, AeEnchantments.SIPHON, 1);
+        sword.enchant(holder(helper, Enchantments.SHARPNESS), 3);
+        List<AeExtraction.Candidate> all = AeExtraction.candidates(sword);
+        ExtractionVerdict.Price mixedPrice = AeExtraction.priceOf(new TestPurse(RICH, RICH), all);
+        int expectedEssence = ExtractionCost.essenceFor(1) + ExtractionCost.essenceFor(3);
+        if (mixedPrice.essenceCost() != expectedEssence
+                || mixedPrice.experienceCost() != ExtractionCost.experienceFor(1)) {
+            helper.fail(Component.literal("mixed selection price charged the wrong currencies"));
+        }
+
+        List<AeExtraction.Candidate> siphon = all.stream()
+            .filter(candidate -> candidate.enchantment().is(AeEnchantments.SIPHON))
+            .toList();
+        TestPurse poor = new TestPurse(RICH, 0);
+        ExtractionVerdict refused = AeExtraction.perform(level, altar, poor, sword, siphon);
+        if (refused != ExtractionVerdict.NOT_ENOUGH_EXPERIENCE || !poor.spentNothing()) {
+            helper.fail(Component.literal("aetherial extraction ignored an XP shortfall: " + refused));
+        }
+
+        TestPurse rich = new TestPurse(RICH, RICH);
+        ExtractionVerdict allowed = AeExtraction.perform(level, altar, rich, sword, siphon);
+        if (!allowed.allowed() || rich.experienceSpent() != ExtractionCost.experienceFor(1)) {
+            helper.fail(Component.literal("aetherial extraction did not charge XP: " + allowed));
         }
         helper.succeed();
     }
