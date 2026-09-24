@@ -45,6 +45,8 @@ public final class InscriptionTests {
             InscriptionTests::widenedPlacement);
         AeGameTest.register(event, "undeclared_widening_stays_unsupported",
             InscriptionTests::unwidenedPlacement);
+        AeGameTest.register(event, "inscription_heals_an_item_the_old_extraction_marked",
+            InscriptionTests::healsMarkedItem);
     }
 
     private static void book(GameTestHelper helper) {
@@ -206,6 +208,32 @@ public final class InscriptionTests {
         if (result.verdict() != AeInscription.Verdict.NOT_SUPPORTED
                 || !purse.spentNothing() || elytra.getEnchantments().getLevel(featherFalling) != 0) {
             helper.fail(Component.literal("undeclared elytra widening was accepted: " + result.verdict()));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * An item stripped by the extraction that used to remove the enchantment component outright. It carries a
+     * removal marker, so {@code canStoreEnchantments} says no; the altar must still take it, and writing the
+     * glyph clears the marker. Items already in players' worlds are in this state.
+     */
+    private static void healsMarkedItem(GameTestHelper helper) {
+        AltarBlockEntity altar = room(helper, false);
+        Holder<Enchantment> sharpness = sharpness(helper);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.remove(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
+        if (EnchantmentHelper.canStoreEnchantments(sword)) {
+            helper.fail(Component.literal("the fixture did not reproduce the marker"));
+        }
+        InscriptionCost.Price cost = AeInscription.price(sword, sharpness, 3, AeInscription.Source.CRAFT);
+        offerings(helper, cost);
+        AeInscription.Result result = AeInscription.perform(helper.getLevel(), altar,
+            new TestPurse(1_000_000, 1_000_000), sword, sharpness, 3, AeInscription.Source.CRAFT);
+        if (!result.succeeded() || result.output().getEnchantments().getLevel(sharpness) != 3) {
+            helper.fail(Component.literal("a marked sword was refused: " + result.verdict()));
+        }
+        if (!EnchantmentHelper.canStoreEnchantments(result.output())) {
+            helper.fail(Component.literal("inscribing the marked sword did not clear the marker"));
         }
         helper.succeed();
     }
