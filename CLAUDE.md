@@ -182,6 +182,11 @@ curve and is pinned by a test on the three totals every player knows.
 
 **The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` and `EssenceLevels.levelsToSpend` are the conversions and **nothing charges through either**. Both measure the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the levels are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands. **Essence wanted this more than experience did**: it is *read, spent and lost in levels* everywhere else in the mod — the HUD tank, the room page — so a price in points was the one figure on the altar in a unit a player never otherwise meets.
 
+**A balance that cannot pay is a requirement, not a zero-cost quote.** The affordable path still shows how many
+levels this player will actually lose. Below the point cost, `levelRequiredFor` instead shows the first whole
+level whose starting balance covers it, rounded up when the cost lands partway through a level. This applies to
+both essence and experience and is why a level-zero player no longer sees `<1` for an unaffordable rite.
+
 **How many come off at once is the room's answer, not the item's**: §14 gives extraction to the Unbinding Stone
 and it is the **count** that matters, the same whole-steps curve Braziers use for depth. **Over-cap levels and
 curses are refused with named reasons** rather than priced — each has its own operation in the spec, and

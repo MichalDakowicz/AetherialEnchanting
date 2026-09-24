@@ -256,7 +256,9 @@ Charging the flat thing and showing the player what it means to them is the whol
 kept and made *legible* instead of being hidden behind a unit nobody's HUD displays. `ExperiencePoints.
 levelsToSpend` is the conversion, and **nothing charges through it**. **Essence is shown the same way**, and wants it more than experience does: `EssenceLevels`' own first sentence is that essence is *read, spent and lost in levels* — the HUD tank shows a level and so does the room page — so a price in points was the one figure on the altar in a unit the player never otherwise meets. A price too small to drop a level reads
 `<1` rather than `0`, for the same reason the lock warning has bands: a figure that rounds a real cost away
-teaches players to stop reading figures.
+teaches players to stop reading figures. When the current balance cannot pay at all, the panel instead shows
+the first whole level whose starting balance can cover the fixed point cost. That inverse is rounded up so a
+price partway through a level never claims the lower boundary is enough.
 
 **A batch costs the sum of its parts, with no discount for doing several at once.** The stones already pay for
 themselves in tempo, and a price break would mean the same four enchantments cost different amounts depending on

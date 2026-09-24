@@ -47,7 +47,7 @@
   "gui.aetherial.altar.inscription.level": "Level %s",
   "gui.aetherial.altar.inscription.danger": "This level can backlash; protect its integrity.",
   "gui.aetherial.altar.inscription.commit": "Inscribe",
-  "gui.aetherial.altar.inscription.price": "Need %s essence lv · %s xp lv",
+  "gui.aetherial.altar.inscription.price": "Costs %s essence lv · %s xp lv",
   "gui.aetherial.altar.inscription.refused.no_item": "Place an item in the altar",
   "gui.aetherial.altar.inscription.refused.one_item_at_a_time": "Place just one item",
   "gui.aetherial.altar.inscription.refused.cannot_hold_enchantments": "This item cannot hold glyphs",

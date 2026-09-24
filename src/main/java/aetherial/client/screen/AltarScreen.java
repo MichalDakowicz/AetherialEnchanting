@@ -1357,7 +1357,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private Component levelPrice(int pointCost) {
         int have = AePurse.reading(this.player).experiencePoints();
-        return asLevels(ExperiencePoints.levelsToSpend(have, pointCost));
+        int levels = have >= pointCost
+            ? ExperiencePoints.levelsToSpend(have, pointCost)
+            : ExperiencePoints.levelRequiredFor(pointCost);
+        return asLevels(levels);
     }
 
     /**
@@ -1370,7 +1373,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private Component essencePrice(int pointCost) {
         int have = AePurse.reading(this.player).essence();
-        return asLevels(EssenceLevels.levelsToSpend(have, pointCost));
+        int levels = have >= pointCost
+            ? EssenceLevels.levelsToSpend(have, pointCost)
+            : EssenceLevels.levelRequiredFor(pointCost);
+        return asLevels(levels);
     }
 
     /**

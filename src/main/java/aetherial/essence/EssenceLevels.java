@@ -116,6 +116,19 @@ public final class EssenceLevels {
     }
 
     /**
+     * The first whole essence level whose starting balance can pay {@code cost} points.
+     *
+     * <p>The inverse above deliberately floors because it locates a balance inside a level. A requirement is a
+     * ceiling: when the cost lies partway through a level, the player needs to reach the next whole one before
+     * the altar may honestly say that level is enough.
+     */
+    public static int levelRequiredFor(int cost) {
+        long points = Math.max(0, cost);
+        int level = levelFor(points);
+        return pointsForLevel(level) < points ? level + 1 : level;
+    }
+
+    /**
      * How far into the current level a bank sits, in {@code [0, 1)}.
      *
      * <p>Never reaches one: a bank exactly on a boundary has <i>started</i> the next level rather than finished

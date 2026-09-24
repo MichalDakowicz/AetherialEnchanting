@@ -83,6 +83,19 @@ public final class ExperiencePoints {
     }
 
     /**
+     * The first whole level whose starting balance can pay {@code cost} points.
+     *
+     * <p>This is the fallback for a player who cannot currently afford a displayed price. {@link #levelFor}
+     * rounds down because it answers where a point total lands; a requirement must round the other way, or a
+     * cost eight points deep would claim level one is enough even though level one starts with only seven.
+     */
+    public static int levelRequiredFor(int cost) {
+        int points = Math.max(0, cost);
+        int level = levelFor(points);
+        return total(level, 0.0F) < points ? level + 1 : level;
+    }
+
+    /**
      * How many whole levels a price in points would cost <b>this</b> player, from where they are standing.
      *
      * <p><b>A display conversion, and nothing charges through it.</b> The mod's prices are and stay points —
