@@ -5,13 +5,13 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Section 7's table: what each extended enchantment's backlash actually does, and which use it attaches to.
+ * The backlash table: what each dangerous enchantment's backlash actually does, and which use it attaches to.
  *
  * <p>Deliberately free of {@code net.minecraft} imports, per the workspace rule, and keyed by the enchantment's
  * id as a plain string for the same reason. That keying is what lets a test assert the table covers exactly the
- * thirteen enchantments that ship a ceiling — a gap here is invisible at runtime, because a firing with no
- * flavour still fizzles and still drains, so it reads as a working backlash with a missing sentence rather than
- * as a bug.
+ * enchantments made dangerous by a ceiling or a base-timing entry — a gap here is invisible at runtime, because
+ * a firing with no flavour still fizzles and still drains, so it reads as a working backlash with a missing
+ * sentence rather than as a bug.
  *
  * <p><b>The flavour and the action are separate properties, and Fortune and Looting are why.</b> Section 7
  * gives them the same consequence — the drop is consumed, nothing falls — but Fortune's drop comes off a block
@@ -100,7 +100,10 @@ public enum BacklashFlavour {
      * resolved inside the roll instead of by whatever applies the others. Leaving it to the world layer would
      * mean the outcome reported one drain and the pool lost another.
      */
-    DOUBLE_DRAIN;
+    DOUBLE_DRAIN,
+
+    /** Incoming damage blinds the wearer briefly. Vision. */
+    VISION_BLACKOUT;
 
     /** One enchantment's row of the table: what its backlash does, and which uses it can happen on. */
     public record Effect(BacklashFlavour flavour, Set<BacklashAction> actions) {
@@ -137,13 +140,15 @@ public enum BacklashFlavour {
         // flavour above it.
         Map.entry("minecraft:looting", new Effect(CONSUME_DROP, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("minecraft:protection", new Effect(UNREDUCED_HIT, Set.of(BacklashAction.INCOMING_DAMAGE))),
-        // Section 9's four. They sit in the same table as section 7's thirteen on purpose: the roll asks one
-        // question -- what does this enchantment do when it turns -- and an enchantment of ours that had to be
-        // looked up somewhere else would be an enchantment the roll could forget about.
+        // Section 9's four native powers and Vision. They sit in the same table as section 7's thirteen on
+        // purpose: the roll asks one question -- what does this enchantment do when it turns -- and an
+        // enchantment of ours that had to be looked up somewhere else would be an enchantment the roll could
+        // forget about.
         Map.entry("aetherial:siphon", new Effect(SIPHON_REVERSED, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:echo", new Effect(ECHO_INWARD, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:arcing", new Effect(ARC_EARTHED, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
+        Map.entry("aetherial:vision", new Effect(VISION_BLACKOUT, Set.of(BacklashAction.INCOMING_DAMAGE))),
         // Section 9's utility powers, and the two rows in this table that needed no new consequence at all.
         // Both are CONSUME_DROP on a block break -- the same row Fortune has -- which the user settled as a
         // slip: the block survives, its progress is lost, the tool takes a cooldown. That is exactly what

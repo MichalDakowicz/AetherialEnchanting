@@ -113,9 +113,9 @@ load-bearing rather than optional:
   arithmetic: the room panel, one ritual and the player's own inventory come to more than 240 stacked, and any
   two of them fit. It is also the shape section 3 needs for the rituals still to be built, so it is built once
   rather than retrofitted around each of them.
-- **The magician performs rituals the player cannot yet** (section 12). A player who cannot purge a curse at
-  home can pay him to do it. He is the reason a bare altar is a beginning rather than a dead end — which makes
-  him part of the onboarding path, and therefore **he cannot be rare or hard to find.**
+- **The magician performs selected rituals the player cannot yet** (section 12). Some villages generate with a
+  Magician and his Desk: finding one through ordinary village exploration should be reasonable, but no village
+  is guaranteed to have one. That keeps him on the onboarding path without making every village identical.
 
 ### How it is implemented
 
@@ -579,9 +579,10 @@ and Feather Falling all fail that rule cleanly, which is the sign the rule is do
 | Unbreaking | ironic: integrity drains double for that tick |
 | Mending | **excluded by construction** — it is the thing the integrity pool routes around |
 
-The altar takes an item **already at its vanilla cap**, an **aetherial tome**, and **XP**, and pushes **one
-chosen enchantment up one level**. Deterministic and targetable, unlike the enchanting table. Cost rises with
-each level, and the rising cost is the gate — level-only tier has no gate of its own.
+The altar takes an item **already at its vanilla cap**, the Aetherial Tome tier assigned to the target level by
+section 10, and **XP**, and pushes **one chosen enchantment up one level**. Deterministic and targetable, unlike
+the enchanting table. Cost rises with each level, and the rising cost is the gate — level-only tier has no gate
+of its own.
 
 ### The ceilings
 
@@ -778,7 +779,8 @@ different reagents, not merely more of the same**. Unbreaking past V is the stat
 Looting V are meant to be reached rarely by anyone.
 
 This is what stops a player with a large essence bank buying every ceiling in an afternoon, and it gives the
-tome tiers in section 10 — rarer tomes only in deeper structures — something to gate that is worth the trip.
+tome tiers in section 10 — with higher tiers weighted toward harder, more dangerous structures — something to
+gate that is worth the trip. All tiers also have the crystal-refinement and altar-ritual routes described there.
 The threshold and the reagents are per enchantment and undecided.
 
 ---
@@ -868,7 +870,7 @@ reading this section rejected when it made integrity a second pool in the first 
 
 ## 9. New enchantments
 
-Three groups, all registered normally as this mod's own entries.
+Four groups, all registered normally as this mod's own entries.
 
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
@@ -893,7 +895,15 @@ component, because **no `post_attack` effect is handed the damage amount** — t
 victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
 They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
 fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
-all five of the mods own enchantments ship altar-only, and adding one to the tag is how that would change.
+all ten of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
+
+**Vision** is a helmet enchantment with two levels and its own incoming-damage backlash. Level I extends the
+underwater environmental far plane by 35% of its vanilla range, capped at the ordinary render-distance end and
+leaving the vanilla near plane, water color and ambience intact; level II adds a 0.4 floor to the lightmap's
+night-vision blend, while a stronger vanilla night-vision or conduit blend remains in control. Neither benefit is
+a potion effect. A backlash stores an expiry 60 game ticks ahead on the firing helmet; that synced item component
+drives a three-second black render override on the client, without an effect or a bespoke packet. Its `base`
+timing makes both levels dangerous from level I.
 
 **Stasis is paid for twice, and that is decided.** It spends **integrity** for the save — the pool is the
 budget, so a dry pool means no save, which is the zero state doing its work rather than a new mechanic — *and*
@@ -1042,15 +1052,30 @@ integrity drain and integrity refill gated behind the same block. See section 14
 Two different needs, and conflating them is the mistake to avoid: **tomes are a one-time cost that gates
 progression; essence is recurring upkeep and must therefore never dead-end.**
 
-### Aetherial tomes — three sources
+### Aetherial tomes — three tiers and three guaranteed routes
 
-Deliberately not a single source, and deliberately **no new bosses**: the three vanilla bosses do not fit this
-mod, and building new ones is a second project.
+The design uses **three distinct Tome tiers**. These are working tier labels, not final item names or
+registry ids.
 
-- **Structure loot, tiered by danger** — rarer tomes only in deeper, more dangerous structures, so the ceiling
-  a player can reach is gated by where they have actually been.
-- **Worldgen material** — mined and refined into tomes; renewable, dimension-gateable.
-- **Crafted from XP and existing rares** — a floor that does not depend on luck.
+For an enchantment with vanilla maximum `M`, declared ceiling `C`, and a requested over-cap target level `L`,
+the Tome tier is `clamp(ceil(3 × (L - M) / (C - M)), I, III)`. The fraction measures progress from the vanilla
+maximum to that enchantment's own ceiling, so it applies across ladders of different lengths. A two-step ladder
+uses Tier II then Tier III; a one-step ladder uses Tier III; Unbreaking's longer ladder spans all three bands.
+Levels at or below the vanilla maximum do not require a Tome.
+
+**Every tier is obtainable through each of these three routes**, and no route replaces the others:
+
+- **Structure loot, weighted by danger** — harder, more dangerous structures favor higher tiers. The exact
+  structures, weights and loot tables remain open.
+- **Tome crystal worldgen and refinement** — crystal buds occur more rarely in amethyst geodes and grow on
+  lush-cave ceilings among glow berries. Crystal can be refined into every Tome tier; exact yield and refinement
+  recipes remain open. "Tome crystal" is a descriptive working name, not a final item name.
+- **An XP-based altar ritual** — each tier can be crafted from a book, Tome crystal, existing rare materials and
+  XP. Higher tiers cost more XP. Exact materials, counts, XP costs and ritual details remain open.
+
+This deliberately uses **no new bosses**: the existing vanilla bosses do not fit this mod, and building new
+ones is a second project. A Magician trade may supplement these routes, but it does not replace the requirement
+that every tier be reachable through all three.
 
 ### Essence — the upkeep resource
 
@@ -1170,13 +1195,13 @@ third-party datapack declaring a ceiling above 10 would render a raw translation
 
 ## 12. The magician — a new villager profession
 
-A new villager profession, and he carries **four jobs at once**. All four were chosen deliberately; he is not
-decoration.
+A new villager profession with **four service roles**. He is not decoration, and some of his work also depends
+on having a living, employed Magician linked to a Desk in an altar's room (section 14).
 
-**He sells tomes and reagents.** A renewable trade floor for the mod's currency, so a player who has exhausted
-every structure within reach still has a path forward rather than a dead end. This sits beside the three tome
-sources in section 10 — and it raises a question about whether the XP craft is still needed, since a trader is
-a more interesting floor than a recipe.
+**He sells tomes and reagents.** Trades may be an additional way to acquire tomes, but all three routes in
+section 10 remain independently available for every tier. His exact trades, tier unlocks and prices are open;
+they must not make the structure and crafting routes redundant or turn enchantment-selling into an emerald
+faucet.
 
 **He buys extracted enchantments.** This gives the library an outlet: an enchantment you stripped and do not
 want becomes emeralds. It makes stripping junk gear worth doing from the very first enchanted drop a player
@@ -1188,23 +1213,23 @@ faucet.
 essence design needed: a player can bank essence long before an altar exists, because the pool is theirs rather
 than the altar's (section 10).
 
-**He performs rituals the player cannot yet.** For a steep price he will run an over-cap extraction — the
-expensive, fallible ritual from section 5 — giving a reason to *travel to him* rather than only buy from him,
-and letting a player witness the mod's spectacle before they can build a structure capable of it. This is the
+**He performs selected rituals the player cannot yet.** A living employed Magician is required for some rituals;
+the exact per-ritual mapping is open. The service gives a reason to *travel to him* rather than only buy from
+him, and lets a player witness the mod's spectacle before they can build a structure capable of it. This is the
 most work of the four: ritual logic that runs at a villager rather than at an altar.
 
 ⚠ **The service role is the balance risk.** If his ritual is strictly better than a player's own altar, the
 altar becomes pointless; if it is strictly worse, nobody uses him twice. Whether he is *better* or merely
 *earlier* is not decided.
 
-⚠ **He is on the onboarding path.** Because operations are gated behind structure components (section 2), a
-bare altar cannot do much, and the magician is what keeps that from being a dead end — a player pays him to do
-what they cannot yet do themselves, and *sees* the ritual they are working toward. **That makes his rarity a
-design constraint, not a flavour choice: he cannot be hard to find.**
+⚠ **He is on the onboarding path.** Some, but not all, villages generate with a Magician and a Magician's Desk.
+Ordinary village exploration should make finding one reasonable, while no individual village guarantees one.
+This is a deliberate middle frequency: the Magician is neither a guaranteed fixture in every village nor a rare
+special find.
 
-He needs a **workstation block**, as every profession does. That block should double as a structure component
-(section 2) rather than being a seventh lonely block — free placement means it can sit anywhere in the altar's
-radius, so a magician's workshop and an enchanting room can be the same room.
+His workstation is the **Magician's Desk**. It is priced closer to expensive than cheap, but as a midgame
+supporting tool rather than a late-game or endgame purchase. Its exact recipe is open. The Desk doubles as a
+conditional room component under section 14's link and employment rules; it contributes nothing by itself.
 
 ---
 
@@ -1235,15 +1260,33 @@ tab covering the mod's blocks, items, recipes and rituals, with a searchable cat
 and Aetherial enchantments. Both entry points use the same translated chapters. This is a reference for rules and
 ingredients; the in-world hologram above remains the intended way to teach room placement and dimming by sight.
 
+The in-world hologram launches when the player **sneak-uses the altar while holding the guidebook**. That gesture
+launches the hologram only; it is not also assigned to toggle or advance it. The reference guide and the hologram
+share the guide's translated content, while how a player advances or dismisses an active hologram remains open.
+
 **Architectural consequence.** The structure renderer is now load-bearing for three separate features —
 diagnostics (tethers), the guide (holograms), and the ritual visuals (beams travelling to components). It
 should be designed once, properly, as a first-class part of the mod rather than grown three times.
+
+Use **one altar-anchored client rendering system** for all three. Its inputs are immutable, render-only snapshots:
+an altar origin and component anchors/roles with survey state for diagnostics; guide-step data with ghost-block
+anchors and captions for the hologram; and the active ritual's synced phase and server start tick with its
+component targets for beams. Each consumer produces transient primitives — tethers and pulses, ghost blocks and
+captions, or beams — that go through the same geometry and submission path. A mode may choose its own color,
+opacity, animation style and depth behavior without duplicating geometry or draw submission.
+
+The source owns each visual's lifetime: diagnostic and guide sessions are client-side; active ritual timing and
+progress are owned by the server and synchronized for display. The client interpolates ritual visuals from that
+state, and never advances a ritual or decides its outcome. The shared renderer builds and discards draw data as
+the source state changes; it does not scan the world, mutate blocks, or drive gameplay. This is a renderer shared
+by three consumers, not a scripted Ponder scene engine.
 
 ---
 
 ## 14. The component roster
 
-Seven blocks including the altar, plus a tag that costs nothing to build.
+Seven physical block types including the altar: five operation-component types and the conditional Magician's
+Desk. The free ambience role comes from a tag rather than a bespoke block.
 
 ### Core
 
@@ -1264,6 +1307,12 @@ Seven blocks including the altar, plus a tag that costs nothing to build.
 **Extraction and inscription are separate blocks.** The Unbinding Stone takes an enchantment *off*; Pedestals
 offer reagents to create a selected enchantment *on* the item or book in the altar. A stored library copy can
 still be transferred without fresh reagents. Section 16 specifies the completed application flow.
+
+### Conditional component — the Magician's Desk
+
+| Block | Qualification | Contribution |
+| --- | --- | --- |
+| **Magician's Desk** | Inside the altar radius and linked as the job site of a living, employed Magician | Makes the Magician available to rituals assigned to require him; the per-ritual mapping remains open |
 
 **Integrity refill rides on the Brazier** rather than having a block of its own. A drafted Essence Font was cut:
 refilling is upkeep, and gating upkeep behind a block a player might not have built risks stranding them with a
@@ -1326,20 +1375,15 @@ rather than excepted.
 must treat capacity and power differently — worth knowing before it is written, not after. Capacity is
 **counted, not weighed**: the obstruction weights never enter it.
 
-### The magician's desk is not a component — the magician is
+### The Magician's Desk is a conditional component, not a standalone one
 
-The desk on its own contributes **nothing**. The bonus comes from **an employed magician villager living and
-working there**. He is the tool the structure gains, not the furniture.
-
-This is a better idea than the block version: it gives a reason to house a villager inside your enchanting
-room, and it ties the mod's NPC to the mod's architecture rather than leaving him in a village somewhere.
-
-Consequences that follow, and are not yet resolved:
-
-- The player must transport and house him by ordinary villager means — bed, workstation, the usual.
-- **If he dies or is zombified, the bonus is lost.** Flavourful, and a real risk to a player's investment.
-- He is already on the onboarding path (section 12), so he now has two distinct jobs: the one you travel to,
-  and the one you move in.
+The Desk by itself contributes **nothing**. It supplies the room's Magician component only while it is the job
+site of a living, employed Magician. The linked Desk must be inside the altar radius; his bed may be elsewhere,
+and his momentary physical position does not determine whether the room gets the contribution. Death,
+zombification, profession loss, or loss of the job-site link removes it. This gives the player a reason to house a
+villager as part of the enchanting room without making furniture alone unlock a capability. Only rituals later
+assigned to require a Magician use this component; that mapping remains open. Whether losing the contribution
+should warn the player is also open.
 
 ### The free tier is a tag, not a block
 
@@ -1463,13 +1507,19 @@ line carries the decision and the question it left behind.
 
 **The magician**
 
-1. His workstation block: what it is, and what it contributes as a structure component.
-2. Whether his ritual service is *better* than the player's own altar or merely *available earlier* — see the
-   warning above.
+1. ~~His workstation block and its basic room qualification.~~ **Decided:** it is the Magician's Desk, which
+   contributes only while it is linked as the job site of a living, employed Magician and is inside the altar
+   radius. His bed may be elsewhere, and momentary physical proximity is not the criterion. The Desk's cost is
+   closer to expensive than cheap, but at the midgame supporting-tool level, not late-game or endgame. Exact
+   ingredients remain open.
+2. Which individual rituals require a living, employed Magician, and whether his ritual service is *better* than
+   the player's own altar or merely *available earlier* — see the warning above.
 3. Trade tiers: what unlocks at which profession level, and the prices that stop enchantment-selling becoming
    an emerald faucet.
-4. ~~Whether the XP-craft tome source survives now that a trader exists.~~ **Decided: the tome is craftable**
-   for the over-cap rite; a future trader may also offer one.
+4. ~~Whether the XP-craft tome source survives now that a trader exists.~~ **Decided:** it does, and all three
+   Tome tiers are obtainable through each of section 10's three routes. Exact Tome item names, structure loot
+   tables, crystal refinement recipes and yields, and the altar ritual's materials and XP costs remain open. A
+   Magician trade may supplement the routes; its exact availability and terms remain open under item 3.
 5. Whether trading him is the *only* early essence source, or one of several. **Decided: one of several.**
    Three are named — mob kills, his trades, and a ritual converting experience to essence — and **mob kills are
    built**, because they were the only one not waiting on an unbuilt subsystem. Open underneath it: the rate,
@@ -1527,8 +1577,9 @@ line carries the decision and the question it left behind.
     rejected. The test is `isCollisionShapeFullBlock` rather than `isSolidRender`, so it asks what a wall *is*
     rather than how it draws — a full cube of tinted glass is a wall.
 13. Books per Aetherial Shelf, as a number.
-14. What happens to a housed magician's structure bonus when he is zombified or killed, and whether the player
-    gets any warning.
+14. ~~What events remove a housed Magician's room contribution.~~ **Decided:** death, zombification, loss of
+    profession, or loss of the Desk's job-site link removes it. Whether the player should receive a warning when
+    the contribution is lost remains open.
 15. ~~The exact contents of the cheap-tier tag~~ **— shipped as `aetherial:components/ambience`: amethyst
     block, budding amethyst, the cluster and its three bud stages, plus `#minecraft:candles` and
     `#minecraft:lanterns`.** What each member is **worth** is still open, and so is whether the three
@@ -1550,10 +1601,11 @@ line carries the decision and the question it left behind.
 
 **The guide**
 
-18. ~~How the guide is opened~~ — the reference opens from a craftable guidebook and the altar's Guide tab
-    (2026-09-24); the in-world hologram's launch gesture remains to be designed with that feature.
+18. ~~How the guide is opened~~ — the reference opens from a craftable guidebook and the altar's Guide tab; the
+    in-world hologram launches when the player sneak-uses the altar while holding the guidebook (2026-09-24).
+    That gesture launches only; it is not also a toggle or advance control.
 19. Whether a hologram can teach obstruction dimming at all, or whether that one rule needs the GUI panel to
-    carry it.
+    carry it. The active hologram's step-advance and dismissal controls are also open.
 
 **Numbers**
 
@@ -1630,8 +1682,10 @@ answers because each leaves a smaller question behind)*
     An item unbreakable for some other reason is never sealed and so keeps its Mending. `AeSealStrip` is the one
     home for all of it; "owed" is derived from the seal's marker, never stored.
 28. ~~The threshold past which the altar demands different reagents.~~ **Decided:** every registered glyph
-    follows one escalating rarity-and-level recipe: lapis, then amethyst, then diamond, with one Aetherial
-    Tome for a level past vanilla's cap. See section 16.
+    follows one escalating rarity-and-level recipe: lapis, then amethyst, then diamond. A level past vanilla's
+    cap also consumes the Tome tier assigned to its progress toward the declared ceiling; see sections 10 and
+    16 for the rule and route. Exact costs, inscription and Tome recipes, and survival recipes for the altar and
+    component blocks remain open.
 29. ~~How wide the altar's permission to ignore `supported_items` goes.~~ **Decided: a curated list**, declared
     as datapack entries beside the ceilings, and the first fourteen pairings are written — see section 7. There
     is no automatic predicate to use instead: `slots` gates only the worn-item effects, so the game honours most
@@ -1675,15 +1729,18 @@ copy, essence and experience, but no fresh reagents. It cannot move a library co
 the over-cap step is always a craft rite. The server rechecks the actual pedestal stacks, library and wallet
 on commit, and a refusal takes nothing.
 
-The provisional price uses the sum of squares of every level added. Directly inscribing level V therefore
-costs the same base currency as raising I through V one level at a time, so splitting an upgrade cannot
-avoid the expensive steps. The reagent counts also credit the tier already on the item: upgrading III to IV
-asks only for the difference between those tiers, while creating IV on a blank item asks for the whole recipe.
-Each sum is multiplied by the enchantment's rarity band, then by 3 essence points
-and 4 experience points respectively. A level past vanilla's maximum costs four times its ordinary step,
-requires an Aetherial Tome and enough Brazier reach, and advances exactly one level. The tome has a shaped
-crafting recipe using a book, lapis, amethyst and diamonds. The altar and its five operation blocks also
-have survival crafting recipes.
+The current provisional price model uses the sum of squares of every level added. Directly inscribing level V
+therefore costs the same base currency as raising I through V one level at a time, so splitting an upgrade
+cannot avoid the expensive steps. The reagent counts also credit the tier already on the item: upgrading III
+to IV asks only for the difference between those tiers, while creating IV on a blank item asks for the whole
+recipe. Each sum is multiplied by the enchantment's rarity band, then by 3 essence points and 4 experience
+points respectively; these exact figures remain open to balance tuning. A level past vanilla's maximum
+currently has a provisional four-times ordinary-step price, consumes the Tome tier assigned by section 10's
+progress formula, requires enough Brazier reach, and advances exactly one level. Its multiplier is also open
+to tuning. Tomes come from the structure-loot, Tome-crystal refinement, and XP-based altar-ritual routes in
+section 10; no shaped crafting-table recipe is specified. The altar, its five operation blocks, and the
+Magician's Desk have survival recipes. The Desk's recipe is deliberately costly for a midgame supporting tool,
+closer to expensive than cheap but short of late-game or endgame; final ingredients remain open.
 
 Four Pedestals form a **convergence** for the curated exclusive combinations in section 7. Reagent slots use
 the actual pedestal count; the diminishing power curve does not turn four distinct offerings into a demand

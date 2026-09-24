@@ -14,6 +14,8 @@ import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
+import aetherial.registry.AeDataComponents;
+
 /**
  * Where a backlash actually happens to somebody: the four uses section 7's table attaches to.
  *
@@ -129,7 +131,7 @@ public final class AeBacklashHandler {
     }
 
     /**
-     * Protection and Thorns. The one action the player does not choose.
+     * Protection, Thorns and Vision. The one action the player does not choose.
      *
      * <p>Rolled <b>per armour piece</b>, because that is where the enchantment and the integrity pool both sit.
      * A player in four borrowed pieces is four rolls, which is the same rule as an item carrying two borrowed
@@ -181,6 +183,12 @@ public final class AeBacklashHandler {
                 // for why that decision cannot be taken here.
                 stasisFailed = true;
                 event.setAmount(event.getAmount() * NativePowers.STASIS_FAILURE_MULTIPLIER);
+            }
+
+            if (outcome.has(BacklashFlavour.VISION_BLACKOUT)) {
+                // Store the consequence on the firing helmet so its synced item state can drive client rendering
+                // without a potion effect or another packet path.
+                piece.set(AeDataComponents.VISION_BLACKOUT_UNTIL.get(), VisionSight.blackoutExpiry(level.getGameTime()));
             }
 
             if (outcome.has(BacklashFlavour.THORNS_INWARD)) {
