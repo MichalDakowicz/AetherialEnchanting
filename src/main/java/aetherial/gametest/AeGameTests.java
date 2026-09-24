@@ -120,6 +120,7 @@ public final class AeGameTests {
         OverCapRitualTests.register(event);
         CurseRemovalTests.register(event);
         EnchantCommandTests.register(event);
+        UnenchantCommandTests.register(event);
         IntegrityGrantTests.register(event);
         EnchantmentInspectionTests.register(event);
         InscriptionTests.register(event);

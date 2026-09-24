@@ -231,6 +231,12 @@ atomically**. Ordinary Shift-click keeps its container meaning and moves the boo
 
 ## 5. Extraction
 
+**`/unenchant <enchantment>` is a gamemaster command for the held item.** It removes the named enchantment
+directly, including one stored on an enchanted book. It does not run an altar ritual, spend essence or XP, or
+create a transport book. Removing Unbreaking also lifts an altar-owned unbreakable seal; removing the last
+dangerous enchantment clears an unused integrity pool. It is an admin edit, not a player route around the
+prices below.
+
 **Lossless.** The player gets exactly what was on the item, and the price is paid in **essence and XP** rather
 than in degradation. Lossy extraction was rejected: it reads as punitive, and players respond by never
 extracting anything, which kills the feature and the library with it.
