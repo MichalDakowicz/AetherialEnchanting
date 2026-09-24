@@ -465,6 +465,25 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return new AeInscription.Offerings(counts[0], counts[1], counts[2], counts[3]);
     }
 
+    /**
+     * Consumes exactly {@code count} of one reagent from the room's ritual storage, or changes nothing when there
+     * is less. All or nothing, for the reason blank books are: a price is paid or it is not.
+     */
+    public boolean consumeRitualItems(ServerLevel level, int slot, int count) {
+        List<RitualStorageBlockEntity> stores = this.ritualStorages(level);
+        if (count < 0 || stores.stream().mapToInt(store -> store.available(slot)).sum() < count) {
+            return false;
+        }
+        int remaining = count;
+        for (RitualStorageBlockEntity store : stores) {
+            remaining -= store.take(slot, remaining);
+            if (remaining == 0) {
+                break;
+            }
+        }
+        return true;
+    }
+
     /** Consumes exactly {@code count} ordinary books, or changes nothing when too few are available. */
     public boolean consumeBlankBooks(ServerLevel level, int count) {
         if (count < 0 || this.blankBooks(level) < count) {

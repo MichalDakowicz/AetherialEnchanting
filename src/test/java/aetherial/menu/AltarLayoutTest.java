@@ -60,6 +60,8 @@ class AltarLayoutTest {
     void tabsDoNotReachTheWell() {
         assertTrue(AltarLayout.tabX(AltarLayout.Page.ROOM) >= AltarLayout.PANEL_WIDTH);
         assertTrue(AltarLayout.tabY(AltarLayout.Page.GUIDE) + AltarLayout.TAB_HEIGHT
+            <= AltarLayout.tabY(AltarLayout.Page.ENCHANTING));
+        assertTrue(AltarLayout.tabY(AltarLayout.Page.ENCHANTING) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.INSCRIPTION));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.INSCRIPTION) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.tabY(AltarLayout.Page.EXTRACTION));
@@ -69,6 +71,17 @@ class AltarLayoutTest {
             <= AltarLayout.tabY(AltarLayout.Page.ROOM));
         assertTrue(AltarLayout.tabY(AltarLayout.Page.ROOM) + AltarLayout.TAB_HEIGHT
             <= AltarLayout.height(ROLES));
+    }
+
+    @Test
+    @DisplayName("fits three enchanting offers above the action line, and the lapis well inside the chamber")
+    void enchantingFits() {
+        assertTrue(AltarLayout.offerY(0) >= AltarLayout.slotY() + AltarLayout.SLOT,
+            "the first offer would sit under the worked item's well");
+        assertTrue(AltarLayout.offerY(2) + AltarLayout.OFFER_HEIGHT <= AltarLayout.actionY(),
+            "the third offer would run into the action line");
+        assertTrue(AltarLayout.lapisSlotY() + AltarLayout.SLOT <= AltarLayout.inventoryY(ROLES),
+            "the lapis well would overlap the inventory");
     }
 
     @Test

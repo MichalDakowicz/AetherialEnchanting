@@ -556,6 +556,9 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `block/AltarBlockEntity.java` | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save. |
 | `enchant/AeSealStrip.java` | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes. |
 | `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
+| `enchant/EnchantingTab.java` | The enchanting page's rules: room power from weighted roles, the premium price, the reroll. **Game-free and unit-tested.** The **one home** for the weights. |
+| `enchant/AeEnchantingTable.java` | Vanilla's own offer functions, in vanilla's order. **Both sides call `offer`** — the client draws every enchantment from the synced seed and cost. |
+| `gametest/EnchantingTabTests.java` | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience. Seven cases, each falsified. |
 | `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
 | `ritual/RitualCost.java` | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here. |
 | `ritual/RitualInterruption.java` | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones. |
@@ -571,6 +574,16 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+
+**And the altar has an enchanting page** (§17, 2026-09-24): vanilla's table, with the room as its bookshelves.
+Vanilla's own `getEnchantmentCost` and `selectEnchantment` in vanilla's order, from the player's own seed — so an
+offer is one the table would have made. **No level requirement, a two-level premium instead** (top offer 3 at level
+30, 5 below), a **3-lapis reroll** that moves the seed as enchanting does, lapis from a well that **falls back to
+ritual storage**, and **every enchantment an offer gives is shown**. Power is 0 to 15 from **weighted roles** — a
+vanilla bookshelf one, the mod's blocks two or three — and **vanilla bookshelves are now ambience**, by
+`#minecraft:enchantment_power_provider`, so they help rituals too. Only costs and the seed are synced (the seed in
+two halves: a data slot is a `short`); the client computes the lists with the server's function. Instant, like
+the table. The tab icon is a placeholder.
 
 **And the seal takes Mending with it** — still-open 27, answered branch by branch by the user (2026-09-24).
 Only on the step that writes the seal, never on the steps below it. With room, Mending is filed into the shelves

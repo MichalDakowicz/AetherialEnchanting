@@ -36,6 +36,7 @@ import aetherial.curse.CurseVerdict;
 import aetherial.essence.AeEssence;
 import aetherial.essence.EssenceLevels;
 import aetherial.enchant.AeCeilings;
+import aetherial.enchant.EnchantingTab;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
 import aetherial.enchant.AeSealStrip;
@@ -182,6 +183,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private @Nullable Button guidePrevious;
     private @Nullable Button guideNext;
     private @Nullable Button guideCatalogue;
+    private @Nullable Button rerollButton;
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
@@ -281,6 +283,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             inscriptionX(166) - inscriptionX(13), 14,
             Component.translatable("gui.aetherial.altar.inscription.prepare"),
             button -> this.prepareOfferings(), () -> false));
+        this.rerollButton = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
+            AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
+            Component.translatable("gui.aetherial.altar.enchanting.reroll", EnchantingTab.REROLL_LAPIS),
+            button -> this.sendEnchanting(AltarMenu.REROLL), () -> false));
         this.guidePrevious = this.addRenderableWidget(new ArcaneButton(
             this.leftPos + AltarLayout.LEFT_MARGIN, this.topPos + 146, 24, 15,
             Component.literal("<"), button -> this.turnGuide(-1), () -> false));
@@ -455,6 +462,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.prepareOfferings.visible = inscription && selected != null
                 && this.inscriptionSource == AeInscription.Source.CRAFT;
             this.prepareOfferings.active = selected != null && !this.menu.input().isEmpty();
+        }
+        if (this.rerollButton != null) {
+            this.rerollButton.visible = this.page == AltarLayout.Page.ENCHANTING;
+            this.rerollButton.active = this.rerollButton.visible
+                && (this.player.hasInfiniteMaterials() || this.menu.lapisAvailable() >= EnchantingTab.REROLL_LAPIS);
         }
         boolean guide = this.page == AltarLayout.Page.GUIDE;
         if (this.guidePrevious != null) this.guidePrevious.visible = guide;
@@ -660,6 +672,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 }
             }
         }
+        if (this.page == AltarLayout.Page.ENCHANTING && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && !this.menu.input().isEmpty()) {
+            for (int slot = 0; slot < EnchantingTab.OFFERS; slot++) {
+                int y = this.topPos + AltarLayout.offerY(slot);
+                if (event.x() >= this.leftPos + CANDIDATE_X && event.x() < this.leftPos + FIGURE_RIGHT
+                        && event.y() >= y && event.y() < y + AltarLayout.OFFER_HEIGHT - 2
+                        && this.menu.offerCost(slot) > 0) {
+                    this.sendEnchanting(slot);
+                    return true;
+                }
+            }
+        }
         if (this.page == AltarLayout.Page.INSCRIPTION) {
             List<Holder<Enchantment>> matches = this.matchingInscriptions();
             for (int row = 0; row < 4 && this.inscriptionScroll + row < matches.size(); row++) {
@@ -846,8 +870,109 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractRitual(graphics, mouseX, mouseY);
         } else if (this.page == AltarLayout.Page.INSCRIPTION) {
             this.extractInscription(graphics, mouseX, mouseY);
+        } else if (this.page == AltarLayout.Page.ENCHANTING) {
+            this.extractEnchanting(graphics, mouseX, mouseY);
         } else {
             this.extractGuide(graphics);
+        }
+    }
+
+    private void sendEnchanting(int choice) {
+        if (this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.ENCHANT_FLAG | choice);
+        }
+    }
+
+    /**
+     * The enchanting page: three offers, each showing <b>every</b> enchantment it will give rather than vanilla's
+     * one clue, its price, and — when the player is under the offer's vanilla requirement — the premium they are
+     * paying instead and the level that would have avoided it. The room's power sits on the title line, where the
+     * other pages put what the room can do.
+     *
+     * <p>Nothing here decides. The lists come from the same function the server enchants with, on the seed and
+     * costs the server sent; the price is {@link EnchantingTab}'s. A click the server disagrees with is refused
+     * there and the page is sent the offers it would actually make.
+     */
+    private void extractEnchanting(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.enchanting.power",
+            this.menu.enchantingPower(), EnchantingTab.MAX_POWER), AltarLayout.allowanceY(), TEXT_ABSENT);
+
+        ItemStack item = this.menu.input();
+        if (item.isEmpty() || !item.isEnchantable()) {
+            graphics.text(this.font, Component.translatable(item.isEmpty()
+                    ? "gui.aetherial.altar.enchanting.empty" : "gui.aetherial.altar.enchanting.not_enchantable"),
+                AltarLayout.LEFT_MARGIN, AltarLayout.offerY(0) + 2, TEXT_ABSENT);
+        } else {
+            for (int slot = 0; slot < EnchantingTab.OFFERS; slot++) {
+                this.extractOffer(graphics, slot, mouseX, mouseY);
+            }
+        }
+
+        // The lapis line: what the well holds, and what the room's storage will make up when it runs out.
+        int textX = AltarLayout.lapisSlotX() + AltarLayout.SLOT + AltarLayout.SEPARATOR_GAP;
+        Component lapisLine = Component.translatable("gui.aetherial.altar.enchanting.lapis",
+            this.menu.lapisInWell(), this.menu.lapisAvailable() - this.menu.lapisInWell());
+        graphics.text(this.font, this.fitText(lapisLine.getString(), AltarLayout.buttonX() - textX
+                - AltarLayout.SEPARATOR_GAP),
+            textX, AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2, TEXT_ABSENT);
+    }
+
+    /** One offer: its enchantments on the first line and the price at the right, the premium's reason below. */
+    private void extractOffer(GuiGraphicsExtractor graphics, int slot, int mouseX, int mouseY) {
+        int y = AltarLayout.offerY(slot);
+        int cost = this.menu.offerCost(slot);
+        List<net.minecraft.world.item.enchantment.EnchantmentInstance> offer = this.menu.offer(slot);
+        int localX = mouseX - this.leftPos;
+        int localY = mouseY - this.topPos;
+        boolean hovered = localX >= CANDIDATE_X && localX < FIGURE_RIGHT
+            && localY >= y && localY < y + AltarLayout.OFFER_HEIGHT - 2;
+
+        if (cost <= 0 || offer.isEmpty()) {
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.enchanting.no_offer"),
+                CANDIDATE_X + CANDIDATE_INSET, y + 2, TEXT_ABSENT);
+            return;
+        }
+
+        int levels = EnchantingTab.levelPrice(slot, cost, this.player.experienceLevel);
+        int lapisCost = EnchantingTab.lapisPrice(slot);
+        boolean premium = levels > slot + 1;
+        boolean affordable = this.player.hasInfiniteMaterials()
+            || (this.player.experienceLevel >= levels && this.menu.lapisAvailable() >= lapisCost);
+        if (hovered && affordable) {
+            graphics.fill(CANDIDATE_X, y, FIGURE_RIGHT, y + AltarLayout.OFFER_HEIGHT - 2, 0xFF2C203E);
+        }
+
+        Component price = Component.translatable("gui.aetherial.altar.enchanting.price", levels, lapisCost);
+        this.extractFigure(graphics, price, y + 2,
+            !affordable ? 0xFFFFA998 : premium ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+
+        List<String> names = new ArrayList<>();
+        for (var instance : offer) {
+            names.add(net.minecraft.world.item.enchantment.Enchantment.getFullname(instance.enchantment(),
+                instance.level()).getString());
+        }
+        int nameWidth = FIGURE_RIGHT - this.font.width(price) - AltarLayout.SEPARATOR_GAP
+            - (CANDIDATE_X + CANDIDATE_INSET);
+        graphics.text(this.font, this.fitText(String.join(", ", names), nameWidth),
+            CANDIDATE_X + CANDIDATE_INSET, y + 2, affordable ? TEXT : TEXT_ABSENT);
+
+        // The premium's reason, so a player paying five levels knows what would have made it three.
+        if (premium) {
+            graphics.text(this.font, this.fitText(Component.translatable(
+                    "gui.aetherial.altar.enchanting.premium", cost, slot + 1).getString(),
+                    FIGURE_RIGHT - CANDIDATE_X - CANDIDATE_INSET),
+                CANDIDATE_X + CANDIDATE_INSET, y + 11, TEXT_ABSENT);
+        }
+
+        if (hovered) {
+            List<Component> lines = new ArrayList<>();
+            for (var instance : offer) {
+                lines.add(net.minecraft.world.item.enchantment.Enchantment.getFullname(instance.enchantment(),
+                    instance.level()));
+            }
+            lines.add(price);
+            graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         }
     }
 

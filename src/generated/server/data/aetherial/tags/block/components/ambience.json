@@ -7,6 +7,7 @@
     "minecraft:medium_amethyst_bud",
     "minecraft:small_amethyst_bud",
     "#minecraft:candles",
-    "#minecraft:lanterns"
+    "#minecraft:lanterns",
+    "#minecraft:enchantment_power_provider"
   ]
 }

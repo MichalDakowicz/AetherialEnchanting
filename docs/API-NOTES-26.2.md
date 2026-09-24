@@ -626,3 +626,22 @@ With no explicit `.translation(...)`, the screen derives its label key as `<modi
 and the tooltip as that key plus `.tooltip` — so `full_grounding_cancels_backlash` needs
 `aetherial.configuration.full_grounding_cancels_backlash` and `.tooltip` in the lang file, or the screen shows
 raw keys.
+
+## Enchanting-table facts worth having before rebuilding one (verified 2026-09-24)
+
+- **`CriteriaTriggers` is `net.minecraft.advancements.triggers.CriteriaTriggers`** at 26.2, not
+  `net.minecraft.advancements`.
+- **`EnchantmentMenu.EMPTY_SLOT_LAPIS_LAZULI` is private.** The sprite id is
+  `Identifier.withDefaultNamespace("container/slot/lapis_lazuli")`; name it rather than borrow it.
+- **A data slot is a `short` on the wire** — `ClientboundContainerSetDataPacket` reads and writes shorts — so an
+  `int` such as the enchantment seed has to travel in two halves and be masked with `0xFFFF` on the way back.
+  Vanilla gets away with one slot only because its client uses the seed for the galactic text alone.
+- **`Player.onEnchantmentPerformed(stack, levels)` is the only way to move the enchantment seed** from outside
+  `Player` (the field is protected). With `levels = 0` it is a pure reseed, which is what a reroll wants.
+- **`Player.hasInfiniteMaterials()` is `abilities.instabuild`.** `makeMockServerPlayerInLevel` overrides
+  `gameMode()` to creative but its abilities come from the server's default mode, so a test that needs a paying
+  player sets `getAbilities().instabuild = false` to be sure.
+- **The enchanting offers are deterministic in the seed**: costs from one `RandomSource` seeded with the seed, each
+  slot's list from one re-seeded with `seed + slot`. Replaying `EnchantmentHelper.getEnchantmentCost` and
+  `selectEnchantment` in that order reproduces the table exactly, on either side.
+
