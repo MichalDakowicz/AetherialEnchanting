@@ -1,6 +1,7 @@
 package aetherial.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -9,6 +10,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -18,6 +21,8 @@ import java.util.List;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
+import aetherial.registry.AeBlockEntities;
+
 
 /**
  * The Aetherial Altar — the one block a player opens, and the origin every structure measurement is taken from.
@@ -25,7 +30,8 @@ import org.jspecify.annotations.Nullable;
  * <p>It opens the structure, extraction and Inscription pages. Its block entity keeps the worked item between
  * visits, while the room's shelves keep extracted enchantments.
  *
- * <p><b>No ticker</b>, and the block entity's javadoc says why that is a rule rather than an omission.
+ * <p><b>A ticker that runs rituals and nothing else</b> — the block entity's javadoc says why it used to be a rule
+ * that there was none, and what of that rule survived.
  *
  * <p>Kept as a subclass of plain {@link Block} rather than of anything more specific: the altar's properties —
  * its strength, sound and tool requirement — are declared in {@code AeBlocks} beside the five component blocks,
@@ -47,6 +53,9 @@ public class AltarBlock extends Block implements EntityBlock {
         BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (entity instanceof AltarBlockEntity altar && !altar.item().isEmpty()) {
             drops.add(altar.item().copy());
+        }
+        if (entity instanceof AltarBlockEntity altar && !altar.lapisContainer().getItem(0).isEmpty()) {
+            drops.add(altar.lapisContainer().getItem(0).copy());
         }
         return drops;
     }
@@ -73,10 +82,30 @@ public class AltarBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
 
+        // The item is being worked, and a screen with a slot would be a hand in the ritual. Refused with a line
+        // rather than silently, because a block that ignores a click reads as a broken block.
+        if (altar.ritualRunning()) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.aetherial.ritual.under_way"), true);
+            return InteractionResult.SUCCESS;
+        }
+
         // No extra-data writer: the block entity fills the buffer from the menu it was handed, through
         // writeClientSideData. Writing it here would mean a second scan of the room and two answers whose
         // agreement depended on which callback NeoForge happens to run first -- see AltarBlockEntity.
         serverPlayer.openMenu(altar);
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Both sides, and it returns on its first line when no ritual is running — see {@code AltarBlockEntity} for
+     * why a ticker exists at all on a block whose javadoc used to forbid one.
+     */
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                             BlockEntityType<T> type) {
+        return type == AeBlockEntities.ALTAR.get()
+            ? (world, pos, blockState, entity) -> AltarBlockEntity.tick(world, pos, blockState,
+                (AltarBlockEntity) entity)
+            : null;
     }
 }

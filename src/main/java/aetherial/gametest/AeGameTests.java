@@ -132,5 +132,8 @@ public final class AeGameTests {
         InscriptionTests.register(event);
         RitualStorageTests.register(event);
         LushCaveEssenceTests.register(event);
+        RitualStagingTests.register(event);
+        SealStripTests.register(event);
+        EnchantingTabTests.register(event);
     }
 }

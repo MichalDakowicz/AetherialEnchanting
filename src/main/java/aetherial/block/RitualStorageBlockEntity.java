@@ -85,6 +85,21 @@ public class RitualStorageBlockEntity extends BlockEntity {
         return taken;
     }
 
+    /**
+     * Takes up to {@code count} of one reagent out of the unreserved stock, for a use that spends it on the spot —
+     * the enchanting page's lapis. A reagent already flying to a pedestal is never taken from under its flight.
+     *
+     * @return how many came out.
+     */
+    public int take(int slot, int count) {
+        int taken = Math.min(Math.max(0, count), this.available(slot));
+        if (taken > 0) {
+            this.stored[slot].shrink(taken);
+            this.changed();
+        }
+        return taken;
+    }
+
     public List<ItemStack> drops() {
         List<ItemStack> drops = new ArrayList<>();
         for (ItemStack stack : this.stored) if (!stack.isEmpty()) drops.add(stack.copy());

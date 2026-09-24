@@ -167,10 +167,21 @@ public final class AeOverCapExtraction {
             return Result.refused(OverCapVerdict.NOT_ENOUGH_ESSENCE);
         }
 
+        return complete(level, altar, stack, candidate, failureChance(altar.survey(level), chosen));
+    }
+
+    /**
+     * The half of {@link #perform} that happens once the stake is paid: the roll, and on a win the move.
+     *
+     * <p><b>Split out for section 3's staging</b>, where the stake is taken in instalments across the ritual and
+     * this runs at its end, against the odds the player was shown when they committed. Both callers asked the
+     * verdict on the same tick before reaching here, so a missing blank book is a bug and is thrown.
+     */
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                  AeExtraction.Candidate candidate, double chance) {
         // And only now the dice. See the class javadoc for why this cannot move above the payment: a roll taken
         // first, followed by a purse that refuses, is a failed ritual that cost nothing -- a free retry, and
         // therefore no gamble at all.
-        double chance = failureChance(altar.survey(level), chosen);
         if (RitualRisk.fails(chance, AeRitualDice.of(level).getAsDouble())) {
             return new Result(OverCapVerdict.ALLOWED, true, false, chance);
         }

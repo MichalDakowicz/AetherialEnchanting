@@ -173,6 +173,38 @@ behind it, wasting the animation entirely. A ritual with no GUI at all was rejec
 six enchantments to pull off an item cannot be expressed by arranging blocks, and players would guess wrong and
 lose things.
 
+**Built (2026-09-24), for all four operations** — extraction, the over-cap ritual, curse removal and inscription.
+The three answers it waited on are the user's:
+
+- **The price is paid in instalments across the ritual**, not at the commit and not at the result. Essence,
+  experience and an inscription's pedestal reagents are drawn at checkpoints; blank books and library copies are
+  not instalments, because they become the result and move once, with it.
+- **An interruption returns the item and refunds everything not yet used.** Nothing actually refunds: the part
+  not yet used was never taken. That is why the instalment design was chosen over taking the price at the commit
+  and handing back a remainder — a refund is code that must run on every way a ritual can end early, including
+  a chunk unloading or a server stopping, and an instalment that was never taken cannot fail to come back.
+- **Only breaking the altar or removing a required component interrupts.** Walking away and taking damage were
+  offered and turned down. "Required" is whatever the operation's own verdict needs, asked again at every
+  checkpoint against a fresh scan, with what has been paid credited back — so pulling out a Brazier, an
+  Unbinding Stone or a pedestal's offering, or filling the shelves a curse was headed for, stops the ritual with
+  the reason the screen would have given.
+
+Three further interruptions are forced rather than chosen: the player **running short** partway (the alternative
+is finishing unpaid), the **worked item changing** (a backstop — the altar closes every screen on itself when a
+ritual begins and refuses to open until it ends), and the player **leaving the world**, whose pockets cannot be
+charged. A ritual is **never saved**; one cut short by a restart ends as an interruption would.
+
+**The roll lands at the end**, after the last instalment, **against the odds stated at the commit** — the over-cap
+risk and the Obelisk count are fixed when the ritual begins. Removing decoration mid-ritual does not stop it,
+because ambience unlocks nothing, and does not change a roll already promised.
+
+Checkpoints are every ten ticks. Durations are provisional, in `RitualKind`: three seconds for an extraction, four
+for an inscription, five for the two gambles so the roll can be watched. **Ambience does not shorten them yet** —
+"faster" is one of its three jobs in section 14, but whether those are one number or three is still-open 15.
+In the world: the item rises and spins up, light streams from the working components at each checkpoint, and the
+end is a burst — light for a success, smoke for a failure, souls and the elder guardian's curse for a lock. The
+action-bar lines stay alongside, because nothing of this has been seen in a client yet.
+
 ---
 
 ## 4. The library
@@ -1583,8 +1615,20 @@ answers because each leaves a smaller question behind)*
     way to keep the repair is to keep the level. The stored figure lives in an `aetherial:sealed_damage`
     component whose *presence is the mod's signature* on the vanilla one, so an item that was already
     unbreakable for some other reason is never sealed and never stripped.
-27. Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
-    the library if possible" falls back to when there is no library, no room, or no altar in reach.
+27. ~~Whether upgrading Unbreaking strips Mending at every step or only on reaching X, and what "place it into
+    the library if possible" falls back to when there is no library, no room, or no altar in reach.~~ **Decided
+    2026-09-24, every branch the user's:** **only at the seal** — the step that takes Unbreaking to its declared
+    ceiling and writes `unbreakable` — and never at the steps before it, where the item still wears and Mending
+    still earns its place. **With room on the shelves and a blank book in Book Storage, Mending is filed** the
+    moment the seal is written, and the book is spent — a shelf holds real books. **Otherwise it stays on the
+    sealed item, inactive** — owed, not lost — and it is inactive by construction rather than by a rule: vanilla's
+    Mending repairs only a damaged item, and an unbreakable one never is. **Owed Mending comes off later for free**
+    — no essence, no experience — from a zero-cost row in the Extraction tab, into a shelf; **it needs an Unbinding
+    Stone and spends a blank book**, as any extraction does (the user's correction, 2026-09-24, to a first version
+    that asked for neither). "No altar in reach" cannot happen: the seal is only ever written by an altar's
+    inscription.
+    An item unbreakable for some other reason is never sealed and so keeps its Mending. `AeSealStrip` is the one
+    home for all of it; "owed" is derived from the seal's marker, never stored.
 28. ~~The threshold past which the altar demands different reagents.~~ **Decided:** every registered glyph
     follows one escalating rarity-and-level recipe: lapis, then amethyst, then diamond, with one Aetherial
     Tome for a level past vanilla's cap. See section 16.
@@ -1661,3 +1705,47 @@ before they can collide with a figure or panel edge. Inscription shows every enc
 is empty; with an item present, it shows only enchantments supported by that item or explicitly widened onto
 it. The Room page sits at the bottom of the rail, and the
 decorative divider is a single enlarged rune rather than a dotted track across the work area.
+
+---
+
+## 17. The enchanting page: vanilla's table, with the room as its bookshelves
+
+**Built 2026-09-24**, from one dumped line — *max power enchanting costs 5 levels but doesn't need 30, but if
+the player has 30 it costs 3* — and the four answers it needed. It is **a new tab on the altar that works like
+the vanilla enchanting table, with more ease of use**: three offers, a reroll, and every enchantment each offer
+will give shown in full rather than vanilla's single clue.
+
+- **The offers are vanilla's own.** `getEnchantmentCost` and `selectEnchantment`, in the order vanilla's menu
+  calls them, from the player's own enchantment seed — so an offer here is exactly one the table would have made,
+  and every datapack that changes the table changes this page the same way.
+- **No level requirement, a premium instead.** Each offer costs vanilla's levels (1, 2, 3) to a player who meets
+  that offer's vanilla requirement, and **two more** to one who does not. So the top offer is 3 levels at 30 and
+  5 below. Lapis is vanilla's, one per position.
+- **A reroll costs 3 lapis** and moves the enchantment seed on exactly as enchanting does, so a vanilla table
+  beside the altar shows the rerolled set too.
+- **Lapis comes from a well on the page; when it runs out, from the room's ritual storage.** The well is kept in
+  the altar, like the worked item, and drops when the altar breaks — the fourth offer draws on it after the screen
+  has closed.
+- **A fourth offer, the altar's own** (the user's addition). It is rolled as if the table stood among more than
+  vanilla's fifteen bookshelves — power plus five, up to twenty, so a full room asks level 40 where the third offer
+  asks 30 — and **it can raise one enchantment a level past the vanilla cap**: an enchantment sitting at its cap
+  with a declared ceiling above it, drawn from the offer's own random, so the page shows it. That is borrowing, so
+  **it needs a Brazier** to appear at all, the raise needs the Braziers to reach one level, and the backlash rules
+  apply to the result. It costs **4 levels and 4 lapis on the same premium rule, plus essence**, and it **plays out
+  as a quick ritual** (two seconds) rather than in the click: levels are charged as the experience points they are
+  worth at the commit, and everything is taken in instalments like any other rite. Pulling the Brazier out stops
+  it. Its numbers — the bonus, the chance of a raise, the essence — are provisional, in `EnchantingTab`.
+- **The power is the room's**, 0 to vanilla's 15, with **custom weights per role**: a vanilla bookshelf is worth
+  one, exactly what it is worth at a table; each of the mod's blocks is worth two or three. Obstruction dims it as
+  it dims everything; a shelf is counted whole, as storage always is. The weights are provisional, in
+  `EnchantingTab`.
+- **Vanilla bookshelves count toward rituals too, as ambience** — better odds, nothing unlocked. They join the
+  ambience tag by vanilla's own `#minecraft:enchantment_power_provider`, which is also how they reach the page's
+  power, at a bookshelf's worth.
+
+**Vanilla's three are instant**: they are the table, and the table has always been a button. Only the fourth is a
+rite. The client draws
+each offer's list itself from the synced seed and costs with the same function the server enchants with; the
+server recomputes on the click and refuses, with the offers redrawn, if the room changed under an open screen.
+Only an unenchanted item can take an offer, as at the table. **Nothing of the page has been seen in a client.**
+

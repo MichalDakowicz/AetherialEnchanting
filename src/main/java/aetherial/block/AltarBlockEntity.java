@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -20,6 +23,12 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -39,6 +48,12 @@ import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarViewState;
 import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeBlocks;
+import aetherial.ritual.ActiveRitual;
+import aetherial.ritual.AltarRite;
+import aetherial.ritual.RiteOutcome;
+import aetherial.ritual.RitualInterruption;
+import aetherial.ritual.RitualKind;
+import aetherial.ritual.RitualParty;
 import aetherial.structure.AltarScan;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -52,11 +67,14 @@ import aetherial.structure.SurveyCache;
  * nowhere to keep a cache — a block entity is that somewhere, and it is the reason this class exists at all
  * rather than the scan simply being called from wherever it is wanted.
  *
- * <p><b>It does not tick, and that is the rule this class is here to enforce.</b> {@code AltarScan}'s javadoc
- * has warned since it was written that a caller running it from a tick handler is the one way the structure
- * goes wrong quietly — thousands of block reads with a line walk behind each, twenty times a second, for a
- * number nobody asked for. Registering a ticker here would be exactly that mistake with a nicer shape. The
- * survey is computed when something asks and not otherwise, which is what {@link SurveyCache} is for.
+ * <p><b>It ticks only to run a ritual, and an idle altar's tick returns on its first line.</b> This class used to
+ * refuse a ticker outright, because {@code AltarScan}'s javadoc has warned since it was written that a caller
+ * running it from a tick handler is the one way the structure goes wrong quietly — thousands of block reads with
+ * a line walk behind each, twenty times a second, for a number nobody asked for. Section 3's staging needs a
+ * ritual to advance over ticks, so there is a ticker now, and the rule it keeps is the one that mattered: the
+ * survey is still computed when something asks and not otherwise ({@link SurveyCache}). A running ritual asks
+ * once per checkpoint ({@link RitualKind#CHECK_INTERVAL}), which is what "a required component was removed"
+ * costs; an idle altar asks nothing.
  *
  * <p>The room survey is never saved because it is derived from nearby blocks. The one worked item is saved:
  * it remains in the altar between visits. The library stays in the shelves, so breaking the altar still leaves
@@ -70,6 +88,18 @@ import aetherial.structure.SurveyCache;
 public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
     private AltarViewState viewState = AltarViewState.DEFAULT;
+
+    /** The ritual under way, server side. Never saved — {@link ActiveRitual} says why. */
+    private @Nullable ActiveRitual ritual;
+
+    /**
+     * What a client is told of the ritual under way: enough to draw it, nothing to decide with.
+     *
+     * <p>Server side it mirrors {@link #ritual}; client side it is all there is, arriving on the block update.
+     */
+    public record Showing(RitualKind kind, long startedAt) {}
+
+    private @Nullable Showing showing;
     private final SimpleContainer item = new SimpleContainer(1) {
         @Override
         public void setChanged() {
@@ -80,6 +110,19 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
                     AltarBlockEntity.this.getBlockState(), AltarBlockEntity.this.getBlockState(),
                     Block.UPDATE_CLIENTS);
             }
+        }
+    };
+
+    /**
+     * The enchanting page's lapis well. <b>Kept in the altar, like the worked item</b>, rather than in the screen
+     * and handed back on close as vanilla's table does — because the fourth offer is a rite that runs after the
+     * screen has closed, and draws its lapis as it goes. Drops when the altar is broken.
+     */
+    private final SimpleContainer lapis = new SimpleContainer(1) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            AltarBlockEntity.this.setChanged();
         }
     };
 
@@ -96,10 +139,42 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return this.item.getItem(0);
     }
 
+    /** The lapis well; the menu's server slot uses this container directly. */
+    public Container lapisContainer() {
+        return this.lapis;
+    }
+
+    /** Lapis the enchanting page can spend: the well, then the room's ritual storage. */
+    public int lapisAvailable(ServerLevel level) {
+        return this.lapis.getItem(0).getCount() + this.ritualStock(level).lapis();
+    }
+
+    /**
+     * Spends lapis from the well first and ritual storage for the rest, or spends nothing.
+     *
+     * <p>The user's answer was that the page takes from storage <i>when the well is empty</i>; a well holding less
+     * than the price is read the same way for the part it cannot cover, because refusing a player who has one lapis
+     * in the well and a chest-load in storage would be the page being difficult on purpose.
+     */
+    public boolean spendLapis(ServerLevel level, int count) {
+        ItemStack well = this.lapis.getItem(0);
+        int fromWell = Math.min(count, well.getCount());
+        int fromStorage = count - fromWell;
+        if (fromStorage > 0 && !this.consumeRitualItems(level, 0, fromStorage)) {
+            return false;
+        }
+        if (fromWell > 0) {
+            well.shrink(fromWell);
+            this.lapis.setChanged();
+        }
+        return true;
+    }
+
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         if (!this.item().isEmpty()) output.store("worked_item", ItemStack.CODEC, this.item());
+        if (!this.lapis.getItem(0).isEmpty()) output.store("lapis_well", ItemStack.CODEC, this.lapis.getItem(0));
         output.putInt("view_page", this.viewState.page().ordinal());
         if (!this.viewState.enchantmentId().isEmpty()) {
             output.store("view_enchantment", Codec.STRING, this.viewState.enchantmentId());
@@ -112,6 +187,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.item.setItem(0, input.read("worked_item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        this.lapis.setItem(0, input.read("lapis_well", ItemStack.CODEC).orElse(ItemStack.EMPTY));
         AltarLayout.Page[] pages = AltarLayout.Page.values();
         AeInscription.Source[] sources = AeInscription.Source.values();
         int page = input.getIntOr("view_page", 0);
@@ -121,6 +197,24 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             input.read("view_enchantment", Codec.STRING).orElse(""),
             input.getIntOr("view_level", 1),
             sources[Math.clamp(source, 0, sources.length - 1)]);
+
+        // Only a client's block update carries these -- see getUpdateTag. A server loading from disk finds none,
+        // which is right: no ritual can have begun before the block entity was loaded.
+        if (this.ritual == null) {
+            this.showing = input.getString("ritual_kind")
+                .flatMap(AltarBlockEntity::kindNamed)
+                .map(kind -> new Showing(kind, input.getLongOr("ritual_started", 0L)))
+                .orElse(null);
+        }
+    }
+
+    private static Optional<RitualKind> kindNamed(String name) {
+        for (RitualKind kind : RitualKind.values()) {
+            if (kind.name().equals(name)) {
+                return Optional.of(kind);
+            }
+        }
+        return Optional.empty();
     }
 
     public AltarViewState viewState() {
@@ -143,9 +237,183 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
+    /**
+     * The saved state, and the ritual under way.
+     *
+     * <p><b>The ritual rides the update tag and never the save</b>, so a client can draw it while a restarted
+     * server finds no ritual it would have to resume. {@link #loadAdditional} reads it back only where it is
+     * present, which is only ever on a client.
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return this.saveCustomOnly(registries);
+        CompoundTag tag = this.saveCustomOnly(registries);
+        if (this.showing != null) {
+            tag.putString("ritual_kind", this.showing.kind().name());
+            tag.putLong("ritual_started", this.showing.startedAt());
+        }
+        return tag;
+    }
+
+    /** Whether a ritual is under way. Correct on both sides — the client learns it from the block update. */
+    public boolean ritualRunning() {
+        return this.showing != null;
+    }
+
+    /** The ritual a renderer should draw, or null. */
+    public @Nullable Showing showing() {
+        return this.showing;
+    }
+
+    /** The ritual under way, server side, for a test to inspect. */
+    public @Nullable ActiveRitual ritual() {
+        return this.ritual;
+    }
+
+    /**
+     * Section 3: the GUI has decided, and the world performs.
+     *
+     * <p>Refused while another ritual runs here, because one altar has one item to work on. Every screen open on
+     * this altar is closed — the one that committed, and any other player's — so nobody can reach into the slot
+     * while the item is being worked. The altar refuses to open again until the ritual ends.
+     *
+     * @return whether it began. The caller has already asked the operation's verdict.
+     */
+    public boolean beginRitual(ServerLevel level, AltarRite rite, RitualParty.Resolver payer) {
+        if (this.ritual != null) {
+            return false;
+        }
+        this.ritual = new ActiveRitual(rite, payer, this.item(), level.getGameTime());
+        this.showing = new Showing(rite.kind(), level.getGameTime());
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.containerMenu instanceof AltarMenu menu && menu.isAt(this.getBlockPos())) {
+                viewer.closeContainer();
+            }
+        }
+        this.sync();
+        this.sound(level, SoundEvents.BEACON_ACTIVATE, 0.7F, 1.6F);
+        return true;
+    }
+
+    /** Both sides: the server advances the ritual, the client draws its swirl. */
+    public static void tick(Level level, BlockPos pos, BlockState state, AltarBlockEntity altar) {
+        if (altar.showing == null) {
+            return;
+        }
+        if (level instanceof ServerLevel server) {
+            if (altar.ritual != null) {
+                altar.ritual.tick(server, altar).ifPresent(conclusion -> altar.conclude(server, conclusion));
+            }
+            return;
+        }
+        altar.swirl(level);
+    }
+
+    /**
+     * The altar is being broken while it works. The worked item drops as the block does, unchanged, and nothing
+     * more is taken — section 3's interruption, and the first of the two the user chose.
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.ritual != null && this.level instanceof ServerLevel server) {
+            this.conclude(server, new ActiveRitual.Conclusion.Interrupted(RitualInterruption.ALTAR_BROKEN));
+        }
+    }
+
+    private void conclude(ServerLevel level, ActiveRitual.Conclusion conclusion) {
+        ActiveRitual ended = this.ritual;
+        this.ritual = null;
+        this.showing = null;
+        if (!this.isRemoved()) {
+            this.sync();
+        }
+        Optional<RitualParty> party = ended == null ? Optional.empty() : ended.party(level);
+
+        switch (conclusion) {
+            case ActiveRitual.Conclusion.Interrupted(RitualInterruption why) -> {
+                this.burst(level, ParticleTypes.SMOKE, 16, 0.05);
+                this.sound(level, SoundEvents.BEACON_DEACTIVATE, 0.8F, 1.2F);
+                party.ifPresent(player -> player.tell(Component.translatable(why.messageKey())));
+            }
+            case ActiveRitual.Conclusion.Completed(RiteOutcome outcome) -> {
+                this.show(level, outcome.ending());
+                // Made things go to the player. With nobody to take them -- which only a test can arrange, since
+                // the last instalment was charged to them this very tick -- they pop out of the altar rather
+                // than vanish.
+                for (ItemStack made : outcome.handOver()) {
+                    if (party.isPresent()) {
+                        party.get().receive(made);
+                    } else {
+                        Containers.dropItemStack(level, this.worldPosition.getX() + 0.5,
+                            this.worldPosition.getY() + 1.2, this.worldPosition.getZ() + 0.5, made);
+                    }
+                }
+                party.ifPresent(player -> player.tell(Component.translatable(outcome.messageKey())));
+            }
+        }
+    }
+
+    /** Section 3: failure is visible. It happens in the world, where the player can see what went wrong. */
+    private void show(ServerLevel level, RiteOutcome.Ending ending) {
+        switch (ending) {
+            case SUCCEEDED -> {
+                this.burst(level, ParticleTypes.END_ROD, 24, 0.08);
+                this.sound(level, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 1.0F);
+            }
+            case FAILED -> {
+                this.burst(level, ParticleTypes.LARGE_SMOKE, 20, 0.03);
+                this.sound(level, SoundEvents.FIRE_EXTINGUISH, 1.0F, 0.8F);
+            }
+            case LOCKED -> {
+                // The harshest outcome in the mod, and section 6 requires it to be legible, so it is made to look
+                // and sound worse than a failure on purpose rather than sharing its smoke.
+                this.burst(level, ParticleTypes.SOUL, 28, 0.04);
+                this.burst(level, ParticleTypes.LARGE_SMOKE, 12, 0.02);
+                this.sound(level, SoundEvents.ELDER_GUARDIAN_CURSE, 0.6F, 0.7F);
+            }
+        }
+    }
+
+    private void sync() {
+        this.setChanged();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(),
+                Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void burst(ServerLevel level, ParticleOptions particle, int count, double speed) {
+        level.sendParticles(particle, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.3,
+            this.worldPosition.getZ() + 0.5, count, 0.25, 0.25, 0.25, speed);
+    }
+
+    private void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, this.worldPosition, sound, SoundSource.BLOCKS, volume, pitch);
+    }
+
+    /**
+     * The client's half: two arms of light circling the item, tightening as the ritual nears its end.
+     *
+     * <p>Drawn from the synced start tick alone, so every client watching draws the same ritual at the same
+     * moment without the server sending a particle per tick.
+     */
+    private void swirl(Level level) {
+        Showing now = this.showing;
+        long elapsed = level.getGameTime() - now.startedAt();
+        if (elapsed > now.kind().durationTicks()) {
+            return;
+        }
+        float progress = now.kind().progress(elapsed);
+        double radius = 0.9 - 0.6 * progress;
+        double angle = elapsed * 0.35;
+        double x = this.worldPosition.getX() + 0.5;
+        double y = this.worldPosition.getY() + 1.2 + 0.35 * progress;
+        double z = this.worldPosition.getZ() + 0.5;
+        for (int arm = 0; arm < 2; arm++) {
+            double a = angle + arm * Math.PI;
+            level.addParticle(ParticleTypes.END_ROD, x + Math.cos(a) * radius, y, z + Math.sin(a) * radius,
+                0.0, 0.01, 0.0);
+        }
     }
 
     /**
@@ -241,6 +509,25 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             for (int slot = 0; slot < counts.length; slot++) counts[slot] += storage.available(slot);
         }
         return new AeInscription.Offerings(counts[0], counts[1], counts[2], counts[3]);
+    }
+
+    /**
+     * Consumes exactly {@code count} of one reagent from the room's ritual storage, or changes nothing when there
+     * is less. All or nothing, for the reason blank books are: a price is paid or it is not.
+     */
+    public boolean consumeRitualItems(ServerLevel level, int slot, int count) {
+        List<RitualStorageBlockEntity> stores = this.ritualStorages(level);
+        if (count < 0 || stores.stream().mapToInt(store -> store.available(slot)).sum() < count) {
+            return false;
+        }
+        int remaining = count;
+        for (RitualStorageBlockEntity store : stores) {
+            remaining -= store.take(slot, remaining);
+            if (remaining == 0) {
+                break;
+            }
+        }
+        return true;
     }
 
     /** Consumes exactly {@code count} ordinary books, or changes nothing when too few are available. */

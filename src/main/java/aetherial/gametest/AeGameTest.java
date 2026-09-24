@@ -84,13 +84,24 @@ public class AeGameTest extends GameTestInstance {
      * thing being tested.
      */
     public static void register(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
+        register(event, name, MAX_TICKS, body);
+    }
+
+    /**
+     * Files one test that needs longer than {@link #MAX_TICKS} to play out.
+     *
+     * <p>Section 3's rituals take seconds by design, and a staged inscription is most of the default budget on
+     * its own — a case that watches one to its end and then looks at what it left needs room past that.
+     */
+    public static void register(RegisterGameTestsEvent event, String name, int maxTicks,
+                                Consumer<GameTestHelper> body) {
         if (environment == null) {
             environment = event.registerEnvironment(AetherialEnchanting.id("default"));
         }
 
         BODIES.put(name, body);
         event.registerTest(AetherialEnchanting.id(name), new AeGameTest(name, new TestData<>(
-            environment, EMPTY_STRUCTURE, MAX_TICKS, 0, true, Rotation.NONE, false, 1, 1, false, PADDING)));
+            environment, EMPTY_STRUCTURE, maxTicks, 0, true, Rotation.NONE, false, 1, 1, false, PADDING)));
     }
 
     @Override

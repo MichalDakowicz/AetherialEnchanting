@@ -114,8 +114,32 @@ public final class AltarLayout {
         INSCRIPTION,
 
         /** The same reference chapters available in the handheld guidebook. */
-        GUIDE
+        GUIDE,
+
+        /**
+         * Vanilla's enchanting table, with the room as its bookshelves: three offers, every enchantment each will
+         * give, a reroll. Appended rather than placed beside Inscription in the enum, because the ordinal is saved
+         * on the altar — the rail order is {@link #RAIL}'s, not this one's.
+         */
+        ENCHANTING
     }
+
+    /**
+     * The pages bottom to top, as the rail draws them.
+     *
+     * <p><b>Its own order rather than the enum's</b>, since the enum is save order and only ever grows at the end.
+     * The Enchanting page sits beside Inscription, the other page that puts enchantments on, and the Guide stays at
+     * the top of the rail where it has always been.
+     */
+    private static final Page[] RAIL = {
+        Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.INSCRIPTION, Page.ENCHANTING, Page.GUIDE
+    };
+
+    /**
+     * How tall one enchanting offer is: its enchantments on one line, and what skipping its requirement costs.
+     * Twenty, so the altar's fourth offer fits above the action line beside vanilla's three.
+     */
+    public static final int OFFER_HEIGHT = 20;
 
     public static int titleY() {
         return TITLE_Y;
@@ -137,7 +161,22 @@ public final class AltarLayout {
     }
 
     public static int tabY(Page page) {
-        return TAB_ROW_Y + (Page.values().length - 1 - page.ordinal()) * (TAB_HEIGHT + TAB_GAP);
+        int index = java.util.Arrays.asList(RAIL).indexOf(page);
+        return TAB_ROW_Y + (RAIL.length - 1 - index) * (TAB_HEIGHT + TAB_GAP);
+    }
+
+    /** One enchanting offer's top edge. */
+    public static int offerY(int slot) {
+        return CONTENT_TOP + slot * OFFER_HEIGHT;
+    }
+
+    /** The enchanting page's lapis well sits at the start of the action line, where the price sits elsewhere. */
+    public static int lapisSlotX() {
+        return LEFT_MARGIN;
+    }
+
+    public static int lapisSlotY() {
+        return actionY() - 1;
     }
 
     public static int tabX(Page page) {

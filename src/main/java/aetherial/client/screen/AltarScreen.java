@@ -36,9 +36,11 @@ import aetherial.curse.CurseVerdict;
 import aetherial.essence.AeEssence;
 import aetherial.essence.EssenceLevels;
 import aetherial.enchant.AeCeilings;
+import aetherial.enchant.EnchantingTab;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeInscription;
 import aetherial.enchant.AeItemEnchantments;
+import aetherial.enchant.AeSealStrip;
 import aetherial.enchant.AeWidenings;
 import aetherial.enchant.InscriptionCost;
 import aetherial.AetherialEnchanting;
@@ -182,6 +184,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private @Nullable Button guidePrevious;
     private @Nullable Button guideNext;
     private @Nullable Button guideCatalogue;
+    private @Nullable Button rerollButton;
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
@@ -281,6 +284,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             inscriptionX(166) - inscriptionX(13), 14,
             Component.translatable("gui.aetherial.altar.inscription.prepare"),
             button -> this.prepareOfferings(), () -> false));
+        this.rerollButton = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
+            AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
+            Component.translatable("gui.aetherial.altar.enchanting.reroll", EnchantingTab.REROLL_LAPIS),
+            button -> this.sendEnchanting(AltarMenu.REROLL), () -> false));
         this.guidePrevious = this.addRenderableWidget(new ArcaneButton(
             this.leftPos + AltarLayout.LEFT_MARGIN, this.topPos + 146, 24, 15,
             Component.literal("<"), button -> this.turnGuide(-1), () -> false));
@@ -420,7 +428,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.commit.visible = this.page == AltarLayout.Page.EXTRACTION;
             this.commit.active = this.commit.visible && this.allowed();
             this.commit.setMessage(Component.translatable(
-                this.isPurge() ? "gui.aetherial.altar.purge"
+                this.isOwedFiling() ? "gui.aetherial.altar.file_owed"
+                    : this.isPurge() ? "gui.aetherial.altar.purge"
                     : this.isRitual() ? "gui.aetherial.altar.ritual"
                     : "gui.aetherial.altar.extract"));
         }
@@ -455,6 +464,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 && this.inscriptionSource == AeInscription.Source.CRAFT;
             this.prepareOfferings.active = selected != null && !this.menu.input().isEmpty();
         }
+        if (this.rerollButton != null) {
+            this.rerollButton.visible = this.page == AltarLayout.Page.ENCHANTING;
+            this.rerollButton.active = this.rerollButton.visible
+                && (this.player.hasInfiniteMaterials() || this.menu.lapisAvailable() >= EnchantingTab.REROLL_LAPIS);
+        }
         boolean guide = this.page == AltarLayout.Page.GUIDE;
         if (this.guidePrevious != null) this.guidePrevious.visible = guide;
         if (this.guideNext != null) this.guideNext.visible = guide;
@@ -471,6 +485,31 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::overCap);
     }
 
+    /**
+     * Whether the one ticked row is Mending a seal still owes the library — the free removal {@code AeSealStrip}
+     * describes, and a fourth operation rather than a cheap ordinary pull: it goes to a shelf, not onto a book.
+     */
+    private boolean isOwedFiling() {
+        List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
+        return chosen.size() == 1 && AeSealStrip.isOwed(this.menu.input(), chosen.getFirst().enchantment());
+    }
+
+    /** Whether the room's shelves have space for one more book, as of opening. */
+    private boolean libraryHasRoom() {
+        return this.libraryRoom() > 0;
+    }
+
+    private int libraryRoom() {
+        int capacity = this.menu.room().capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+        return Math.max(0, capacity - this.menu.librarySize());
+    }
+
+    /** The free removal's verdict, from the same inputs the server reads. */
+    private aetherial.enchant.MendingFiling owedVerdict() {
+        return aetherial.enchant.MendingFiling.removal(this.isOwedFiling(),
+            AeExtraction.allowance(this.menu.room()), this.menu.blankBooks(), this.libraryRoom());
+    }
+
     /** Whether the ticked rows describe section 6's forced curse removal. */
     private boolean isPurge() {
         return this.menu.chosen(this.selection).stream().anyMatch(AeExtraction.Candidate::curse);
@@ -478,6 +517,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     /** Whether whichever of the three operations the selection describes would go through. */
     private boolean allowed() {
+        if (this.isOwedFiling()) {
+            return this.owedVerdict().files();
+        }
         if (this.isPurge()) {
             return this.curseVerdict().allowed();
         }
@@ -587,7 +629,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private void commit() {
         if (this.selection != 0 && this.minecraft != null && this.minecraft.gameMode != null) {
             int id = this.selection;
-            if (this.isPurge()) {
+            if (this.isOwedFiling()) {
+                id |= AltarMenu.FILE_OWED_FLAG;
+            } else if (this.isPurge()) {
                 id |= AltarMenu.fateBits(this.curseFate);
             }
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, id);
@@ -635,6 +679,18 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                         this.storageScroll = Math.min(this.storageScroll,
                             Math.max(0, this.menu.library().distinct() - 4));
                     }
+                    return true;
+                }
+            }
+        }
+        if (this.page == AltarLayout.Page.ENCHANTING && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && !this.menu.input().isEmpty()) {
+            for (int slot = 0; slot < EnchantingTab.OFFERS; slot++) {
+                int y = this.topPos + AltarLayout.offerY(slot);
+                if (event.x() >= this.leftPos + CANDIDATE_X && event.x() < this.leftPos + FIGURE_RIGHT
+                        && event.y() >= y && event.y() < y + AltarLayout.OFFER_HEIGHT - 2
+                        && this.menu.offerCost(slot) > 0) {
+                    this.sendEnchanting(slot);
                     return true;
                 }
             }
@@ -689,7 +745,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     // always one operation's worth. Checked against the row being turned *on* only: turning one
                     // off can never create a mix.
                     boolean turningOn = (this.selection & (1 << index)) == 0;
-                    if (turningOn && (this.isPurge() || row.overCap() != this.isRitual()) && this.selection != 0) {
+                    boolean owedRow = AeSealStrip.isOwed(this.menu.input(), row.enchantment());
+                    if (turningOn && (this.isPurge() || this.isOwedFiling() || owedRow
+                            || row.overCap() != this.isRitual()) && this.selection != 0) {
                         this.selection = 0;
                     }
                     this.selection ^= 1 << index;
@@ -823,8 +881,125 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractRitual(graphics, mouseX, mouseY);
         } else if (this.page == AltarLayout.Page.INSCRIPTION) {
             this.extractInscription(graphics, mouseX, mouseY);
+        } else if (this.page == AltarLayout.Page.ENCHANTING) {
+            this.extractEnchanting(graphics, mouseX, mouseY);
         } else {
             this.extractGuide(graphics);
+        }
+    }
+
+    private void sendEnchanting(int choice) {
+        if (this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.ENCHANT_FLAG | choice);
+        }
+    }
+
+    /**
+     * The enchanting page: three offers, each showing <b>every</b> enchantment it will give rather than vanilla's
+     * one clue, its price, and — when the player is under the offer's vanilla requirement — the premium they are
+     * paying instead and the level that would have avoided it. The room's power sits on the title line, where the
+     * other pages put what the room can do.
+     *
+     * <p>Nothing here decides. The lists come from the same function the server enchants with, on the seed and
+     * costs the server sent; the price is {@link EnchantingTab}'s. A click the server disagrees with is refused
+     * there and the page is sent the offers it would actually make.
+     */
+    private void extractEnchanting(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        this.extractFigure(graphics, Component.translatable("gui.aetherial.altar.enchanting.power",
+            this.menu.enchantingPower(), EnchantingTab.MAX_POWER), AltarLayout.allowanceY(), TEXT_ABSENT);
+
+        ItemStack item = this.menu.input();
+        if (item.isEmpty() || !item.isEnchantable()) {
+            graphics.text(this.font, Component.translatable(item.isEmpty()
+                    ? "gui.aetherial.altar.enchanting.empty" : "gui.aetherial.altar.enchanting.not_enchantable"),
+                AltarLayout.LEFT_MARGIN, AltarLayout.offerY(0) + 2, TEXT_ABSENT);
+        } else {
+            for (int slot = 0; slot < EnchantingTab.OFFERS; slot++) {
+                this.extractOffer(graphics, slot, mouseX, mouseY);
+            }
+        }
+
+        // The lapis line: what the well holds, and what the room's storage will make up when it runs out.
+        int textX = AltarLayout.lapisSlotX() + AltarLayout.SLOT + AltarLayout.SEPARATOR_GAP;
+        Component lapisLine = Component.translatable("gui.aetherial.altar.enchanting.lapis",
+            this.menu.lapisInWell(), this.menu.lapisAvailable() - this.menu.lapisInWell());
+        graphics.text(this.font, this.fitText(lapisLine.getString(), AltarLayout.buttonX() - textX
+                - AltarLayout.SEPARATOR_GAP),
+            textX, AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2, TEXT_ABSENT);
+    }
+
+    /** One offer: its enchantments on the first line and the price at the right, the premium's reason below. */
+    private void extractOffer(GuiGraphicsExtractor graphics, int slot, int mouseX, int mouseY) {
+        int y = AltarLayout.offerY(slot);
+        int cost = this.menu.offerCost(slot);
+        List<net.minecraft.world.item.enchantment.EnchantmentInstance> offer = this.menu.offer(slot);
+        int localX = mouseX - this.leftPos;
+        int localY = mouseY - this.topPos;
+        boolean hovered = localX >= CANDIDATE_X && localX < FIGURE_RIGHT
+            && localY >= y && localY < y + AltarLayout.OFFER_HEIGHT - 2;
+
+        boolean fourth = slot == EnchantingTab.FOURTH;
+        if (cost <= 0 || offer.isEmpty()) {
+            // The fourth offer is the altar's own and borrows past the cap, so it waits for a Brazier -- and says so,
+            // because a row reading "no offer" would hide the one component that would make it appear.
+            boolean needsBrazier = fourth && !this.menu.room().has(ComponentRole.BRAZIER);
+            graphics.text(this.font, Component.translatable(needsBrazier
+                    ? "gui.aetherial.altar.enchanting.needs_brazier" : "gui.aetherial.altar.enchanting.no_offer"),
+                CANDIDATE_X + CANDIDATE_INSET, y + 2, TEXT_ABSENT);
+            return;
+        }
+
+        int levels = EnchantingTab.levelPrice(slot, cost, this.player.experienceLevel);
+        int lapisCost = EnchantingTab.lapisPrice(slot);
+        boolean premium = levels > slot + 1;
+        boolean affordable = this.player.hasInfiniteMaterials()
+            || (this.player.experienceLevel >= levels && this.menu.lapisAvailable() >= lapisCost
+                && (!fourth || AePurse.reading(this.player).essence() >= EnchantingTab.FOURTH_ESSENCE));
+        if (hovered && affordable) {
+            graphics.fill(CANDIDATE_X, y, FIGURE_RIGHT, y + AltarLayout.OFFER_HEIGHT - 2, 0xFF2C203E);
+        }
+
+        Component price = fourth
+            ? Component.translatable("gui.aetherial.altar.enchanting.rite_price", levels, lapisCost,
+                this.essencePrice(EnchantingTab.FOURTH_ESSENCE))
+            : Component.translatable("gui.aetherial.altar.enchanting.price", levels, lapisCost);
+        this.extractFigure(graphics, price, y + 2,
+            !affordable ? 0xFFFFA998 : premium || fourth ? 0xFF000000 | AeColours.AETHERIAL : TEXT);
+
+        List<String> names = new ArrayList<>();
+        for (var instance : offer) {
+            names.add(net.minecraft.world.item.enchantment.Enchantment.getFullname(instance.enchantment(),
+                instance.level()).getString());
+        }
+        int nameWidth = FIGURE_RIGHT - this.font.width(price) - AltarLayout.SEPARATOR_GAP
+            - (CANDIDATE_X + CANDIDATE_INSET);
+        graphics.text(this.font, this.fitText(String.join(", ", names), nameWidth),
+            CANDIDATE_X + CANDIDATE_INSET, y + 2, affordable ? TEXT : TEXT_ABSENT);
+
+        // The premium's reason, so a player paying five levels knows what would have made it three. The fourth
+        // offer's line says what it is instead: a rite at the altar, which the others are not.
+        if (fourth && !premium) {
+            graphics.text(this.font, this.fitText(Component.translatable(
+                    "gui.aetherial.altar.enchanting.rite_hint").getString(),
+                    FIGURE_RIGHT - CANDIDATE_X - CANDIDATE_INSET),
+                CANDIDATE_X + CANDIDATE_INSET, y + 11, TEXT_ABSENT);
+        }
+        if (premium) {
+            graphics.text(this.font, this.fitText(Component.translatable(
+                    "gui.aetherial.altar.enchanting.premium", cost, slot + 1).getString(),
+                    FIGURE_RIGHT - CANDIDATE_X - CANDIDATE_INSET),
+                CANDIDATE_X + CANDIDATE_INSET, y + 11, TEXT_ABSENT);
+        }
+
+        if (hovered) {
+            List<Component> lines = new ArrayList<>();
+            for (var instance : offer) {
+                lines.add(net.minecraft.world.item.enchantment.Enchantment.getFullname(instance.enchantment(),
+                    instance.level()));
+            }
+            lines.add(price);
+            graphics.setComponentTooltipForNextFrame(this.font, lines, mouseX, mouseY);
         }
     }
 
@@ -1018,6 +1193,17 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 + verdict.name().toLowerCase(Locale.ROOT)).getString();
             graphics.text(this.font, this.fitText(refusal, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
                 AltarLayout.LEFT_MARGIN, 149, 0xFFFFA998);
+        } else if (AeSealStrip.sealWouldStrip(this.player.level().registryAccess(), this.menu.input(), selected,
+                this.inscriptionLevel)) {
+            // Still-open 27: the seal takes Mending with it. Said before the commit, on the line a refusal would
+            // use, because an enchantment leaving the item is exactly the kind of thing a player must not find
+            // out about afterwards -- and which of the two outcomes it is depends on the shelves.
+            String note = Component.translatable(
+                aetherial.enchant.MendingFiling.atSeal(this.menu.blankBooks(), this.libraryRoom()).files()
+                    ? "gui.aetherial.altar.inscription.seal_files_mending"
+                    : "gui.aetherial.altar.inscription.seal_owes_mending").getString();
+            graphics.text(this.font, this.fitText(note, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
+                AltarLayout.LEFT_MARGIN, 149, 0xFF000000 | AeColours.AETHERIAL);
         }
     }
 
@@ -1193,9 +1379,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractSelectionDiamond(graphics, CANDIDATE_X + CANDIDATE_INSET, y + 1, ticked, hovered);
         }
 
+        boolean owed = AeSealStrip.isOwed(this.menu.input(), candidate.enchantment());
         Component right;
         if (locked) {
             right = Component.translatable("gui.aetherial.altar.curse_locked");
+        } else if (owed) {
+            right = Component.translatable("gui.aetherial.altar.row_owed");
         } else if (candidate.curse()) {
             // The row names the fate it is set to, which is what keeps the three-state click legible: a control
             // whose state a player cannot read is a control they will click past.
@@ -1231,7 +1420,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // figure is not the one above it", which is the whole of what a player needs to notice before they
         // gamble. AeColours is the single home for that value -- still-open 24.
         this.extractFigure(graphics, right, y + 1,
-            candidate.takeable() ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
+            candidate.takeable() && !owed ? TEXT_ABSENT : 0xFF000000 | AeColours.AETHERIAL);
     }
 
     /** The selector itself is a rhombus; a tick inside it shows the selected state. */
@@ -1268,6 +1457,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
+        if (this.isOwedFiling()) {
+            var owed = this.owedVerdict();
+            this.extractActionText(graphics, Component.translatable(owed.files()
+                    ? "gui.aetherial.altar.owed_price" : owed.messageKey()),
+                y, owed.files() ? 0xFF000000 | AeColours.AETHERIAL : TEXT_ABSENT);
+            return;
+        }
         if (this.isPurge()) {
             this.extractPurgePriceOrRefusal(graphics, y);
             return;

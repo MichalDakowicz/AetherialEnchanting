@@ -96,7 +96,11 @@ public class AeBlockTagsProvider extends BlockTagsProvider {
                 .add(key(Blocks.MEDIUM_AMETHYST_BUD))
                 .add(key(Blocks.SMALL_AMETHYST_BUD))
                 .addTag(BlockTags.CANDLES)
-                .addTag(BlockTags.LANTERNS);
+                .addTag(BlockTags.LANTERNS)
+                // Vanilla's bookshelves, by vanilla's own tag for "adds power to an enchanting table" -- the
+                // user's answer: they count toward rituals as ambience, better odds and nothing unlocked, and so
+                // they also feed the enchanting page's power at a bookshelf's worth each.
+                .addTag(BlockTags.ENCHANTMENT_POWER_PROVIDER);
     }
 
     /** {@code TagAppender#add} takes a {@code ResourceKey}, not the block — §12 of the workspace API notes. */

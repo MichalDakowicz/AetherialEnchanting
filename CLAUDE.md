@@ -226,8 +226,8 @@ overturned — that one was inferred, this one is a sentence §5 contains.
 success consumes the book and returns the enchanted transport book, while failure keeps the stake and the
 blank. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry.
 
-**Failure is told rather than shown, and that is labelled a placeholder.** §3 wants the screen to close and the
-ritual to play out in the world; none of that exists, and the alternative to an action-bar line is silence.
+**Failure is shown in the world now, and still told on the action bar** — §3's staging replaced the
+placeholder, see below; the line stays because nothing of the staging has been seen in a client.
 Eight gametests, **each falsified** — every gate removed in turn fails exactly its own case — and **one was
 rewritten because the falsification caught it passing for the wrong reason**: the mixed-selection case fed the
 verdict a list already filtered to over-cap rows, so it could never have held the ordinary one it existed to
@@ -556,7 +556,22 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary books, ritual stock and scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
 | `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
 | `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
-| `block/AltarBlockEntity.java` | The altar's cached view of its room and persistent worked item/view state. **Not a ticker** — the javadoc says why. |
+| `block/AltarBlockEntity.java` | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save. |
+| `enchant/MendingFiling.java` | When the seal's Mending can reach a shelf: a book at the seal, a stone and a book for the free removal. **Game-free and unit-tested.** |
+| `enchant/AeSealStrip.java` | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes. |
+| `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
+| `enchant/EnchantingTab.java` | The enchanting page's rules: room power from weighted roles, the premium price, the reroll. **Game-free and unit-tested.** The **one home** for the weights. |
+| `enchant/AeEnchantingTable.java` | Vanilla's own offer functions, in vanilla's order. **Both sides call `offer`** — the client draws every enchantment from the synced seed and cost. |
+| `ritual/EnchantingRite.java` | The fourth offer as a quick rite: levels as points, essence and lapis in instalments, the offer fixed at the commit, stopped by losing its Brazier. |
+| `gametest/EnchantingTabTests.java` | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience, and the fourth offer: needs a Brazier, is a rite that costs essence, stops without its Brazier, borrows at most one level. Eleven cases, each falsified. |
+| `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
+| `ritual/RitualCost.java` | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here. |
+| `ritual/RitualInterruption.java` | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones. |
+| `ritual/AltarRite.java` | One operation cut at its joints: revalidate, consume, complete. Revalidation **is** the operation's own verdict, with what was paid credited back. |
+| `ritual/ActiveRitual.java` | A ritual in progress — the checkpoint order is the correctness. **Never saved.** |
+| `ritual/ExtractionRite.java` `OverCapRite.java` `CurseRite.java` `InscriptionRite.java` | The four operations as rites. The two gambles fix their odds at the commit. |
+| `ritual/RitualParty.java` / `AeRitualParty.java` | Who pays, receives and is told — found again **by id** at every checkpoint. A seam, for the `Purse` reason. |
+| `gametest/RitualStagingTests.java` | Pays as it goes, stops on a removed component or a broken altar, completes on an exact balance, draws offerings gradually. Seven cases, **each falsified**. |
 | `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
 | `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
 | `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
@@ -565,9 +580,52 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
 | `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
 
+**And the altar has an enchanting page** (§17, 2026-09-24): vanilla's table, with the room as its bookshelves.
+Vanilla's own `getEnchantmentCost` and `selectEnchantment` in vanilla's order, from the player's own seed — so an
+offer is one the table would have made. **No level requirement, a two-level premium instead** (top offer 3 at level
+30, 5 below), a **3-lapis reroll** that moves the seed as enchanting does, lapis from a well that **falls back to
+ritual storage**, and **every enchantment an offer gives is shown**. Power is 0 to 15 from **weighted roles** — a
+vanilla bookshelf one, the mod's blocks two or three — and **vanilla bookshelves are now ambience**, by
+`#minecraft:enchantment_power_provider`, so they help rituals too. Only costs and the seed are synced (the seed in
+two halves: a data slot is a `short`); the client computes the lists with the server's function. **A fourth offer**,
+the altar's own: rolled as if past fifteen bookshelves (a full room asks 40), it **can raise one enchantment a level
+past the cap**, needs a Brazier, costs 4 levels + 4 lapis on the same premium rule **plus essence**, and plays out
+as a **quick staged rite** (`EnchantingRite`, two seconds) — the user's answers. The first three stay instant, like
+the table. The lapis well now lives in the altar so the rite can draw on it after the screen closes. The tab icon
+is a placeholder.
+
+**And the seal takes Mending with it** — still-open 27, answered branch by branch by the user (2026-09-24).
+Only on the step that writes the seal, never on the steps below it. With room, Mending is filed into the shelves
+there and then, **spending a blank book**; without room or a book, it **stays on the item, owed and inactive** —
+inactive by construction, since vanilla's Mending only repairs a damaged item and an unbreakable one never is —
+and comes off later **for free** (no essence, no experience) from a zero-cost row in the Extraction tab, into a
+shelf. **The free removal needs an Unbinding Stone and a blank book** — the user's correction to a first version
+that asked for neither; `MendingFiling` holds both rules, game-free. **Owed is derived, never stored**: sealed by
+the altar and still carrying Mending. The removal is instant (nothing to stage: no price, no roll). **Files, then
+spends the book, then removes**, so a shelf or a book that vanished in between can never lose it. The Inscription page says which of the two will happen before the commit. Seven
+gametests, each falsified; the menu case uses `makeMockServerPlayerInLevel`, deprecated for removal at 26.2, because
+the path ends in an action-bar line a connectionless mock cannot be sent.
+
+**And §3's staging is built, for all four operations** (2026-09-24): a commit closes the screen and the ritual
+plays out at the altar over seconds, server-authoritative, with the client drawing it from one synced start tick.
+The three answers are the user's — **the price is paid in instalments**, **an interruption refunds what was not
+yet used**, and **only breaking the altar or removing a required component interrupts** (not walking away, not
+taking damage). **Nothing refunds anything**: what was not yet used was never taken, which is why instalments beat
+taking the price up front and handing back a remainder — a refund path has to run on every way a ritual can end,
+including a chunk unloading, and an untaken instalment cannot fail to come back. **"Required" is the operation's
+own verdict, asked again every checkpoint against a fresh scan** with what was paid credited back to the pockets
+and the pedestals — so there is no second list of what counts, and the exact-balance gametest is the one that
+proves the credit. Every operation's `perform` was split into the payment and a `complete`, so the instant path
+the older suites test is the same verdict and the same write the ritual runs. **The two gambles roll at the end
+against odds fixed at the commit.** The curse's shelf is no longer reserved before the stake: that guard was
+unreachable on one tick and became a duplication hazard over several (a broken shelf would drop the reserved
+curse as a book while it was still on the helmet). **Ambience does not make rituals faster yet** — still-open 15.
+**Nothing of the staging has been seen in a client**: the rise and spin, the light streams, the end bursts.
+
 Also **the altar as a real block**, which is what §2 said was missing: `AltarScan` could survey a room from the
 day it was written and had **no caller**, because the spec requires the aggregate to be cached and there was
-nowhere to keep a cache. There is now — `AltarBlockEntity`. **It does not tick and it saves nothing**: a survey
+nowhere to keep a cache. There is now — `AltarBlockEntity`. **It saves nothing it can derive**, and it ticks only
+to run a §3 ritual (an idle altar's tick returns on its first line — see below): a survey
 is derived from blocks that are themselves saved, so persisting it would be persisting a cache, and a cache
 restored from disk is one that can be wrong at the worst moment.
 
