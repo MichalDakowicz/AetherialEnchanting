@@ -25,13 +25,13 @@ class ExtractionVerdictTest {
     private static ExtractionVerdict decide(boolean hasItem, int carried, int takeable, int chosen,
                                             boolean chosenCursed, boolean chosenOverCap,
                                             boolean carriedCursed, boolean carriedOverCap,
-                                            int allowance, int libraryFree,
+                                            int allowance, int blankBooks,
                                             int essence, int essenceCost,
                                             int experience, int experienceCost) {
         return ExtractionVerdict.decide(hasItem,
                 new ExtractionVerdict.Choice(carried, takeable, chosen,
                         chosenCursed, chosenOverCap, carriedCursed, carriedOverCap),
-                allowance, libraryFree,
+                allowance, blankBooks,
                 new ExtractionVerdict.Price(essence, essenceCost, experience, experienceCost));
     }
 
@@ -45,7 +45,7 @@ class ExtractionVerdictTest {
     void allowsTheOrdinaryCase() {
         assertEquals(ExtractionVerdict.ALLOWED, ready());
         assertTrue(ready().allowed());
-        assertFalse(ExtractionVerdict.LIBRARY_FULL.allowed());
+        assertFalse(ExtractionVerdict.NEEDS_BLANK_BOOKS.allowed());
     }
 
     @Nested
@@ -136,12 +136,12 @@ class ExtractionVerdictTest {
         }
 
         @Test
-        @DisplayName("a full library is named before the player is told to untick something")
-        void libraryFullBeatsTooMany() {
+        @DisplayName("missing blank books are named before the player is told to untick something")
+        void missingBooksBeatTooMany() {
             // The case this whole ordering exists for. Unticking cannot fix a library with no room in it, and
             // offering it as the fix is the same mistake as telling someone to build a Brazier that would not
             // have helped.
-            assertEquals(ExtractionVerdict.LIBRARY_FULL,
+            assertEquals(ExtractionVerdict.NEEDS_BLANK_BOOKS,
                     decide(true, 3, 3, 3, false, false, false, false, 1, 0, 100, 10, 1000, 100));
         }
 

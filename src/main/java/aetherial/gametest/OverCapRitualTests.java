@@ -17,11 +17,11 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.AeOverCapExtraction;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.OverCapVerdict;
-import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
 import aetherial.ritual.AeRitualDice;
 
@@ -87,9 +87,11 @@ public final class OverCapRitualTests {
             helper.fail(Component.literal("the over-cap level is still on the sword"));
         }
 
-        // Lossless, which is section 5's first decision: a VI goes into the library as a VI and not as a V.
-        if (altar.library(level).count(new LibraryEntry("minecraft:sharpness", 6)) != 1) {
-            helper.fail(Component.literal("the shelf did not receive the VI: " + altar.library(level)));
+        if (altar.blankBooks(level) != 15) {
+            helper.fail(Component.literal("the ritual did not consume exactly one ordinary book"));
+        }
+        if (!altar.library(level).isEmpty()) {
+            helper.fail(Component.literal("the ritual filed directly instead of returning a transport book"));
         }
         helper.succeed();
     }
@@ -164,6 +166,9 @@ public final class OverCapRitualTests {
         }
         if (!altar.library(level).isEmpty()) {
             helper.fail(Component.literal("a failed ritual filed it anyway: " + altar.library(level)));
+        }
+        if (altar.blankBooks(level) != 16) {
+            helper.fail(Component.literal("a failed ritual consumed its blank book"));
         }
         helper.succeed();
     }
@@ -354,6 +359,9 @@ public final class OverCapRitualTests {
         for (int i = 0; i < braziers; i++) {
             helper.setBlock(at.offset(0, 2 + i, 0), AeBlocks.BRAZIER.get());
         }
+        BlockPos storagePos = at.offset(-2, 0, 0);
+        helper.setBlock(storagePos, AeBlocks.BOOK_STORAGE.get());
+        helper.getBlockEntity(storagePos, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, 16));
         return helper.getBlockEntity(at, AltarBlockEntity.class);
     }
 

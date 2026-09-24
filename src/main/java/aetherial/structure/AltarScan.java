@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import aetherial.registry.AeBlockTags;
 
@@ -109,6 +110,18 @@ public final class AltarScan {
                 // Immutable: betweenClosed hands out one mutable cursor and reuses it, so every position in
                 // this list would otherwise be the last one the loop touched. That bug does not throw -- it
                 // makes every shelf in the room look like the same shelf.
+                found.add(pos.immutable());
+            }
+        }
+        return found;
+    }
+
+    /** Every position within reach holding this exact auxiliary block. */
+    public static List<BlockPos> blocksOf(LevelReader level, BlockPos altar, Block block) {
+        List<BlockPos> found = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(altar.offset(-RADIUS, -RADIUS, -RADIUS),
+                                                   altar.offset(RADIUS, RADIUS, RADIUS))) {
+            if (!pos.equals(altar) && level.getBlockState(pos).is(block)) {
                 found.add(pos.immutable());
             }
         }

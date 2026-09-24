@@ -1,11 +1,25 @@
 package aetherial.gametest;
 
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.ShelfBlockEntity;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
@@ -40,6 +54,8 @@ public final class LibraryRoomTests {
         AeGameTest.register(event, "library_room_adds_its_shelves_up", LibraryRoomTests::addsShelvesUp);
         AeGameTest.register(event, "library_room_without_shelves_refuses", LibraryRoomTests::refusesWithoutShelves);
         AeGameTest.register(event, "library_room_book_stays_with_its_shelf", LibraryRoomTests::bookStaysWithShelf);
+        AeGameTest.register(event, "library_room_breaking_shelf_drops_stored_books",
+            LibraryRoomTests::breakingShelfDropsBooks);
     }
 
     /** A book filed at the altar ends up on a shelf, and the altar can see it again. */
@@ -114,6 +130,35 @@ public final class LibraryRoomTests {
 
         if (holding != 1) {
             helper.fail(Component.literal("one book is on " + holding + " shelves rather than exactly 1"));
+        }
+        helper.succeed();
+    }
+
+    /** Mining storage must never silently delete the enchantments it held. */
+    private static void breakingShelfDropsBooks(GameTestHelper helper) {
+        BlockPos relative = new BlockPos(2, 1, 1);
+        BlockPos absolute = helper.absolutePos(relative);
+        helper.setBlock(relative, AeBlocks.SHELF.get());
+        ShelfBlockEntity shelf = helper.getBlockEntity(relative, ShelfBlockEntity.class);
+        LibraryEntry sharpnessThree = new LibraryEntry("minecraft:sharpness", 3);
+        shelf.setLibrary(Library.of(java.util.Map.of(sharpnessThree, 2)));
+
+        ServerLevel level = helper.getLevel();
+        Block.dropResources(level.getBlockState(absolute), level, absolute, shelf, null, ItemStack.EMPTY);
+        level.removeBlock(absolute, false);
+
+        Holder<Enchantment> sharpness = level.registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        List<ItemEntity> bookDrops = level.getEntitiesOfClass(ItemEntity.class,
+            new AABB(absolute).inflate(1.0), entity -> entity.getItem().is(Items.ENCHANTED_BOOK));
+        int copies = bookDrops.stream()
+            .map(ItemEntity::getItem)
+            .mapToInt(stack -> EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(sharpness) == 3
+                ? stack.getCount() : 0)
+            .sum();
+        if (copies != 2) {
+            helper.fail(Component.literal("breaking the shelf dropped " + copies
+                + " Sharpness III books rather than 2"));
         }
         helper.succeed();
     }

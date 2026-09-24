@@ -16,11 +16,11 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.AltarBlockEntity;
+import aetherial.block.BookStorageBlockEntity;
 import aetherial.extract.AeExtraction;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.Purse;
-import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
 
 /**
@@ -74,8 +74,11 @@ public final class ExtractionTests {
         if (!sword.getEnchantments().isEmpty()) {
             helper.fail(Component.literal("the enchantment is still on the sword"));
         }
-        if (altar.library(level).count(new LibraryEntry("minecraft:sharpness", 3)) != 1) {
-            helper.fail(Component.literal("the shelf did not receive it: " + altar.library(level)));
+        if (altar.blankBooks(level) != 15) {
+            helper.fail(Component.literal("extraction did not consume exactly one ordinary book"));
+        }
+        if (!altar.library(level).isEmpty()) {
+            helper.fail(Component.literal("extraction filed directly instead of returning a transport book"));
         }
         helper.succeed();
     }
@@ -253,6 +256,9 @@ public final class ExtractionTests {
         for (int i = 0; i < shelves; i++) {
             helper.setBlock(at.offset(0, 0, 2 + i), AeBlocks.SHELF.get());
         }
+        BlockPos storagePos = at.offset(-2, 0, 0);
+        helper.setBlock(storagePos, AeBlocks.BOOK_STORAGE.get());
+        helper.getBlockEntity(storagePos, BookStorageBlockEntity.class).insert(new ItemStack(Items.BOOK, 16));
 
         // 26.2 takes the expected class: getBlockEntity(BlockPos, Class<T>), and throws rather than returning
         // null when it is not there. So there is nothing to null-check and nothing to fail() over.

@@ -114,13 +114,11 @@ public enum OverCapVerdict {
     NEEDS_MORE_BRAZIERS,
 
     /**
-     * The library has no room for what would come off.
+     * No ordinary book is available to hold what would come off.
      *
-     * <p>Asked even though the ritual may fail, and that is deliberate: a player who paid a ritual price and
-     * won the roll must never then be told the shelves are full. Section 4 is explicit that a full library
-     * refuses rather than overflows, so the refusal has to happen before the stake is placed.
+     * <p>Asked even though the ritual may fail so a winning roll can always produce its transport book.
      */
-    LIBRARY_FULL,
+    NEEDS_BLANK_BOOK,
 
     /** Not enough essence. Section 5's price, half of it — and here it is the stake, not the fee. */
     NOT_ENOUGH_ESSENCE,
@@ -172,10 +170,10 @@ public enum OverCapVerdict {
      * @param allowance    ordinary extraction's batch figure, used here only as a presence test — see
      *                     {@link #ONE_AT_A_TIME} for why the count itself buys nothing.
      * @param brazierReach whole steps of the Brazier role, from {@code RoomSurvey.steps}.
-     * @param libraryFree  how many more books the room's shelves can hold.
+     * @param blankBooks   how many ordinary books the room can turn into transport books.
      */
     public static OverCapVerdict decide(boolean hasItem, Choice choice, int allowance, int brazierReach,
-                                        int libraryFree, Price price) {
+                                        int blankBooks, Price price) {
         if (!hasItem) {
             return NOTHING_IN_SLOT;
         }
@@ -200,8 +198,8 @@ public enum OverCapVerdict {
         if (choice.deepestChosen() > brazierReach) {
             return NEEDS_MORE_BRAZIERS;
         }
-        if (libraryFree <= 0) {
-            return LIBRARY_FULL;
+        if (blankBooks <= 0) {
+            return NEEDS_BLANK_BOOK;
         }
         if (!price.canAffordEssence()) {
             return NOT_ENOUGH_ESSENCE;

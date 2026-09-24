@@ -83,6 +83,9 @@ public enum CurseVerdict {
     /** The library has nowhere to put it, and the player asked for it to be moved rather than destroyed. */
     LIBRARY_FULL,
 
+    /** A book fate was chosen, but no ordinary book is available in the room's book storage. */
+    NEEDS_BLANK_BOOK,
+
     /** Not enough essence. Section 6's price, half of it — and a stake, since a failure keeps it. */
     NOT_ENOUGH_ESSENCE,
 
@@ -131,7 +134,7 @@ public enum CurseVerdict {
      * @param libraryFree  how many more books the room's shelves can hold.
      */
     public static CurseVerdict decide(boolean hasItem, Choice choice, CurseFate fate, int obeliskSteps,
-                                      int libraryFree, Price price) {
+                                      int libraryFree, int blankBooks, Price price) {
         if (!hasItem) {
             return NOTHING_IN_SLOT;
         }
@@ -155,6 +158,9 @@ public enum CurseVerdict {
         }
         if (fate.needsLibrarySpace() && libraryFree <= 0) {
             return LIBRARY_FULL;
+        }
+        if (fate == CurseFate.TO_BOOK && blankBooks <= 0) {
+            return NEEDS_BLANK_BOOK;
         }
         if (!price.canAffordEssence()) {
             return NOT_ENOUGH_ESSENCE;

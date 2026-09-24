@@ -15,15 +15,12 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.enchant.OverCap;
-import aetherial.library.AeLibrary;
-import aetherial.library.Library;
-import aetherial.library.LibraryEntry;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
 /**
- * Section 5's extraction, as it happens in a world: enchantments come off an item and go into the library, and
- * the player pays in essence and experience.
+ * Section 5's extraction, as it happens in a world: enchantments come off an item onto physical enchanted
+ * books, and the player pays in essence and experience.
  *
  * <p><b>Lossless, and that is the whole of section 5's first decision.</b> What comes off is exactly what was
  * on — same enchantment, same level — because lossy extraction reads as punitive and players respond by never
@@ -138,12 +135,11 @@ public final class AeExtraction {
      */
     public static ExtractionVerdict verdict(ServerLevel level, AltarBlockEntity altar, Purse purse,
                                             ItemStack stack, List<Candidate> chosen) {
-        Library library = altar.library(level);
         return ExtractionVerdict.decide(
             !stack.isEmpty(),
             choiceOf(candidates(stack), chosen),
             allowance(altar.survey(level)),
-            Math.max(0, altar.libraryCapacity(level) - library.size()),
+            altar.blankBooks(level),
             priceOf(purse, chosen));
     }
 
@@ -178,11 +174,8 @@ public final class AeExtraction {
      * Does it, or says why it did not. The stack is modified in place when the answer is
      * {@link ExtractionVerdict#ALLOWED}, and is untouched otherwise.
      *
-     * <p><b>The library is filed before the item is stripped</b>, and the order matters for the one case that
-     * can still fail after the verdict passed: {@code AltarBlockEntity.file} refuses when the shelves are full,
-     * and a room can be a shelf short of what the count said if two players are at two altars sharing one room.
-     * Filing first means such a refusal costs the player nothing — the enchantment is still on their item, and
-     * the price has not moved.
+     * <p>Each selected enchantment consumes one ordinary book from nearby book storage. The resulting enchanted
+     * books are handed to the player by the menu; shelf filing is a separate, explicit Shift-right-click.
      */
     public static ExtractionVerdict perform(ServerLevel level, AltarBlockEntity altar, Purse purse,
                                             ItemStack stack, List<Candidate> chosen) {
@@ -195,26 +188,20 @@ public final class AeExtraction {
         int essenceCost = ExtractionCost.essenceForAll(levels);
         int experienceCost = ExtractionCost.experienceForAll(levels);
 
-        List<LibraryEntry> filed = new ArrayList<>(chosen.size());
-        for (Candidate candidate : chosen) {
-            LibraryEntry entry = AeLibrary.entryOf(candidate.enchantment(), candidate.level());
-            if (!altar.file(level, entry)) {
-                // Everything already filed goes back out. A partial ritual would be section 5's one forbidden
-                // outcome -- substance created or destroyed without anyone paying for it (section 6) -- and a
-                // player who watched two of their four enchantments vanish into a full library would be right
-                // to call it a bug.
-                filed.forEach(done -> altar.take(level, done));
-                return ExtractionVerdict.LIBRARY_FULL;
-            }
-            filed.add(entry);
+        // Recheck the mutable room resource immediately before taking payment. A second altar may have used a
+        // book after the screen rendered its snapshot; that must be a free refusal, not a paid surprise.
+        if (altar.blankBooks(level) < chosen.size()) {
+            return ExtractionVerdict.NEEDS_BLANK_BOOKS;
         }
 
         // Both halves of the price, atomically, and only now. The purse can still say no even though the
         // verdict said yes -- the balance it read is a moment old, and a tick of essence drain between the two
         // is cheap to imagine. Paying for nothing is the one outcome this whole ordering exists to prevent.
         if (!purse.take(essenceCost, experienceCost)) {
-            filed.forEach(done -> altar.take(level, done));
             return ExtractionVerdict.NOT_ENOUGH_ESSENCE;
+        }
+        if (!altar.consumeBlankBooks(level, chosen.size())) {
+            throw new IllegalStateException("blank books disappeared during one extraction");
         }
 
         Set<Holder<Enchantment>> taken = Set.copyOf(chosen.stream().map(Candidate::enchantment).toList());

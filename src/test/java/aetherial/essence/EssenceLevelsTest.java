@@ -216,6 +216,16 @@ class EssenceLevelsTest {
     }
 
     @Test
+    @DisplayName("rounds a required balance up to the first whole level that can pay it")
+    void requiredLevelIsACeiling() {
+        assertEquals(0, EssenceLevels.levelRequiredFor(0));
+        assertEquals(1, EssenceLevels.levelRequiredFor(1));
+        assertEquals(1, EssenceLevels.levelRequiredFor(7), "an exact boundary stays exact");
+        assertEquals(2, EssenceLevels.levelRequiredFor(8), "one point past it needs the next level");
+        assertEquals(31, EssenceLevels.levelRequiredFor(1507));
+    }
+
+    @Test
     @DisplayName("measures the drop in the player's own level, not the size of the price")
     void itIsAFactAboutThePlayerNotThePrice() {
         // levelFor(cost) is a fact about the number; levelsToSpend is a fact about this player paying it. The

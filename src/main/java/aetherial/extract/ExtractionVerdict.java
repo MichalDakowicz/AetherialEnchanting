@@ -1,7 +1,7 @@
 package aetherial.extract;
 
 /**
- * Whether the altar will pull the chosen enchantments off an item and into the library, and — when it will not
+ * Whether the altar will pull the chosen enchantments off an item onto transport books, and — when it will not
  * — <b>which</b> reason the player is told.
  *
  * <p>Shaped after {@link aetherial.enchant.UpgradeVerdict} and for its reasons: a GUI cannot show a
@@ -23,10 +23,8 @@ package aetherial.extract;
  *       curse has a different door — section 6's forced removal, which is a paid operation that can fail — and
  *       an over-cap level has yet another. Naming the curse first matters because a curse is the one a player
  *       is most likely to have ticked by accident, having selected everything on a found item.
- *   <li><b>{@link #LIBRARY_FULL} before {@link #TOO_MANY_CHOSEN}.</b> Unticking is the fix for the second and
- *       cannot possibly be the fix for the first, so offering it when the library has no room at all is the
- *       same mistake as telling someone to build a Brazier that would not have helped. {@code TOO_MANY_CHOSEN}
- *       is therefore only ever reported when trimming the selection would actually work.
+ *   <li><b>{@link #NEEDS_BLANK_BOOKS} before {@link #TOO_MANY_CHOSEN}.</b> Unticking is the fix for the second
+ *       only when at least one book is available. With none, the useful answer is to stock a book store.
  * </ul>
  *
  * <p>Game-free and unit-tested, per the workspace rule.
@@ -90,16 +88,12 @@ public enum ExtractionVerdict {
     NEEDS_UNBINDING_STONE,
 
     /**
-     * The library cannot take a single one of them.
-     *
-     * <p>Shelves hold books and the room is out of space. Nothing is destroyed and nothing is dropped — section
-     * 4 is explicit that a full library refuses rather than overflows — so the altar refuses too, and says so
-     * before it offers a fix that would not work.
+     * Book Storage cannot supply a single ordinary book.
      */
-    LIBRARY_FULL,
+    NEEDS_BLANK_BOOKS,
 
     /**
-     * More enchantments are ticked than this room can pull in one ritual, or than the library has room for.
+     * More enchantments are ticked than this room can pull in one ritual, or than Book Storage can supply.
      *
      * <p>The one refusal on this list a player fixes without leaving the screen, which is why it is reported
      * only when that is true — see the class javadoc.
@@ -166,9 +160,9 @@ public enum ExtractionVerdict {
      *
      * @param hasItem     whether the altar's slot holds anything.
      * @param allowance   enchantments per ritual, from the room's Unbinding Stones. Zero means none.
-     * @param libraryFree how many more books the room's shelves can hold.
+     * @param blankBooks  how many ordinary books the room can turn into transport books.
      */
-    public static ExtractionVerdict decide(boolean hasItem, Choice choice, int allowance, int libraryFree,
+    public static ExtractionVerdict decide(boolean hasItem, Choice choice, int allowance, int blankBooks,
                                            Price price) {
         if (!hasItem) {
             return NOTHING_IN_SLOT;
@@ -201,10 +195,10 @@ public enum ExtractionVerdict {
         if (allowance <= 0) {
             return NEEDS_UNBINDING_STONE;
         }
-        if (libraryFree <= 0) {
-            return LIBRARY_FULL;
+        if (blankBooks <= 0) {
+            return NEEDS_BLANK_BOOKS;
         }
-        if (choice.chosen() > Math.min(allowance, libraryFree)) {
+        if (choice.chosen() > Math.min(allowance, blankBooks)) {
             return TOO_MANY_CHOSEN;
         }
         if (!price.canAffordEssence()) {

@@ -49,7 +49,9 @@ import aetherial.extract.ExperiencePoints;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.OverCapVerdict;
+import aetherial.library.AeLibrary;
 import aetherial.library.Library;
+import aetherial.library.LibraryEntry;
 import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarMenu;
 import aetherial.ritual.RitualRisk;
@@ -57,7 +59,7 @@ import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
 /**
- * The altar's screen: the room, extraction and Inscription, on three pages.
+ * The altar's screen: the room, book storage, extraction and Inscription, on four pages.
  *
  * <p><b>Tabbed pages because the room and rituals do not fit together in 240 pixels.</b> {@link AltarLayout} carries that
  * arithmetic, and the first version of this screen was half again too tall for any scaled window. The tab strip
@@ -140,12 +142,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private final Player player;
 
     /**
-     * Which page is showing. Client-side, and not remembered between openings.
-     *
-     * <p>Opens on the room, deliberately: §2 calls the structure feedback the mandatory half, and a player who
-     * opens a bare altar has nothing to extract and everything to build.
+     * Which page is showing. Applied locally first for an immediate tab change, then saved on the altar by the
+     * menu button packet so this particular altar reopens where its last visitor left it.
      */
-    private AltarLayout.Page page = AltarLayout.Page.ROOM;
+    private AltarLayout.Page page;
 
     /**
      * Which rows are ticked, one bit per candidate.
@@ -173,12 +173,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     private @Nullable Button commit;
     private @Nullable Button inscriptionCommit;
+    private @Nullable Button prepareOfferings;
     private @Nullable Button sourceButton;
     private @Nullable Button minusButton;
     private @Nullable Button plusButton;
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
+    private int storageScroll;
     private int inscriptionIndex = -1;
     private int inscriptionLevel = 1;
     private AeInscription.Source inscriptionSource = AeInscription.Source.CRAFT;
@@ -196,6 +198,17 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     public AltarScreen(AltarMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, AltarLayout.PANEL_WIDTH, AltarLayout.height(ROLES));
         this.player = inventory.player;
+        this.page = menu.openingViewState().page();
+        this.inscriptionLevel = menu.openingViewState().level();
+        this.inscriptionSource = menu.openingViewState().source();
+        String savedEnchantment = menu.openingViewState().enchantmentId();
+        for (int index = 0; index < menu.inscriptionCatalog().size(); index++) {
+            String id = menu.inscriptionCatalog().get(index).unwrapKey().orElseThrow().identifier().toString();
+            if (id.equals(savedEnchantment)) {
+                this.inscriptionIndex = index;
+                break;
+            }
+        }
     }
 
     /** Keep the inscription list and detail column in the same proportions inside the wider altar chamber. */
@@ -238,6 +251,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.topPos + 45, inscriptionX(267) - inscriptionX(181), 14, Component.empty(), button -> {
                 this.inscriptionSource = this.inscriptionSource == AeInscription.Source.CRAFT
                     ? AeInscription.Source.LIBRARY : AeInscription.Source.CRAFT;
+                this.saveInscriptionView();
                 this.refreshCommit();
             }, () -> false));
         this.minusButton = this.addRenderableWidget(new ArcaneButton(this.leftPos + inscriptionX(181),
@@ -253,11 +267,21 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
             Component.translatable("gui.aetherial.altar.inscription.commit"), button -> this.commitInscription(),
             () -> false));
+        this.prepareOfferings = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + inscriptionX(13), this.topPos + 113,
+            inscriptionX(166) - inscriptionX(13), 14,
+            Component.translatable("gui.aetherial.altar.inscription.prepare"),
+            button -> this.prepareOfferings(), () -> false));
         this.refreshCommit();
     }
 
     private void show(AltarLayout.Page tab) {
         this.page = tab;
+        this.menu.setPage(tab);
+        if (this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.pageStateButtonId(tab));
+        }
         this.suppressPageTooltip = true;
         this.refreshCommit();
     }
@@ -307,13 +331,29 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (selected == null) return;
         int ceiling = AeCeilings.ceilingFor(this.player.level().registryAccess(), selected);
         this.inscriptionLevel = Math.clamp(this.inscriptionLevel + step, 1, Math.min(255, ceiling));
+        this.saveInscriptionView();
         this.refreshCommit();
+    }
+
+    private void saveInscriptionView() {
+        if (this.inscriptionIndex >= 0 && this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.inscriptionStateButtonId(this.inscriptionIndex, this.inscriptionLevel,
+                    this.inscriptionSource));
+        }
     }
 
     private void commitInscription() {
         if (this.selectedInscription() != null && this.minecraft != null && this.minecraft.gameMode != null) {
             this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
                 AltarMenu.inscriptionButtonId(this.inscriptionIndex, this.inscriptionLevel, this.inscriptionSource));
+        }
+    }
+
+    private void prepareOfferings() {
+        if (this.selectedInscription() != null && this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                AltarMenu.prepareOfferingsButtonId(this.inscriptionIndex, this.inscriptionLevel));
         }
     }
 
@@ -333,8 +373,6 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         if (!ItemStack.matches(inWell, this.lastSeen)) {
             this.lastSeen = inWell.copy();
             this.selection = 0;
-            this.inscriptionIndex = -1;
-            this.inscriptionLevel = 1;
         }
         this.refreshCommit();
     }
@@ -386,6 +424,11 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.inscriptionCommit.active = selected != null
                 && this.menu.inscriptionVerdict(selected, this.inscriptionLevel,
                     this.inscriptionSource, this.player).allowed();
+        }
+        if (this.prepareOfferings != null) {
+            this.prepareOfferings.visible = inscription && selected != null
+                && this.inscriptionSource == AeInscription.Source.CRAFT;
+            this.prepareOfferings.active = selected != null && !this.menu.input().isEmpty();
         }
     }
 
@@ -461,6 +504,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.curseFate,
             room.steps(ComponentRole.WARDING_OBELISK),
             Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeCurseRemoval.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -475,13 +519,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private ExtractionVerdict verdict() {
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
         RoomSurvey room = this.menu.room();
-        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
 
         return ExtractionVerdict.decide(
             !this.menu.input().isEmpty(),
             AeExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
-            Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -496,14 +539,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private OverCapVerdict ritualVerdict() {
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
         RoomSurvey room = this.menu.room();
-        int capacity = room.capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
 
         return OverCapVerdict.decide(
             !this.menu.input().isEmpty(),
             AeOverCapExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            Math.max(0, capacity - this.menu.librarySize()),
+            this.menu.blankBooks(),
             AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -549,6 +591,25 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         this.pointerDown = true;
+        if (this.page == AltarLayout.Page.STORAGE && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            List<LibraryEntry> entries = this.menu.library().entries();
+            int scroll = Math.min(this.storageScroll, Math.max(0, entries.size() - 4));
+            for (int row = 0; row < 4 && scroll + row < entries.size(); row++) {
+                int y = this.topPos + 101 + row * AltarLayout.ROW_HEIGHT;
+                if (event.x() >= this.leftPos + AltarLayout.LEFT_MARGIN
+                        && event.x() < this.leftPos + FIGURE_RIGHT
+                        && event.y() >= y - 1 && event.y() < y + AltarLayout.ROW_HEIGHT - 1) {
+                    if (this.minecraft != null && this.minecraft.gameMode != null) {
+                        this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                            AltarMenu.withdrawBookButtonId(scroll + row));
+                        this.menu.removeFromLibrarySnapshot(entries.get(scroll + row));
+                        this.storageScroll = Math.min(this.storageScroll,
+                            Math.max(0, this.menu.library().distinct() - 4));
+                    }
+                    return true;
+                }
+            }
+        }
         if (this.page == AltarLayout.Page.INSCRIPTION) {
             List<Holder<Enchantment>> matches = this.matchingInscriptions();
             for (int row = 0; row < 4 && this.inscriptionScroll + row < matches.size(); row++) {
@@ -563,6 +624,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                             .getEnchantmentsForCrafting(this.menu.input()).getLevel(chosen) + 1);
                     this.inscriptionLevel = Math.min(this.inscriptionLevel,
                         AeCeilings.ceilingFor(this.player.level().registryAccess(), chosen));
+                    this.saveInscriptionView();
                     this.refreshCommit();
                     return true;
                 }
@@ -619,6 +681,14 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (this.page == AltarLayout.Page.STORAGE
+                && mouseX >= this.leftPos + AltarLayout.LEFT_MARGIN
+                && mouseX < this.leftPos + FIGURE_RIGHT
+                && mouseY >= this.topPos + 98 && mouseY < this.topPos + 146) {
+            this.storageScroll = Math.clamp(this.storageScroll - (int) Math.signum(deltaY),
+                0, Math.max(0, this.menu.library().distinct() - 4));
+            return true;
+        }
         if (this.page == AltarLayout.Page.INSCRIPTION && mouseX >= this.leftPos + inscriptionX(12)
                 && mouseX < this.leftPos + inscriptionX(168) && mouseY >= this.topPos + 62
                 && mouseY < this.topPos + 112) {
@@ -686,7 +756,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         // Every slot gets a well, the altar's and the player's alike. Drawn from the menu's own slot list
         // rather than from the layout, so a slot that moved and a well that did not is impossible.
         for (Slot slot : this.menu.slots) {
-            this.extractWell(graphics, left + slot.x - 1, top + slot.y - 1);
+            if (slot.isActive()) this.extractWell(graphics, left + slot.x - 1, top + slot.y - 1);
         }
     }
 
@@ -708,10 +778,91 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         if (this.page == AltarLayout.Page.ROOM) {
             this.extractRoom(graphics);
+        } else if (this.page == AltarLayout.Page.STORAGE) {
+            this.extractStorage(graphics, mouseX, mouseY);
         } else if (this.page == AltarLayout.Page.EXTRACTION) {
             this.extractRitual(graphics, mouseX, mouseY);
         } else {
             this.extractInscription(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** Nearby ordinary-book stock and every enchanted book held in the room's shelves. */
+    private void extractStorage(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int capacity = this.menu.room().capacity(ComponentRole.SHELF, Library.BOOKS_PER_SHELF);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.ordinary"),
+            AltarLayout.LEFT_MARGIN, 45, TEXT);
+        this.extractFigure(graphics,
+            Component.translatable("gui.aetherial.altar.storage.ordinary_count", this.menu.blankBooks()),
+            45, TEXT);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.enchanted"),
+            AltarLayout.LEFT_MARGIN, 57, TEXT);
+        this.extractFigure(graphics,
+            Component.translatable("gui.aetherial.altar.storage.enchanted_count",
+                this.menu.library().size(), capacity),
+            57, this.menu.library().isOverCapacity(capacity) ? 0xFFFF8E86 : TEXT);
+
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.recipe_items"),
+            AltarLayout.LEFT_MARGIN, 69, TEXT);
+        AeInscription.Offerings stock = this.menu.ritualStock();
+        this.extractStoredIngredient(graphics, new ItemStack(Items.LAPIS_LAZULI), stock.lapis(),
+            AltarLayout.LEFT_MARGIN, 78, mouseX, mouseY);
+        this.extractStoredIngredient(graphics, new ItemStack(Items.AMETHYST_SHARD), stock.amethyst(),
+            AltarLayout.LEFT_MARGIN + 70, 78, mouseX, mouseY);
+        this.extractStoredIngredient(graphics, new ItemStack(Items.DIAMOND), stock.diamonds(),
+            AltarLayout.LEFT_MARGIN + 140, 78, mouseX, mouseY);
+        this.extractStoredIngredient(graphics, new ItemStack(AeItems.AETHERIAL_TOME.get()), stock.tomes(),
+            AltarLayout.LEFT_MARGIN + 210, 78, mouseX, mouseY);
+
+        graphics.horizontalLine(AltarLayout.LEFT_MARGIN, FIGURE_RIGHT - 1, 96, SEPARATOR_DARK);
+        graphics.horizontalLine(AltarLayout.LEFT_MARGIN, FIGURE_RIGHT - 1, 97, SEPARATOR_LIGHT);
+
+        List<LibraryEntry> entries = this.menu.library().entries();
+        int scroll = Math.min(this.storageScroll, Math.max(0, entries.size() - 4));
+        if (entries.isEmpty()) {
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.empty"),
+                AltarLayout.LEFT_MARGIN, 103, TEXT_ABSENT);
+            return;
+        }
+        for (int row = 0; row < 4 && scroll + row < entries.size(); row++) {
+            LibraryEntry entry = entries.get(scroll + row);
+            int y = 101 + row * AltarLayout.ROW_HEIGHT;
+            boolean hovered = mouseX >= this.leftPos + AltarLayout.LEFT_MARGIN
+                && mouseX < this.leftPos + FIGURE_RIGHT
+                && mouseY >= this.topPos + y - 1
+                && mouseY < this.topPos + y + AltarLayout.ROW_HEIGHT - 1;
+            if (hovered) {
+                graphics.fill(AltarLayout.LEFT_MARGIN - 1, y - 1, FIGURE_RIGHT, y + 10, 0xFF503467);
+            }
+            Component name = AeLibrary.displayName(this.player.level().registryAccess(), entry);
+            graphics.text(this.font, this.fitText(name.getString(), 230),
+                AltarLayout.LEFT_MARGIN, y, hovered ? 0xFFFFD99D : TEXT);
+            this.extractFigure(graphics, Component.literal("×" + this.menu.library().count(entry)), y,
+                hovered ? 0xFFFFD99D : TEXT);
+            if (hovered) {
+                graphics.setComponentTooltipForNextFrame(this.font,
+                    List.of(Component.translatable("gui.aetherial.altar.storage.withdraw")), mouseX, mouseY);
+            }
+        }
+        if (entries.size() > 4) {
+            int trackTop = 101;
+            int trackHeight = 44;
+            int thumbHeight = Math.max(7, 4 * trackHeight / entries.size());
+            int thumbY = trackTop + scroll * (trackHeight - thumbHeight) / (entries.size() - 4);
+            graphics.fill(FIGURE_RIGHT - 3, trackTop, FIGURE_RIGHT - 1, trackTop + trackHeight,
+                0xFF3D2D53);
+            graphics.fill(FIGURE_RIGHT - 4, thumbY, FIGURE_RIGHT, thumbY + thumbHeight,
+                0xFFB982E8);
+        }
+    }
+
+    private void extractStoredIngredient(GuiGraphicsExtractor graphics, ItemStack stack, int count,
+                                         int x, int y, int mouseX, int mouseY) {
+        graphics.item(stack, x, y);
+        graphics.text(this.font, "×" + count, x + 16, y + 7, count > 0 ? TEXT : TEXT_ABSENT);
+        if (mouseX >= this.leftPos + x && mouseX < this.leftPos + x + 58
+                && mouseY >= this.topPos + y && mouseY < this.topPos + y + 16) {
+            graphics.setComponentTooltipForNextFrame(this.font, List.of(stack.getHoverName()), mouseX, mouseY);
         }
     }
 
@@ -801,13 +952,19 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 inscriptionX(181), 94, TEXT_ABSENT);
         }
 
-        String status = verdict.allowed()
-            ? Component.translatable("gui.aetherial.altar.inscription.price",
-                price == null ? 0 : price.essence(), price == null ? 0 : price.experience()).getString()
-            : Component.translatable("gui.aetherial.altar.inscription.refused."
-                + verdict.name().toLowerCase(Locale.ROOT)).getString();
+        String status = price == null
+            ? Component.translatable("gui.aetherial.altar.inscription.refused."
+                + verdict.name().toLowerCase(Locale.ROOT)).getString()
+            : Component.translatable("gui.aetherial.altar.inscription.price",
+                this.essencePrice(price.essence()), this.levelPrice(price.experience())).getString();
         this.extractActionText(graphics, Component.literal(status), AltarLayout.actionY() + 4,
             verdict.allowed() ? 0xFFB7E4C0 : 0xFFFFA998);
+        if (!verdict.allowed() && price != null) {
+            String refusal = Component.translatable("gui.aetherial.altar.inscription.refused."
+                + verdict.name().toLowerCase(Locale.ROOT)).getString();
+            graphics.text(this.font, this.fitText(refusal, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
+                AltarLayout.LEFT_MARGIN, 149, 0xFFFFA998);
+        }
     }
 
     private void extractIngredient(GuiGraphicsExtractor graphics, ItemStack stack,
@@ -1200,7 +1357,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private Component levelPrice(int pointCost) {
         int have = AePurse.reading(this.player).experiencePoints();
-        return asLevels(ExperiencePoints.levelsToSpend(have, pointCost));
+        int levels = have >= pointCost
+            ? ExperiencePoints.levelsToSpend(have, pointCost)
+            : ExperiencePoints.levelRequiredFor(pointCost);
+        return asLevels(levels);
     }
 
     /**
@@ -1213,7 +1373,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     private Component essencePrice(int pointCost) {
         int have = AePurse.reading(this.player).essence();
-        return asLevels(EssenceLevels.levelsToSpend(have, pointCost));
+        int levels = have >= pointCost
+            ? EssenceLevels.levelsToSpend(have, pointCost)
+            : EssenceLevels.levelRequiredFor(pointCost);
+        return asLevels(levels);
     }
 
     /**

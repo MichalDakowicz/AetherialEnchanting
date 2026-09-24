@@ -80,6 +80,16 @@ class ExperiencePointsTest {
     }
 
     @Test
+    @DisplayName("rounds a required balance up to the first whole level that can pay it")
+    void requiredLevelIsACeiling() {
+        assertEquals(0, ExperiencePoints.levelRequiredFor(0));
+        assertEquals(1, ExperiencePoints.levelRequiredFor(1));
+        assertEquals(1, ExperiencePoints.levelRequiredFor(7), "an exact boundary stays exact");
+        assertEquals(2, ExperiencePoints.levelRequiredFor(8), "one point past it needs the next level");
+        assertEquals(30, ExperiencePoints.levelRequiredFor(1395));
+    }
+
+    @Test
     @DisplayName("charges a veteran fewer levels than a novice for the same points")
     void theSamePriceIsFewerLevelsHigherUp() {
         // The whole point of showing the price in levels: section 5 charges points so the price is the same

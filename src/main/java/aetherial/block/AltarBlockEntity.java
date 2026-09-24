@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +35,10 @@ import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.enchant.AeInscription;
 import aetherial.menu.AltarMenu;
+import aetherial.menu.AltarLayout;
+import aetherial.menu.AltarViewState;
 import aetherial.registry.AeBlockEntities;
+import aetherial.registry.AeBlocks;
 import aetherial.structure.AltarScan;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -64,6 +69,7 @@ import aetherial.structure.SurveyCache;
  */
 public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     private final SurveyCache<RoomSurvey> survey = new SurveyCache<>();
+    private AltarViewState viewState = AltarViewState.DEFAULT;
     private final SimpleContainer item = new SimpleContainer(1) {
         @Override
         public void setChanged() {
@@ -94,12 +100,42 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         if (!this.item().isEmpty()) output.store("worked_item", ItemStack.CODEC, this.item());
+        output.putInt("view_page", this.viewState.page().ordinal());
+        if (!this.viewState.enchantmentId().isEmpty()) {
+            output.store("view_enchantment", Codec.STRING, this.viewState.enchantmentId());
+        }
+        output.putInt("view_level", this.viewState.level());
+        output.putInt("view_source", this.viewState.source().ordinal());
     }
 
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
         this.item.setItem(0, input.read("worked_item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        AltarLayout.Page[] pages = AltarLayout.Page.values();
+        AeInscription.Source[] sources = AeInscription.Source.values();
+        int page = input.getIntOr("view_page", 0);
+        int source = input.getIntOr("view_source", 0);
+        this.viewState = new AltarViewState(
+            pages[Math.clamp(page, 0, pages.length - 1)],
+            input.read("view_enchantment", Codec.STRING).orElse(""),
+            input.getIntOr("view_level", 1),
+            sources[Math.clamp(source, 0, sources.length - 1)]);
+    }
+
+    public AltarViewState viewState() {
+        return this.viewState;
+    }
+
+    public void setViewPage(AltarLayout.Page page) {
+        this.viewState = new AltarViewState(page, this.viewState.enchantmentId(),
+            this.viewState.level(), this.viewState.source());
+        this.setChanged();
+    }
+
+    public void setInscriptionView(String enchantmentId, int level, AeInscription.Source source) {
+        this.viewState = new AltarViewState(this.viewState.page(), enchantmentId, level, source);
+        this.setChanged();
     }
 
     @Override
@@ -151,6 +187,79 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             }
         }
         return shelves;
+    }
+
+    /** Ordinary-book stores in reach, in stable scan order. */
+    public List<BookStorageBlockEntity> bookStorages(ServerLevel level) {
+        List<BookStorageBlockEntity> stores = new ArrayList<>();
+        for (BlockPos pos : AltarScan.blocksOf(level, this.getBlockPos(), AeBlocks.BOOK_STORAGE.get())) {
+            if (level.getBlockEntity(pos) instanceof BookStorageBlockEntity storage) {
+                stores.add(storage);
+            }
+        }
+        return stores;
+    }
+
+    /** Ritual-reagent stores in reach, in stable scan order. */
+    public List<RitualStorageBlockEntity> ritualStorages(ServerLevel level) {
+        List<RitualStorageBlockEntity> stores = new ArrayList<>();
+        for (BlockPos pos : AltarScan.blocksOf(level, this.getBlockPos(), AeBlocks.RITUAL_STORAGE.get())) {
+            if (level.getBlockEntity(pos) instanceof RitualStorageBlockEntity storage) stores.add(storage);
+        }
+        return stores;
+    }
+
+    /** Number of ordinary books available to become enchanted transport books. */
+    public int blankBooks(ServerLevel level) {
+        return this.bookStorages(level).stream().mapToInt(BookStorageBlockEntity::count).sum();
+    }
+
+    /** Deposits as many ordinary books as nearby book storage can accept. */
+    public int insertBlankBooks(ServerLevel level, ItemStack offered) {
+        int remaining = offered.getCount();
+        for (BookStorageBlockEntity storage : this.bookStorages(level)) {
+            remaining -= storage.insert(offered.copyWithCount(remaining));
+            if (remaining == 0) break;
+        }
+        return offered.getCount() - remaining;
+    }
+
+    /** Deposits as many supported recipe items as nearby ritual storage can accept. */
+    public int insertRitualItems(ServerLevel level, ItemStack offered) {
+        int remaining = offered.getCount();
+        for (RitualStorageBlockEntity storage : this.ritualStorages(level)) {
+            remaining -= storage.insert(offered.copyWithCount(remaining));
+            if (remaining == 0) break;
+        }
+        return offered.getCount() - remaining;
+    }
+
+    /** Unreserved ritual reagents in every nearby ritual-storage block. */
+    public AeInscription.Offerings ritualStock(ServerLevel level) {
+        int[] counts = new int[4];
+        for (RitualStorageBlockEntity storage : this.ritualStorages(level)) {
+            for (int slot = 0; slot < counts.length; slot++) counts[slot] += storage.available(slot);
+        }
+        return new AeInscription.Offerings(counts[0], counts[1], counts[2], counts[3]);
+    }
+
+    /** Consumes exactly {@code count} ordinary books, or changes nothing when too few are available. */
+    public boolean consumeBlankBooks(ServerLevel level, int count) {
+        if (count < 0 || this.blankBooks(level) < count) {
+            return false;
+        }
+        int remaining = count;
+        for (BookStorageBlockEntity storage : this.bookStorages(level)) {
+            int taken = Math.min(remaining, storage.count());
+            if (!storage.consume(taken)) {
+                throw new IllegalStateException("book storage changed during one server operation");
+            }
+            remaining -= taken;
+            if (remaining == 0) {
+                return true;
+            }
+        }
+        throw new IllegalStateException("counted blank books could not be consumed");
     }
 
     /**
@@ -208,6 +317,19 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return false;
     }
 
+    /** Files every entry atomically; on failure, entries already filed by this call are removed again. */
+    public boolean fileAll(ServerLevel level, List<LibraryEntry> entries) {
+        List<LibraryEntry> filed = new ArrayList<>(entries.size());
+        for (LibraryEntry entry : entries) {
+            if (!this.file(level, entry)) {
+                filed.forEach(done -> this.take(level, done));
+                return false;
+            }
+            filed.add(entry);
+        }
+        return true;
+    }
+
     /**
      * Takes one book of this kind out of whichever shelf has one.
      *
@@ -244,7 +366,8 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         Library library = this.library(serverLevel);
         return new AltarMenu(containerId, inventory,
             ContainerLevelAccess.create(serverLevel, this.getBlockPos()), this.surveyForOpening(serverLevel),
-            library.size(), AeInscription.offerings(serverLevel, this), library);
+            library.size(), this.blankBooks(serverLevel), this.ritualStock(serverLevel), this.viewState,
+            AeInscription.offerings(serverLevel, this), library);
     }
 
     /**
@@ -269,6 +392,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         // again here, so that the two sides are quoting one number -- the mistake this method's javadoc above
         // describes for the survey applies word for word to this.
         buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.librarySize() : 0);
+        buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.blankBooks() : 0);
         AltarMenu.writeInscriptionSnapshot(buffer, menu instanceof AltarMenu altar ? altar : null);
     }
 
