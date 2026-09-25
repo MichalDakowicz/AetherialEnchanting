@@ -61,8 +61,10 @@ public class RitualStorageBlock extends Block implements EntityBlock {
             double x = hit.getLocation().x - pos.getX();
             double z = hit.getLocation().z - pos.getZ();
             int slot = (z < 0.5 ? 0 : 2) + (x < 0.5 ? 0 : 1);
-            ItemStack taken = storage.withdraw(slot);
-            if (!taken.isEmpty() && !player.getInventory().add(taken)) player.drop(taken, false);
+            ItemStack taken;
+            while (!(taken = storage.withdraw(slot)).isEmpty()) {
+                if (!player.getInventory().add(taken)) player.drop(taken, false);
+            }
         }
         return InteractionResult.SUCCESS;
     }

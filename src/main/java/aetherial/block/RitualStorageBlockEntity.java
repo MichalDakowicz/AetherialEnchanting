@@ -1,35 +1,46 @@
 package aetherial.block;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeItems;
 
-/** Four reagent bins. Stock stays in the bin until a flight actually lands, so an interrupted flight loses nothing. */
-public class RitualStorageBlockEntity extends BlockEntity {
+/** Four reagent categories with four physical stacks each. Stock stays in the bin until a flight actually lands. */
+public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
     public static final int FLIGHT_TICKS = 30;
-    private final ItemStack[] stored = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+    public static final int CATEGORY_COUNT = 4;
+    public static final int SLOTS_PER_CATEGORY = 4;
+    public static final int PHYSICAL_SLOT_COUNT = CATEGORY_COUNT * SLOTS_PER_CATEGORY;
+    private static final int INVENTORY_VERSION = 1;
+    private NonNullList<ItemStack> stored = NonNullList.withSize(PHYSICAL_SLOT_COUNT, ItemStack.EMPTY);
     private final List<Flight> flights = new ArrayList<>();
 
     public record Flight(int slot, int count, BlockPos destination, long startsAt) {}
@@ -49,40 +60,91 @@ public class RitualStorageBlockEntity extends BlockEntity {
     }
 
     public static int slotOf(ItemStack stack) {
-        for (int slot = 0; slot < 4; slot++) if (stack.is(itemAt(slot))) return slot;
+        for (int slot = 0; slot < CATEGORY_COUNT; slot++) if (stack.is(itemAt(slot))) return slot;
         return -1;
     }
 
+    /** A copy of one actual inventory slot, so callers cannot change stock without respecting reservations. */
+    public ItemStack storedAt(int physicalSlot) {
+        this.checkPhysicalSlot(physicalSlot);
+        return this.stored.get(physicalSlot).copy();
+    }
+
+    /** Items in a physical slot that are not promised to a flight. */
+    public int availableInPhysicalSlot(int physicalSlot) {
+        this.checkPhysicalSlot(physicalSlot);
+        int reserved = 0;
+        for (int[] flight : this.flightAllocations()) reserved += flight[physicalSlot];
+        return this.stored.get(physicalSlot).getCount() - reserved;
+    }
+
+    /** Category-level item view kept for the altar and existing callers; use storedCount() and available() for counts. */
     public ItemStack stored(int slot) {
-        return this.stored[slot];
+        this.checkCategory(slot);
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            ItemStack stack = this.stored.get(physicalSlot);
+            if (stack.isEmpty()) continue;
+            return stack.copy();
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Total stock in one category, including the units currently reserved for flights. */
+    public int storedCount(int category) {
+        this.checkCategory(category);
+        int count = 0;
+        for (int physicalSlot : this.physicalSlots(category)) count += this.stored.get(physicalSlot).getCount();
+        return count;
     }
 
     public int available(int slot) {
-        int reserved = this.flights.stream().filter(flight -> flight.slot() == slot)
-            .mapToInt(Flight::count).sum();
-        return this.stored[slot].getCount() - reserved;
+        this.checkCategory(slot);
+        int available = 0;
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            available += this.availableInPhysicalSlot(physicalSlot);
+        }
+        return available;
     }
 
     public int insert(ItemStack offered) {
         int slot = slotOf(offered);
         if (slot < 0) return 0;
-        if (!this.stored[slot].isEmpty() && !ItemStack.isSameItemSameComponents(this.stored[slot], offered)) {
-            return 0;
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            ItemStack existing = this.stored.get(physicalSlot);
+            if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, offered)) return 0;
         }
-        int accepted = Math.min(offered.getCount(), offered.getMaxStackSize() - this.stored[slot].getCount());
-        if (accepted <= 0) return 0;
-        if (this.stored[slot].isEmpty()) this.stored[slot] = offered.copyWithCount(accepted);
-        else this.stored[slot].grow(accepted);
-        this.changed();
+        int remaining = offered.getCount();
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            ItemStack existing = this.stored.get(physicalSlot);
+            if (existing.isEmpty() || existing.getCount() >= existing.getMaxStackSize()) continue;
+            int moved = Math.min(remaining, existing.getMaxStackSize() - existing.getCount());
+            existing.grow(moved);
+            remaining -= moved;
+            if (remaining == 0) break;
+        }
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            if (remaining == 0) break;
+            if (!this.stored.get(physicalSlot).isEmpty()) continue;
+            int moved = Math.min(remaining, offered.getMaxStackSize());
+            this.stored.set(physicalSlot, offered.copyWithCount(moved));
+            remaining -= moved;
+        }
+        int accepted = offered.getCount() - remaining;
+        if (accepted > 0) this.changed();
         return accepted;
     }
 
     public ItemStack withdraw(int slot) {
-        if (this.available(slot) <= 0) return ItemStack.EMPTY;
-        ItemStack taken = this.stored[slot].copyWithCount(this.available(slot));
-        this.stored[slot].shrink(taken.getCount());
-        this.changed();
-        return taken;
+        this.checkCategory(slot);
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            int available = this.availableInPhysicalSlot(physicalSlot);
+            if (available <= 0) continue;
+            ItemStack taken = this.stored.get(physicalSlot).copyWithCount(available);
+            this.stored.get(physicalSlot).shrink(available);
+            this.changed();
+            return taken;
+        }
+        return ItemStack.EMPTY;
     }
 
     /**
@@ -92,11 +154,17 @@ public class RitualStorageBlockEntity extends BlockEntity {
      * @return how many came out.
      */
     public int take(int slot, int count) {
-        int taken = Math.min(Math.max(0, count), this.available(slot));
-        if (taken > 0) {
-            this.stored[slot].shrink(taken);
-            this.changed();
+        this.checkCategory(slot);
+        int remaining = Math.min(Math.max(0, count), this.available(slot));
+        int taken = remaining;
+        for (int physicalSlot : this.physicalSlots(slot)) {
+            if (remaining == 0) break;
+            int moved = Math.min(remaining, this.availableInPhysicalSlot(physicalSlot));
+            if (moved <= 0) continue;
+            this.stored.get(physicalSlot).shrink(moved);
+            remaining -= moved;
         }
+        if (taken > 0) this.changed();
         return taken;
     }
 
@@ -110,7 +178,120 @@ public class RitualStorageBlockEntity extends BlockEntity {
         return List.copyOf(this.flights);
     }
 
+    @Override
+    public int getContainerSize() {
+        return PHYSICAL_SLOT_COUNT;
+    }
+
+    @Override
+    public ItemStack getItem(int physicalSlot) {
+        this.checkPhysicalSlot(physicalSlot);
+        return this.stored.get(physicalSlot);
+    }
+
+    @Override
+    public ItemStack removeItem(int physicalSlot, int count) {
+        this.checkPhysicalSlot(physicalSlot);
+        int takenCount = Math.min(Math.max(0, count), this.availableInPhysicalSlot(physicalSlot));
+        if (takenCount == 0) return ItemStack.EMPTY;
+        ItemStack taken = this.stored.get(physicalSlot).copyWithCount(takenCount);
+        this.stored.get(physicalSlot).shrink(takenCount);
+        this.changed();
+        return taken;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int physicalSlot) {
+        this.checkPhysicalSlot(physicalSlot);
+        int takenCount = this.availableInPhysicalSlot(physicalSlot);
+        if (takenCount == 0) return ItemStack.EMPTY;
+        ItemStack taken = this.stored.get(physicalSlot).copyWithCount(takenCount);
+        this.stored.get(physicalSlot).shrink(takenCount);
+        return taken;
+    }
+
+    @Override
+    public void setItem(int physicalSlot, ItemStack stack) {
+        this.setItem(physicalSlot, stack, false);
+    }
+
+    @Override
+    public void setItem(int physicalSlot, ItemStack stack, boolean insideTransaction) {
+        this.checkPhysicalSlot(physicalSlot);
+        int reserved = this.stored.get(physicalSlot).getCount() - this.availableInPhysicalSlot(physicalSlot);
+        if (stack.isEmpty()) {
+            if (reserved > 0) return;
+            this.stored.set(physicalSlot, ItemStack.EMPTY);
+        } else {
+            if (!this.canPlaceItem(physicalSlot, stack)) return;
+            ItemStack current = this.stored.get(physicalSlot);
+            if (reserved > 0 && (!ItemStack.isSameItemSameComponents(current, stack)
+                    || stack.getCount() < reserved)) return;
+            ItemStack placed = stack.copy();
+            placed.limitSize(this.getMaxStackSize(placed));
+            if (placed.getCount() < reserved) return;
+            this.stored.set(physicalSlot, placed);
+        }
+        if (!insideTransaction) this.changed();
+    }
+
+    @Override
+    public boolean canPlaceItem(int physicalSlot, ItemStack stack) {
+        if (physicalSlot < 0 || physicalSlot >= PHYSICAL_SLOT_COUNT) return false;
+        if (stack.isEmpty()) return true;
+        int category = this.categoryOf(physicalSlot);
+        if (!stack.is(itemAt(category))) return false;
+        for (int slot : this.physicalSlots(category)) {
+            ItemStack existing = this.stored.get(slot);
+            if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) return false;
+        }
+        ItemStack current = this.stored.get(physicalSlot);
+        int reserved = current.getCount() - this.availableInPhysicalSlot(physicalSlot);
+        return reserved == 0 || ItemStack.isSameItemSameComponents(current, stack);
+    }
+
+    @Override
+    public void clearContent() {
+        boolean changed = false;
+        for (int physicalSlot = 0; physicalSlot < PHYSICAL_SLOT_COUNT; physicalSlot++) {
+            int available = this.availableInPhysicalSlot(physicalSlot);
+            if (available <= 0) continue;
+            this.stored.get(physicalSlot).shrink(available);
+            changed = true;
+        }
+        if (changed) this.changed();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return Container.stillValidBlockEntity(this, player);
+    }
+
+    @Override
+    protected Component getDefaultName() {
+        return Component.translatable("block.aetherial.ritual_storage");
+    }
+
+    @Override
+    protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+        return null;
+    }
+
+    @Override
+    protected NonNullList<ItemStack> getItems() {
+        return this.stored;
+    }
+
+    @Override
+    protected void setItems(NonNullList<ItemStack> items) {
+        this.stored = NonNullList.withSize(PHYSICAL_SLOT_COUNT, ItemStack.EMPTY);
+        for (int physicalSlot = 0; physicalSlot < Math.min(items.size(), PHYSICAL_SLOT_COUNT); physicalSlot++) {
+            this.loadPhysicalStack(physicalSlot, items.get(physicalSlot));
+        }
+    }
+
     public void launch(int slot, int count, BlockPos destination, long startsAt) {
+        this.checkCategory(slot);
         if (count < 1 || count > this.available(slot)) throw new IllegalArgumentException("reagent not available");
         this.flights.add(new Flight(slot, count, destination.immutable(), startsAt));
         this.changed();
@@ -137,22 +318,32 @@ public class RitualStorageBlockEntity extends BlockEntity {
             return;
         }
         boolean changed = false;
-        for (Iterator<Flight> it = storage.flights.iterator(); it.hasNext();) {
-            Flight flight = it.next();
-            if (now < flight.startsAt() + FLIGHT_TICKS) continue;
+        for (int index = 0; index < storage.flights.size();) {
+            Flight flight = storage.flights.get(index);
+            if (now < flight.startsAt() + FLIGHT_TICKS) {
+                index++;
+                continue;
+            }
+            int[] allocation = storage.allocationForFlight(index);
+            int allocated = Arrays.stream(allocation).sum();
             if (level instanceof ServerLevel server && server.isLoaded(flight.destination())
                     && level.getBlockEntity(flight.destination()) instanceof PedestalBlockEntity pedestal
-                    && storage.stored[flight.slot()].getCount() >= flight.count()
+                    && allocated == flight.count()
                     && (pedestal.isEmpty() || ItemStack.isSameItemSameComponents(
-                        pedestal.offering(), storage.stored[flight.slot()]))
-                    && pedestal.offering().getCount() + flight.count() <= itemAt(flight.slot()).getDefaultMaxStackSize()) {
-                ItemStack delivered = pedestal.isEmpty() ? storage.stored[flight.slot()].copyWithCount(flight.count())
+                        pedestal.offering(), storage.stored(flight.slot())))
+                    && pedestal.offering().getCount() + flight.count()
+                        <= itemAt(flight.slot()).getDefaultMaxStackSize()) {
+                ItemStack exemplar = storage.stored(flight.slot());
+                ItemStack delivered = pedestal.isEmpty() ? exemplar.copyWithCount(flight.count())
                     : pedestal.offering().copyWithCount(pedestal.offering().getCount() + flight.count());
-                storage.stored[flight.slot()].shrink(flight.count());
+                for (int physicalSlot : storage.physicalSlots(flight.slot())) {
+                    int moved = allocation[physicalSlot];
+                    if (moved > 0) storage.stored.get(physicalSlot).shrink(moved);
+                }
                 pedestal.setOffering(delivered);
             }
             // A blocked destination simply leaves the reserved items in storage for another attempt.
-            it.remove();
+            storage.flights.remove(index);
             changed = true;
         }
         if (changed) storage.changed();
@@ -178,8 +369,11 @@ public class RitualStorageBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        for (int slot = 0; slot < 4; slot++) {
-            if (!this.stored[slot].isEmpty()) output.store("stored_" + slot, ItemStack.CODEC, this.stored[slot]);
+        output.putInt("inventory_version", INVENTORY_VERSION);
+        for (int physicalSlot = 0; physicalSlot < PHYSICAL_SLOT_COUNT; physicalSlot++) {
+            if (!this.stored.get(physicalSlot).isEmpty()) {
+                output.store("physical_" + physicalSlot, ItemStack.CODEC, this.stored.get(physicalSlot));
+            }
         }
         output.putInt("flights", this.flights.size());
         for (int index = 0; index < this.flights.size(); index++) {
@@ -194,17 +388,84 @@ public class RitualStorageBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        for (int slot = 0; slot < 4; slot++) {
-            this.stored[slot] = input.read("stored_" + slot, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        this.stored = NonNullList.withSize(PHYSICAL_SLOT_COUNT, ItemStack.EMPTY);
+        if (input.getIntOr("inventory_version", 0) >= INVENTORY_VERSION) {
+            for (int physicalSlot = 0; physicalSlot < PHYSICAL_SLOT_COUNT; physicalSlot++) {
+                ItemStack stack = input.read("physical_" + physicalSlot, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+                this.loadPhysicalStack(physicalSlot, stack);
+            }
+        } else {
+            // Old saves had exactly one category stack under stored_0…stored_3; it becomes the first physical slot.
+            for (int category = 0; category < CATEGORY_COUNT; category++) {
+                ItemStack stack = input.read("stored_" + category, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+                this.loadPhysicalStack(this.firstPhysicalSlot(category), stack);
+            }
         }
         this.flights.clear();
         for (int index = 0; index < Math.min(64, input.getIntOr("flights", 0)); index++) {
             int slot = input.getIntOr("flight_slot_" + index, -1);
             int count = input.getIntOr("flight_count_" + index, 0);
-            if (slot < 0 || slot >= 4 || count < 1 || count > 64) continue;
+            if (slot < 0 || slot >= CATEGORY_COUNT || count < 1 || count > 64) continue;
             this.flights.add(new Flight(slot, count,
                 BlockPos.of(input.getLongOr("flight_dest_" + index, 0)),
                 input.getLongOr("flight_start_" + index, 0)));
         }
+    }
+
+    private void loadPhysicalStack(int physicalSlot, ItemStack stack) {
+        if (stack.isEmpty() || !stack.is(itemAt(this.categoryOf(physicalSlot)))) return;
+        int category = this.categoryOf(physicalSlot);
+        for (int slot : this.physicalSlots(category)) {
+            if (!this.stored.get(slot).isEmpty()
+                    && !ItemStack.isSameItemSameComponents(this.stored.get(slot), stack)) return;
+        }
+        this.stored.set(physicalSlot, stack);
+    }
+
+    private int[][] flightAllocations() {
+        int[][] allocation = new int[this.flights.size()][PHYSICAL_SLOT_COUNT];
+        int[] reserved = new int[PHYSICAL_SLOT_COUNT];
+        for (int flightIndex = 0; flightIndex < this.flights.size(); flightIndex++) {
+            Flight flight = this.flights.get(flightIndex);
+            int remaining = flight.count();
+            for (int physicalSlot : this.physicalSlots(flight.slot())) {
+                int available = this.stored.get(physicalSlot).getCount() - reserved[physicalSlot];
+                int moved = Math.min(remaining, Math.max(0, available));
+                allocation[flightIndex][physicalSlot] = moved;
+                reserved[physicalSlot] += moved;
+                remaining -= moved;
+                if (remaining == 0) break;
+            }
+        }
+        return allocation;
+    }
+
+    private int[] allocationForFlight(int index) {
+        return this.flightAllocations()[index];
+    }
+
+    private void checkCategory(int category) {
+        if (category < 0 || category >= CATEGORY_COUNT) throw new IllegalArgumentException("unknown reagent category");
+    }
+
+    private void checkPhysicalSlot(int physicalSlot) {
+        if (physicalSlot < 0 || physicalSlot >= PHYSICAL_SLOT_COUNT) {
+            throw new IllegalArgumentException("unknown physical storage slot");
+        }
+    }
+
+    private int categoryOf(int physicalSlot) {
+        this.checkPhysicalSlot(physicalSlot);
+        return physicalSlot / SLOTS_PER_CATEGORY;
+    }
+
+    private int firstPhysicalSlot(int category) {
+        this.checkCategory(category);
+        return category * SLOTS_PER_CATEGORY;
+    }
+
+    private int[] physicalSlots(int category) {
+        int first = this.firstPhysicalSlot(category);
+        return new int[] {first, first + 1, first + 2, first + 3};
     }
 }
