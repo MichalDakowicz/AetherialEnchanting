@@ -5,8 +5,6 @@ Read `CLAUDE.md` and the workspace instructions in `C:\mc\CLAUDE.md` before chan
 ## Change workflow
 
 - Before each change, record a concise plan covering its goal, files in scope, validation, and intended commit.
-- Delegate every implementation change to a narrowly scoped `gpt-6-luna` subagent at reasoning effort `max`.
-- The main agent reviews the diff and verification results before accepting the work.
 
 ## Git
 
