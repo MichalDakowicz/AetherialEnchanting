@@ -7,8 +7,13 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,20 +21,25 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 import aetherial.AetherialEnchanting;
 import aetherial.library.AeLibrary;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
+import aetherial.menu.ShelfMenu;
 import aetherial.registry.AeBlockEntities;
+import aetherial.structure.AltarScan;
 
 /** The sixteen physical enchanted-book slots owned by one shelf. */
-public class ShelfBlockEntity extends BlockEntity implements Container {
+public class ShelfBlockEntity extends BlockEntity implements Container, MenuProvider {
     private static final String LEGACY_LIBRARY_KEY = "library";
     private static final String SLOT_KEY_PREFIX = "book_";
 
@@ -68,6 +78,52 @@ public class ShelfBlockEntity extends BlockEntity implements Container {
     public Container inventory() {
         this.materializeLegacy();
         return this;
+    }
+
+    /** The closest altar whose scan actually includes this shelf, not merely one close enough by distance. */
+    public Optional<AltarBlockEntity> connectedAltar(ServerLevel serverLevel) {
+        if (serverLevel.getBlockEntity(this.worldPosition) != this) {
+            return Optional.empty();
+        }
+
+        AltarBlockEntity closest = null;
+        double closestDistance = Double.POSITIVE_INFINITY;
+        BlockPos min = this.worldPosition.offset(-AltarScan.RADIUS, -AltarScan.RADIUS, -AltarScan.RADIUS);
+        BlockPos max = this.worldPosition.offset(AltarScan.RADIUS, AltarScan.RADIUS, AltarScan.RADIUS);
+        for (BlockPos candidate : BlockPos.betweenClosed(min, max)) {
+            if (!(serverLevel.getBlockEntity(candidate) instanceof AltarBlockEntity altar)
+                    || !altar.connectsShelf(serverLevel, this.worldPosition)) {
+                continue;
+            }
+            double distance = this.worldPosition.distSqr(candidate);
+            if (distance < closestDistance) {
+                closest = altar;
+                closestDistance = distance;
+            }
+        }
+        return Optional.ofNullable(closest);
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("block.aetherial.shelf");
+    }
+
+    @Override
+    public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+        if (!(this.level instanceof ServerLevel serverLevel)) {
+            return null;
+        }
+        return this.connectedAltar(serverLevel)
+            .map(altar -> new ShelfMenu(containerId, inventory, this, altar.getBlockPos(),
+                ContainerLevelAccess.create(serverLevel, this.getBlockPos())))
+            .orElse(null);
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.worldPosition);
+        buffer.writeBlockPos(menu instanceof ShelfMenu shelfMenu ? shelfMenu.altarPosition() : BlockPos.ZERO);
     }
 
     @Override

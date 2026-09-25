@@ -8,9 +8,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 import aetherial.AetherialEnchanting;
 import aetherial.menu.AltarMenu;
+import aetherial.menu.ShelfMenu;
 
 /**
- * Menu types. One, so far — the altar's.
+ * The altar's aggregate surface and the shelf's local physical inventory.
  *
  * <p>Registered through {@link IMenuTypeExtension#create} rather than plain {@code MenuType::new} because the
  * altar's screen has to arrive knowing something: the room survey, and the position it was opened at. That is
@@ -24,6 +25,10 @@ public final class AeMenus {
     /** Section 2's structure panel. Section 3's ritual surface will grow from the same type. */
     public static final DeferredHolder<MenuType<?>, MenuType<AltarMenu>> ALTAR =
             MENUS.register("aetherial_altar", () -> IMenuTypeExtension.create(AltarMenu::new));
+
+    /** One shelf's sixteen physical book slots, opened only through a connected altar. */
+    public static final DeferredHolder<MenuType<?>, MenuType<ShelfMenu>> SHELF =
+            MENUS.register("aetherial_shelf", () -> IMenuTypeExtension.create(ShelfMenu::new));
 
     private AeMenus() {}
 }

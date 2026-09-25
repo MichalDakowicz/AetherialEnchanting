@@ -48,6 +48,7 @@ public final class LibraryStorageTests {
             LibraryStorageTests::unresolvedLegacyRemainsSaved);
         AeGameTest.register(event, "shelf_slots_accept_only_single_enchantment_books",
             LibraryStorageTests::slotsRejectMultiEnchantmentBooks);
+        ShelfMenuTests.register(event);
     }
 
     private static void physicalBooksRoundTrip(GameTestHelper helper) {
