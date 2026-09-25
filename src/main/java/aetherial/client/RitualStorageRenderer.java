@@ -45,10 +45,11 @@ public class RitualStorageRenderer implements BlockEntityRenderer<RitualStorageB
         state.stock.clear();
         state.flying.clear();
         state.positions.clear();
-        for (int slot = 0; slot < 4; slot++) {
+        for (int slot = 0; slot < RitualStorageBlockEntity.PHYSICAL_SLOT_COUNT; slot++) {
             ItemStackRenderState item = new ItemStackRenderState();
-            if (!storage.stored(slot).isEmpty()) {
-                this.items.updateForTopItem(item, storage.stored(slot), ItemDisplayContext.FIXED,
+            var stack = storage.storedAt(slot);
+            if (!stack.isEmpty()) {
+                this.items.updateForTopItem(item, stack, ItemDisplayContext.FIXED,
                     storage.getLevel(), null, slot);
             }
             state.stock.add(item);
@@ -69,9 +70,14 @@ public class RitualStorageRenderer implements BlockEntityRenderer<RitualStorageB
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
         for (int slot = 0; slot < state.stock.size(); slot++) {
+            int category = slot / RitualStorageBlockEntity.SLOTS_PER_CATEGORY;
+            int withinCategory = slot % RitualStorageBlockEntity.SLOTS_PER_CATEGORY;
             poseStack.pushPose();
-            poseStack.translate((slot % 2 == 0 ? 0.27 : 0.73), 1.05, (slot < 2 ? 0.27 : 0.73));
-            poseStack.scale(0.28F, 0.28F, 0.28F);
+            poseStack.translate((category % 2 == 0 ? 0.27 : 0.73)
+                    + (withinCategory % 2 == 0 ? -0.09 : 0.09),
+                1.05,
+                (category < 2 ? 0.27 : 0.73) + (withinCategory < 2 ? -0.09 : 0.09));
+            poseStack.scale(0.18F, 0.18F, 0.18F);
             state.stock.get(slot).submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
