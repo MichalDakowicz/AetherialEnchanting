@@ -39,7 +39,10 @@ public class BookStorageBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (level instanceof ServerLevel) {
-            stack.shrink(storage.insert(stack));
+            int inserted = storage.insert(stack);
+            if (inserted > 0 && !player.getAbilities().instabuild) {
+                stack.shrink(inserted);
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -51,9 +54,10 @@ public class BookStorageBlock extends Block implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (!storage.isEmpty() && level instanceof ServerLevel) {
-            ItemStack taken = storage.takeAll();
-            if (!player.getInventory().add(taken)) {
-                player.drop(taken, false);
+            for (ItemStack taken : storage.takeAll()) {
+                if (!player.getInventory().add(taken)) {
+                    player.drop(taken, false);
+                }
             }
         }
         return InteractionResult.SUCCESS;
@@ -63,8 +67,13 @@ public class BookStorageBlock extends Block implements EntityBlock {
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
         BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (entity instanceof BookStorageBlockEntity storage && !storage.isEmpty()) {
-            drops.add(storage.books().copy());
+        if (entity instanceof BookStorageBlockEntity storage) {
+            for (int slot = 0; slot < storage.getContainerSize(); slot++) {
+                ItemStack stack = storage.getItem(slot);
+                if (!stack.isEmpty()) {
+                    drops.add(stack.copy());
+                }
+            }
         }
         return drops;
     }
