@@ -20,6 +20,9 @@ public final class AeRegistries {
         // After the blocks, and not only for tidiness: a BlockEntityType is built from the block instances it
         // is valid for, so AeBlocks' holders have to be resolvable by the time the type's supplier runs.
         AeBlockEntities.BLOCK_ENTITIES.register(modBus);
+        // Block capabilities refer to registered block entity types, so attach this listener immediately after
+        // their deferred register and keep all mod-bus registrations gathered here.
+        AeCapabilities.register(modBus);
         AeMenus.MENUS.register(modBus);
         AeDataComponents.DATA_COMPONENTS.register(modBus);
         // Independent of everything above: an attachment is state on a player, so it shares no ordering

@@ -1,14 +1,24 @@
 package aetherial.gametest;
 
-import java.util.Optional;
+import java.util.Map;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.block.ShelfBlockEntity;
@@ -17,154 +27,184 @@ import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
 
-/**
- * Does what a player filed survive the trip to disk and back?
- *
- * <p>The library's arithmetic is unit-tested and needs no world. What needs one is the codec, because a
- * {@code ValueOutput} wants a registry access — and because the failure here is the worst one this mod can
- * produce: <b>a shelf that loads with an empty library</b>. Nothing else in the world records what was filed,
- * so a decode that quietly returns nothing is not a display bug, it is the contents gone.
- *
- * <p>The third case is the one that holds a design decision in place rather than a mechanism. {@link AeLibrary}'s
- * codec is deliberately lenient row by row — plain {@code Codec.INT} where {@code POSITIVE_INT} would read as
- * more careful — because a strict codec fails the <i>whole list</i> on one bad entry, and a failed decode
- * reaches the block entity as an empty {@link Optional}, indistinguishable from a shelf that never held
- * anything. Section 6's conservation rule makes that trade obvious in one direction.
- *
- * <p>Driven through the same {@code ValueOutput} and {@code ValueInput} the block entity is handed, rather than
- * by breaking and replacing a real shelf: a gametest cannot force a chunk to round-trip through disk.
- */
+/** Checks that the shelf's physical books survive saves and old library rows migrate without being lost. */
 public final class LibraryStorageTests {
-    /** The key {@code ShelfBlockEntity} stores under. Duplicated here on purpose — see {@link #roundTrip}. */
-    private static final String KEY = "library";
+    private static final String LEGACY_KEY = "library";
+    private static final BlockPos WRITE_POS = new BlockPos(0, 1, 0);
+    private static final BlockPos READ_POS = new BlockPos(1, 1, 0);
 
     private static final LibraryEntry SHARPNESS_VII = new LibraryEntry("minecraft:sharpness", 7);
     private static final LibraryEntry SIPHON_II = new LibraryEntry("aetherial:siphon", 2);
 
-    /** Bigger than anything filed below, so a case about storage is never decided by capacity. */
-    private static final int AMPLE = 100;
-
     private LibraryStorageTests() {}
 
-    /** Files every case. Called from {@link RegisterGameTestsEvent}. */
     public static void register(RegisterGameTestsEvent event) {
-        AeGameTest.register(event, "library_survives_a_save_and_load", LibraryStorageTests::roundTrips);
+        AeGameTest.register(event, "library_survives_a_save_and_load", LibraryStorageTests::physicalBooksRoundTrip);
         AeGameTest.register(event, "library_empty_survives_a_save_and_load", LibraryStorageTests::emptyRoundTrips);
         AeGameTest.register(event, "library_keeps_good_rows_beside_a_bad_one", LibraryStorageTests::dropsOnlyBadRows);
+        AeGameTest.register(event, "library_legacy_rows_migrate_to_physical_books",
+            LibraryStorageTests::legacyRowsMigrate);
+        AeGameTest.register(event, "library_unresolved_legacy_rows_remain_saved",
+            LibraryStorageTests::unresolvedLegacyRemainsSaved);
+        AeGameTest.register(event, "shelf_slots_accept_only_single_enchantment_books",
+            LibraryStorageTests::slotsRejectMultiEnchantmentBooks);
+        ShelfMenuTests.register(event);
     }
 
-    /** Kinds, levels and counts all come back. */
-    private static void roundTrips(GameTestHelper helper) {
-        Library sent = stock(Library.EMPTY, SHARPNESS_VII, SHARPNESS_VII,
+    private static void physicalBooksRoundTrip(GameTestHelper helper) {
+        Library sent = stock(SHARPNESS_VII, SHARPNESS_VII,
             new LibraryEntry("minecraft:sharpness", 4), SIPHON_II);
+        ShelfBlockEntity source = shelf(helper, WRITE_POS);
+        for (Map.Entry<LibraryEntry, Integer> tally : sent.tallies().entrySet()) {
+            for (int copy = 0; copy < tally.getValue(); copy++) {
+                if (!source.file(book(helper, tally.getKey()))) {
+                    helper.fail(Component.literal("the physical shelf refused " + tally.getKey()));
+                }
+            }
+        }
 
-        Library received = roundTrip(helper, sent);
-
+        ShelfBlockEntity loaded = read(helper, source.saveCustomOnly(helper.getLevel().registryAccess()));
+        Library received = loaded.library();
         if (!sent.equals(received)) {
-            helper.fail(Component.literal("a library of " + sent.size() + " came back as " + received));
+            helper.fail(Component.literal("a shelf of " + sent.size() + " physical books loaded as " + received));
         }
-        // Asserted separately from equals, because a count collapsed to one is the failure a player would
-        // actually experience -- two Sharpness VII becoming one -- and an equals failure would not name it.
         if (received.count(SHARPNESS_VII) != 2) {
-            helper.fail(Component.literal("two of a kind came back as " + received.count(SHARPNESS_VII)));
+            helper.fail(Component.literal("two Sharpness VII books loaded as " + received.count(SHARPNESS_VII)));
         }
         helper.succeed();
     }
 
-    /**
-     * The common case, and the one an encoder is most likely to get wrong.
-     *
-     * <p>A shelf nobody has filed anything into writes no key at all, so the read has to turn "nothing stored"
-     * into an empty library rather than into a crash on a freshly placed block, which is most of the shelves a
-     * player ever builds.
-     */
     private static void emptyRoundTrips(GameTestHelper helper) {
-        Library received = roundTrip(helper, Library.EMPTY);
-
-        if (!received.isEmpty()) {
-            helper.fail(Component.literal("an empty library came back holding " + received.size()));
+        ShelfBlockEntity loaded = read(helper,
+            shelf(helper, WRITE_POS).saveCustomOnly(helper.getLevel().registryAccess()));
+        if (!loaded.library().isEmpty() || loaded.inventory().getContainerSize() != Library.BOOKS_PER_SHELF) {
+            helper.fail(Component.literal("an empty shelf did not load as an empty sixteen-slot inventory"));
         }
         helper.succeed();
     }
 
-    /** One malformed row costs that row and nothing else. */
     private static void dropsOnlyBadRows(GameTestHelper helper) {
-        Library sent = stock(Library.EMPTY, SHARPNESS_VII, SIPHON_II);
-
-        // Which entry lands in row 0 is not obvious and must not be guessed: Library keeps its contents sorted,
-        // and "aetherial:siphon" sorts before "minecraft:sharpness". An earlier version of this test assumed
-        // insertion order, corrupted siphon and then asserted siphon had survived -- so it failed for exactly
-        // the right reason and proved nothing about leniency. Both rows are derived from the library itself.
-        LibraryEntry corruptedEntry = sent.entries().get(0);
-        LibraryEntry survivingEntry = sent.entries().get(1);
-
-        // A count of zero, which is what a hand-edited save or an older rule leaves behind. Written into one
-        // row only, so the other is the evidence that leniency is row-shaped rather than list-shaped.
-        CompoundTag corrupted = write(helper, sent).copy();
-        corrupted.getList(KEY)
+        Library legacy = stock(SHARPNESS_VII, SIPHON_II);
+        LibraryEntry corruptedEntry = legacy.entries().get(0);
+        LibraryEntry survivingEntry = legacy.entries().get(1);
+        CompoundTag corrupted = writeLegacy(helper, legacy);
+        corrupted.getList(LEGACY_KEY)
             .flatMap(rows -> rows.getCompound(0))
             .ifPresentOrElse(row -> row.putInt("count", 0),
-                () -> helper.fail(Component.literal("nothing was stored, so there was no row to corrupt")));
+                () -> helper.fail(Component.literal("the legacy list had no row to corrupt")));
 
-        Library received = read(helper, corrupted);
-
-        if (received.isEmpty()) {
-            helper.fail(Component.literal("one bad row emptied the whole library"));
-        }
-        if (received.count(survivingEntry) != 1) {
-            helper.fail(Component.literal("a bad row cost a good one -- " + survivingEntry
-                + " came back as " + received.count(survivingEntry)));
-        }
-        if (received.count(corruptedEntry) != 0) {
-            helper.fail(Component.literal("the corrupted row survived as "
-                + received.count(corruptedEntry)));
+        ShelfBlockEntity loaded = read(helper, corrupted);
+        Library received = loaded.library();
+        if (received.count(survivingEntry) != 1 || received.count(corruptedEntry) != 0) {
+            helper.fail(Component.literal("one invalid legacy row did not leave only the valid row: " + received));
         }
         helper.succeed();
     }
 
-    private static Library stock(Library library, LibraryEntry... entries) {
-        Library stocked = library;
+    private static void legacyRowsMigrate(GameTestHelper helper) {
+        Library legacy = stock(SHARPNESS_VII, SHARPNESS_VII,
+            new LibraryEntry("minecraft:sharpness", 4), SIPHON_II);
+        ShelfBlockEntity loaded = read(helper, writeLegacy(helper, legacy));
+
+        if (!legacy.equals(loaded.library())) {
+            helper.fail(Component.literal("the legacy shelf migrated as " + loaded.library()));
+        }
+        if (physicalBookCount(loaded.inventory()) != legacy.size()) {
+            helper.fail(Component.literal("legacy entries did not each become a physical enchanted book"));
+        }
+        CompoundTag saved = loaded.saveCustomOnly(helper.getLevel().registryAccess());
+        if (TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved)
+                .read(LEGACY_KEY, AeLibrary.CODEC).isPresent()) {
+            helper.fail(Component.literal("fully materialized legacy data was still written under the old key"));
+        }
+        helper.succeed();
+    }
+
+    private static void unresolvedLegacyRemainsSaved(GameTestHelper helper) {
+        Library legacy = stock(new LibraryEntry("retired_addon:lost_enchantment", 5));
+        ShelfBlockEntity loaded = read(helper, writeLegacy(helper, legacy));
+
+        if (!loaded.library().isEmpty()) {
+            helper.fail(Component.literal("an unregistered legacy enchantment appeared in the physical projection"));
+        }
+        Library savedLegacy = TagValueInput.create(ProblemReporter.DISCARDING,
+                helper.getLevel().registryAccess(), loaded.saveCustomOnly(helper.getLevel().registryAccess()))
+            .read(LEGACY_KEY, AeLibrary.CODEC).orElse(Library.EMPTY);
+        if (!legacy.equals(savedLegacy)) {
+            helper.fail(Component.literal("an unmaterializable legacy row was discarded: " + savedLegacy));
+        }
+        helper.succeed();
+    }
+
+    private static void slotsRejectMultiEnchantmentBooks(GameTestHelper helper) {
+        ShelfBlockEntity shelf = shelf(helper, WRITE_POS);
+        ItemStack multi = multiEnchantmentBook(helper);
+        Container inventory = shelf.inventory();
+        if (inventory.canPlaceItem(0, multi)) {
+            helper.fail(Component.literal("the shelf advertised a multi-enchantment book as valid"));
+        }
+        inventory.setItem(0, multi);
+        if (!inventory.getItem(0).isEmpty() || !shelf.library().isEmpty()) {
+            helper.fail(Component.literal("the shelf stored or indexed a multi-enchantment book"));
+        }
+
+        if (!shelf.file(book(helper, SHARPNESS_VII)) || shelf.library().count(SHARPNESS_VII) != 1) {
+            helper.fail(Component.literal("a valid one-enchantment book was refused"));
+        }
+        helper.succeed();
+    }
+
+    private static Library stock(LibraryEntry... entries) {
+        Library stocked = Library.EMPTY;
         for (LibraryEntry entry : entries) {
-            stocked = stocked.add(entry, AMPLE).orElseThrow();
+            stocked = stocked.add(entry, 100).orElseThrow();
         }
         return stocked;
     }
 
-    /**
-     * Writes a library <b>through a real block entity</b>, so the shelf's own {@code saveAdditional} is what
-     * produces the tag.
-     *
-     * <p>An earlier version of this file drove {@link AeLibrary#CODEC} directly. It passed, and it was worth
-     * very little: deleting the block entity's {@code loadAdditional} entirely left every case green, because
-     * nothing here ever went through it. {@code saveCustomOnly} and {@code loadCustomOnly} are the public,
-     * {@code final} pair that routes through the protected overrides, which is what makes the wiring testable
-     * without widening the block entity's own API for a test.
-     *
-     * <p>The NBT key is repeated here rather than taken from the block entity, which is the usual trade for a
-     * storage test: a constant shared with the thing under test makes a renamed key pass silently, and a renamed
-     * key is exactly the change that loses every library in an existing world.
-     */
-    private static CompoundTag write(GameTestHelper helper, Library library) {
-        ShelfBlockEntity shelf = shelf(helper);
-        shelf.setLibrary(library);
-        return shelf.saveCustomOnly(helper.getLevel().registryAccess());
+    private static ItemStack book(GameTestHelper helper, LibraryEntry entry) {
+        Holder<Enchantment> enchantment = AeLibrary.resolve(helper.getLevel().registryAccess(), entry)
+            .orElseThrow(() -> new IllegalStateException("test enchantment is not registered: " + entry));
+        return EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, entry.level()));
     }
 
-    /** Reads a tag back through a freshly built shelf, exactly as chunk load does. */
-    private static Library read(GameTestHelper helper, CompoundTag tag) {
-        ValueInput input =
-            TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag);
-        ShelfBlockEntity shelf = shelf(helper);
-        shelf.loadCustomOnly(input);
-        return shelf.library();
+    private static ItemStack multiEnchantmentBook(GameTestHelper helper) {
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        Holder<Enchantment> efficiency = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+        ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchantments.set(sharpness, 3);
+        enchantments.set(efficiency, 4);
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        EnchantmentHelper.setEnchantments(book, enchantments.toImmutable());
+        return book;
     }
 
-    /** A shelf with no level behind it, which is all these cases need — nothing scans a room. */
-    private static ShelfBlockEntity shelf(GameTestHelper helper) {
-        return new ShelfBlockEntity(helper.absolutePos(BlockPos.ZERO), AeBlocks.SHELF.get().defaultBlockState());
+    private static int physicalBookCount(Container inventory) {
+        int count = 0;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            count += inventory.getItem(slot).getCount();
+        }
+        return count;
     }
 
-    private static Library roundTrip(GameTestHelper helper, Library library) {
-        return read(helper, write(helper, library));
+    private static CompoundTag writeLegacy(GameTestHelper helper, Library library) {
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+            helper.getLevel().registryAccess());
+        output.store(LEGACY_KEY, AeLibrary.CODEC, library);
+        return output.buildResult();
+    }
+
+    private static ShelfBlockEntity read(GameTestHelper helper, CompoundTag tag) {
+        ShelfBlockEntity shelf = shelf(helper, READ_POS);
+        shelf.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING,
+            helper.getLevel().registryAccess(), tag));
+        return shelf;
+    }
+
+    private static ShelfBlockEntity shelf(GameTestHelper helper, BlockPos pos) {
+        helper.setBlock(pos, AeBlocks.SHELF.get());
+        return helper.getBlockEntity(pos, ShelfBlockEntity.class);
     }
 }

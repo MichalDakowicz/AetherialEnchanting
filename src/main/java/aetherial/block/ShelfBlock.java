@@ -1,21 +1,18 @@
 package aetherial.block;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
-
-import aetherial.library.AeLibrary;
 
 /**
  * The Aetherial Shelf — <b>the block the library is actually kept in</b>.
@@ -31,9 +28,10 @@ import aetherial.library.AeLibrary;
  * something, which is a different kind of thing. {@code AeBlocks}' javadoc says the five are plain and stay
  * that way — that is now four.
  *
- * <p><b>No {@code useWithoutItem}.</b> A shelf is not opened: section 4's library is searchable data reached
- * from one surface, and six shelves each with their own screen would be the wall of chests the section exists
- * to avoid. Right-clicking one does nothing on purpose.
+ * <p>The shelf has its own physical inventory screen, but only while a reachable altar connects it to the
+ * library. The altar remains the searchable view over every connected shelf; opening one shelf is a local
+ * maintenance surface, not a second library. It also gives direct book filing somewhere precise to land, and
+ * the menu rechecks the connection before charging that altar's nearby Book Storage.
  */
 public class ShelfBlock extends Block implements EntityBlock {
     public ShelfBlock(Properties properties) {
@@ -45,22 +43,25 @@ public class ShelfBlock extends Block implements EntityBlock {
         return new ShelfBlockEntity(pos, state);
     }
 
-    /** Breaking a shelf returns every stored enchantment as a physical enchanted book. */
     @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
-        BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (!(entity instanceof ShelfBlockEntity shelf) || shelf.getLevel() == null) {
-            return drops;
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!(level.getBlockEntity(pos) instanceof ShelfBlockEntity shelf)) {
+            return InteractionResult.PASS;
+        }
+        if (shelf.connectedAltar(serverLevel).isEmpty()) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.aetherial.shelf.no_connected_altar"),
+                true);
+            return InteractionResult.SUCCESS;
         }
 
-        shelf.library().tallies().forEach((entry, count) ->
-            AeLibrary.resolve(shelf.getLevel().registryAccess(), entry).ifPresent(enchantment -> {
-                for (int copy = 0; copy < count; copy++) {
-                    drops.add(EnchantmentHelper.createBook(
-                        new EnchantmentInstance(enchantment, entry.level())));
-                }
-            }));
-        return drops;
+        // createMenu resolves the connection again. A shelf that became disconnected between this check and
+        // menu construction is refused there too, so the screen can never open against a stale altar link.
+        serverPlayer.openMenu(shelf);
+        return InteractionResult.SUCCESS;
     }
+
 }

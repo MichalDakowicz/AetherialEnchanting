@@ -4,6 +4,7 @@ import io.netty.buffer.Unpooled;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -28,8 +30,10 @@ import aetherial.menu.AltarLayout;
 import aetherial.block.AltarBlockEntity;
 import aetherial.block.BookStorageBlockEntity;
 import aetherial.block.RitualStorageBlockEntity;
+import aetherial.block.ShelfBlockEntity;
 import aetherial.enchant.AeInscription;
 import aetherial.library.AeLibrary;
+import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlocks;
 import aetherial.structure.ComponentRole;
@@ -61,6 +65,10 @@ public final class AltarMenuTests {
         AeGameTest.register(event, "altar_menu_shift_right_click_files_book", AltarMenuTests::shiftRightFiles);
         AeGameTest.register(event, "altar_menu_storage_row_withdraws_book", AltarMenuTests::withdrawsBook);
         AeGameTest.register(event, "altar_menu_storage_shift_click_files_book", AltarMenuTests::storageShiftFiles);
+        AeGameTest.register(event, "altar_menu_multi_book_uses_one_blank_per_extra_enchantment",
+            AltarMenuTests::multiBookUsesBlankBooks);
+        AeGameTest.register(event, "altar_menu_multi_book_refusal_is_atomic",
+            AltarMenuTests::multiBookRefusalIsAtomic);
         AeGameTest.register(event, "altar_menu_storage_shift_click_stores_supplies",
             AltarMenuTests::storageShiftStoresSupplies);
         AeGameTest.register(event, "altar_menu_view_state_survives_reopen", AltarMenuTests::viewStateSurvives);
@@ -203,6 +211,82 @@ public final class AltarMenuTests {
         helper.succeed();
     }
 
+    private static void multiBookUsesBlankBooks(GameTestHelper helper) {
+        MenuFixture fixture = fixture(helper);
+        BlockPos storagePos = new BlockPos(1, 1, 1).offset(0, 0, 3);
+        helper.setBlock(storagePos, AeBlocks.BOOK_STORAGE.get());
+        BookStorageBlockEntity storage = helper.getBlockEntity(storagePos, BookStorageBlockEntity.class);
+        storage.insert(new ItemStack(Items.BOOK, 1));
+
+        ItemStack source = multiEnchantmentBook(helper);
+        fixture.player().getInventory().setItem(9, source);
+        fixture.menu().setPage(AltarLayout.Page.STORAGE);
+        fixture.menu().clicked(1, 0, ContainerInput.QUICK_MOVE, fixture.player());
+
+        LibraryEntry sharpness = new LibraryEntry("minecraft:sharpness", 3);
+        LibraryEntry efficiency = new LibraryEntry("minecraft:efficiency", 4);
+        if (!fixture.player().getInventory().getItem(9).isEmpty() || storage.count() != 0) {
+            helper.fail(Component.literal("filing a two-enchantment book did not trade one blank for the extra copy"));
+        }
+        if (fixture.altar().library(helper.getLevel()).count(sharpness) != 1
+                || fixture.altar().library(helper.getLevel()).count(efficiency) != 1) {
+            helper.fail(Component.literal("the filed book did not become one copy of each enchantment"));
+        }
+
+        int physicalBooks = 0;
+        for (int slot = 0; slot < fixture.altar().shelves(helper.getLevel()).getFirst().inventory()
+                .getContainerSize(); slot++) {
+            ItemStack filed = fixture.altar().shelves(helper.getLevel()).getFirst().inventory().getItem(slot);
+            if (filed.isEmpty()) {
+                continue;
+            }
+            physicalBooks++;
+            if (filed.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).size() != 1) {
+                helper.fail(Component.literal("a shelf slot contains a multi-enchantment book"));
+            }
+            if (!filed.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).isEmpty()) {
+                helper.fail(Component.literal("a split enchanted book wrote its enchantment as active equipment data"));
+            }
+            if (!filed.getOrDefault(DataComponents.CUSTOM_NAME, Component.empty())
+                    .equals(Component.literal("Keepsake"))) {
+                helper.fail(Component.literal("splitting the book lost its custom name"));
+            }
+        }
+        if (physicalBooks != 2) {
+            helper.fail(Component.literal("a two-enchantment book left " + physicalBooks + " physical books"));
+        }
+        helper.succeed();
+    }
+
+    private static void multiBookRefusalIsAtomic(GameTestHelper helper) {
+        MenuFixture fixture = fixture(helper);
+        BlockPos storagePos = new BlockPos(1, 1, 1).offset(0, 0, 3);
+        helper.setBlock(storagePos, AeBlocks.BOOK_STORAGE.get());
+        BookStorageBlockEntity storage = helper.getBlockEntity(storagePos, BookStorageBlockEntity.class);
+        ShelfBlockEntity shelf = fixture.altar().shelves(helper.getLevel()).getFirst();
+        ItemStack source = multiEnchantmentBook(helper);
+        fixture.player().getInventory().setItem(9, source);
+        fixture.menu().setPage(AltarLayout.Page.STORAGE);
+
+        fixture.menu().clicked(1, 0, ContainerInput.QUICK_MOVE, fixture.player());
+        if (fixture.player().getInventory().getItem(9).isEmpty() || !shelf.library().isEmpty()) {
+            helper.fail(Component.literal("a multi-book filing without blanks changed the input or shelf"));
+        }
+
+        storage.insert(new ItemStack(Items.BOOK, 1));
+        for (int i = 0; i < Library.BOOKS_PER_SHELF - 1; i++) {
+            if (!shelf.file(enchantedBook(helper))) {
+                helper.fail(Component.literal("could not prepare a shelf with exactly one free slot"));
+            }
+        }
+        fixture.menu().clicked(1, 0, ContainerInput.QUICK_MOVE, fixture.player());
+        if (fixture.player().getInventory().getItem(9).isEmpty()
+                || shelf.library().size() != Library.BOOKS_PER_SHELF - 1 || storage.count() != 1) {
+            helper.fail(Component.literal("a filing without enough shelf room lost its book or blank"));
+        }
+        helper.succeed();
+    }
+
     private static void storageShiftStoresSupplies(GameTestHelper helper) {
         BlockPos altarPos = new BlockPos(1, 1, 1);
         BlockPos bookStoragePos = altarPos.offset(0, 0, 2);
@@ -337,6 +421,20 @@ public final class AltarMenuTests {
         Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
             .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
         return EnchantmentHelper.createBook(new EnchantmentInstance(sharpness, 3));
+    }
+
+    private static ItemStack multiEnchantmentBook(GameTestHelper helper) {
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        Holder<Enchantment> efficiency = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+        ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchantments.set(sharpness, 3);
+        enchantments.set(efficiency, 4);
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        EnchantmentHelper.setEnchantments(book, enchantments.toImmutable());
+        book.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
+        return book;
     }
 
     private record MenuFixture(AltarBlockEntity altar, Player player, AltarMenu menu) {}

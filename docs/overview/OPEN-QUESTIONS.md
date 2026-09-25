@@ -76,7 +76,10 @@ line carries the decision and the question it left behind.
     the design exists to encourage, which is the same reason vanilla's bookshelf line-of-sight check was
     rejected. The test is `isCollisionShapeFullBlock` rather than `isSolidRender`, so it asks what a wall *is*
     rather than how it draws — a full cube of tinted glass is a wall.
-13. Books per Aetherial Shelf, as a number.
+13. The final slot counts for Book Storage, Ritual Storage and each Aetherial Shelf. Current layouts expose
+    four ordinary-book slots in Book Storage, four slots for each of four reagent categories in Ritual Storage,
+    and sixteen single-enchantment book slots per shelf. All three counts are provisional and can be settled
+    independently.
 14. ~~What events remove a housed Magician's room contribution.~~ **Decided:** death, zombification, loss of
     profession, or loss of the Desk's job-site link removes it. Whether the player should receive a warning when
     the contribution is lost remains open.

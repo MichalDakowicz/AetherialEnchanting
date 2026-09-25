@@ -17,7 +17,7 @@ the conditional Magician's Desk. The free ambience role comes from a tag rather 
 | --- | --- | --- | --- |
 | **Unbinding Stone** | extraction | how many enchantments come off per ritual | the item's glyphs unravel and stream away to the altar |
 | **Pedestal** | inscription — holds one reagent stack for a chosen glyph | one distinct reagent stack per pedestal | holds the offering; light travels pedestal → altar |
-| **Aetherial Shelf** | the library | **16 single-enchantment book slots** | pages turn, glyphs fly to the altar |
+| **Aetherial Shelf** | the library | **16 single-enchantment book slots** (provisional; see still-open 13) | pages turn, glyphs fly to the altar |
 | **Brazier** | over-cap injection **and integrity refill** | **how far past the cap you can reach**, and refill rate and essence efficiency | flares on backlash risk, the fire worsening the deeper you push; pours liquid light onto the item when refilling |
 | **Warding Obelisk** | curse purging | purge odds, and **cuts the permanent-lock chance** | forms a cage of light around the altar during a purge |
 
@@ -27,15 +27,17 @@ still be transferred without fresh reagents. Section 16 specifies the completed 
 
 ### Standalone storage inventories
 
-**Book Storage** has four ordinary-book slots. Its right-click GUI opens without an altar; nearby altars draw
-blank books for extraction and shelf filing.
+**Book Storage** currently has four ordinary-book slots. Its right-click screen opens without an altar; nearby
+altars draw blank books for extraction and shelf filing. The four-slot layout is provisional (still-open 13).
 
-**Ritual Storage** has four slots each for lapis, amethyst, diamond and Tome (16 total). Its right-click GUI
-also opens without an altar; nearby altars draw reagents for rituals.
+**Ritual Storage** currently has four slots each for lapis, amethyst, diamond and Tome (16 total). Its
+right-click screen also opens without an altar; nearby altars draw reagents for rituals. This layout is
+provisional (still-open 13).
 
-These are physical inventories, not altar menus. A shelf is also a real inventory, but its own GUI opens only
-while an altar is within the shelf's 8-block component range; the altar's library search indexes the connected
-shelves, and filing directly through a shelf targets that shelf.
+These three blocks have separate physical-inventory screens, not altar menus. The Book Storage and Ritual
+Storage screens open without an altar. A shelf's screen opens only while an altar is within the shelf's
+8-block component range; the altar's library search indexes the connected shelves, and filing directly
+through a shelf targets that shelf. The 16 shelf slots are also provisional (still-open 13).
 
 ### Conditional component — the Magician's Desk
 

@@ -10,13 +10,15 @@ list that can be searched and sorted; a chest holding a thousand enchanted books
 nobody can find anything in.
 
 A book is both the **physical unit of shelf storage and the transport format**. Extraction consumes an ordinary
-book from nearby Book Storage and returns a one-enchantment book to the player's inventory. Book Storage has
-four ordinary-book slots; Ritual Storage has 16 slots, four each for lapis, amethyst, diamond and Tome. Both
-are ordinary standalone inventories with their own right-click GUIs and can be opened without an altar. A
-nearby altar reads those inventories for its flows, including ritual reagent supply.
+book from nearby Book Storage and returns a one-enchantment book to the player's inventory. Book Storage
+currently has four ordinary-book slots; Ritual Storage has 16 slots, four each for lapis, amethyst, diamond
+and Tome. Along with the shelf's 16 book slots, these are current inventory layouts rather than settled
+capacity decisions; all three counts remain provisional (still-open 13). Book Storage and Ritual Storage are
+standalone inventories with separate right-click screens and can be opened without an altar. A nearby altar
+reads those inventories for its flows, including ritual reagent supply.
 
-An Aetherial Shelf opens its own inventory only when an altar is within its 8-block component range. Filing
-through that shelf targets the clicked shelf directly. When the filed enchanted book carries multiple
+An Aetherial Shelf opens its own inventory screen only when an altar is within its 8-block component range.
+Filing through that screen targets the clicked shelf directly. When the filed enchanted book carries multiple
 enchantments, the connected altar supplies the n−1 ordinary blank books needed to split it into
 single-enchantment books; the filing is atomic, so a short supply or lack of shelf space leaves the source
 book intact.
