@@ -8,7 +8,9 @@
     "EnchantmentFullnameMixin",
     "EnchantmentPostAttackMixin"
   ],
-  "client": [],
+  "client": [
+    "LightmapRenderStateExtractorMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
