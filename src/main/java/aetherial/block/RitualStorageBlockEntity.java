@@ -9,6 +9,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -32,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 
 import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeItems;
+import aetherial.menu.RitualStorageMenu;
 
 /** Four reagent categories with four physical stacks each. Stock stays in the bin until a flight actually lands. */
 public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
@@ -274,7 +276,13 @@ public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-        return null;
+        if (this.level == null) return null;
+        return new RitualStorageMenu(containerId, inventory, this, this.worldPosition);
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.worldPosition);
     }
 
     @Override

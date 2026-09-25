@@ -2,6 +2,7 @@ package aetherial.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -45,16 +46,12 @@ public class BookStorageBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof BookStorageBlockEntity storage)) {
+        if (!(level instanceof ServerLevel)) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !(level.getBlockEntity(pos) instanceof BookStorageBlockEntity storage)) {
             return InteractionResult.PASS;
         }
-        if (!storage.isEmpty() && level instanceof ServerLevel) {
-            for (ItemStack taken : storage.takeAll()) {
-                if (!player.getInventory().add(taken)) {
-                    player.drop(taken, false);
-                }
-            }
-        }
+        serverPlayer.openMenu(storage);
         return InteractionResult.SUCCESS;
     }
 

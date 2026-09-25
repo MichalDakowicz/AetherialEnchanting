@@ -134,6 +134,7 @@ public final class AeGameTests {
         RitualStorageTests.register(event);
         BookStorageTests.register(event);
         RitualStorageInventoryTests.register(event);
+        StorageMenuTests.register(event);
         StorageCapabilityTests.register(event);
         LushCaveEssenceTests.register(event);
         RitualStagingTests.register(event);

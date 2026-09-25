@@ -2,6 +2,7 @@ package aetherial.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 import aetherial.registry.AeBlockEntities;
 
-/** A room reagent cache: use a held reagent to deposit, or click a lid quadrant empty-handed to withdraw. */
+/** A room reagent cache: use a held reagent to deposit, or open its inventory empty-handed. */
 public class RitualStorageBlock extends Block implements EntityBlock {
     public RitualStorageBlock(Properties properties) {
         super(properties);
@@ -52,15 +53,12 @@ public class RitualStorageBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hit) {
-        if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof RitualStorageBlockEntity storage) {
-            double x = hit.getLocation().x - pos.getX();
-            double z = hit.getLocation().z - pos.getZ();
-            int slot = (z < 0.5 ? 0 : 2) + (x < 0.5 ? 0 : 1);
-            ItemStack taken;
-            while (!(taken = storage.withdraw(slot)).isEmpty()) {
-                if (!player.getInventory().add(taken)) player.drop(taken, false);
-            }
+        if (!(level instanceof ServerLevel)) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer serverPlayer)
+                || !(level.getBlockEntity(pos) instanceof RitualStorageBlockEntity storage)) {
+            return InteractionResult.PASS;
         }
+        serverPlayer.openMenu(storage);
         return InteractionResult.SUCCESS;
     }
 

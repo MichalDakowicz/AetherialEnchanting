@@ -17,6 +17,8 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
 import aetherial.client.screen.AltarScreen;
+import aetherial.client.screen.BookStorageScreen;
+import aetherial.client.screen.RitualStorageScreen;
 import aetherial.registry.AeEntities;
 import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeMenus;
@@ -74,6 +76,8 @@ public class AetherialEnchantingClient {
     /** Binds the altar's menu to the screen that draws section 2's structure panel. */
     private static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(AeMenus.ALTAR.get(), AltarScreen::new);
+        event.register(AeMenus.BOOK_STORAGE.get(), BookStorageScreen::new);
+        event.register(AeMenus.RITUAL_STORAGE.get(), RitualStorageScreen::new);
     }
 
     /**

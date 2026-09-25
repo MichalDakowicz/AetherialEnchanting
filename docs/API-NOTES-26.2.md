@@ -409,6 +409,14 @@ count. Returning `ItemStack.EMPTY` is correct for the first; the second has a pr
 `stillValid(ContainerLevelAccess, Player, Block)`, which checks the block is still there and the player still
 near it.
 
+### Menus backed by `BaseContainerBlockEntity`
+
+At 26.2, `BaseContainerBlockEntity` implements `Container` and `MenuProvider`; subclasses implement its protected
+`createMenu(int, Inventory)` hook. The inherited public `createMenu(int, Inventory, Player)` checks whether the
+provider may open before calling that hook. A menu can therefore use the block entity as its server-side
+container, while `writeClientSideData(AbstractContainerMenu, RegistryFriendlyByteBuf)` sends the block position
+that the `IMenuTypeExtension` factory reads in its client constructor.
+
 ### Sending state to a screen without building a networking subsystem
 
 `ServerPlayer.openMenu(MenuProvider, Consumer<RegistryFriendlyByteBuf>)` writes extra data that the client

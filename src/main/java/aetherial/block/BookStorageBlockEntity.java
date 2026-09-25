@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 import aetherial.registry.AeBlockEntities;
+import aetherial.menu.BookStorageMenu;
 
 /** Four inventory slots of ordinary books kept beside an altar for extraction rituals. */
 public class BookStorageBlockEntity extends BaseContainerBlockEntity {
@@ -169,8 +171,13 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected @Nullable AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-        // Book Storage still uses its existing hand interaction. The altar menu will own these slots later.
-        return null;
+        if (this.level == null) return null;
+        return new BookStorageMenu(containerId, inventory, this, this.worldPosition);
+    }
+
+    @Override
+    public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(this.worldPosition);
     }
 
     @Override
