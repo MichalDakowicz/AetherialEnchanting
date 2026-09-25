@@ -27,7 +27,7 @@ component, because **no `post_attack` effect is handed the damage amount** — t
 victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
 They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
 fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
-all ten of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
+all of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
 
 **Vision** is a helmet enchantment with two levels and its own incoming-damage backlash. Level I extends the
 underwater environmental far plane by 35% of its vanilla range, capped at the ordinary render-distance end and
@@ -53,6 +53,10 @@ from section 7's.
 **Utility powers** — vein mining, auto-smelt, soulbound and similar. These drift from the enchanting fantasy
 and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
 consumed, nothing drops") is punchy enough to earn its place.
+
+**Highstep** is a single-level boots enchantment. While worn, it adds 0.6 to the player's normal 0.6 step
+height, giving 1.2 blocks of clearance. This lets the player step up a full block without jumping even from
+lower surfaces such as dirt paths. It is altar-only and has no backlash or over-cap ceiling.
 
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
