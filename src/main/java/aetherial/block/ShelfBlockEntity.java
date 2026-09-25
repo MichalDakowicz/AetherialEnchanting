@@ -1,136 +1,322 @@
 package aetherial.block;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
+import aetherial.AetherialEnchanting;
 import aetherial.library.AeLibrary;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.registry.AeBlockEntities;
 
-/**
- * What one shelf holds.
- *
- * <p>This is where section 4's library lives (settled 2026-09-21). <b>The books are in the shelves, not in the
- * altar</b>, which is the whole reason breaking an altar does nothing to them — and it makes section 14's
- * linear-capacity rule a description rather than a formula: a room holds what its shelves hold, so counting
- * shelves and knowing your capacity is simply true.
- *
- * <p>An earlier version of this put the library on {@code AltarBlockEntity}. That was wrong in a way worth
- * recording, because it read as reasonable: the altar already had the survey, so it looked like the natural
- * home. But it made the shelf a counter rather than a container, and it left every filed book hostage to one
- * block a player might mine by accident.
- *
- * <p><b>Capacity is {@link Library#BOOKS_PER_SHELF} and is enforced here</b>, not by the altar. The altar
- * distributes what it files across the room's shelves; each shelf refuses when it is full, which is what keeps
- * the room's total honest without anyone having to add the shelves up and compare.
- *
- * <p><b>Not a ticker and never will be</b>, the same standing rule the altar carries. A shelf answers when
- * asked.
- */
-public class ShelfBlockEntity extends BlockEntity {
-    /** The NBT key the books are stored under. Named for the concept, not the class. */
-    private static final String LIBRARY_KEY = "library";
+/** The sixteen physical enchanted-book slots owned by one shelf. */
+public class ShelfBlockEntity extends BlockEntity implements Container {
+    private static final String LEGACY_LIBRARY_KEY = "library";
+    private static final String SLOT_KEY_PREFIX = "book_";
 
-    /**
-     * What this shelf holds.
-     *
-     * <p><b>Not {@code final}</b>, because {@link Library} is immutable and every change hands back a new one.
-     * A mutable container would make a half-applied change possible, and this is state that cannot be
-     * reconstructed from anything else in the world.
-     */
-    private Library library = Library.EMPTY;
+    private boolean loading;
+    private boolean reportedLegacyIssue;
+    private Library legacyLibrary = Library.EMPTY;
+
+    private final SimpleContainer books = new SimpleContainer(Library.BOOKS_PER_SHELF) {
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return ShelfBlockEntity.isPhysicalBook(stack);
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (!stack.isEmpty() && !ShelfBlockEntity.isPhysicalBook(stack)) {
+                return;
+            }
+            super.setItem(slot, stack);
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            if (!ShelfBlockEntity.this.loading) {
+                ShelfBlockEntity.this.booksChanged();
+            }
+        }
+    };
 
     public ShelfBlockEntity(BlockPos pos, BlockState state) {
         super(AeBlockEntities.SHELF.get(), pos, state);
     }
 
-    /** What this shelf holds. Never null; a freshly placed shelf holds {@link Library#EMPTY}. */
-    public Library library() {
-        return this.library;
+    /** The physical slots, for block interactions and the menu or transfer surface added later. */
+    public Container inventory() {
+        this.materializeLegacy();
+        return this;
     }
 
-    /** How many books are on this shelf, and how many more it would take. */
+    @Override
+    public int getContainerSize() {
+        return Library.BOOKS_PER_SHELF;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return this.books.isEmpty();
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        this.materializeLegacy();
+        return this.books.getItem(slot);
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int count) {
+        return this.books.removeItem(slot, count);
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        return this.books.removeItemNoUpdate(slot);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        if (stack.isEmpty() || isPhysicalBook(stack)) {
+            this.books.setItem(slot, stack);
+        }
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return isPhysicalBook(stack);
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return Container.stillValidBlockEntity(this, player, 4.5F);
+    }
+
+    @Override
+    public void clearContent() {
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            this.books.removeItemNoUpdate(slot);
+        }
+        this.books.setChanged();
+    }
+
+    /** A searchable projection of the enchantments in the actual slots. */
+    public Library library() {
+        this.materializeLegacy();
+        Map<LibraryEntry, Integer> entries = new LinkedHashMap<>();
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            ItemStack book = this.books.getItem(slot);
+            if (!isPhysicalBook(book)) {
+                continue;
+            }
+            ItemEnchantments enchantments = book.getOrDefault(
+                DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            Holder<Enchantment> enchantment = enchantments.keySet().iterator().next();
+            LibraryEntry entry = AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment));
+            entries.merge(entry, book.getCount(), Integer::sum);
+        }
+        return Library.of(entries);
+    }
+
+    /** Number of books this shelf can still take. */
     public int room() {
-        return Math.max(0, Library.BOOKS_PER_SHELF - this.library.size());
+        this.materializeLegacy();
+        int used = 0;
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            used += this.books.getItem(slot).getCount();
+        }
+        return Math.max(0, Library.BOOKS_PER_SHELF - used);
     }
 
     public boolean isFull() {
-        return this.room() <= 0;
+        return this.room() == 0;
     }
 
-    /**
-     * Files one book onto this shelf, or refuses because it is full.
-     *
-     * <p>Refuses rather than clamping, and the caller must check: there is no storing half a book, and a caller
-     * that ignored a failure would consume the player's item and file nothing. {@link Library#add} carries the
-     * same argument one layer down.
-     *
-     * @return whether it went on. False means <b>nothing was stored</b> and the caller still owns the book.
-     */
+    /** Stores one physical, single-enchantment book, keeping every other item component intact. */
+    public boolean file(ItemStack book) {
+        this.materializeLegacy();
+        return this.insertPhysicalBook(book);
+    }
+
+    /** Creates the transport book for a game-free library entry and stores it in the first free slot. */
     public boolean file(LibraryEntry entry) {
-        Optional<Library> filed = this.library.add(entry, Library.BOOKS_PER_SHELF);
-        filed.ifPresent(this::setLibrary);
-        return filed.isPresent();
+        this.materializeLegacy();
+        if (this.level == null) {
+            return false;
+        }
+        Optional<Holder.Reference<Enchantment>> enchantment =
+            AeLibrary.resolve(this.level.registryAccess(), entry);
+        return enchantment.map(value -> this.insertPhysicalBook(
+            EnchantmentHelper.createBook(new EnchantmentInstance(value, entry.level())))).orElse(false);
     }
 
-    /**
-     * Takes one book off this shelf, or refuses because it has none of that kind.
-     *
-     * @return whether it came off. False means <b>nothing was removed</b>, so a caller that mints a book on the
-     *         strength of this cannot mint one the shelf never held.
-     */
+    /** Removes one book of this kind. */
     public boolean take(LibraryEntry entry) {
-        Optional<Library> taken = this.library.remove(entry);
-        taken.ifPresent(this::setLibrary);
-        return taken.isPresent();
+        return !this.takeBook(entry).isEmpty();
     }
 
-    /**
-     * Replaces what this shelf holds, and marks the block entity dirty so the change reaches disk.
-     *
-     * <p><b>{@code setChanged} is the whole reason this is a method rather than a field.</b> A caller that
-     * assigned the field directly would produce a shelf that is correct in memory and empty after a restart,
-     * which would look like shelves eating books at random — because whether it happened would depend on when
-     * the chunk last saved for other reasons.
-     */
-    public void setLibrary(Library library) {
-        this.library = library;
+    /** Removes and returns the original stack so its non-enchantment components survive withdrawal. */
+    public ItemStack takeBook(LibraryEntry entry) {
+        this.materializeLegacy();
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            ItemStack book = this.books.getItem(slot);
+            if (!isPhysicalBook(book)) {
+                continue;
+            }
+            ItemEnchantments enchantments = book.getOrDefault(
+                DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            Holder<Enchantment> enchantment = enchantments.keySet().iterator().next();
+            if (AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment)).equals(entry)) {
+                return this.books.removeItem(slot, 1);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Removes one exact physical copy, used to roll back an all-or-nothing room filing. */
+    public boolean takeBook(ItemStack expected) {
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            ItemStack stored = this.books.getItem(slot);
+            if (!stored.isEmpty() && ItemStack.isSameItemSameComponents(stored, expected)) {
+                this.books.removeItem(slot, 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean insertPhysicalBook(ItemStack book) {
+        if (!isPhysicalBook(book)) {
+            return false;
+        }
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            if (this.books.getItem(slot).isEmpty()) {
+                this.books.setItem(slot, book.copyWithCount(1));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isPhysicalBook(ItemStack stack) {
+        return !stack.isEmpty() && stack.is(Items.ENCHANTED_BOOK) && stack.getCount() == 1
+            && stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).size() == 1;
+    }
+
+    private void booksChanged() {
         this.setChanged();
-    }
-
-    /**
-     * <b>26.2 note:</b> these are codec-oriented — {@code ValueOutput.store} and {@code ValueInput.read} rather
-     * than raw {@code CompoundTag} puts and gets.
-     *
-     * <p>Nothing is written for an empty shelf, so the wall of shelves a player builds and never files anything
-     * into carries no NBT at all. That matters more here than it did on the altar: shelves are the block there
-     * are dozens of.
-     */
-    @Override
-    protected void saveAdditional(ValueOutput output) {
-        super.saveAdditional(output);
-        if (!this.library.isEmpty()) {
-            output.store(LIBRARY_KEY, AeLibrary.CODEC, this.library);
+        if (this.level != null && !this.level.isClientSide()) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(),
+                Block.UPDATE_CLIENTS);
         }
     }
 
     /**
-     * Reads the books back, falling back to empty only when there is genuinely nothing stored.
-     *
-     * <p>A decode that fails reports its problem through the {@code ValueInput}'s reporter and arrives here as
-     * an empty {@link Optional}, which is indistinguishable from "this shelf has never held anything" — and
-     * that is exactly why {@link AeLibrary}'s codec is lenient about individual rows rather than strict. The
-     * strictness would be paid for in whole shelves.
+     * Old shelves stored a counted `library` list. Materialize every resolvable entry, keeping unresolved or
+     * overflow rows under that same key so another mod or datapack load cannot turn them into permanent loss.
      */
+    private void materializeLegacy() {
+        if (this.legacyLibrary.isEmpty() || this.level == null) {
+            return;
+        }
+
+        Map<LibraryEntry, Integer> remaining = new LinkedHashMap<>();
+        Map<LibraryEntry, String> reasons = new LinkedHashMap<>();
+        for (Map.Entry<LibraryEntry, Integer> row : this.legacyLibrary.tallies().entrySet()) {
+            LibraryEntry entry = row.getKey();
+            int count = row.getValue();
+            Optional<Holder.Reference<Enchantment>> resolved = AeLibrary.resolve(this.level.registryAccess(), entry);
+            if (resolved.isEmpty()) {
+                remaining.put(entry, count);
+                reasons.put(entry, "its enchantment is not registered");
+                continue;
+            }
+
+            int left = count;
+            while (left > 0) {
+                ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(resolved.orElseThrow(),
+                    entry.level()));
+                if (!this.insertPhysicalBook(book)) {
+                    break;
+                }
+                left--;
+            }
+            if (left > 0) {
+                remaining.put(entry, left);
+                reasons.put(entry, "the shelf has no free physical slot");
+            }
+        }
+
+        Library stillLegacy = Library.of(remaining);
+        if (!stillLegacy.equals(this.legacyLibrary)) {
+            this.legacyLibrary = stillLegacy;
+            this.setChanged();
+        }
+        if (stillLegacy.isEmpty()) {
+            this.reportedLegacyIssue = false;
+        } else if (!this.reportedLegacyIssue) {
+            reasons.forEach((entry, reason) -> {
+                Integer count = remaining.get(entry);
+                if (count != null) {
+                    AetherialEnchanting.LOGGER.warn(
+                        "Preserving legacy shelf entry {} level {} x{} at {} because {}; it remains saved under '{}'",
+                        entry.enchantmentId(), entry.level(), count, this.worldPosition, reason, LEGACY_LIBRARY_KEY);
+                }
+            });
+            this.reportedLegacyIssue = true;
+        }
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        this.materializeLegacy();
+        super.saveAdditional(output);
+        for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+            ItemStack book = this.books.getItem(slot);
+            if (!book.isEmpty()) {
+                output.store(SLOT_KEY_PREFIX + slot, ItemStack.CODEC, book);
+            }
+        }
+        if (!this.legacyLibrary.isEmpty()) {
+            output.store(LEGACY_LIBRARY_KEY, AeLibrary.CODEC, this.legacyLibrary);
+        }
+    }
+
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        this.library = input.read(LIBRARY_KEY, AeLibrary.CODEC).orElse(Library.EMPTY);
+        this.loading = true;
+        try {
+            for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
+                ItemStack book = input.read(SLOT_KEY_PREFIX + slot, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+                this.books.setItem(slot, book);
+            }
+        } finally {
+            this.loading = false;
+        }
+        this.legacyLibrary = input.read(LEGACY_LIBRARY_KEY, AeLibrary.CODEC).orElse(Library.EMPTY);
+        this.reportedLegacyIssue = false;
+        this.materializeLegacy();
     }
 }
