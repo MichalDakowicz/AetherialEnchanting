@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -147,14 +147,20 @@ public final class LibraryRoomTests {
         helper.setBlock(relative, AeBlocks.SHELF.get());
         ShelfBlockEntity shelf = helper.getBlockEntity(relative, ShelfBlockEntity.class);
         LibraryEntry sharpnessThree = new LibraryEntry("minecraft:sharpness", 3);
-        shelf.setLibrary(Library.of(java.util.Map.of(sharpnessThree, 2)));
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        for (int copy = 0; copy < 2; copy++) {
+            if (!shelf.file(EnchantmentHelper.createBook(new EnchantmentInstance(sharpness,
+                    sharpnessThree.level())))) {
+                helper.fail(Component.literal("the shelf refused the test book"));
+            }
+        }
 
         ServerLevel level = helper.getLevel();
-        Block.dropResources(level.getBlockState(absolute), level, absolute, shelf, null, ItemStack.EMPTY);
-        level.removeBlock(absolute, false);
+        if (!level.destroyBlock(absolute, true)) {
+            helper.fail(Component.literal("the shelf could not be broken by the world"));
+        }
 
-        Holder<Enchantment> sharpness = level.registryAccess()
-            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
         List<ItemEntity> bookDrops = level.getEntitiesOfClass(ItemEntity.class,
             new AABB(absolute).inflate(1.0), entity -> entity.getItem().is(Items.ENCHANTED_BOOK));
         int copies = bookDrops.stream()

@@ -2,6 +2,7 @@ package aetherial.menu;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +52,7 @@ import aetherial.integrity.AeIntegrityGrant;
 import aetherial.enchant.InscriptionCost;
 import aetherial.enchant.AeOfferingPreparation;
 import aetherial.enchant.AeSealStrip;
+import aetherial.enchant.AeItemEnchantments;
 import aetherial.library.Library;
 import aetherial.library.LibraryEntry;
 import aetherial.library.AeLibrary;
@@ -837,7 +839,7 @@ public class AltarMenu extends AbstractContainerMenu {
         return altar.spendLapis(level, count);
     }
 
-    /** Takes one stored entry from the real shelves and returns it as a vanilla enchanted book. */
+    /** Takes one stored entry from the real shelves and returns that same physical book. */
     private boolean withdrawBook(ServerPlayer player, int libraryIndex) {
         List<LibraryEntry> entries = this.library.entries();
         if (libraryIndex < 0 || libraryIndex >= entries.size()) {
@@ -849,18 +851,16 @@ public class AltarMenu extends AbstractContainerMenu {
                     || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
                 return;
             }
-            AeLibrary.resolve(level.registryAccess(), entry).ifPresent(enchantment -> {
-                if (!altar.take(level, entry)) {
-                    return;
-                }
-                ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, entry.level()));
-                if (!player.getInventory().add(book)) {
-                    player.drop(book, false);
-                }
-                this.removeFromLibrarySnapshot(entry);
-                this.librarySize--;
-                this.broadcastChanges();
-            });
+            ItemStack book = altar.takeBook(level, entry);
+            if (book.isEmpty()) {
+                return;
+            }
+            if (!player.getInventory().add(book)) {
+                player.drop(book, false);
+            }
+            this.removeFromLibrarySnapshot(entry);
+            this.librarySize--;
+            this.broadcastChanges();
         });
         return true;
     }
@@ -956,27 +956,42 @@ public class AltarMenu extends AbstractContainerMenu {
         super.clicked(slotIndex, buttonNum, input, player);
     }
 
-    private void fileBook(Player player, Slot slot) {
-        this.access.execute((world, pos) -> {
+    private boolean fileBook(Player player, Slot slot) {
+        return this.access.evaluate((world, pos) -> {
             if (!(world instanceof ServerLevel level)
                     || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) {
-                return;
+                return false;
             }
             ItemStack book = slot.getItem();
             ItemEnchantments enchantments =
                 book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
-            List<LibraryEntry> entries = new ArrayList<>(enchantments.size());
+            List<FiledBook> splitBooks = new ArrayList<>(enchantments.size());
             for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-                entries.add(AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment)));
+                LibraryEntry entry = AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment));
+                ItemStack filedBook = book.copyWithCount(1);
+                if (enchantments.size() > 1) {
+                    ItemEnchantments.Mutable single = new ItemEnchantments.Mutable(enchantments);
+                    single.removeIf(held -> !held.equals(enchantment));
+                    AeItemEnchantments.replace(filedBook, single.toImmutable());
+                }
+                splitBooks.add(new FiledBook(entry, filedBook));
             }
-            if (entries.isEmpty() || !altar.fileAll(level, entries)) {
-                player.sendSystemMessage(Component.translatable("message.aetherial.library.full"));
-                return;
+            splitBooks.sort(Comparator.comparing(FiledBook::entry));
+            if (splitBooks.isEmpty()) {
+                return false;
             }
-            for (LibraryEntry entry : entries) {
+            int blanksNeeded = splitBooks.size() - 1;
+            if (!altar.fileAll(level, splitBooks.stream().map(FiledBook::stack).toList())) {
+                player.sendSystemMessage(Component.translatable(altar.blankBooks(level) < blanksNeeded
+                    ? "gui.aetherial.altar.refused.needs_blank_books" : "message.aetherial.library.full"));
+                return false;
+            }
+            for (FiledBook filed : splitBooks) {
+                LibraryEntry entry = filed.entry();
                 this.library = this.library.add(entry, Integer.MAX_VALUE).orElseThrow();
                 this.librarySize++;
             }
+            this.blankBooks = Math.max(0, this.blankBooks - blanksNeeded);
             book.shrink(1);
             if (book.isEmpty()) {
                 slot.setByPlayer(ItemStack.EMPTY);
@@ -985,8 +1000,11 @@ public class AltarMenu extends AbstractContainerMenu {
             }
             this.broadcastChanges();
             player.sendSystemMessage(Component.translatable("message.aetherial.library.filed_book"));
-        });
+            return true;
+        }, false);
     }
+
+    private record FiledBook(LibraryEntry entry, ItemStack stack) {}
 
     /**
      * Shift-click, both ways.
@@ -1010,11 +1028,15 @@ public class AltarMenu extends AbstractContainerMenu {
 
         if (slotIndex != INPUT_SLOT && this.page == AltarLayout.Page.STORAGE) {
             if (inSlot.is(Items.ENCHANTED_BOOK)) {
-                if (!player.level().isClientSide()) this.fileBook(player, slot);
+                if (player.level().isClientSide() || !this.fileBook(player, slot)) {
+                    return ItemStack.EMPTY;
+                }
                 return before;
             }
             if (inSlot.is(Items.BOOK) || RitualStorageBlockEntity.slotOf(inSlot) >= 0) {
-                if (!player.level().isClientSide()) this.storeSupply(player, slot);
+                if (player.level().isClientSide() || this.storeSupply(player, slot) <= 0) {
+                    return ItemStack.EMPTY;
+                }
                 return before;
             }
             // The worked-item slot is inactive and invisible on this page. Falling through to the ordinary
@@ -1043,7 +1065,7 @@ public class AltarMenu extends AbstractContainerMenu {
         return before;
     }
 
-    private void storeSupply(Player player, Slot slot) {
+    private int storeSupply(Player player, Slot slot) {
         ItemStack stack = slot.getItem();
         boolean ordinaryBook = stack.is(Items.BOOK);
         int ritualSlot = RitualStorageBlockEntity.slotOf(stack);
@@ -1055,7 +1077,7 @@ public class AltarMenu extends AbstractContainerMenu {
         if (moved <= 0) {
             player.sendSystemMessage(Component.translatable(ordinaryBook
                 ? "message.aetherial.book_storage.full" : "message.aetherial.ritual_storage.full"));
-            return;
+            return 0;
         }
         stack.shrink(moved);
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
@@ -1066,6 +1088,7 @@ public class AltarMenu extends AbstractContainerMenu {
             this.ritualStock = addOffering(this.ritualStock, ritualSlot, moved);
         }
         this.broadcastChanges();
+        return moved;
     }
 
     private static AeInscription.Offerings addOffering(AeInscription.Offerings stock, int slot, int count) {

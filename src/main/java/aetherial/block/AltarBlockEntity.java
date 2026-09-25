@@ -535,6 +535,9 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         if (count < 0 || this.blankBooks(level) < count) {
             return false;
         }
+        if (count == 0) {
+            return true;
+        }
         int remaining = count;
         for (BookStorageBlockEntity storage : this.bookStorages(level)) {
             int taken = Math.min(remaining, storage.count());
@@ -604,17 +607,53 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return false;
     }
 
-    /** Files every entry atomically; on failure, entries already filed by this call are removed again. */
-    public boolean fileAll(ServerLevel level, List<LibraryEntry> entries) {
-        List<LibraryEntry> filed = new ArrayList<>(entries.size());
-        for (LibraryEntry entry : entries) {
-            if (!this.file(level, entry)) {
-                filed.forEach(done -> this.take(level, done));
+    /**
+     * Files a transported book into the room as one-enchantment books. The input book is already split into
+     * component-preserving copies, and every extra copy is paid for by one ordinary book in Book Storage.
+     */
+    public boolean fileAll(ServerLevel level, List<ItemStack> books) {
+        if (books.isEmpty() || books.stream().anyMatch(book -> !ShelfBlockEntity.isPhysicalBook(book))) {
+            return false;
+        }
+
+        int blanks = books.size() - 1;
+        List<ShelfBlockEntity> shelves = this.shelves(level);
+        if (this.blankBooks(level) < blanks
+                || shelves.stream().mapToInt(ShelfBlockEntity::room).sum() < books.size()) {
+            return false;
+        }
+
+        List<ItemStack> filed = new ArrayList<>(books.size());
+        int shelfIndex = 0;
+        for (ItemStack book : books) {
+            while (shelfIndex < shelves.size() && shelves.get(shelfIndex).isFull()) {
+                shelfIndex++;
+            }
+            if (shelfIndex == shelves.size() || !shelves.get(shelfIndex).file(book)) {
+                this.unfileExact(level, filed);
                 return false;
             }
-            filed.add(entry);
+            filed.add(book.copyWithCount(1));
+        }
+
+        // All participating block entities are on this server thread. The earlier count check therefore makes
+        // this one all-or-nothing consume stable for the duration of the operation; rollback below still covers
+        // a storage entity that changed unexpectedly during a mod callback.
+        if (!this.consumeBlankBooks(level, blanks)) {
+            this.unfileExact(level, filed);
+            return false;
         }
         return true;
+    }
+
+    private void unfileExact(ServerLevel level, List<ItemStack> books) {
+        for (ItemStack book : books) {
+            for (ShelfBlockEntity shelf : this.shelves(level)) {
+                if (shelf.takeBook(book)) {
+                    break;
+                }
+            }
+        }
     }
 
     /**
@@ -630,6 +669,17 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             }
         }
         return false;
+    }
+
+    /** Takes out the actual stored book, preserving its non-enchantment components. */
+    public ItemStack takeBook(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            ItemStack book = shelf.takeBook(entry);
+            if (!book.isEmpty()) {
+                return book;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     @Override
