@@ -2,14 +2,14 @@
 
 ## 14. The component roster
 
-Seven physical block types including the altar: five operation-component types and the conditional Magician's
-Desk. The free ambience role comes from a tag rather than a bespoke block.
+Nine physical block types including the altar: five operation-component types, two standalone storage types and
+the conditional Magician's Desk. The free ambience role comes from a tag rather than a bespoke block.
 
 ### Core
 
 | Block | Role |
 | --- | --- |
-| **Aetherial Altar** | the only thing the player opens. Everything is measured from it, and it holds the worked item, floating above it during a ritual |
+| **Aetherial Altar** | ritual surface and library search; room center and home of the floating worked item |
 
 ### Operation components — each unlocks a capability
 
@@ -17,13 +17,25 @@ Desk. The free ambience role comes from a tag rather than a bespoke block.
 | --- | --- | --- | --- |
 | **Unbinding Stone** | extraction | how many enchantments come off per ritual | the item's glyphs unravel and stream away to the altar |
 | **Pedestal** | inscription — holds one reagent stack for a chosen glyph | one distinct reagent stack per pedestal | holds the offering; light travels pedestal → altar |
-| **Aetherial Shelf** | the library | **a fixed number of books each — linear, see below** | pages turn, glyphs lift off and fly to the altar |
+| **Aetherial Shelf** | the library | **16 single-enchantment book slots** | pages turn, glyphs fly to the altar |
 | **Brazier** | over-cap injection **and integrity refill** | **how far past the cap you can reach**, and refill rate and essence efficiency | flares on backlash risk, the fire worsening the deeper you push; pours liquid light onto the item when refilling |
 | **Warding Obelisk** | curse purging | purge odds, and **cuts the permanent-lock chance** | forms a cage of light around the altar during a purge |
 
 **Extraction and inscription are separate blocks.** The Unbinding Stone takes an enchantment *off*; Pedestals
 offer reagents to create a selected enchantment *on* the item or book in the altar. A stored library copy can
 still be transferred without fresh reagents. Section 16 specifies the completed application flow.
+
+### Standalone storage inventories
+
+**Book Storage** has four ordinary-book slots. Its right-click GUI opens without an altar; nearby altars draw
+blank books for extraction and shelf filing.
+
+**Ritual Storage** has four slots each for lapis, amethyst, diamond and Tome (16 total). Its right-click GUI
+also opens without an altar; nearby altars draw reagents for rituals.
+
+These are physical inventories, not altar menus. A shelf is also a real inventory, but its own GUI opens only
+while an altar is within the shelf's 8-block component range; the altar's library search indexes the connected
+shelves, and filing directly through a shelf targets that shelf.
 
 ### Conditional component — the Magician's Desk
 
@@ -65,11 +77,11 @@ becomes answerable by investment rather than by luck. A player who fears it can 
 
 ### Storage capacity is linear — the one exception to diminishing returns
 
-**Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+**Each Aetherial Shelf currently has 16 real single-enchantment book slots.** Want more capacity, place more
+shelves; the exact per-shelf capacity remains provisional (still-open 13).
 
-**Literally holds them** — the shelf is the block the books are in, and it is the only component with a block
-entity (settled 2026-09-21; section 4 has the whole of it). So this rule is not a formula the altar applies to a
-tally, it is a description of where things are, which is also why breaking an altar costs a player nothing.
+**Literally holds them** — each shelf is the block its own enchanted books are in. The altar indexes those
+physical slots rather than keeping a duplicate library, which is why breaking an altar costs a player nothing.
 
 This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
 

@@ -40,4 +40,3 @@ rite. The client draws
 each offer's list itself from the synced seed and costs with the same function the server enchants with; the
 server recomputes on the click and refuses, with the offers redrawn, if the room changed under an open screen.
 Only an unenchanted item can take an offer, as at the table. **Nothing of the page has been seen in a client.**
-
