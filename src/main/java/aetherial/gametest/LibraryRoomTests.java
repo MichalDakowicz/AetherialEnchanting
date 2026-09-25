@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -29,13 +29,13 @@ import aetherial.registry.AeBlocks;
  *
  * <p>This is the half that {@code LibraryStorageTests} cannot cover. That suite proves one shelf keeps what it
  * was given across a save; these place actual blocks and ask the questions that only exist because <b>the books
- * are in the shelves and the altar is only the surface</b> (settled 2026-09-21): does filing reach a shelf, does
+ * are in the shelves and the altar is the aggregate room-wide surface</b> (settled 2026-09-21): does filing reach a shelf, does
  * the altar add the shelves up, does a room with no shelves refuse, and is what a shelf holds tied to that
  * shelf rather than to the room.
  *
  * <p>The last of those is the one worth having. Section 4 wants the library to read as one searchable thing, so
  * every symptom of getting the distribution wrong looks the same from the altar — right total, wrong shelves —
- * and a player only discovers it by mining one shelf and losing something they did not expect.
+ * and the player has to inspect the physical shelf itself to see the distribution.
  *
  * <p><b>Every assertion is against what this test filed, not against a total.</b> The gametest runner lays
  * structures inside one another's scan radius — the altar reaches eight blocks in every direction — so a room
@@ -147,14 +147,20 @@ public final class LibraryRoomTests {
         helper.setBlock(relative, AeBlocks.SHELF.get());
         ShelfBlockEntity shelf = helper.getBlockEntity(relative, ShelfBlockEntity.class);
         LibraryEntry sharpnessThree = new LibraryEntry("minecraft:sharpness", 3);
-        shelf.setLibrary(Library.of(java.util.Map.of(sharpnessThree, 2)));
+        Holder<Enchantment> sharpness = helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
+        for (int copy = 0; copy < 2; copy++) {
+            if (!shelf.file(EnchantmentHelper.createBook(new EnchantmentInstance(sharpness,
+                    sharpnessThree.level())))) {
+                helper.fail(Component.literal("the shelf refused the test book"));
+            }
+        }
 
         ServerLevel level = helper.getLevel();
-        Block.dropResources(level.getBlockState(absolute), level, absolute, shelf, null, ItemStack.EMPTY);
-        level.removeBlock(absolute, false);
+        if (!level.destroyBlock(absolute, true)) {
+            helper.fail(Component.literal("the shelf could not be broken by the world"));
+        }
 
-        Holder<Enchantment> sharpness = level.registryAccess()
-            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
         List<ItemEntity> bookDrops = level.getEntitiesOfClass(ItemEntity.class,
             new AABB(absolute).inflate(1.0), entity -> entity.getItem().is(Items.ENCHANTED_BOOK));
         int copies = bookDrops.stream()

@@ -9,6 +9,8 @@
   "block.aetherial.brazier": "Brazier",
   "block.aetherial.warding_obelisk": "Warding Obelisk",
   "block.aetherial.book_storage": "Book Storage",
+  "gui.aetherial.shelf.shift_click": "Shift-click to file on this shelf",
+  "gui.aetherial.shelf.split_cost": "Each extra enchantment uses one blank book",
   "gui.aetherial.altar.role.unbinding_stone": "Unbinding Stones",
   "gui.aetherial.altar.role.pedestal": "Pedestals",
   "gui.aetherial.altar.role.shelf": "Aetherial Shelves",
@@ -322,6 +324,13 @@
   "aetherial.configuration.full_grounding_cancels_backlash": "Grounding at its ceiling cancels backlash",
   "aetherial.configuration.full_grounding_cancels_backlash.tooltip": "When on, Grounding at its highest level stops backlash entirely on an item whose integrity pool still has something in it. A dry pool keeps a small chance either way. Turn off to leave a tenth of the danger instead of none of it.",
   "block.aetherial.ritual_storage": "Ritual Storage",
+  "gui.aetherial.ritual_storage.category.lapis": "Lapis",
+  "gui.aetherial.ritual_storage.category.amethyst": "Amethyst",
+  "gui.aetherial.ritual_storage.category.diamond": "Diamonds",
+  "gui.aetherial.ritual_storage.category.tome": "Tomes",
+  "gui.aetherial.ritual_storage.flight_lock": "Amber slots are flight-locked.",
+  "gui.aetherial.storage.reserved": "Reserved for an in-flight rite: %s",
+  "gui.aetherial.storage.available": "Unreserved stock: %s",
   "gui.aetherial.altar.inscription.prepare": "Prepare Offerings",
   "message.aetherial.preparation.launched": "Offerings are flying to the pedestals",
   "message.aetherial.preparation.already_ready": "The pedestals already hold enough reagents",
@@ -329,5 +338,8 @@
   "message.aetherial.preparation.no_storage": "Place ritual storage near the altar",
   "message.aetherial.preparation.insufficient_stock": "Ritual storage lacks the required reagents",
   "message.aetherial.preparation.no_free_pedestal": "Clear a pedestal for each reagent",
-  "message.aetherial.preparation.in_progress": "Offerings are already on their way"
+  "message.aetherial.preparation.in_progress": "Offerings are already on their way",
+  "message.aetherial.shelf.no_connected_altar": "Connect this shelf to an Aetherial Altar within 8 blocks first",
+  "message.aetherial.shelf.full": "This shelf does not have enough empty slots",
+  "message.aetherial.shelf.requires_blanks": "This split needs %s blank books in connected Book Storage"
 }

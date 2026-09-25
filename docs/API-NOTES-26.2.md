@@ -409,6 +409,14 @@ count. Returning `ItemStack.EMPTY` is correct for the first; the second has a pr
 `stillValid(ContainerLevelAccess, Player, Block)`, which checks the block is still there and the player still
 near it.
 
+### Menus backed by `BaseContainerBlockEntity`
+
+At 26.2, `BaseContainerBlockEntity` implements `Container` and `MenuProvider`; subclasses implement its protected
+`createMenu(int, Inventory)` hook. The inherited public `createMenu(int, Inventory, Player)` checks whether the
+provider may open before calling that hook. A menu can therefore use the block entity as its server-side
+container, while `writeClientSideData(AbstractContainerMenu, RegistryFriendlyByteBuf)` sends the block position
+that the `IMenuTypeExtension` factory reads in its client constructor.
+
 ### Sending state to a screen without building a networking subsystem
 
 `ServerPlayer.openMenu(MenuProvider, Consumer<RegistryFriendlyByteBuf>)` writes extra data that the client
@@ -706,4 +714,17 @@ exposes `getGameDirectory(): DirectoryProperty`, conventionally set to the proje
 `JavaExec.setWorkingDir`. A run that must not discover optional jars in `run/mods` therefore needs its own
 `gameDirectory`; Aetherial Enchanting gives `gameTestServer` `run/gameTestServer` so its mock-player tests do
 not depend on the client/server compatibility set.
+
+## NeoForge 26.2 container item capabilities and reserved slots
+
+`VanillaContainerWrapper.of(Container)` returns `ResourceHandler<ItemResource>`. Its indexed
+`extract(int, ItemResource, int, TransactionContext)` uses a transaction-aware stack handler, then writes the
+result back through `Container.setItem(slot, stack, true)` when the root transaction commits. That write has no
+accepted-count result, so a container that refuses the resulting stack can leave the handler's returned amount
+larger than the amount actually removed. A container with reserved stock must clamp extraction before delegating.
+
+`DelegatingResourceHandler<T>` takes a `ResourceHandler<T>` and its aggregate
+`extract(T, int, TransactionContext)` delegates directly to that handler; overriding only the indexed form does
+not protect aggregate pulls. The guarded wrapper must iterate its indexed extraction with the same transaction
+so previews still roll back and committed transfers still preserve transaction behavior.
 

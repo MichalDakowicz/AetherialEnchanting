@@ -17,6 +17,9 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
 import aetherial.client.screen.AltarScreen;
+import aetherial.client.screen.BookStorageScreen;
+import aetherial.client.screen.RitualStorageScreen;
+import aetherial.client.screen.ShelfScreen;
 import aetherial.registry.AeEntities;
 import aetherial.registry.AeBlockEntities;
 import aetherial.registry.AeMenus;
@@ -71,9 +74,12 @@ public class AetherialEnchantingClient {
         event.registerBlockEntityRenderer(AeBlockEntities.RITUAL_STORAGE.get(), RitualStorageRenderer::new);
     }
 
-    /** Binds the altar's menu to the screen that draws section 2's structure panel. */
+    /** Binds the altar's room surface and the shelf's local inventory to their screens. */
     private static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(AeMenus.ALTAR.get(), AltarScreen::new);
+        event.register(AeMenus.BOOK_STORAGE.get(), BookStorageScreen::new);
+        event.register(AeMenus.RITUAL_STORAGE.get(), RitualStorageScreen::new);
+        event.register(AeMenus.SHELF.get(), ShelfScreen::new);
     }
 
     /**

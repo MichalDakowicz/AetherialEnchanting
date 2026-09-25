@@ -47,6 +47,7 @@ import aetherial.menu.AltarMenu;
 import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarViewState;
 import aetherial.registry.AeBlockEntities;
+import aetherial.registry.AeBlockTags;
 import aetherial.registry.AeBlocks;
 import aetherial.ritual.ActiveRitual;
 import aetherial.ritual.AltarRite;
@@ -457,6 +458,17 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return shelves;
     }
 
+    /** Whether a position is one of this altar's shelf components, using the scan's exact cube-and-tag rule. */
+    public boolean connectsShelf(ServerLevel level, BlockPos shelf) {
+        BlockPos altar = this.getBlockPos();
+        return level.getBlockEntity(altar) == this
+            && !altar.equals(shelf)
+            && Math.abs(altar.getX() - shelf.getX()) <= AltarScan.RADIUS
+            && Math.abs(altar.getY() - shelf.getY()) <= AltarScan.RADIUS
+            && Math.abs(altar.getZ() - shelf.getZ()) <= AltarScan.RADIUS
+            && level.getBlockState(shelf).is(AeBlockTags.of(ComponentRole.SHELF));
+    }
+
     /** Ordinary-book stores in reach, in stable scan order. */
     public List<BookStorageBlockEntity> bookStorages(ServerLevel level) {
         List<BookStorageBlockEntity> stores = new ArrayList<>();
@@ -535,6 +547,9 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         if (count < 0 || this.blankBooks(level) < count) {
             return false;
         }
+        if (count == 0) {
+            return true;
+        }
         int remaining = count;
         for (BookStorageBlockEntity storage : this.bookStorages(level)) {
             int taken = Math.min(remaining, storage.count());
@@ -553,9 +568,9 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
      * Everything the room's shelves hold, as one library.
      *
      * <p>Section 4's library is <b>one searchable thing</b>, and this is where that is made true: the books
-     * live in the shelves, and the altar is the surface they are searched and filed from. A player never sees
-     * the distribution, which is the point — six shelves with six screens would be the wall of chests that
-     * section exists to avoid.
+     * live in the shelves, and the altar aggregates their projections for room-wide search and filing. A player
+     * can inspect a shelf directly when it is connected, but the search does not change with that local view —
+     * six shelves still read as one library rather than as six unrelated lists.
      *
      * <p>Derived on every ask rather than held, because the shelves are the authority and a copy here would be
      * a second answer that can disagree with them. That is the same rule the survey follows for the same
@@ -604,17 +619,94 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return false;
     }
 
-    /** Files every entry atomically; on failure, entries already filed by this call are removed again. */
-    public boolean fileAll(ServerLevel level, List<LibraryEntry> entries) {
-        List<LibraryEntry> filed = new ArrayList<>(entries.size());
-        for (LibraryEntry entry : entries) {
-            if (!this.file(level, entry)) {
-                filed.forEach(done -> this.take(level, done));
+    /**
+     * Files a transported book into the room as one-enchantment books. The input book is already split into
+     * component-preserving copies, and every extra copy is paid for by one ordinary book in Book Storage.
+     */
+    public boolean fileAll(ServerLevel level, List<ItemStack> books) {
+        if (books.isEmpty() || books.stream().anyMatch(book -> !ShelfBlockEntity.isPhysicalBook(book))) {
+            return false;
+        }
+
+        int blanks = books.size() - 1;
+        List<ShelfBlockEntity> shelves = this.shelves(level);
+        if (this.blankBooks(level) < blanks
+                || shelves.stream().mapToInt(ShelfBlockEntity::room).sum() < books.size()) {
+            return false;
+        }
+
+        List<ItemStack> filed = new ArrayList<>(books.size());
+        int shelfIndex = 0;
+        for (ItemStack book : books) {
+            while (shelfIndex < shelves.size() && shelves.get(shelfIndex).isFull()) {
+                shelfIndex++;
+            }
+            if (shelfIndex == shelves.size() || !shelves.get(shelfIndex).file(book)) {
+                this.unfileExact(level, filed);
                 return false;
             }
-            filed.add(entry);
+            filed.add(book.copyWithCount(1));
+        }
+
+        // All participating block entities are on this server thread. The earlier count check therefore makes
+        // this one all-or-nothing consume stable for the duration of the operation; rollback below still covers
+        // a storage entity that changed unexpectedly during a mod callback.
+        if (!this.consumeBlankBooks(level, blanks)) {
+            this.unfileExact(level, filed);
+            return false;
         }
         return true;
+    }
+
+    /**
+     * Files a direct-shelf submission into this exact shelf, paying only for enchantments split off the input.
+     *
+     * <p>The altar's ordinary filing path is intentionally allowed to spill over to later shelves. A player
+     * standing at one shelf has made a different request: put these books here or put none of them here. The
+     * same preflight and rollback rules apply, but the connected shelf is both the entire capacity check and
+     * the entire write set, so a neighboring shelf cannot quietly receive overflow.
+     */
+    public boolean fileAllToShelf(ServerLevel level, ShelfBlockEntity shelf, List<ItemStack> books,
+                                  int blankBookCost) {
+        if (books.isEmpty() || blankBookCost < 0
+                || books.stream().anyMatch(book -> !ShelfBlockEntity.isPhysicalBook(book))
+                || level.getBlockEntity(shelf.getBlockPos()) != shelf
+                || !this.shelves(level).contains(shelf)
+                || shelf.room() < books.size()
+                || this.blankBooks(level) < blankBookCost) {
+            return false;
+        }
+
+        List<ItemStack> filed = new ArrayList<>(books.size());
+        for (ItemStack book : books) {
+            if (!shelf.file(book)) {
+                for (ItemStack inserted : filed) {
+                    shelf.takeBook(inserted);
+                }
+                return false;
+            }
+            filed.add(book.copyWithCount(1));
+        }
+
+        // The one-server-thread preflight makes this stable across the write. Rollback still protects the
+        // original book if an extension changes storage as part of an insertion callback.
+        if (!this.consumeBlankBooks(level, blankBookCost)) {
+            for (ItemStack inserted : filed) {
+                shelf.takeBook(inserted);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private void unfileExact(ServerLevel level, List<ItemStack> books) {
+        for (ItemStack book : books) {
+            for (ShelfBlockEntity shelf : this.shelves(level)) {
+                if (shelf.takeBook(book)) {
+                    break;
+                }
+            }
+        }
     }
 
     /**
@@ -630,6 +722,17 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             }
         }
         return false;
+    }
+
+    /** Takes out the actual stored book, preserving its non-enchantment components. */
+    public ItemStack takeBook(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            ItemStack book = shelf.takeBook(entry);
+            if (!book.isEmpty()) {
+                return book;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     @Override
