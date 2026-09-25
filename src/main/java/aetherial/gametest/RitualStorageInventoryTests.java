@@ -4,10 +4,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -65,9 +68,9 @@ public final class RitualStorageInventoryTests {
 
     private static void keepsComponentsTogether(GameTestHelper helper) {
         RitualStorageBlockEntity storage = storage(helper);
-        ItemStack named = new ItemStack(Items.LAPIS_LAZULI, 16);
+        ItemStack named = new ItemStack(Items.LAPIS_LAZULI, 64);
         named.set(DataComponents.CUSTOM_NAME, Component.literal("marked lapis"));
-        if (storage.insert(named) != 16 || storage.insert(new ItemStack(Items.LAPIS_LAZULI, 1)) != 0
+        if (storage.insert(named) != 64 || storage.insert(new ItemStack(Items.LAPIS_LAZULI, 1)) != 0
                 || storage.insert(named.copyWithCount(16)) != 16
                 || !ItemStack.isSameItemSameComponents(storage.getItem(0), storage.getItem(1))) {
             helper.fail(Component.literal("the category mixed stacks with different item components"));
@@ -105,6 +108,11 @@ public final class RitualStorageInventoryTests {
         source.launch(0, 80, helper.absolutePos(DESTINATION), helper.getLevel().getGameTime() + 2);
 
         CompoundTag saved = source.saveCustomOnly(helper.getLevel().registryAccess());
+        saved.putInt("flights", 2);
+        saved.putInt("flight_slot_1", 0);
+        saved.putInt("flight_count_1", 64);
+        saved.putLong("flight_dest_1", helper.absolutePos(DESTINATION).asLong());
+        saved.putLong("flight_start_1", helper.getLevel().getGameTime() + 2);
         RitualStorageBlockEntity loaded = storage(helper);
         loaded.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING,
             helper.getLevel().registryAccess(), saved));
@@ -115,7 +123,13 @@ public final class RitualStorageInventoryTests {
                 || !ItemStack.isSameItemSameComponents(loaded.storedAt(0), marked)
                 || loaded.flights().size() != 1
                 || !loaded.flights().getFirst().destination().equals(helper.absolutePos(DESTINATION))) {
-            helper.fail(Component.literal("saving and loading lost physical stock or flight reservations"));
+            helper.fail(Component.literal("saving/loading state was stored=" + loaded.storedCount(0)
+                + ", available=" + loaded.available(0)
+                + ", slots=" + loaded.storedAt(0).getCount() + "/" + loaded.storedAt(1).getCount() + "/"
+                + loaded.storedAt(2).getCount()
+                + ", reserved=" + loaded.availableInPhysicalSlot(0) + "/"
+                + loaded.availableInPhysicalSlot(1) + "/" + loaded.availableInPhysicalSlot(2)
+                + ", flights=" + loaded.flights()));
         }
         helper.succeed();
     }
@@ -146,16 +160,38 @@ public final class RitualStorageInventoryTests {
     }
 
     private static void dropsEveryStack(GameTestHelper helper) {
-        RitualStorageBlockEntity storage = storage(helper);
+        helper.setBlock(STORAGE, AeBlocks.RITUAL_STORAGE.get());
+        RitualStorageBlockEntity storage = helper.getBlockEntity(STORAGE, RitualStorageBlockEntity.class);
         for (int index = 0; index < RitualStorageBlockEntity.SLOTS_PER_CATEGORY; index++) {
             storage.insert(new ItemStack(Items.LAPIS_LAZULI, 64));
         }
-        storage.launch(0, 96, helper.absolutePos(DESTINATION), helper.getLevel().getGameTime() + 2);
-        int dropped = storage.drops().stream().mapToInt(ItemStack::getCount).sum();
-        if (storage.drops().size() != 4 || dropped != 256) {
-            helper.fail(Component.literal("breaking storage would omit physical or reserved stock"));
+        storage.insert(new ItemStack(Items.AMETHYST_SHARD, 64));
+        storage.insert(new ItemStack(Items.AMETHYST_SHARD, 10));
+        storage.insert(new ItemStack(Items.DIAMOND, 37));
+        storage.insert(new ItemStack(RitualStorageBlockEntity.itemAt(3), 3));
+        storage.launch(0, 96, helper.absolutePos(DESTINATION), helper.getLevel().getGameTime() + 200);
+
+        ServerLevel level = helper.getLevel();
+        BlockPos absolute = helper.absolutePos(STORAGE);
+        level.destroyBlock(absolute, true);
+
+        AABB dropsArea = new AABB(absolute).inflate(1.0);
+        int lapis = count(level, dropsArea, Items.LAPIS_LAZULI);
+        int amethyst = count(level, dropsArea, Items.AMETHYST_SHARD);
+        int diamonds = count(level, dropsArea, Items.DIAMOND);
+        int tomes = count(level, dropsArea, RitualStorageBlockEntity.itemAt(3));
+        if (lapis != 256 || amethyst != 74 || diamonds != 37 || tomes != 3) {
+            helper.fail(Component.literal("breaking Ritual Storage dropped lapis/amethyst/diamonds/tomes as "
+                + lapis + "/" + amethyst + "/" + diamonds + "/" + tomes));
         }
         helper.succeed();
+    }
+
+    private static int count(ServerLevel level, AABB area, net.minecraft.world.item.Item item) {
+        return level.getEntitiesOfClass(ItemEntity.class, area, entity -> entity.getItem().is(item)).stream()
+            .map(ItemEntity::getItem)
+            .mapToInt(ItemStack::getCount)
+            .sum();
     }
 
     private static RitualStorageBlockEntity storage(GameTestHelper helper) {

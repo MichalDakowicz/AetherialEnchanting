@@ -405,7 +405,7 @@ public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
         for (int index = 0; index < Math.min(64, input.getIntOr("flights", 0)); index++) {
             int slot = input.getIntOr("flight_slot_" + index, -1);
             int count = input.getIntOr("flight_count_" + index, 0);
-            if (slot < 0 || slot >= CATEGORY_COUNT || count < 1 || count > 64) continue;
+            if (slot < 0 || slot >= CATEGORY_COUNT || count < 1 || count > this.available(slot)) continue;
             this.flights.add(new Flight(slot, count,
                 BlockPos.of(input.getLongOr("flight_dest_" + index, 0)),
                 input.getLongOr("flight_start_" + index, 0)));

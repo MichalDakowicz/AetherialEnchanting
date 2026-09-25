@@ -13,7 +13,6 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -147,8 +146,7 @@ public final class BookStorageTests {
 
         ServerLevel level = helper.getLevel();
         BlockPos absolute = helper.absolutePos(STORAGE);
-        Block.dropResources(level.getBlockState(absolute), level, absolute, storage, null, ItemStack.EMPTY);
-        level.removeBlock(absolute, false);
+        level.destroyBlock(absolute, true);
 
         int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(1.0),
                 entity -> entity.getItem().is(Items.BOOK)).stream()
