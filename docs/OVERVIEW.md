@@ -209,30 +209,34 @@ action-bar lines stay alongside, because nothing of this has been seen in a clie
 
 ## 4. The library
 
-**Enchantments are stored as searchable data, not as stacks of books.** This matches the essence pool being
-GUI-stored rather than an item, and it is what makes storage a *system* instead of a container.
+**The books are the authority; the altar's searchable library is a projection of their actual slots.** This
+keeps storage physical and inspectable without making the altar's search depend on which shelf a book occupies.
+It is not the same storage choice as the essence pool, which is GUI-stored rather than an item.
 
-A book is the **transport format, not the storage format**. Extraction consumes an ordinary book from nearby
+A book is the **physical storage format and transport format**. Extraction consumes an ordinary book from nearby
 Book Storage and returns a one-enchantment book to the player's inventory. The altar's Book Storage tab
-shows the nearby ordinary-book supply, shelved total and capacity, plus scrollable counts for every stored
-enchantment; clicking a row withdraws one matching enchanted book. The same page shows the four nearby ritual
-reagent totals and becomes the deposit surface: Shift-click files enchanted books, fills Book Storage with
-ordinary books, and fills Ritual Storage with supported reagents while the worked-item well is hidden. A
-library holding a thousand enchantments is a list that can be searched and sorted; a chest holding a thousand
-enchanted books is a thousand item stacks nobody can find anything in.
+shows the nearby ordinary-book supply, shelved total and capacity, plus scrollable counts derived from every
+connected shelf's actual slots; clicking a row withdraws one matching enchanted book. The same page shows the
+four nearby ritual reagent totals and becomes the deposit surface: Shift-click files enchanted books, fills Book
+Storage with ordinary books, and fills Ritual Storage with supported reagents while the worked-item well is
+hidden. Each shelf also opens its own sixteen-slot inventory when it is a component of an altar within
+`AltarScan.RADIUS`; a multi-enchantment book shift-clicked there is split atomically into that shelf's slots,
+using one blank book from that altar's Book Storage for each extra enchantment. The altar remains the room-wide
+search surface, while a shelf screen is a deliberate local view rather than a second library.
 
-**The data structure is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset
-of (enchantment, level): two identical Sharpness V are one row reading "×2", not two entries, which is what
-makes capacity mean what section 14 says it means — shelves hold a number of *books*. **Level is part of the
-identity, not a quantity**: nothing merges two IVs into a V, because the mod runs on transfer (section 1) and
-extraction is lossless (section 5). **Capacity is not stored in it**, but passed in at the moment of an add,
-because capacity is derived from the room and holding a copy would be caching something already saved.
+**The projection is built** — `library/Library.java`, game-free and unit-tested. It is a counted multiset of
+(enchantment, level): two identical Sharpness V books are one search row reading "×2", not two entries.
+`ShelfBlockEntity.library()` derives that projection from the physical book slots; it does not own or persist a
+second copy. **Level is part of the identity, not a quantity**: nothing merges two IVs into a V, because the
+mod runs on transfer (section 1) and extraction is lossless (section 5). **Capacity is not stored in the
+projection**, because capacity is the number of free physical slots across shelves rather than another saved
+library value.
 **A library over its capacity is a legal state**: a capacity-rule change keeps everything and merely refuses to
 take more. Physically breaking a shelf returns that shelf's contents as enchanted-book drops.
 
-**The books are in the shelves. The altar is only the surface** (settled 2026-09-21). Your library room is a
-place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking an
-altar does nothing to a player's books**, because the altar never held them. This section's comparison to the
+**The books are in the shelves; the altar is the room-wide surface** (settled 2026-09-21). Your library room is
+a place you go to, its capacity comes from its own shelves, and what is filed there stays there — so **breaking
+an altar does nothing to a player's books**, because the altar never held them. This section's comparison to the
 essence pool is therefore about *storage being a system rather than a container*, and not about where it lives:
 essence went the other way and follows the person, because capacity is a fact about a room in a way a bank
 balance is not.
@@ -244,11 +248,12 @@ tuned: the argument for linear storage is that a player can count shelves and kn
 satisfy the arithmetic while defeating the reason for it. Each shelf enforces that limit itself, which is what
 keeps the room's total honest without anyone adding the shelves up and comparing.
 
-**One book goes on one shelf**, and the altar files into the first shelf with room in the scan's own order. Not
-spread evenly: a player's books then fill the same shelves in the same order every time, so breaking a shelf
-returns a predictable group rather than a random scattering of everything they own — and spreading would mean
-one broken shelf spills every kind at once. A player never sees the distribution, which is the point; six shelves
-with six screens would be the wall of chests this section exists to avoid.
+**One book goes in one physical shelf slot**, and altar filing fills shelves in the scan's own order. Not spread
+evenly: a player's books then fill the same shelves in the same order every time, so breaking a shelf returns a
+predictable group rather than a random scattering of everything they own — and spreading would mean one broken
+shelf spills every kind at once. The altar's aggregate search hides this distribution; opening an individual
+shelf is available when that shelf remains connected to an altar, so the player can inspect or file books at a
+chosen shelf without changing what the room-wide search sees.
 
 **The stored codec is deliberately lenient row by row.** A strict one fails the whole list on a single bad entry,
 and a failed decode reaches the block entity as "nothing stored" — indistinguishable from a shelf that never
@@ -1292,7 +1297,7 @@ Desk. The free ambience role comes from a tag rather than a bespoke block.
 
 | Block | Role |
 | --- | --- |
-| **Aetherial Altar** | the only thing the player opens. Everything is measured from it, and it holds the worked item, floating above it during a ritual |
+| **Aetherial Altar** | the room-wide search, ritual and work surface. Everything is measured from it, and it holds the worked item, floating above it during a ritual |
 
 ### Operation components — each unlocks a capability
 
@@ -1300,7 +1305,7 @@ Desk. The free ambience role comes from a tag rather than a bespoke block.
 | --- | --- | --- | --- |
 | **Unbinding Stone** | extraction | how many enchantments come off per ritual | the item's glyphs unravel and stream away to the altar |
 | **Pedestal** | inscription — holds one reagent stack for a chosen glyph | one distinct reagent stack per pedestal | holds the offering; light travels pedestal → altar |
-| **Aetherial Shelf** | the library | **a fixed number of books each — linear, see below** | pages turn, glyphs lift off and fly to the altar |
+| **Aetherial Shelf** | the library; a local inventory when connected to an altar | **16 physical book slots each — linear, see below** | pages turn, glyphs lift off and fly to the altar |
 | **Brazier** | over-cap injection **and integrity refill** | **how far past the cap you can reach**, and refill rate and essence efficiency | flares on backlash risk, the fire worsening the deeper you push; pours liquid light onto the item when refilling |
 | **Warding Obelisk** | curse purging | purge odds, and **cuts the permanent-lock chance** | forms a cage of light around the altar during a purge |
 
@@ -1348,17 +1353,19 @@ becomes answerable by investment rather than by luck. A player who fears it can 
 
 ### Storage capacity is linear — the one exception to diminishing returns
 
-**Each Aetherial Shelf holds a fixed number of books.** Want more capacity, place more shelves.
+**Each Aetherial Shelf has sixteen physical book slots.** Want more capacity, place more shelves.
 
-**Literally holds them** — the shelf is the block the books are in, and it is the only component with a block
-entity (settled 2026-09-21; section 4 has the whole of it). So this rule is not a formula the altar applies to a
-tally, it is a description of where things are, which is also why breaking an altar costs a player nothing.
+**Literally holds them** — the shelf's block entity owns the slots, and it is the only operation component with
+a block entity (settled 2026-09-21; section 4 has the whole of it). So capacity is not a formula the altar
+applies to a saved tally: it is the number of physical slots in the connected shelves, which is also why
+breaking the altar costs a player nothing.
 
 This deliberately breaks the global diminishing-returns rule from section 2, and the distinction is the point:
 
 - **Power diminishes** — the tenth Brazier should be worth less than the second, or rooms become an arms race.
-- **Storage is linear** — a player must be able to count shelves and know their capacity, exactly as they can
-  with chests. Diminishing storage would be incomprehensible and would make a large library feel broken.
+- **Storage is linear** — each shelf contributes sixteen physical slots, so a player can count shelves and know
+  their capacity, exactly as they can with chests. Diminishing storage would be incomprehensible and would make a
+  large library feel broken.
 
 It also gives the best-looking outcome: a big library genuinely *is* a wall of shelves, rather than three
 shelves quietly doing all the work.

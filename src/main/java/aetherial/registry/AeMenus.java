@@ -10,9 +10,10 @@ import aetherial.AetherialEnchanting;
 import aetherial.menu.AltarMenu;
 import aetherial.menu.BookStorageMenu;
 import aetherial.menu.RitualStorageMenu;
+import aetherial.menu.ShelfMenu;
 
 /**
- * Menu types for the altar and its two nearby storage inventories.
+ * Menu types for the altar and its local storage inventories.
  *
  * <p>Registered through {@link IMenuTypeExtension#create} rather than plain {@code MenuType::new} because the
  * altar's screen has to arrive knowing something: the room survey, and the position it was opened at. That is
@@ -23,7 +24,7 @@ public final class AeMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, AetherialEnchanting.MOD_ID);
 
-    /** Section 2's structure panel. Section 3's ritual surface will grow from the same type. */
+    /** Section 2's structure panel. */
     public static final DeferredHolder<MenuType<?>, MenuType<AltarMenu>> ALTAR =
             MENUS.register("aetherial_altar", () -> IMenuTypeExtension.create(AltarMenu::new));
 
@@ -32,6 +33,10 @@ public final class AeMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<RitualStorageMenu>> RITUAL_STORAGE =
             MENUS.register("ritual_storage", () -> IMenuTypeExtension.create(RitualStorageMenu::new));
+
+    /** One shelf's sixteen physical book slots, opened only through a connected altar. */
+    public static final DeferredHolder<MenuType<?>, MenuType<ShelfMenu>> SHELF =
+            MENUS.register("aetherial_shelf", () -> IMenuTypeExtension.create(ShelfMenu::new));
 
     private AeMenus() {}
 }

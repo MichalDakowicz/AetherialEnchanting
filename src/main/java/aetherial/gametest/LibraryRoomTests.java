@@ -29,13 +29,13 @@ import aetherial.registry.AeBlocks;
  *
  * <p>This is the half that {@code LibraryStorageTests} cannot cover. That suite proves one shelf keeps what it
  * was given across a save; these place actual blocks and ask the questions that only exist because <b>the books
- * are in the shelves and the altar is only the surface</b> (settled 2026-09-21): does filing reach a shelf, does
+ * are in the shelves and the altar is the aggregate room-wide surface</b> (settled 2026-09-21): does filing reach a shelf, does
  * the altar add the shelves up, does a room with no shelves refuse, and is what a shelf holds tied to that
  * shelf rather than to the room.
  *
  * <p>The last of those is the one worth having. Section 4 wants the library to read as one searchable thing, so
  * every symptom of getting the distribution wrong looks the same from the altar — right total, wrong shelves —
- * and a player only discovers it by mining one shelf and losing something they did not expect.
+ * and the player has to inspect the physical shelf itself to see the distribution.
  *
  * <p><b>Every assertion is against what this test filed, not against a total.</b> The gametest runner lays
  * structures inside one another's scan radius — the altar reaches eight blocks in every direction — so a room

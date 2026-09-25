@@ -1,10 +1,17 @@
 package aetherial.block;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -21,10 +28,10 @@ import org.jspecify.annotations.Nullable;
  * something, which is a different kind of thing. {@code AeBlocks}' javadoc says the five are plain and stay
  * that way — that is now four.
  *
- * <p><b>This backend keeps the shelf unopened.</b> The altar is still the searchable and filing surface, so
- * six independent screens would bring back the wall of chests the library exists to avoid. If a later shelf
- * screen accepts multi-enchantment books directly, it must reach a connected altar to pay for the extra blank
- * books before it writes any slots.
+ * <p>The shelf has its own physical inventory screen, but only while a reachable altar connects it to the
+ * library. The altar remains the searchable view over every connected shelf; opening one shelf is a local
+ * maintenance surface, not a second library. It also gives direct book filing somewhere precise to land, and
+ * the menu rechecks the connection before charging that altar's nearby Book Storage.
  */
 public class ShelfBlock extends Block implements EntityBlock {
     public ShelfBlock(Properties properties) {
@@ -34,6 +41,27 @@ public class ShelfBlock extends Block implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new ShelfBlockEntity(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        if (!(level instanceof ServerLevel serverLevel) || !(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.SUCCESS;
+        }
+        if (!(level.getBlockEntity(pos) instanceof ShelfBlockEntity shelf)) {
+            return InteractionResult.PASS;
+        }
+        if (shelf.connectedAltar(serverLevel).isEmpty()) {
+            serverPlayer.sendSystemMessage(Component.translatable("message.aetherial.shelf.no_connected_altar"),
+                true);
+            return InteractionResult.SUCCESS;
+        }
+
+        // createMenu resolves the connection again. A shelf that became disconnected between this check and
+        // menu construction is refused there too, so the screen can never open against a stale altar link.
+        serverPlayer.openMenu(shelf);
+        return InteractionResult.SUCCESS;
     }
 
 }
