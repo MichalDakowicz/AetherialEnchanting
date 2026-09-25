@@ -22,6 +22,10 @@ public final class AeCapabilities {
             (storage, side) -> VanillaContainerWrapper.of(storage));
         event.registerBlockEntity(
             Capabilities.Item.BLOCK,
+            AeBlockEntities.SHELF.get(),
+            (shelf, side) -> VanillaContainerWrapper.of(shelf));
+        event.registerBlockEntity(
+            Capabilities.Item.BLOCK,
             AeBlockEntities.RITUAL_STORAGE.get(),
             (storage, side) -> new RitualStorageResourceHandler(storage));
     }
