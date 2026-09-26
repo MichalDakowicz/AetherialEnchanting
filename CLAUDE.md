@@ -47,7 +47,6 @@ treating an old status note as current. Treat values marked provisional as tunin
 
 - Read the relevant spec pages and the matching Cellar work item. The spec holds decisions; the Cellar entry tracks the subsystem work.
 - Plan the goal, files, decisions, validation, branch base, and intended commit before editing. Ask when two readings would lead to different behavior.
-- Delegate implementation to `aetherial-implementer` as described in its instructions. Review its diff and report before publishing.
 - Keep game-free rules and arithmetic outside `net.minecraft` classes where practical. Comments explain why a decision won, not what the code does.
 - Report verification accurately. A unit test does not prove rendered UI; use gametests for live behavior and leave visual checks for a client.
 
