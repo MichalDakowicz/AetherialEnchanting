@@ -1175,6 +1175,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             if (need.tomes() > 0) {
                 this.extractIngredient(graphics, new ItemStack(AeItems.AETHERIAL_TOME.get()),
                     need.tomes(), have.tomes(), inscriptionX(225), 102);
+            } else if (selected.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)) {
+                this.extractIngredient(graphics, new ItemStack(Items.ELYTRA), 1, have.elytra(),
+                    inscriptionX(225), 102);
             }
         } else {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.library_hint"),

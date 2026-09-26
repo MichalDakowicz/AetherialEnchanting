@@ -745,3 +745,30 @@ larger than the amount actually removed. A container with reserved stock must cl
 not protect aggregate pulls. The guarded wrapper must iterate its indexed extraction with the same transaction
 so previews still roll back and committed transfers still preserve transaction behavior.
 
+## Phantom Mantle: 26.2 gliding, Mending, workstations and wings
+
+Verified from the shared `mergeWithSources_*_output.jar` and NeoForge 26.2.0.63 source jar while implementing
+Phantom Mantle:
+
+- `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` accepts `DataComponents.GLIDER` only when the stack's
+  `Equippable.slot()` matches and `!stack.nextDamageWillBreak()`. The server's `canGlide(boolean)` reads NeoForge's
+  `GLIDING_FLIGHT` attribute; NeoForge derives that attribute from `GLIDER` with the same *main item damage*
+  check. A bound chestplate therefore needs a separate eligibility override for wing wear, especially when
+  chestplate durability is nearly exhausted.
+- `LivingEntity.updateFallFlying()` invokes `ItemStack.onGlideDamage(LivingEntity, EquipmentSlot)` every 20
+  fall-flying ticks, choosing one eligible glider slot. That extension delegates to `Item.onGlideDamage` by
+  default. `EnchantmentHelper.processDurabilityChange(ServerLevel, ItemStack, int)` applies the stack's
+  Unbreaking effect before the separate wing wear is advanced.
+- `ExperienceOrb.repairPlayerItems(ServerPlayer, int)` selects an equipped item with
+  `EnchantmentHelper.getRandomItemWith(REPAIR_WITH_XP, player, ItemStack::isDamaged)`, converts XP using
+  `modifyDurabilityToRepairFromXp`, and recurses with leftover XP. The predicate excludes a chestplate whose
+  armour is sound while its separate glider is damaged. A mixin must select once with both damage pools in
+  view, then spend the computed repair budget on the selected item.
+- `AnvilUpdateEvent` runs on client and server after vanilla result computation. It exposes `getLeft`,
+  `getRight`, `getOutput`, `setOutput`, `setXpCost`, `setMaterialCost`, and cancellation. A material cost of
+  zero consumes the whole right stack, so one or more membranes must be an explicit positive count.
+  `GrindstoneEvent.OnPlaceItem` cancellation makes the output empty; `OnTakeItem` cancellation keeps both inputs.
+- `WingsLayer.submit` reads `HumanoidRenderState.chestEquipment`, then looks up WINGS layers through that
+  stack's `Equippable.assetId()`. A chestplate's normal equipment asset lacks wings. Substituting an elytra
+  stack for *that layer's read* renders vanilla wings while other layers still render the original armour.
+

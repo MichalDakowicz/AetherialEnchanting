@@ -40,7 +40,7 @@ public final class AeOfferingPreparation {
         var need = price.ingredients();
         var verdict = AeInscription.check(level.registryAccess(), target, enchantment, requestedLevel,
             AeInscription.Source.CRAFT, altar.survey(level),
-            new AeInscription.Offerings(64, 64, 64, 1), altar.library(level),
+            new AeInscription.Offerings(64, 64, 64, 1, 1), altar.library(level),
             Purse.readOnly(Integer.MAX_VALUE, Integer.MAX_VALUE));
         if (!verdict.allowed()) return Result.INVALID_RECIPE;
 

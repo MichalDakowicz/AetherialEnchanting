@@ -276,8 +276,13 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
     }
 
     public static boolean isPhysicalBook(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(Items.ENCHANTED_BOOK) && stack.getCount() == 1
-            && stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).size() == 1;
+        if (stack.isEmpty() || !stack.is(Items.ENCHANTED_BOOK) || stack.getCount() != 1) return false;
+        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS,
+            ItemEnchantments.EMPTY);
+        if (enchantments.size() != 1) return false;
+        Holder<Enchantment> only = enchantments.keySet().iterator().next();
+        return !only.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)
+            || stack.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR);
     }
 
     private void booksChanged() {

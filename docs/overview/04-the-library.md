@@ -17,6 +17,10 @@ capacity decisions; all three counts remain provisional (still-open 13). Book St
 standalone inventories with separate right-click screens and can be opened without an altar. A nearby altar
 reads those inventories for its flows, including ritual reagent supply.
 
+A Phantom Mantle book retains the consumed elytra's wear as an item component through extraction, shelf filing,
+withdrawal and altar transfer. The shelf returns the actual physical book for transfer; its searchable row is
+only an index and does not replace the book's component data.
+
 An Aetherial Shelf opens its own inventory screen only when an altar is within its 8-block component range.
 Filing through that screen targets the clicked shelf directly. When the filed enchanted book carries multiple
 enchantments, the connected altar supplies the n−1 ordinary blank books needed to split it into

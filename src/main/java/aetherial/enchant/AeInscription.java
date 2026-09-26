@@ -49,6 +49,9 @@ public final class AeInscription {
         NEEDS_BRAZIER,
         NEEDS_MORE_BRAZIERS,
         NOT_IN_LIBRARY,
+        NEEDS_ELYTRA,
+        NEEDS_UNBONDED_BOOK,
+        ALREADY_BONDED,
         NEEDS_INGREDIENTS,
         NEEDS_CURRENCY;
 
@@ -57,19 +60,25 @@ public final class AeInscription {
         }
     }
 
-    public record Offerings(int lapis, int amethyst, int diamonds, int tomes) {
+    public record Offerings(int lapis, int amethyst, int diamonds, int tomes, int elytra) {
+        public Offerings(int lapis, int amethyst, int diamonds, int tomes) {
+            this(lapis, amethyst, diamonds, tomes, 0);
+        }
+
         public static Offerings of(List<ItemStack> stacks) {
             int lapis = 0;
             int amethyst = 0;
             int diamonds = 0;
             int tomes = 0;
+            int elytra = 0;
             for (ItemStack stack : stacks) {
                 if (stack.is(Items.LAPIS_LAZULI)) lapis += stack.getCount();
                 if (stack.is(Items.AMETHYST_SHARD)) amethyst += stack.getCount();
                 if (stack.is(Items.DIAMOND)) diamonds += stack.getCount();
                 if (stack.is(AeItems.AETHERIAL_TOME.get())) tomes += stack.getCount();
+                if (stack.is(Items.ELYTRA)) elytra += stack.getCount();
             }
-            return new Offerings(lapis, amethyst, diamonds, tomes);
+            return new Offerings(lapis, amethyst, diamonds, tomes, elytra);
         }
 
         public boolean covers(InscriptionCost.Ingredients needed) {
@@ -124,6 +133,17 @@ public final class AeInscription {
                                 Source source, RoomSurvey room, Offerings offerings, Library library, Purse purse) {
         if (target.isEmpty()) return Verdict.NO_ITEM;
         if (target.getCount() != 1) return Verdict.ONE_ITEM_AT_A_TIME;
+        boolean mantle = enchantment.is(AeEnchantments.PHANTOM_MANTLE);
+        if (mantle && !AePhantomMantle.canBind(target)) return Verdict.NOT_SUPPORTED;
+        if (mantle && target.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) {
+            return Verdict.ALREADY_BONDED;
+        }
+        if (target.is(Items.ENCHANTED_BOOK) && target.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)
+                && !mantle) return Verdict.NEEDS_UNBONDED_BOOK;
+        if (mantle && target.is(Items.ENCHANTED_BOOK)
+                && !EnchantmentHelper.getEnchantmentsForCrafting(target).isEmpty()) {
+            return Verdict.NEEDS_UNBONDED_BOOK;
+        }
         if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
                 && !AeItemEnchantments.canHold(target)) {
             return Verdict.CANNOT_HOLD_ENCHANTMENTS;
@@ -166,10 +186,11 @@ public final class AeInscription {
             // Each distinct reagent needs a real offering surface. The square-root power curve is for
             // potency, not physical storage: charging sixteen pedestals for four stacks would make the
             // common recipe needlessly inaccessible.
-            if (room.count(ComponentRole.PEDESTAL) < price.ingredients().types()) {
+            if (room.count(ComponentRole.PEDESTAL) < price.ingredients().types() + (mantle ? 1 : 0)) {
                 return Verdict.NEEDS_PEDESTALS;
             }
             if (!offerings.covers(price.ingredients())) return Verdict.NEEDS_INGREDIENTS;
+            if (mantle && offerings.elytra() < 1) return Verdict.NEEDS_ELYTRA;
         }
 
         if (purse.essence() < price.essence() || purse.experiencePoints() < price.experience()) {
@@ -215,14 +236,27 @@ public final class AeInscription {
      */
     public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack target,
                                   Holder<Enchantment> enchantment, int requestedLevel, Source source) {
+        ItemStack transport = ItemStack.EMPTY;
         if (source == Source.LIBRARY) {
             // A validated take on this server tick cannot fail without a second writer changing the shelf
             // inside the purse call. Keep that invariant explicit rather than silently minting a copy.
-            if (!altar.take(level, AeLibrary.entryOf(enchantment, requestedLevel))) {
+            transport = altar.takeBook(level, AeLibrary.entryOf(enchantment, requestedLevel));
+            if (transport.isEmpty()) {
                 throw new IllegalStateException("library changed during an inscription");
             }
         }
         ItemStack output = writeResult(level.registryAccess(), target, enchantment, requestedLevel);
+        if (enchantment.is(AeEnchantments.PHANTOM_MANTLE)) {
+            if (source == Source.CRAFT) {
+                ItemStack consumed = consumeElytra(level, altar.getBlockPos());
+                AePhantomMantle.bind(output, consumed.getDamageValue());
+            } else {
+                if (!transport.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) {
+                    throw new IllegalStateException("a Phantom Mantle library book has no bonded elytra");
+                }
+                AePhantomMantle.bind(output, AePhantomMantle.wear(transport));
+            }
+        }
 
         // The seal takes Mending with it, on the step that writes the seal and no other. Detected from the
         // stacks rather than re-derived from the level, so it follows whatever writeResult actually did -- an
@@ -248,6 +282,17 @@ public final class AeInscription {
         consume(pedestals, Items.AMETHYST_SHARD, amethyst);
         consume(pedestals, Items.DIAMOND, diamonds);
         consume(pedestals, AeItems.AETHERIAL_TOME.get(), tomes);
+    }
+
+    private static ItemStack consumeElytra(Level level, BlockPos altar) {
+        for (PedestalBlockEntity pedestal : pedestals(level, altar)) {
+            if (pedestal.offering().is(Items.ELYTRA)) {
+                ItemStack consumed = pedestal.offering().copyWithCount(1);
+                pedestal.consume(1);
+                return consumed;
+            }
+        }
+        throw new IllegalStateException("validated elytra disappeared during Phantom Mantle inscription");
     }
 
     private static ItemStack writeResult(RegistryAccess access, ItemStack target,

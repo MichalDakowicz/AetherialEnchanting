@@ -7,6 +7,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 import aetherial.integrity.AeIntegrityGrant;
+import aetherial.registry.AeDataComponents;
+import net.minecraft.core.component.DataComponents;
 
 /**
  * Restores item state after any successful enchantment removal.
@@ -24,6 +26,10 @@ public final class AeRemovalCleanup {
             // The sealed-damage marker is proof the altar owns the unbreakability. An unrelated unbreakable
             // component has no marker, so unseal leaves it alone.
             AeUnbreakable.unseal(stack);
+        }
+        if (removed.is(AeEnchantments.PHANTOM_MANTLE)) {
+            stack.remove(AeDataComponents.PHANTOM_GLIDER_WEAR);
+            stack.remove(DataComponents.GLIDER);
         }
         AeIntegrityGrant.ensureFor(access, stack);
     }

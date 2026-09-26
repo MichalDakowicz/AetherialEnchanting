@@ -965,6 +965,8 @@ public class AltarMenu extends AbstractContainerMenu {
             ItemStack book = slot.getItem();
             ItemEnchantments enchantments =
                 book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            if (book.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)
+                    && enchantments.size() != 1) return false;
             List<FiledBook> splitBooks = new ArrayList<>(enchantments.size());
             for (Holder<Enchantment> enchantment : enchantments.keySet()) {
                 LibraryEntry entry = AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment));
@@ -1096,7 +1098,7 @@ public class AltarMenu extends AbstractContainerMenu {
             stock.lapis() + (slot == 0 ? count : 0),
             stock.amethyst() + (slot == 1 ? count : 0),
             stock.diamonds() + (slot == 2 ? count : 0),
-            stock.tomes() + (slot == 3 ? count : 0));
+            stock.tomes() + (slot == 3 ? count : 0), stock.elytra());
     }
 
     /**
@@ -1147,11 +1149,12 @@ public class AltarMenu extends AbstractContainerMenu {
         buffer.writeVarInt(offerings.amethyst());
         buffer.writeVarInt(offerings.diamonds());
         buffer.writeVarInt(offerings.tomes());
+        buffer.writeVarInt(offerings.elytra());
     }
 
     private static AeInscription.Offerings readOfferings(RegistryFriendlyByteBuf buffer) {
         return new AeInscription.Offerings(buffer.readVarInt(), buffer.readVarInt(),
-            buffer.readVarInt(), buffer.readVarInt());
+            buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());
     }
 
     private static AltarViewState readViewState(RegistryFriendlyByteBuf buffer) {

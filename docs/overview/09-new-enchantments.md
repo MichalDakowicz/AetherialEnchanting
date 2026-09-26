@@ -78,6 +78,14 @@ no reliable generic boss flag beyond the tag.
 enchantments. Its supported-item tag contains `#minecraft:swords` and `#minecraft:axes`, allowing modded
 weapons in those tags without admitting the other weapons in vanilla's broader enchantable tags.
 
+**Phantom Mantle** is a single-level, altar-only chestplate enchantment. It binds one physical elytra to the
+chestplate, preserving the chestplate's armour and granting visible wings and elytra gliding. The elytra's
+current wear becomes a separate glider durability pool; its old enchantments are discarded. The chestplate's
+own Unbreaking and Mending govern both pools. When the glider pool is spent, gliding stops but the armour remains.
+Mending XP repairs both pools when both are damaged, and repairs the sole damaged pool when only one needs it.
+Phantom membranes repair the glider pool in an anvil. Altar membrane repair is planned with the separate
+general altar repair page tracked by Cellar `c57c175d`.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

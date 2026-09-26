@@ -120,6 +120,12 @@ public final class AeDataComponents {
             .persistent(Codec.LONG)
             .networkSynchronized(ByteBufCodecs.VAR_LONG));
 
+    /** The consumed elytra's wear, kept independently from chestplate damage and carried by transport books. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PHANTOM_GLIDER_WEAR =
+        DATA_COMPONENTS.registerComponentType("phantom_glider_wear", builder -> builder
+            .persistent(ExtraCodecs.NON_NEGATIVE_INT)
+            .networkSynchronized(ByteBufCodecs.VAR_INT));
+
     /**
      * Section 6 — the curses that are locked onto this item and that no further ritual will ever remove.
      *

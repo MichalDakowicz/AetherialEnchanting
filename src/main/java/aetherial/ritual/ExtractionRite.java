@@ -13,6 +13,8 @@ import aetherial.extract.AeExtraction;
 import aetherial.extract.ExtractionCost;
 import aetherial.extract.ExtractionVerdict;
 import aetherial.extract.Purse;
+import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AePhantomMantle;
 import aetherial.structure.ComponentRole;
 
 /** Section 5's ordinary extraction, staged: the enchantments leave the item at the end, onto books. */
@@ -52,11 +54,18 @@ public final class ExtractionRite implements AltarRite {
 
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
+        int bondedWear = AePhantomMantle.wear(altar.item());
         AeExtraction.complete(level, altar, altar.item(), this.chosen);
         altar.itemContainer().setChanged();
         List<ItemStack> books = this.chosen.stream()
-            .map(candidate -> EnchantmentHelper.createBook(
-                new EnchantmentInstance(candidate.enchantment(), candidate.level())))
+            .map(candidate -> {
+                ItemStack book = EnchantmentHelper.createBook(
+                    new EnchantmentInstance(candidate.enchantment(), candidate.level()));
+                if (candidate.enchantment().is(AeEnchantments.PHANTOM_MANTLE)) {
+                    AePhantomMantle.bind(book, bondedWear);
+                }
+                return book;
+            })
             .toList();
         return RiteOutcome.succeeded("message.aetherial.extraction.succeeded", books);
     }

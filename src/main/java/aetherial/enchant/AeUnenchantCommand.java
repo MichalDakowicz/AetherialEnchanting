@@ -33,6 +33,8 @@ public final class AeUnenchantCommand {
         new SimpleCommandExceptionType(Component.translatable("commands.aetherial.unenchant.no_item"));
     private static final SimpleCommandExceptionType ERROR_NOT_PRESENT =
         new SimpleCommandExceptionType(Component.translatable("commands.aetherial.unenchant.not_present"));
+    private static final SimpleCommandExceptionType ERROR_MANTLE_BONDED =
+        new SimpleCommandExceptionType(Component.translatable("commands.aetherial.unenchant.mantle_bonded"));
 
     private AeUnenchantCommand() {}
 
@@ -56,6 +58,10 @@ public final class AeUnenchantCommand {
         int oldLevel = carried.getLevel(enchantment);
         if (oldLevel <= 0) {
             throw ERROR_NOT_PRESENT.create();
+        }
+        if (enchantment.is(AeEnchantments.PHANTOM_MANTLE)
+                && stack.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) {
+            throw ERROR_MANTLE_BONDED.create();
         }
 
         ItemEnchantments.Mutable remaining = new ItemEnchantments.Mutable(carried);
