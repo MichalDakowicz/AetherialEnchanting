@@ -754,6 +754,16 @@ adds a worn attribute modifier; its constructor takes an identifier, attribute h
 and modifier operation. `Attributes.STEP_HEIGHT` defaults to 0.6, and `LivingEntity.maxUpStep()` reads that
 attribute for the player's collision step logic. Highstep adds 0.6 with `ADD_VALUE`, reaching 1.2.
 
+## Minecraft 26.2 helmet block-interaction range
+
+Checked against the shared `mergeWithSources_*_output.jar` while adding Longreach. `Player` includes
+`Attributes.BLOCK_INTERACTION_RANGE`, with a default of 4.5, and `blockInteractionRange()` reads its current
+attribute value. `isWithinBlockInteractionRange(BlockPos, double)` compares the eye-to-block distance against
+that value plus the supplied buffer. `LevelBasedValue.perLevel(float)` gives a linear value equal to its level
+times the argument. An `EnchantmentAttributeEffect` with `ADD_VALUE` and `EquipmentSlotGroup.HEAD` can therefore
+add one block per level while a helmet is worn. `LivingEntity.collectEquipmentChanges` removes old modifiers
+and applies those from newly equipped stacks when equipment changes are detected.
+
 ## Phantom Mantle: 26.2 gliding, Mending, workstations and wings
 
 Verified from the shared `mergeWithSources_*_output.jar` and NeoForge 26.2.0.63 source jar while implementing

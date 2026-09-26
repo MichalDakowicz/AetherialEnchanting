@@ -58,6 +58,11 @@ consumed, nothing drops") is punchy enough to earn its place.
 height, giving 1.2 blocks of clearance. This lets the player step up a full block without jumping even from
 lower surfaces such as dirt paths. It is altar-only and has no backlash or over-cap ceiling.
 
+**Longreach** is a helmet enchantment with three levels. While worn, it adds one block of block-interaction
+range per level: 4.5 blocks normally becomes 5.5 / 6.5 / 7.5 blocks. The same range applies to placement,
+breaking and other block interactions, because all use the player's block-interaction-range attribute. Removing
+the helmet removes the bonus. Longreach is altar-only and has no backlash or over-cap ceiling.
+
 **Pilfer is built: `aetherial:pilfer`, for swords and axes, levels I–III** (settled 2026-09-26).
 Every direct player melee hit that takes health from a non-player mob has a **5% / 10% / 15%** chance to
 roll that mob's normal kill loot table and drop **one randomly chosen resulting item stack**, with its rolled
