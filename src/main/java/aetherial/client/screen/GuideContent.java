@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 /** Translation-backed chapters shared by the book and the altar's guide tab. */
 public final class GuideContent {
     private static final List<String> CHAPTERS = List.of(
-        "start", "room", "components", "books", "extraction", "inscription", "essence",
+        "start", "room", "components", "books", "extraction", "repair", "inscription", "essence",
         "integrity", "curses", "recipes", "enchantments");
 
     private GuideContent() {}

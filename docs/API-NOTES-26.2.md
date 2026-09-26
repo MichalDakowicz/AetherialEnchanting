@@ -772,3 +772,13 @@ Phantom Mantle:
   stack's `Equippable.assetId()`. A chestplate's normal equipment asset lacks wings. Substituting an elytra
   stack for *that layer's read* renders vanilla wings while other layers still render the original armour.
 
+## Altar repair: 26.2 repair component and item wear
+
+Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar`:
+
+- `ItemStack.isValidRepairItem(ItemStack)` reads `DataComponents.REPAIRABLE` and delegates to
+  `net.minecraft.world.item.enchantment.Repairable.isValidRepairItem(ItemStack)`. The component is a
+  `record Repairable(HolderSet<Item> items)`, so the vanilla repair ingredient is data on the target stack.
+- `ItemStack.isDamageableItem()`, `isDamaged()`, `getDamageValue()`, `setDamageValue(int)` and `getMaxDamage()`
+  are the direct durability API. `AnvilMenu` restores up to `maxDamage / 4` per ordinary repair item and uses
+  a matching item's remaining durability plus `maxDamage * 12 / 100` for a sacrificial repair.

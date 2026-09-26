@@ -121,7 +121,10 @@ public final class AltarLayout {
          * give, a reroll. Appended rather than placed beside Inscription in the enum, because the ordinal is saved
          * on the altar — the rail order is {@link #RAIL}'s, not this one's.
          */
-        ENCHANTING
+        ENCHANTING,
+
+        /** Material and essence repair, including Phantom Mantle's separate wing wear. */
+        REPAIR
     }
 
     /**
@@ -132,7 +135,7 @@ public final class AltarLayout {
      * the top of the rail where it has always been.
      */
     private static final Page[] RAIL = {
-        Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.INSCRIPTION, Page.ENCHANTING, Page.GUIDE
+        Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.REPAIR, Page.INSCRIPTION, Page.ENCHANTING, Page.GUIDE
     };
 
     /**

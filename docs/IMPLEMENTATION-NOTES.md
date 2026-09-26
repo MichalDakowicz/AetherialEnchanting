@@ -874,3 +874,12 @@ That is why the three datapack registries are curated by hand rather than by a r
 the section to read before promising anything: *legal* and *functional* are different questions everywhere here.
 
 Class prefix is `Ae`. Not `AE` — in this corner of modding that reads as Applied Energistics.
+## Altar repair (2026-09-26)
+
+The Repair tab quotes and performs durability repair for any damaged item. Phantom Mantle chestplates expose a
+separate wing pool, repaired with phantom membranes. A pedestal supplies vanilla repair ingredients; if an item
+has no repair ingredient, a matching item can be sacrificed. The quote uses available materials up to full
+repair, charges one essence point per 32 durability restored (rounded up), and spends no XP. The server fixes the
+chosen pedestal stacks and essence price at commit, checks them at each ritual checkpoint, draws essence over
+time, then consumes materials and repairs at completion. The item stack itself retains enchantments, components,
+and any Phantom bond. The rate is provisional; rendered layout and live ritual behavior still need a client.

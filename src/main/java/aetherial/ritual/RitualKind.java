@@ -35,7 +35,10 @@ public enum RitualKind {
      * The enchanting page's fourth offer — the user's "quick ritual". Two seconds: long enough to be a rite and to
      * be interrupted, short enough that the table still feels like a table.
      */
-    ENCHANTING(40);
+    ENCHANTING(40),
+
+    /** Restores durability after the staged essence charge, then takes the chosen pedestal materials. */
+    REPAIR(60);
 
     /** Ticks between two checkpoints. The last tick of a ritual is always one as well. */
     public static final int CHECK_INTERVAL = 10;
