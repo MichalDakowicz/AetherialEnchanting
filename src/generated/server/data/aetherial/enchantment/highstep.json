@@ -1,0 +1,31 @@
+{
+  "anvil_cost": 4,
+  "description": {
+    "translate": "enchantment.aetherial.highstep"
+  },
+  "effects": {
+    "minecraft:attributes": [
+      {
+        "amount": 0.6,
+        "attribute": "minecraft:step_height",
+        "id": "aetherial:enchantment.highstep",
+        "operation": "add_value"
+      }
+    ]
+  },
+  "max_cost": {
+    "base": 82,
+    "per_level_above_first": 20
+  },
+  "max_level": 1,
+  "min_cost": {
+    "base": 32,
+    "per_level_above_first": 20
+  },
+  "primary_items": "#minecraft:enchantable/foot_armor",
+  "slots": [
+    "feet"
+  ],
+  "supported_items": "#minecraft:enchantable/foot_armor",
+  "weight": 2
+}

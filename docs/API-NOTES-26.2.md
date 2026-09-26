@@ -745,6 +745,15 @@ larger than the amount actually removed. A container with reserved stock must cl
 not protect aggregate pulls. The guarded wrapper must iterate its indexed extraction with the same transaction
 so previews still roll back and committed transfers still preserve transaction behavior.
 
+## Minecraft 26.2 enchantment step-height attribute effect
+
+Checked against `minecraft-patched-26.2.0.63-sources.jar`. `ItemTags.FOOT_ARMOR_ENCHANTABLE` and
+`EquipmentSlotGroup.FEET` restrict a boots enchantment's supported items and active equipment slot.
+`Enchantment.Builder.withEffect(EnchantmentEffectComponents.ATTRIBUTES, EnchantmentAttributeEffect)`
+adds a worn attribute modifier; its constructor takes an identifier, attribute holder, level-based amount,
+and modifier operation. `Attributes.STEP_HEIGHT` defaults to 0.6, and `LivingEntity.maxUpStep()` reads that
+attribute for the player's collision step logic. Highstep adds 0.6 with `ADD_VALUE`, reaching 1.2.
+
 ## Phantom Mantle: 26.2 gliding, Mending, workstations and wings
 
 Verified from the shared `mergeWithSources_*_output.jar` and NeoForge 26.2.0.63 source jar while implementing

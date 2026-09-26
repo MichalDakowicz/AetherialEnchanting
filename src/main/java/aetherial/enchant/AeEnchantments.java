@@ -7,8 +7,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.LevelBasedValue;
+import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
 
 import aetherial.AetherialEnchanting;
 
@@ -21,12 +26,12 @@ import aetherial.AetherialEnchanting;
  * declaring it, the {@code enchantment_backlash} registry shipped empty, and the tooltip tint's rule that
  * <i>ours take the aetherial colour</i> had no enchantment of ours to colour.
  *
- * <p><b>Definitions only — no effects component.</b> Every one of the four weapon powers needs the amount of
+ * <p><b>The four weapon powers have no effects component.</b> Every one needs the amount of
  * damage that was just dealt, and no {@code post_attack} effect is given it: the dispatch hands over the victim
  * and the damage source and nothing else. So the powers live in {@link AeNativePowerHandler} on the game bus,
  * the same place the backlash already lives. Vision has a different reason: its effect is a client-rendered
  * lightmap rule driven by the worn helmet, and its blackout is the synced expiry written by the damage handler.
- * Neither is an enchantment effects component; these entries carry only what their definitions need.
+ * Neither is an enchantment effects component. Highstep instead uses vanilla's attribute effect.
  *
  * <p><b>None of them is in {@code #minecraft:in_enchanting_table}</b>, and that tag turns out to be section
  * 9's "where each one comes from is declared per enchantment" — vanilla already has the field, so the mod does
@@ -104,6 +109,9 @@ public final class AeEnchantments {
     /** Extends underwater visibility at I and adds dark vision at II; incoming backlash blacks out the wearer briefly. */
     public static final ResourceKey<Enchantment> VISION = key("vision");
 
+    /** Adds enough step height to walk up a full block from a lowered path. */
+    public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
+
     /** Extra loot on damaging melee hits, with no instability cost. */
     public static final ResourceKey<Enchantment> PILFER = key("pilfer");
 
@@ -132,7 +140,7 @@ public final class AeEnchantments {
     /**
      * How often the table would offer these if they were ever put in it.
      *
-     * <p>Meaningless while all five stay out of {@code #minecraft:in_enchanting_table}, but a definition must
+     * <p>Meaningless while they stay out of {@code #minecraft:in_enchanting_table}, but a definition must
      * carry a weight, and a weight of zero would be a lie about intent rather than a statement of it. Two is
      * the band vanilla gives its own rare enchantments.
      */
@@ -294,6 +302,20 @@ public final class AeEnchantments {
                 WEIGHT, VISION_MAX_LEVEL,
                 Enchantment.dynamicCost(30, 20), Enchantment.dynamicCost(80, 20),
                 8, EquipmentSlotGroup.HEAD)).build(VISION.identifier()));
+
+        // The normal 0.6 step height needs another 0.6 to clear a full block from a dirt path.
+        // The attribute effect is active only while the enchanted boots are worn.
+        context.register(HIGHSTEP, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(32, 20), Enchantment.dynamicCost(82, 20),
+                4, EquipmentSlotGroup.FEET))
+            .withEffect(EnchantmentEffectComponents.ATTRIBUTES, new EnchantmentAttributeEffect(
+                AetherialEnchanting.id("enchantment.highstep"), Attributes.STEP_HEIGHT,
+                LevelBasedValue.constant(0.6F), AttributeModifier.Operation.ADD_VALUE))
+            .build(HIGHSTEP.identifier()));
 
         // Pilfer is safe at all three shipped levels. No ceiling, backlash entry or table tag is added:
         // the altar offers the base range, and the slot it occupies is its cost.

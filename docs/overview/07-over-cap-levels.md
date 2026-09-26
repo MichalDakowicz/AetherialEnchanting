@@ -197,6 +197,10 @@ crossbow as the weapon — the same hook the bow uses. Infinity sets ammo use to
 back marked `INTANGIBLE_PROJECTILE`, exactly as with a bow. It fires. Note that it stacks harmlessly with
 Multishot, whose extra arrows were already free.
 
+**Bows take Piercing.** A normal bow-fired arrow carries the bow as `firedFromWeapon`, and vanilla dispatches
+projectile-piercing effects from the item in use. Piercing therefore reads the bow and keeps its usual
+pass-through behavior on bow-fired arrows.
+
 **Deliberately refused, as the shape of what does not qualify:**
 
 | Pairing | Why not |
