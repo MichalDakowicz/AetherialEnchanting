@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -111,6 +112,17 @@ public final class AeEnchantments {
     /** Adds enough step height to walk up a full block from a lowered path. */
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
 
+    /** Extra loot on damaging melee hits, with no instability cost. */
+    public static final ResourceKey<Enchantment> PILFER = key("pilfer");
+
+    /** Binds one physical elytra to chest armour without giving up its armour value. */
+    public static final ResourceKey<Enchantment> PHANTOM_MANTLE = key("phantom_mantle");
+
+    // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
+    // promise while allowing modded swords and axes to participate through the ordinary item tags.
+    public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/pilfer"));
+
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
      *
@@ -153,7 +165,7 @@ public final class AeEnchantments {
     private AeEnchantments() {}
 
     /**
-     * Writes the definitions. Called from datagen, which emits the JSON these ship as.
+     * Writes the enchantment definitions. Called from datagen, which emits the JSON these ship as.
      *
      * <p>Enchantments are a datapack registry, so there is no {@code DeferredRegister} for them: the mod ships
      * generated JSON under {@code data/aetherial/enchantment/} and the game loads it like any pack's.
@@ -304,6 +316,23 @@ public final class AeEnchantments {
                 AetherialEnchanting.id("enchantment.highstep"), Attributes.STEP_HEIGHT,
                 LevelBasedValue.constant(0.6F), AttributeModifier.Operation.ADD_VALUE))
             .build(HIGHSTEP.identifier()));
+
+        // Pilfer is safe at all three shipped levels. No ceiling, backlash entry or table tag is added:
+        // the altar offers the base range, and the slot it occupies is its cost.
+        context.register(PILFER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(PILFER_ENCHANTABLE),
+                WEIGHT, PilferChance.MAX_LEVEL,
+                Enchantment.dynamicCost(12, 20), Enchantment.dynamicCost(62, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(PILFER.identifier()));
+
+        context.register(PHANTOM_MANTLE, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(30, 20), Enchantment.dynamicCost(80, 20),
+                8, EquipmentSlotGroup.CHEST)).build(PHANTOM_MANTLE.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

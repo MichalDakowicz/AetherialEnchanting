@@ -3,6 +3,8 @@ package aetherial.client.screen;
 import java.util.List;
 import java.util.Locale;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -59,6 +61,7 @@ import aetherial.library.LibraryEntry;
 import aetherial.menu.AltarLayout;
 import aetherial.menu.AltarMenu;
 import aetherial.ritual.RitualRisk;
+import aetherial.repair.AeAltarRepair;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
 
@@ -185,6 +188,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private @Nullable Button guideNext;
     private @Nullable Button guideCatalogue;
     private @Nullable Button rerollButton;
+    private @Nullable Button repairPoolButton;
+    private @Nullable Button repairCommit;
+    private AeAltarRepair.Pool repairPool = AeAltarRepair.Pool.ITEM;
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
@@ -237,6 +243,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 Component.translatable("gui.aetherial.altar.tab." + tab.name().toLowerCase(Locale.ROOT)),
                 tab == AltarLayout.Page.GUIDE
                     ? Identifier.withDefaultNamespace("textures/item/book.png")
+                    : tab == AltarLayout.Page.REPAIR
+                    ? Identifier.withDefaultNamespace("textures/item/iron_ingot.png")
                     : AetherialEnchanting.id("textures/gui/tab_" + tab.name().toLowerCase(Locale.ROOT) + ".png"),
                 button -> this.show(tab), () -> this.page == tab, () -> this.suppressPageTooltip));
         }
@@ -289,6 +297,22 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
             Component.translatable("gui.aetherial.altar.enchanting.reroll", EnchantingTab.REROLL_LAPIS),
             button -> this.sendEnchanting(AltarMenu.REROLL), () -> false));
+        this.repairPoolButton = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + AltarLayout.LEFT_MARGIN, this.topPos + 48, 116, 16,
+            Component.empty(), button -> {
+                this.repairPool = this.repairPool == AeAltarRepair.Pool.ITEM
+                    ? AeAltarRepair.Pool.WINGS : AeAltarRepair.Pool.ITEM;
+                this.refreshCommit();
+            }, () -> false));
+        this.repairCommit = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
+            AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
+            Component.translatable("gui.aetherial.altar.repair.commit"), button -> {
+                if (this.minecraft != null && this.minecraft.gameMode != null) {
+                    this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId,
+                        AltarMenu.repairButtonId(this.repairPool));
+                }
+            }, () -> false));
         this.guidePrevious = this.addRenderableWidget(new ArcaneButton(
             this.leftPos + AltarLayout.LEFT_MARGIN, this.topPos + 146, 24, 15,
             Component.literal("<"), button -> this.turnGuide(-1), () -> false));
@@ -468,6 +492,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.rerollButton.visible = this.page == AltarLayout.Page.ENCHANTING;
             this.rerollButton.active = this.rerollButton.visible
                 && (this.player.hasInfiniteMaterials() || this.menu.lapisAvailable() >= EnchantingTab.REROLL_LAPIS);
+        }
+        boolean repair = this.page == AltarLayout.Page.REPAIR;
+        if (this.repairPoolButton != null) {
+            this.repairPoolButton.visible = repair;
+            this.repairPoolButton.setMessage(Component.translatable("gui.aetherial.altar.repair.pool."
+                + this.repairPool.name().toLowerCase(Locale.ROOT)));
+        }
+        if (this.repairCommit != null) {
+            this.repairCommit.visible = repair;
+            this.repairCommit.active = repair && this.menu.repairQuote(this.repairPool, this.player).allowed();
         }
         boolean guide = this.page == AltarLayout.Page.GUIDE;
         if (this.guidePrevious != null) this.guidePrevious.visible = guide;
@@ -883,8 +917,57 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractInscription(graphics, mouseX, mouseY);
         } else if (this.page == AltarLayout.Page.ENCHANTING) {
             this.extractEnchanting(graphics, mouseX, mouseY);
+        } else if (this.page == AltarLayout.Page.REPAIR) {
+            this.extractRepair(graphics, mouseX, mouseY);
         } else {
             this.extractGuide(graphics);
+        }
+    }
+
+    private void extractRepair(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        AeAltarRepair.Quote quote = this.menu.repairQuote(this.repairPool, this.player);
+        graphics.text(this.font, Component.translatable("gui.aetherial.altar.repair.description"),
+            AltarLayout.LEFT_MARGIN, 70, TEXT_ABSENT);
+        if (quote.restored() > 0) {
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.repair.restores",
+                quote.restored()), AltarLayout.LEFT_MARGIN, 84, TEXT);
+            Map<net.minecraft.world.item.Item, Integer> materials = new LinkedHashMap<>();
+            for (AeAltarRepair.Use use : quote.uses()) {
+                materials.merge(use.stack().getItem(), use.count(), Integer::sum);
+            }
+            List<Component> materialLines = new ArrayList<>();
+            for (var material : materials.entrySet()) {
+                Component line = Component.translatable("gui.aetherial.altar.repair.material",
+                    new ItemStack(material.getKey()).getHoverName(), material.getValue());
+                materialLines.add(line);
+            }
+            int visibleMaterials = Math.min(materialLines.size(), materialLines.size() > 2 ? 1 : 2);
+            for (int row = 0; row < visibleMaterials; row++) {
+                Component line = materialLines.get(row);
+                graphics.text(this.font, this.fitText(line.getString(), FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
+                    AltarLayout.LEFT_MARGIN, 99 + row * 12, TEXT);
+            }
+            if (materialLines.size() > 2) {
+                graphics.text(this.font, Component.translatable("gui.aetherial.altar.repair.more_materials",
+                    materialLines.size() - 1), AltarLayout.LEFT_MARGIN, 111, TEXT_ABSENT);
+            }
+            if (mouseX >= this.leftPos + AltarLayout.LEFT_MARGIN && mouseX < this.leftPos + FIGURE_RIGHT
+                    && mouseY >= this.topPos + 98 && mouseY < this.topPos + 123) {
+                graphics.setComponentTooltipForNextFrame(this.font, materialLines, mouseX, mouseY);
+            }
+            Component price = Component.translatable("gui.aetherial.altar.repair.price",
+                quote.essence(), this.essencePrice(quote.essence()));
+            this.extractActionText(graphics, price, AltarLayout.actionY(),
+                quote.allowed() ? TEXT : TEXT_ABSENT);
+        } else {
+            Component material = quote.material().isEmpty() ? Component.empty() : quote.material().getHoverName();
+            this.extractActionText(graphics, Component.translatable(
+                "gui.aetherial.altar.repair.refused." + quote.verdict().name().toLowerCase(Locale.ROOT),
+                material), AltarLayout.actionY(), TEXT_ABSENT);
+        }
+        if (quote.verdict() == AeAltarRepair.Verdict.NEEDS_ESSENCE) {
+            graphics.text(this.font, Component.translatable("gui.aetherial.altar.repair.needs_essence"),
+                AltarLayout.LEFT_MARGIN, 147, TEXT_ABSENT);
         }
     }
 
@@ -1175,6 +1258,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             if (need.tomes() > 0) {
                 this.extractIngredient(graphics, new ItemStack(AeItems.AETHERIAL_TOME.get()),
                     need.tomes(), have.tomes(), inscriptionX(225), 102);
+            } else if (selected.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)) {
+                this.extractIngredient(graphics, new ItemStack(Items.ELYTRA), 1, have.elytra(),
+                    inscriptionX(225), 102);
             }
         } else {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.library_hint"),

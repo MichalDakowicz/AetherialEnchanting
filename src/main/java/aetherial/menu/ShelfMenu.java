@@ -156,6 +156,7 @@ public final class ShelfMenu extends AbstractContainerMenu {
         ItemStack original = source.getItem();
         ItemEnchantments enchantments = original.getOrDefault(DataComponents.STORED_ENCHANTMENTS,
             ItemEnchantments.EMPTY);
+        if (original.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) return false;
         if (enchantments.size() < 2) {
             return false;
         }

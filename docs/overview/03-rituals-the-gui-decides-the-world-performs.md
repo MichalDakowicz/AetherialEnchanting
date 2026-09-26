@@ -51,3 +51,14 @@ for an inscription, five for the two gambles so the roll can be watched. **Ambie
 In the world: the item rises and spins up, light streams from the working components at each checkpoint, and the
 end is a burst — light for a success, smoke for a failure, souls and the elder guardian's curse for a lock. The
 action-bar lines stay alongside, because nothing of this has been seen in a client yet.
+
+**Repair is a separate altar page.** It accepts any damaged item, plus the distinct wing wear on a Phantom
+Mantle chestplate. The player selects the item or wing pool, puts ordinary repair materials on nearby pedestals
+(phantom membranes for wings), and sees the exact amount restored, materials spent and essence price before
+committing. An item without a vanilla repair ingredient can use matching sacrificial items. One material repairs
+up to one quarter of maximum durability; a sacrificial item contributes its remaining durability plus vanilla's
+12% bonus. The altar uses available materials up to full repair, so a partial supply gives a partial repair.
+Essence costs one point per 32 durability restored, rounded up, with no XP. This rate is provisional and intended
+to make the altar cheaper than an anvil in experience terms. Essence is paid across the ritual; materials are
+revalidated at checkpoints and consumed with the completed repair. The item keeps its other components, including
+enchantments and the Phantom Mantle bond.

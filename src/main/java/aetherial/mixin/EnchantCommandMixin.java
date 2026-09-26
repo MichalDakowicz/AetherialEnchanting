@@ -5,6 +5,8 @@ import java.util.Collection;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
@@ -13,6 +15,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import aetherial.enchant.AeCeilings;
+import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AePhantomMantle;
+import aetherial.registry.AeDataComponents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 /**
  * Lets {@code /enchant} reach this mod's declared ceilings instead of stopping at vanilla's {@code max_level}.
@@ -80,5 +88,26 @@ public class EnchantCommandMixin {
                                                  Collection<? extends Entity> targets,
                                                  Holder<Enchantment> holder, int level) {
         return AeCeilings.ceilingFor(source.registryAccess(), holder);
+    }
+
+    @Inject(method = "enchant(Lnet/minecraft/commands/CommandSourceStack;Ljava/util/Collection;"
+        + "Lnet/minecraft/core/Holder;I)I", at = @At("RETURN"))
+    private static void aetherial$completeAdminMantle(CommandSourceStack source,
+                                                        Collection<? extends Entity> targets,
+                                                        Holder<Enchantment> holder, int level,
+                                                        CallbackInfoReturnable<Integer> result) {
+        if (!holder.is(AeEnchantments.PHANTOM_MANTLE)) return;
+        // /enchant is an operator route with no physical offering. Giving the resulting enchantment a full
+        // glider pool keeps it functional and recoverable through altar extraction rather than minting a glyph
+        // whose hidden elytra state is missing.
+        for (Entity entity : targets) {
+            if (entity instanceof LivingEntity living) {
+                ItemStack item = living.getMainHandItem();
+                if (!item.has(AeDataComponents.PHANTOM_GLIDER_WEAR)
+                        && EnchantmentHelper.getEnchantmentsForCrafting(item).getLevel(holder) > 0) {
+                    AePhantomMantle.bind(item, 0);
+                }
+            }
+        }
     }
 }

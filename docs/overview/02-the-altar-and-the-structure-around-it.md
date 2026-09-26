@@ -68,7 +68,7 @@ load-bearing rather than optional:
   fit on a screen**: an automatically scaled window guarantees only 320×240, vanilla's tallest container is
   222, and a panel that grew a line per *absent* role reached 384 — giving a player in a bare room the tallest
   screen at the exact moment they had the least to look at. Nothing was cut; the qualifier moved.
-- **The altar's screen is tabbed**, with Room, Book Storage, Extraction, Inscription and Guide pages. That follows from the same
+- **The altar's screen is tabbed**, with Room, Book Storage, Extraction, Repair, Inscription, Enchanting and Guide pages. That follows from the same
   arithmetic: the room panel, one ritual and the player's own inventory come to more than 240 stacked, and any
   two of them fit. It is also the shape section 3 needs for the rituals still to be built, so it is built once
   rather than retrofitted around each of them.

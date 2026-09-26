@@ -58,6 +58,38 @@ consumed, nothing drops") is punchy enough to earn its place.
 height, giving 1.2 blocks of clearance. This lets the player step up a full block without jumping even from
 lower surfaces such as dirt paths. It is altar-only and has no backlash or over-cap ceiling.
 
+**Pilfer is built: `aetherial:pilfer`, for swords and axes, levels I–III** (settled 2026-09-26).
+Every direct player melee hit that takes health from a non-player mob has a **5% / 10% / 15%** chance to
+roll that mob's normal kill loot table and drop **one randomly chosen resulting item stack**, with its rolled
+count and components intact. At **level III only**, each sword sweep target that loses health gets a separate
+**10%** chance; the directly struck target keeps its **15%** chance. Levels I and II do not proc on sweep
+targets. A blocked, cancelled, invulnerability-rejected or fully absorbed hit gives no roll. An empty loot roll
+gives no item.
+
+The loot roll uses the actual mob, player attacker, melee damage source and player luck. Player-kill conditions
+and Looting therefore work as they do for a kill with that weapon, including NeoForge loot modifiers. This is
+the entity's loot table, including a custom table and seed when present; it does not copy equipment drops,
+experience or special death callbacks. Pilfer itself deals no damage and never kills the mob. A lethal melee
+hit is still eligible, and its ordinary death drops remain in addition to any Pilfer stack.
+
+**Every eligible hit can proc again on the same mob.** There is no cooldown, stolen marker or per-mob limit,
+and stealing a stack never consumes a later death drop. Projectile and other indirect damage, fire ticks,
+Thorns, Echo and Arcing cannot proc it. Vanilla Withers and Ender Dragons are excluded, as are modded entities
+in NeoForge's **`#c:bosses`** tag. A modded boss that does not join that tag needs a datapack to add it; there is
+no reliable generic boss flag beyond the tag.
+
+**Pilfer has no instability backlash and no over-cap ceiling.** It ships altar-only, like the other aetherial
+enchantments. Its supported-item tag contains `#minecraft:swords` and `#minecraft:axes`, allowing modded
+weapons in those tags without admitting the other weapons in vanilla's broader enchantable tags.
+
+**Phantom Mantle** is a single-level, altar-only chestplate enchantment. It binds one physical elytra to the
+chestplate, preserving the chestplate's armour and granting visible wings and elytra gliding. The elytra's
+current wear becomes a separate glider durability pool; its old enchantments are discarded. The chestplate's
+own Unbreaking and Mending govern both pools. When the glider pool is spent, gliding stops but the armour remains.
+Mending XP repairs both pools when both are damaged, and repairs the sole damaged pool when only one needs it.
+Phantom membranes repair the glider pool in an anvil. Altar membrane repair is planned with the separate
+general altar repair page tracked by Cellar `c57c175d`.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

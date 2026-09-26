@@ -200,6 +200,23 @@ The ordering inside `actuallyHurt`, in vanilla's own comments: set the `ARMOR` r
 absorption, **fire `Pre`**, capture the inflicted damage, split off absorption hearts, `setHealth`. `Post` is
 fired later, back up in `hurtServer`.
 
+`Post` also runs **after `die(source)`**, not merely after `setHealth`. A lethal hit's normal drops have
+already run by then. `Mob.dropFromLootTable(ServerLevel, DamageSource, boolean)` clears the mob's custom
+loot-table override after calling its superclass, so a second loot roll on `Post` must capture the table and
+seed on `Pre` if it is meant to preserve the custom table used for the lethal hit.
+
+For an extra mob-table roll, `Mob.getLootTable()` returns an `Optional<ResourceKey<LootTable>>`, and
+`Mob.getLootTableSeed()` returns its `long` seed. `LootTable.getRandomItems(LootParams, long)` accepts that
+seed and runs NeoForge's loot modifier hook. Vanilla's `LivingEntity.dropFromLootTable` builds the `ENTITY`
+parameter set with the victim, origin, damage source, attacker, direct attacker and, for a player kill,
+`LAST_DAMAGE_PLAYER` plus the player's luck. `Entity.spawnAtLocation(ServerLevel, ItemStack)` creates the
+ground item and respects NeoForge's active drop capture. These signatures were checked in the patched
+Minecraft sources while implementing Pilfer.
+
+`Player.doSweepAttack(Entity, float, DamageSource, float, AABB)` owns the sweep-target loop and calls
+`LivingEntity.hurtServer(ServerLevel, DamageSource, float)` for each target. It reuses the primary hit's
+damage source, so a damage event alone cannot distinguish a sweep target from a direct hit.
+
 Two traps worth stating outright:
 
 - **Killing the entity during `Pre` throws.** Vanilla asserts `!this.dead` immediately after the hook with a
@@ -737,3 +754,40 @@ adds a worn attribute modifier; its constructor takes an identifier, attribute h
 and modifier operation. `Attributes.STEP_HEIGHT` defaults to 0.6, and `LivingEntity.maxUpStep()` reads that
 attribute for the player's collision step logic. Highstep adds 0.6 with `ADD_VALUE`, reaching 1.2.
 
+## Phantom Mantle: 26.2 gliding, Mending, workstations and wings
+
+Verified from the shared `mergeWithSources_*_output.jar` and NeoForge 26.2.0.63 source jar while implementing
+Phantom Mantle:
+
+- `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` accepts `DataComponents.GLIDER` only when the stack's
+  `Equippable.slot()` matches and `!stack.nextDamageWillBreak()`. The server's `canGlide(boolean)` reads NeoForge's
+  `GLIDING_FLIGHT` attribute; NeoForge derives that attribute from `GLIDER` with the same *main item damage*
+  check. A bound chestplate therefore needs a separate eligibility override for wing wear, especially when
+  chestplate durability is nearly exhausted.
+- `LivingEntity.updateFallFlying()` invokes `ItemStack.onGlideDamage(LivingEntity, EquipmentSlot)` every 20
+  fall-flying ticks, choosing one eligible glider slot. That extension delegates to `Item.onGlideDamage` by
+  default. `EnchantmentHelper.processDurabilityChange(ServerLevel, ItemStack, int)` applies the stack's
+  Unbreaking effect before the separate wing wear is advanced.
+- `ExperienceOrb.repairPlayerItems(ServerPlayer, int)` selects an equipped item with
+  `EnchantmentHelper.getRandomItemWith(REPAIR_WITH_XP, player, ItemStack::isDamaged)`, converts XP using
+  `modifyDurabilityToRepairFromXp`, and recurses with leftover XP. The predicate excludes a chestplate whose
+  armour is sound while its separate glider is damaged. A mixin must select once with both damage pools in
+  view, then spend the computed repair budget on the selected item.
+- `AnvilUpdateEvent` runs on client and server after vanilla result computation. It exposes `getLeft`,
+  `getRight`, `getOutput`, `setOutput`, `setXpCost`, `setMaterialCost`, and cancellation. A material cost of
+  zero consumes the whole right stack, so one or more membranes must be an explicit positive count.
+  `GrindstoneEvent.OnPlaceItem` cancellation makes the output empty; `OnTakeItem` cancellation keeps both inputs.
+- `WingsLayer.submit` reads `HumanoidRenderState.chestEquipment`, then looks up WINGS layers through that
+  stack's `Equippable.assetId()`. A chestplate's normal equipment asset lacks wings. Substituting an elytra
+  stack for *that layer's read* renders vanilla wings while other layers still render the original armour.
+
+## Altar repair: 26.2 repair component and item wear
+
+Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar`:
+
+- `ItemStack.isValidRepairItem(ItemStack)` reads `DataComponents.REPAIRABLE` and delegates to
+  `net.minecraft.world.item.enchantment.Repairable.isValidRepairItem(ItemStack)`. The component is a
+  `record Repairable(HolderSet<Item> items)`, so the vanilla repair ingredient is data on the target stack.
+- `ItemStack.isDamageableItem()`, `isDamaged()`, `getDamageValue()`, `setDamageValue(int)` and `getMaxDamage()`
+  are the direct durability API. `AnvilMenu` restores up to `maxDamage / 4` per ordinary repair item and uses
+  a matching item's remaining durability plus `maxDamage * 12 / 100` for a sacrificial repair.
