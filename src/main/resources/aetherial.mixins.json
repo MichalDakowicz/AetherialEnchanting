@@ -7,10 +7,13 @@
     "EnchantCommandMixin",
     "EnchantmentFullnameMixin",
     "EnchantmentPostAttackMixin",
-    "PlayerSweepAttackMixin"
+    "PlayerSweepAttackMixin",
+    "PhantomMantleGlideMixin",
+    "PhantomMantleMendingMixin"
   ],
   "client": [
-    "LightmapRenderStateExtractorMixin"
+    "LightmapRenderStateExtractorMixin",
+    "PhantomMantleWingsMixin"
   ],
   "server": [],
   "injectors": {

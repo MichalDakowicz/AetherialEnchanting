@@ -68,6 +68,8 @@ import aetherial.ritual.CurseRite;
 import aetherial.ritual.ExtractionRite;
 import aetherial.ritual.InscriptionRite;
 import aetherial.ritual.OverCapRite;
+import aetherial.ritual.RepairRite;
+import aetherial.repair.AeAltarRepair;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.AltarScan;
 import aetherial.structure.RoomSurvey;
@@ -143,6 +145,11 @@ public class AltarMenu extends AbstractContainerMenu {
     private static final int PAGE_STATE_FLAG = 1 << 25;
     private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
     private static final int INSCRIPTION_STATE_FLAG = 1 << 23;
+    public static final int REPAIR_FLAG = 1 << 22;
+
+    public static int repairButtonId(AeAltarRepair.Pool pool) {
+        return REPAIR_FLAG | pool.ordinal();
+    }
 
     public static int inscriptionButtonId(int catalogIndex, int level, AeInscription.Source source) {
         if (catalogIndex < 0 || catalogIndex > 0xffff || level < 1 || level > 255) {
@@ -525,6 +532,12 @@ public class AltarMenu extends AbstractContainerMenu {
             this.room, this.offerings(), this.library, AePurse.reading(player));
     }
 
+    /** Preview from positions found on open; pedestal block entities and the player's purse are read live. */
+    public AeAltarRepair.Quote repairQuote(AeAltarRepair.Pool pool, Player player) {
+        return AeAltarRepair.quote(player.level(), this.registries, this.input(), pool,
+            AePurse.reading(player), this.pedestalPositions);
+    }
+
     /** What is in the altar's slot right now. Correct on both sides — slots are synced. */
     public ItemStack input() {
         return this.input.getItem(INPUT_SLOT);
@@ -608,6 +621,23 @@ public class AltarMenu extends AbstractContainerMenu {
             int choice = buttonId & ~ENCHANT_FLAG;
             return choice == REROLL ? this.reroll(serverPlayer)
                 : choice >= 0 && choice < EnchantingTab.OFFERS && this.enchant(serverPlayer, choice);
+        }
+        if ((buttonId & REPAIR_FLAG) != 0) {
+            int selected = buttonId & ~REPAIR_FLAG;
+            if (selected >= AeAltarRepair.Pool.values().length || this.page != AltarLayout.Page.REPAIR) {
+                return false;
+            }
+            AeAltarRepair.Pool pool = AeAltarRepair.Pool.values()[selected];
+            this.access.execute((level, pos) -> {
+                if (!(level instanceof ServerLevel serverLevel)
+                        || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return;
+                AeAltarRepair.Quote quote = AeAltarRepair.quote(level, pos, this.registries,
+                    altar.item(), pool, AePurse.of(serverPlayer));
+                if (quote.allowed()) {
+                    altar.beginRitual(serverLevel, new RepairRite(quote), AeRitualParty.of(serverPlayer));
+                }
+            });
+            return true;
         }
         if ((buttonId & FILE_OWED_FLAG) != 0) {
             return this.fileOwedMending(serverPlayer, buttonId & ~FILE_OWED_FLAG);
@@ -965,6 +995,8 @@ public class AltarMenu extends AbstractContainerMenu {
             ItemStack book = slot.getItem();
             ItemEnchantments enchantments =
                 book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            if (book.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)
+                    && enchantments.size() != 1) return false;
             List<FiledBook> splitBooks = new ArrayList<>(enchantments.size());
             for (Holder<Enchantment> enchantment : enchantments.keySet()) {
                 LibraryEntry entry = AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment));
@@ -1096,7 +1128,7 @@ public class AltarMenu extends AbstractContainerMenu {
             stock.lapis() + (slot == 0 ? count : 0),
             stock.amethyst() + (slot == 1 ? count : 0),
             stock.diamonds() + (slot == 2 ? count : 0),
-            stock.tomes() + (slot == 3 ? count : 0));
+            stock.tomes() + (slot == 3 ? count : 0), stock.elytra());
     }
 
     /**
@@ -1147,11 +1179,12 @@ public class AltarMenu extends AbstractContainerMenu {
         buffer.writeVarInt(offerings.amethyst());
         buffer.writeVarInt(offerings.diamonds());
         buffer.writeVarInt(offerings.tomes());
+        buffer.writeVarInt(offerings.elytra());
     }
 
     private static AeInscription.Offerings readOfferings(RegistryFriendlyByteBuf buffer) {
         return new AeInscription.Offerings(buffer.readVarInt(), buffer.readVarInt(),
-            buffer.readVarInt(), buffer.readVarInt());
+            buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());
     }
 
     private static AltarViewState readViewState(RegistryFriendlyByteBuf buffer) {

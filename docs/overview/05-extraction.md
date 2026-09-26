@@ -8,6 +8,10 @@ create a transport book. Removing Unbreaking also lifts an altar-owned unbreakab
 dangerous enchantment clears an unused integrity pool. It is an admin edit, not a player route around the
 prices below.
 
+Phantom Mantle's bonded elytra is an exception to direct stripping: `/unenchant` refuses it. Altar extraction
+returns a single-enchantment transport book carrying the glider's current wear, so the physical elytra is not
+lost. Grindstones likewise refuse bonded chestplates and books.
+
 **Lossless.** The player gets exactly what was on the item, and the price is paid in **essence** rather
 than in degradation. Ordinary vanilla levels cost no XP to remove; levels above the vanilla cap and this mod's
 own enchantments also cost XP. Applying an enchantment still costs both essence and XP. Lossy extraction was

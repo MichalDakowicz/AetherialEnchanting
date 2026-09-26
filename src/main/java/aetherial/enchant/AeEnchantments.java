@@ -107,6 +107,9 @@ public final class AeEnchantments {
     /** Extra loot on damaging melee hits, with no instability cost. */
     public static final ResourceKey<Enchantment> PILFER = key("pilfer");
 
+    /** Binds one physical elytra to chest armour without giving up its armour value. */
+    public static final ResourceKey<Enchantment> PHANTOM_MANTLE = key("phantom_mantle");
+
     // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
     // promise while allowing modded swords and axes to participate through the ordinary item tags.
     public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
@@ -300,6 +303,14 @@ public final class AeEnchantments {
                 WEIGHT, PilferChance.MAX_LEVEL,
                 Enchantment.dynamicCost(12, 20), Enchantment.dynamicCost(62, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(PILFER.identifier()));
+
+        context.register(PHANTOM_MANTLE, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(30, 20), Enchantment.dynamicCost(80, 20),
+                8, EquipmentSlotGroup.CHEST)).build(PHANTOM_MANTLE.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

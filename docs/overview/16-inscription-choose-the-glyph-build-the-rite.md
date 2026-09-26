@@ -16,6 +16,12 @@ enchantment's registered weight and anvil cost, so new enchantments receive a pr
 list. One pedestal holds each distinct reagent stack. The altar consumes only the required counts, leaving
 surplus visible. Empty-hand use takes an offering back; breaking a pedestal drops it.
 
+Phantom Mantle adds exactly one physical elytra to its craft route, whether the target is a chestplate or an
+ordinary book. The rite captures that elytra's current wear and consumes it when the bond completes. Its old
+enchantments do not transfer. Applying the already crafted transport book from a shelf costs no second elytra;
+the physical book carries its glider wear into the chestplate. Its application is altar-only, not an anvil
+combination.
+
 **Ritual storage** is an optional reagent cache within the altar's room. One block holds one stack each of
 lapis, amethyst shards, diamonds and Aetherial Tomes. Right-click with a reagent to deposit it; the four
 visible stacks occupy the four quadrants of the lid, and an empty-hand click on a quadrant takes its
