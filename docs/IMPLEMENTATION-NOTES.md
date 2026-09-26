@@ -883,3 +883,7 @@ repair, charges one essence point per 32 durability restored (rounded up), and s
 chosen pedestal stacks and essence price at commit, checks them at each ritual checkpoint, draws essence over
 time, then consumes materials and repairs at completion. The item stack itself retains enchantments, components,
 and any Phantom bond. The rate is provisional; rendered layout and live ritual behavior still need a client.
+
+The open menu reuses its pedestal-position snapshot when refreshing the quote, reading offerings from those
+block entities; server commit and ritual checkpoints scan the room again. This avoids a radius scan each screen
+frame while keeping the server's material checks authoritative.

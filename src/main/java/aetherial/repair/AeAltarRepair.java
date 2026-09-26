@@ -43,6 +43,18 @@ public final class AeAltarRepair {
 
     public static Quote quote(Level level, BlockPos altar, RegistryAccess access, ItemStack target,
                               Pool pool, Purse purse) {
+        return quote(level, access, target, pool, purse,
+            AltarScan.componentsOf(level, altar, ComponentRole.PEDESTAL));
+    }
+
+    /**
+     * The open menu already discovered its pedestals. Reuse those positions while drawing the quote, but read
+     * each pedestal's current offering so changing materials is reflected without a room-wide scan per frame.
+     * The server uses the altar-position overload at commit and separately scans at checkpoints to catch room
+     * changes.
+     */
+    public static Quote quote(Level level, RegistryAccess access, ItemStack target, Pool pool, Purse purse,
+                              List<BlockPos> positions) {
         if (target.isEmpty()) return refused(Verdict.NO_ITEM, pool, ItemStack.EMPTY);
         if (target.getCount() != 1) return refused(Verdict.ONE_ITEM_AT_A_TIME, pool, ItemStack.EMPTY);
         if (pool == Pool.WINGS && !AePhantomMantle.isMantle(access, target)) {
@@ -55,7 +67,6 @@ public final class AeAltarRepair {
         int wear = pool == Pool.WINGS ? AePhantomMantle.wear(target) : target.getDamageValue();
         if (wear <= 0) return refused(Verdict.FULL, pool, materialHint(target, pool));
 
-        List<BlockPos> positions = AltarScan.componentsOf(level, altar, ComponentRole.PEDESTAL);
         if (positions.isEmpty()) return refused(Verdict.NEEDS_PEDESTAL, pool, materialHint(target, pool));
 
         List<Use> uses = new ArrayList<>();

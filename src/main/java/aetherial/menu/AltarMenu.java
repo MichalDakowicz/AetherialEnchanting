@@ -532,11 +532,10 @@ public class AltarMenu extends AbstractContainerMenu {
             this.room, this.offerings(), this.library, AePurse.reading(player));
     }
 
+    /** Preview from positions found on open; pedestal block entities and the player's purse are read live. */
     public AeAltarRepair.Quote repairQuote(AeAltarRepair.Pool pool, Player player) {
-        return this.access.evaluate((level, pos) -> AeAltarRepair.quote(level, pos, this.registries,
-            this.input(), pool, AePurse.reading(player)),
-            AeAltarRepair.quote(player.level(), player.blockPosition(), this.registries,
-                ItemStack.EMPTY, pool, AePurse.reading(player)));
+        return AeAltarRepair.quote(player.level(), this.registries, this.input(), pool,
+            AePurse.reading(player), this.pedestalPositions);
     }
 
     /** What is in the altar's slot right now. Correct on both sides — slots are synced. */
