@@ -27,7 +27,7 @@ component, because **no `post_attack` effect is handed the damage amount** — t
 victim and the damage source, which is enough to set something alight and not enough to take a fraction of it.
 They live on the game bus beside the backlash instead. **Their source is settled by a vanilla tag rather than a
 fifth registry**: absence from `#minecraft:in_enchanting_table` is exactly "the table will never roll it", so
-all ten of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
+all eleven of the mod's own enchantments ship altar-only, and adding one to the tag is how that would change.
 
 **Vision** is a helmet enchantment with two levels and its own incoming-damage backlash. Level I extends the
 underwater environmental far plane by 35% of its vanilla range, capped at the ordinary render-distance end and
@@ -53,6 +53,30 @@ from section 7's.
 **Utility powers** — vein mining, auto-smelt, soulbound and similar. These drift from the enchanting fantasy
 and compete with mods players already have, which was weighed and accepted: tool backlash ("the vein is
 consumed, nothing drops") is punchy enough to earn its place.
+
+**Pilfer is built: `aetherial:pilfer`, for swords and axes, levels I–III** (settled 2026-09-26).
+Every direct player melee hit that takes health from a non-player mob has a **5% / 10% / 15%** chance to
+roll that mob's normal kill loot table and drop **one randomly chosen resulting item stack**, with its rolled
+count and components intact. At **level III only**, each sword sweep target that loses health gets a separate
+**10%** chance; the directly struck target keeps its **15%** chance. Levels I and II do not proc on sweep
+targets. A blocked, cancelled, invulnerability-rejected or fully absorbed hit gives no roll. An empty loot roll
+gives no item.
+
+The loot roll uses the actual mob, player attacker, melee damage source and player luck. Player-kill conditions
+and Looting therefore work as they do for a kill with that weapon, including NeoForge loot modifiers. This is
+the entity's loot table, including a custom table and seed when present; it does not copy equipment drops,
+experience or special death callbacks. Pilfer itself deals no damage and never kills the mob. A lethal melee
+hit is still eligible, and its ordinary death drops remain in addition to any Pilfer stack.
+
+**Every eligible hit can proc again on the same mob.** There is no cooldown, stolen marker or per-mob limit,
+and stealing a stack never consumes a later death drop. Projectile and other indirect damage, fire ticks,
+Thorns, Echo and Arcing cannot proc it. Vanilla Withers and Ender Dragons are excluded, as are modded entities
+in NeoForge's **`#c:bosses`** tag. A modded boss that does not join that tag needs a datapack to add it; there is
+no reliable generic boss flag beyond the tag.
+
+**Pilfer has no instability backlash and no over-cap ceiling.** It ships altar-only, like the other aetherial
+enchantments. Its supported-item tag contains `#minecraft:swords` and `#minecraft:axes`, allowing modded
+weapons in those tags without admitting the other weapons in vanilla's broader enchantable tags.
 
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being

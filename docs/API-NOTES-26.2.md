@@ -200,6 +200,23 @@ The ordering inside `actuallyHurt`, in vanilla's own comments: set the `ARMOR` r
 absorption, **fire `Pre`**, capture the inflicted damage, split off absorption hearts, `setHealth`. `Post` is
 fired later, back up in `hurtServer`.
 
+`Post` also runs **after `die(source)`**, not merely after `setHealth`. A lethal hit's normal drops have
+already run by then. `Mob.dropFromLootTable(ServerLevel, DamageSource, boolean)` clears the mob's custom
+loot-table override after calling its superclass, so a second loot roll on `Post` must capture the table and
+seed on `Pre` if it is meant to preserve the custom table used for the lethal hit.
+
+For an extra mob-table roll, `Mob.getLootTable()` returns an `Optional<ResourceKey<LootTable>>`, and
+`Mob.getLootTableSeed()` returns its `long` seed. `LootTable.getRandomItems(LootParams, long)` accepts that
+seed and runs NeoForge's loot modifier hook. Vanilla's `LivingEntity.dropFromLootTable` builds the `ENTITY`
+parameter set with the victim, origin, damage source, attacker, direct attacker and, for a player kill,
+`LAST_DAMAGE_PLAYER` plus the player's luck. `Entity.spawnAtLocation(ServerLevel, ItemStack)` creates the
+ground item and respects NeoForge's active drop capture. These signatures were checked in the patched
+Minecraft sources while implementing Pilfer.
+
+`Player.doSweepAttack(Entity, float, DamageSource, float, AABB)` owns the sweep-target loop and calls
+`LivingEntity.hurtServer(ServerLevel, DamageSource, float)` for each target. It reuses the primary hit's
+damage source, so a damage event alone cannot distinguish a sweep target from a direct hit.
+
 Two traps worth stating outright:
 
 - **Killing the entity during `Pre` throws.** Vanilla asserts `!this.dead` immediately after the hook with a

@@ -13,6 +13,7 @@ import aetherial.enchant.AeSoulboundHandler;
 import aetherial.enchant.AeUnenchantCommand;
 import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
+import aetherial.enchant.AePilferHandler;
 import aetherial.enchant.AeRenewalHandler;
 import aetherial.integrity.AeIntegrityHandler;
 import aetherial.essence.AeEssenceCommand;
@@ -58,6 +59,8 @@ public class AetherialEnchanting {
         // Section 9's own powers, on the same bus and for the same reason. Separate from the backlash
         // listeners because one is what these enchantments do and the other is what every enchantment does
         // when it turns -- and the four powers are the only enchantments that are both.
+        // Pilfer consumes the primary hit before Echo or Arcing can change the victim with nested damage.
+        AePilferHandler.register(NeoForge.EVENT_BUS);
         AeNativePowerHandler.register(NeoForge.EVENT_BUS);
 
         // Renewal. Its own listener rather than a branch inside one of the others: it is the only thing in
