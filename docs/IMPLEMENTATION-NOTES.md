@@ -134,6 +134,16 @@ world's answer and syncs to the client that displays odds. It answers still-open
 the only thing still keeping it harmless is **the absent flavour row**, the second gate, which went from one
 of two protections to the only one. Five gametests, each falsified.
 
+**Pilfer is built for swords and axes at levels I–III.** `AePilferHandler` pairs damage `Pre` and `Post` so
+only health damage can trigger its 5% / 10% / 15% direct-hit roll; a sweep target is eligible only with a
+Pilfer III sword, at 10%. Its extra loot is one randomly selected stack from the victim's ordinary entity
+loot-table result, rolled with player kill context and NeoForge loot modifiers. The table key and seed are
+captured before damage because lethal hits run normal death drops and clear a mob's custom table before
+`Post`. The `PlayerSweepAttackMixin` scopes the sweep damage call because vanilla reuses the direct hit's
+damage source for sweep targets. Bosses and this mod's Echo and Arcing damage are excluded. There is no
+backlash entry or over-cap ceiling. Datagen and `build -x test` passed on 2026-09-26; in-world behavior has
+not been verified.
+
 **Section 5's extraction is built, and it is the first ritual the altar actually performs.** Enchantments come
 off an item onto physical enchanted books returned to the player, and the player pays in essence and experience.
 Each output consumes an ordinary book from nearby Book Storage. **Lossless**, which is §5's
@@ -429,13 +439,16 @@ visible at runtime, because the one place it went wrong before was a spec senten
 | `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
 | `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
 | `enchant/AeStasisFailure.java` | The window's second consumer: Stasis already turned on this hit, so it must not also save. |
-| `enchant/AeEnchantments.java` | The mod's own ten. Definitions only — **no effects component**, and the javadoc explains their handlers/rendering. |
+| `enchant/AeEnchantments.java` | The mod's own eleven. Definitions only — **no effects component**, and the javadoc explains their handlers/rendering. |
 | `enchant/VisionSight.java` | Vision's level threshold and three-second blackout window. **Game-free and unit-tested.** |
 | `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
 | `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
+| `enchant/PilferChance.java` | Pilfer's three levels and the separate level III sweep chance. **Game-free.** |
+| `enchant/AePilferHandler.java` | A damaging melee hit's extra entity-loot roll, one stack per successful chance. Preserves custom table and seed through lethal hits. |
+| `mixin/PlayerSweepAttackMixin.java` | Marks the sweep-target damage call, which shares the primary attack's damage source. |
 | `enchant/RenewalRepair.java` | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail). |
 | `enchant/AeRenewalHandler.java` | Renewal on the player tick. Equipped items only — narrower than where the enchantment may be placed, and the javadoc argues the gap. |
-| `data/AeEnchantmentProvider.java` | Emits the four definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
+| `data/AeEnchantmentProvider.java` | Emits the mod's enchantment definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
 | `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
 | `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
 | `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |

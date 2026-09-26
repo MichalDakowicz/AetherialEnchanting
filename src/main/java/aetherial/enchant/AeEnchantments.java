@@ -5,6 +5,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -103,6 +104,14 @@ public final class AeEnchantments {
     /** Extends underwater visibility at I and adds dark vision at II; incoming backlash blacks out the wearer briefly. */
     public static final ResourceKey<Enchantment> VISION = key("vision");
 
+    /** Extra loot on damaging melee hits, with no instability cost. */
+    public static final ResourceKey<Enchantment> PILFER = key("pilfer");
+
+    // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
+    // promise while allowing modded swords and axes to participate through the ordinary item tags.
+    public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/pilfer"));
+
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
      *
@@ -145,7 +154,7 @@ public final class AeEnchantments {
     private AeEnchantments() {}
 
     /**
-     * Writes the ten definitions. Called from datagen, which emits the JSON these ship as.
+     * Writes the enchantment definitions. Called from datagen, which emits the JSON these ship as.
      *
      * <p>Enchantments are a datapack registry, so there is no {@code DeferredRegister} for them: the mod ships
      * generated JSON under {@code data/aetherial/enchantment/} and the game loads it like any pack's.
@@ -282,6 +291,15 @@ public final class AeEnchantments {
                 WEIGHT, VISION_MAX_LEVEL,
                 Enchantment.dynamicCost(30, 20), Enchantment.dynamicCost(80, 20),
                 8, EquipmentSlotGroup.HEAD)).build(VISION.identifier()));
+
+        // Pilfer is safe at all three shipped levels. No ceiling, backlash entry or table tag is added:
+        // the altar offers the base range, and the slot it occupies is its cost.
+        context.register(PILFER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(PILFER_ENCHANTABLE),
+                WEIGHT, PilferChance.MAX_LEVEL,
+                Enchantment.dynamicCost(12, 20), Enchantment.dynamicCost(62, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(PILFER.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

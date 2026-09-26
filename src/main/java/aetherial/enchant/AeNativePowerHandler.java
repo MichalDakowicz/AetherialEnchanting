@@ -54,6 +54,12 @@ public final class AeNativePowerHandler {
 
     private AeNativePowerHandler() {}
 
+    // Echo and Arcing intentionally use playerAttack sources to preserve kill credit. Other on-hit powers
+    // therefore need this guard: the damage type alone cannot distinguish these repeats from a fresh swing.
+    static boolean isInsideOwnDamage() {
+        return insideOwnDamage;
+    }
+
     /** Adds the power listeners to the game bus. Called once, from the mod constructor. */
     public static void register(IEventBus gameBus) {
         gameBus.addListener(AeNativePowerHandler::onDamageDealt);

@@ -6,7 +6,8 @@
   "mixins": [
     "EnchantCommandMixin",
     "EnchantmentFullnameMixin",
-    "EnchantmentPostAttackMixin"
+    "EnchantmentPostAttackMixin",
+    "PlayerSweepAttackMixin"
   ],
   "client": [
     "LightmapRenderStateExtractorMixin"
