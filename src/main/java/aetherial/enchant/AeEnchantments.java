@@ -112,6 +112,9 @@ public final class AeEnchantments {
     /** Adds enough step height to walk up a full block from a lowered path. */
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
 
+    /** Extends every block interaction while this helmet is worn. */
+    public static final ResourceKey<Enchantment> LONGREACH = key("longreach");
+
     /** Extra loot on damaging melee hits, with no instability cost. */
     public static final ResourceKey<Enchantment> PILFER = key("pilfer");
 
@@ -316,6 +319,21 @@ public final class AeEnchantments {
                 AetherialEnchanting.id("enchantment.highstep"), Attributes.STEP_HEIGHT,
                 LevelBasedValue.constant(0.6F), AttributeModifier.Operation.ADD_VALUE))
             .build(HIGHSTEP.identifier()));
+
+        // Vanilla uses this one attribute for block targeting and server-side reach checks. A worn attribute
+        // effect keeps placement, breaking and other block interactions on the same distance rule, and it
+        // disappears when the helmet comes off without a separate player state to reconcile.
+        context.register(LONGREACH, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HEAD_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.HEAD_ARMOR_ENCHANTABLE),
+                WEIGHT, MAX_LEVEL,
+                Enchantment.dynamicCost(34, 20), Enchantment.dynamicCost(84, 20),
+                4, EquipmentSlotGroup.HEAD))
+            .withEffect(EnchantmentEffectComponents.ATTRIBUTES, new EnchantmentAttributeEffect(
+                AetherialEnchanting.id("enchantment.longreach"), Attributes.BLOCK_INTERACTION_RANGE,
+                LevelBasedValue.perLevel(1.0F), AttributeModifier.Operation.ADD_VALUE))
+            .build(LONGREACH.identifier()));
 
         // Pilfer is safe at all three shipped levels. No ceiling, backlash entry or table tag is added:
         // the altar offers the base range, and the slot it occupies is its cost.
