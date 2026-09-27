@@ -95,6 +95,13 @@ Mending XP repairs both pools when both are damaged, and repairs the sole damage
 Phantom membranes repair the glider pool in an anvil. Altar membrane repair is planned with the separate
 general altar repair page tracked by Cellar `c57c175d`.
 
+**Pullback** is a bow enchantment with levels I–III (Cellar `d558bdd3`, settled 2026-09-27). After the
+vanilla bow reaches full draw at 20 ticks, holding it for up to 20 more ticks linearly increases arrow launch
+speed. The maximum bonus is 10% / 20% / 30% at levels I / II / III. It therefore extends range and permits
+the faster arrow's normal impact damage increase; vanilla's full-draw critical shot remains intact. Holding
+past 40 ticks adds nothing. Pullback is altar-only, has no backlash or over-cap ceiling, and coexists with
+Power and Punch.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

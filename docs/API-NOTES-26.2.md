@@ -801,3 +801,14 @@ Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar
 - `ItemStack.isDamageableItem()`, `isDamaged()`, `getDamageValue()`, `setDamageValue(int)` and `getMaxDamage()`
   are the direct durability API. `AnvilMenu` restores up to `maxDamage / 4` per ordinary repair item and uses
   a matching item's remaining durability plus `maxDamage * 12 / 100` for a sacrificial repair.
+
+## Pullback: 26.2 bow release and arrow speed
+
+Verified against the shared `mergeWithSources_*_output.jar` while adding Pullback. `BowItem.releaseUsing`
+computes held ticks as `getUseDuration(stack, user) - remainingTime`, passes them through NeoForge's
+`EventHooks.onArrowLoose`, then clamps `getPowerForTime` at 1.0 after 20 ticks. The server calls
+`shoot(ServerLevel, LivingEntity, InteractionHand, ItemStack, List<ItemStack>, float speed, float uncertainty,
+boolean critical, LivingEntity)` with speed `power * 3.0F` and critical when `power == 1.0F`.
+Changing only the speed argument preserves the normal full-draw critical arrow and the event's cancellation.
+`ItemTags.BOW_ENCHANTABLE` is the vanilla bow support tag; `AbstractArrow.isCritArrow()` exposes the flag
+for gametests.
