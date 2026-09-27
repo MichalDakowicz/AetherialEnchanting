@@ -853,7 +853,10 @@ above `FluidState.getHeight(level, blockPos)` while retaining the velocity and X
 `FishingHook.catchingFish` reads `ParticleTypes.BUBBLE`, `FISHING`, and `SPLASH` and
 `SoundEvents.FISHING_BOBBER_SPLASH` directly. Its approaching-fish block check is `BlockState.is(Blocks.WATER)`.
 
-`LootTable.getRandomItems(LootParams)` returns a mutable `ObjectArrayList<ItemStack>` and constructs a
-fresh loot context each call. Calling it twice with the same fishing parameters makes two independent
-rolls of whichever table `FishingHook.retrieve` selected. Modifying that list before vanilla constructs
-`ItemFishedEvent` keeps both results on its ordinary event and drop path.
+`FishingHook(Player, Level, int, int)` sets `player.fishing` in its constructor, and every removal clears
+that field. A second working bobber must spawn before the primary one, restore `player.fishing` to the
+primary on the server, and avoid clearing that pointer if the companion disappears first. Each hook's
+`retrieve(ItemStack)` runs its own bite check, loot context, `ItemFishedEvent`, drops and XP. Reel only a
+biting hook, then transfer `player.fishing` to the survivor; client removal needs the same transfer because
+that field is not synced. Vanilla's `FishingHookRenderer` renders every owned hook, including its line,
+without checking `player.fishing`.

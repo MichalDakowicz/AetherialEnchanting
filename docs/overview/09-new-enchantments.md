@@ -125,13 +125,14 @@ bobber, so switching rods during a cast does not change its strength. It is alta
 or over-cap ceiling, and coexists with Cinderline, Lure, and Luck of the Sea.
 
 **Double Hook** is a fishing rod enchantment with levels I–III (Cellar `b740188b`, settled 2026-09-27).
-Every successful fishing loot catch has a 10% / 20% / 30% chance to roll the same loot table a second
-time. The second roll uses the same fishing context and is independent of the first result; it does not
-copy the first item. In water it rerolls vanilla fishing loot, and on a Cinderline lava cast it rerolls
-Cinderline's lava table. Both results pass through the ordinary fishing event, item spawning, experience,
-and statistics path. Hooked entities do not trigger it. The chance level is fixed at cast time. Double
-Hook is altar-only, has no backlash or over-cap ceiling, and coexists with Cinderline, Wrangler, Lure,
-and Luck of the Sea.
+Each cast has a 10% / 20% / 30% chance to launch two visible bobbers. They have separate bite windows.
+A rod click reels one biting bobber and leaves the other fishing; if both bite, each takes a click. A click
+with neither biting ends the cast. Each bitten bobber rolls its own loot table, never copies the other catch.
+In water both use vanilla fishing loot, and on a Cinderline lava cast both use Cinderline's lava table. Each
+catch passes through its own ordinary fishing event, item spawning, experience and statistics path. Hooked
+entities use vanilla's pull path on each bobber. The chance is fixed when the rod is cast. Double Hook is
+altar-only, has no backlash or over-cap ceiling, and coexists with Cinderline, Wrangler, Lure, and Luck of
+the Sea.
 
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being

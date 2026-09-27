@@ -94,9 +94,11 @@ public final class AeAttachments {
             .sync(ByteBufCodecs.VAR_INT)
             .build());
 
-    /** Only the server rolls fishing loot; this cast-time level does not need client sync. */
-    public static final Supplier<AttachmentType<Integer>> DOUBLE_HOOK_LEVEL = ATTACHMENTS.register(
-        "double_hook_level", () -> AttachmentType.builder(() -> 0).build());
+    /** Lets the client keep the remaining hook selected when the primary is reeled first. */
+    public static final Supplier<AttachmentType<Boolean>> DOUBLE_HOOK_SECONDARY = ATTACHMENTS.register(
+        "double_hook_secondary", () -> AttachmentType.builder(() -> false)
+            .sync(ByteBufCodecs.BOOL)
+            .build());
 
     private AeAttachments() {}
 
