@@ -11,12 +11,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 
+import aetherial.enchant.AePullbackArrow;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.PullbackPower;
+import aetherial.enchant.PullbackShotContext;
 
 @Mixin(BowItem.class)
 public class BowPullbackMixin {
@@ -36,7 +40,24 @@ public class BowPullbackMixin {
         int enchantmentLevel = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
             .get(AeEnchantments.PULLBACK).map(bow.getEnchantments()::getLevel).orElse(0);
         int heldTicks = bowItem.getUseDuration(bow, shooter) - remainingTime;
-        original.call(bowItem, level, shooter, hand, bow, projectiles,
-            velocity * PullbackPower.multiplier(enchantmentLevel, heldTicks), uncertainty, critical, target);
+        float speed = velocity * PullbackPower.multiplier(enchantmentLevel, heldTicks);
+        float damageScale = PullbackPower.damageVelocityScale(enchantmentLevel, heldTicks);
+        // The charge is available here but not in shootProjectile. Scope it to vanilla's synchronous
+        // projectile loop, then restore it even if another mod's projectile hook throws.
+        PullbackShotContext.duringShot(damageScale, () ->
+            original.call(bowItem, level, shooter, hand, bow, projectiles,
+                speed, uncertainty, critical, target));
+    }
+
+    @WrapOperation(method = "shootProjectile", at = @At(value = "INVOKE", target =
+        "Lnet/minecraft/world/entity/projectile/Projectile;shootFromRotation("
+            + "Lnet/minecraft/world/entity/Entity;FFFFF)V"))
+    private void aetherial$markArrowDamage(Projectile projectile, Entity shooter, float xRot, float yRot,
+                                           float yRotOffset, float power, float uncertainty,
+                                           Operation<Void> original) {
+        if (projectile instanceof AePullbackArrow arrow) {
+            arrow.aetherial$setDamageVelocityScale(PullbackShotContext.damageScale());
+        }
+        original.call(projectile, shooter, xRot, yRot, yRotOffset, power, uncertainty);
     }
 }

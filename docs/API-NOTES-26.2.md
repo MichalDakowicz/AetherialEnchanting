@@ -813,6 +813,13 @@ Changing only the speed argument preserves the normal full-draw critical arrow a
 `ItemTags.BOW_ENCHANTABLE` is the vanilla bow support tag; `AbstractArrow.isCritArrow()` exposes the flag
 for gametests.
 
+`ProjectileWeaponItem.shoot` creates each arrow, then `Projectile.spawnProjectile` calls the bow's
+`shootProjectile` callback before spawning it. `AbstractArrow.onHitEntity` reads movement length, applies
+`EnchantmentHelper.modifyDamage` to base damage, then multiplies those values and rounds up before adding
+critical damage. A Pullback arrow can therefore carry a saved damage-only movement scale: applying it to the
+length read in `onHitEntity` preserves the earlier hit damage curve, including Power, without slowing flight.
+`ValueOutput.putFloat` and `ValueInput.getFloatOr` persist that scale on arrows crossing a save/load boundary.
+
 For the client charge cue, `LivingEntity.getTicksUsingItem(float partialTicks)` reports fractional held time.
 NeoForge's `RegisterGuiLayersEvent.registerAbove(VanillaGuiLayers.CROSSHAIR, id, layer)` places a `GuiLayer`
 after the crosshair. Such a custom layer does not inherit vanilla's HUD-visible predicate, so it checks
