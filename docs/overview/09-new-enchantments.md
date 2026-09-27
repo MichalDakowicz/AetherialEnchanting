@@ -113,6 +113,11 @@ entries gain weight from fishing luck. Water fishing, including its usual loot t
 cast rod determines whether its bobber can fish lava, so swapping hands cannot grant the effect to a plain
 cast. Cinderline is altar-only, has no backlash or over-cap ceiling, and coexists with Lure and Luck of the Sea.
 
+Lava catches start above the fluid surface before vanilla's reel velocity carries them to the player;
+spawning them at the submerged bobber burned items before they could leave. Lava bites and approaching
+fish use lava and flame particles with a lava pop instead of water bubbles, fishing splashes, and the
+water splash sound. Ordinary water fishing keeps vanilla's effects.
+
 **Wrangler** is a fishing rod enchantment with levels I–III (Cellar `1df96d8a`, settled 2026-09-27).
 Reeling in a hooked mob or player multiplies vanilla's one-time pull impulse by 2 / 3 / 4 at those
 levels. Hooked item entities keep vanilla's pull. The level is copied from the casting rod onto the

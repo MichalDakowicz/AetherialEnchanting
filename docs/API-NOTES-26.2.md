@@ -846,6 +846,13 @@ the hook instead; `Entity.setData` syncs changes and `getData` reads the value o
 hooked local player when the client receives entity event `31`, so a synced cast-time level lets client
 prediction use Wrangler's stronger impulse too.
 
+`FishingHook.retrieve` constructs each `ItemEntity` at the hook's coordinates and calls
+`Level.addFreshEntity(Entity)` after setting its reel velocity. If the hook is submerged in lava, that
+spawn point burns the catch on its first tick; intercepting that add call can raise only item entities
+above `FluidState.getHeight(level, blockPos)` while retaining the velocity and XP path. The bite cue in
+`FishingHook.catchingFish` reads `ParticleTypes.BUBBLE`, `FISHING`, and `SPLASH` and
+`SoundEvents.FISHING_BOBBER_SPLASH` directly. Its approaching-fish block check is `BlockState.is(Blocks.WATER)`.
+
 `LootTable.getRandomItems(LootParams)` returns a mutable `ObjectArrayList<ItemStack>` and constructs a
 fresh loot context each call. Calling it twice with the same fishing parameters makes two independent
 rolls of whichever table `FishingHook.retrieve` selected. Modifying that list before vanilla constructs

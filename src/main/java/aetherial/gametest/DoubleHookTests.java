@@ -103,6 +103,13 @@ public final class DoubleHookTests {
         hook.retrieve(rod);
         List<ItemEntity> entities = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
             new AABB(fluid).inflate(2.0));
+        if (helper.getLevel().getFluidState(fluid).is(net.minecraft.tags.FluidTags.LAVA)) {
+            double surface = fluid.getY()
+                + helper.getLevel().getFluidState(fluid).getHeight(helper.getLevel(), fluid);
+            if (entities.stream().anyMatch(entity -> entity.getY() < surface + 0.19)) {
+                helper.fail(Component.literal("Double Hook lava catch spawned inside lava"));
+            }
+        }
         List<ItemStack> catches = new ArrayList<>();
         for (ItemEntity entity : entities) {
             catches.add(entity.getItem().copy());

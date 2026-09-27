@@ -68,6 +68,18 @@ public final class CinderlineTests {
         if (drops.size() != 1 || !LAVA_LOOT.contains(drops.getFirst().getItem().getItem())) {
             helper.fail(Component.literal("Lava catch did not use Cinderline loot table"));
         }
+        ItemEntity drop = drops.getFirst();
+        BlockPos lava = helper.absolutePos(new BlockPos(0, 0, 0));
+        double surface = lava.getY() + helper.getLevel().getFluidState(lava).getHeight(helper.getLevel(), lava);
+        if (drop.getY() < surface + 0.19) {
+            helper.fail(Component.literal("Cinderline catch spawned inside lava"));
+        }
+        for (int i = 0; i < 5; i++) {
+            drop.tick();
+            if (drop.isRemoved() || drop.isOnFire()) {
+                helper.fail(Component.literal("Cinderline catch burned during pull"));
+            }
+        }
         helper.succeed();
     }
 
