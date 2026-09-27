@@ -105,6 +105,35 @@ Power and Punch. While the player holds a Pullback bow, a small meter appears be
 full draw is reached. It fills during the extra second, then turns white and shows **READY** at maximum speed.
 It disappears when the bow is released or use stops.
 
+**Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
+Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
+`aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,
+magma cream and obsidian, with rare blaze rods and ancient debris. Initial weights are provisional; rare
+entries gain weight from fishing luck. Water fishing, including its usual loot table, is unchanged. The
+cast rod determines whether its bobber can fish lava, so swapping hands cannot grant the effect to a plain
+cast. Cinderline is altar-only, has no backlash or over-cap ceiling, and coexists with Lure and Luck of the Sea.
+
+Lava catches start above the fluid surface before vanilla's reel velocity carries them to the player;
+spawning them at the submerged bobber burned items before they could leave. Lava bites and approaching
+fish use lava and flame particles with a lava pop instead of water bubbles, fishing splashes, and the
+water splash sound. Ordinary water fishing keeps vanilla's effects.
+
+**Wrangler** is a fishing rod enchantment with levels I–III (Cellar `1df96d8a`, settled 2026-09-27).
+Reeling in a hooked mob or player multiplies vanilla's one-time pull impulse by 2 / 3 / 4 at those
+levels. Hooked item entities keep vanilla's pull. The level is copied from the casting rod onto the
+bobber, so switching rods during a cast does not change its strength. It is altar-only, has no backlash
+or over-cap ceiling, and coexists with Cinderline, Lure, and Luck of the Sea.
+
+**Double Hook** is a fishing rod enchantment with levels I–III (Cellar `b740188b`, settled 2026-09-27).
+Each cast has a 10% / 20% / 30% chance to launch two visible bobbers. They have separate bite windows.
+A rod click reels one biting bobber and leaves the other fishing; if both bite, each takes a click. A click
+with neither biting ends the cast. Each bitten bobber rolls its own loot table, never copies the other catch.
+In water both use vanilla fishing loot, and on a Cinderline lava cast both use Cinderline's lava table. Each
+catch passes through its own ordinary fishing event, item spawning, experience and statistics path. Hooked
+entities use vanilla's pull path on each bobber. The chance is fixed when the rod is cast. Double Hook is
+altar-only, has no backlash or over-cap ceiling, and coexists with Cinderline, Wrangler, Lure, and Luck of
+the Sea.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

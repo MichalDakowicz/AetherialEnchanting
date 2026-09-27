@@ -17,11 +17,11 @@ import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 
 /**
- * State that belongs to a player rather than to any item or block.
+ * State attached to entities rather than to items or blocks.
  *
  * <p>Distinct from {@link AeDataComponents}, which is state one item stack carries, and from
- * {@link AeDataRegistries}, which is a rule that applies to all of them. This is the third kind: something the
- * <i>person</i> owns and carries between worlds' worth of altars.
+ * {@link AeDataRegistries}, which is a rule that applies to all of them. Essence is the person's bank;
+ * Cinderline's marker belongs to a short-lived fishing bobber.
  */
 public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -77,6 +77,27 @@ public final class AeAttachments {
             // No copyOnDeath -- see above. Death is handled explicitly so that it can scatter part of the bank
             // before the rest is lost, which a blanket copy could not express either way.
             .sync((holder, to) -> holder == to, ESSENCE_STREAM_CODEC)
+            .build());
+
+    /**
+     * A fishing hook has no casting-stack field. Sync this short-lived marker so client and server both
+     * treat a Cinderline bobber as floating in lava; vanilla synced entity data rejects foreign additions.
+     */
+    public static final Supplier<AttachmentType<Boolean>> CINDERLINE_HOOK = ATTACHMENTS.register(
+        "cinderline_hook", () -> AttachmentType.builder(() -> false)
+            .sync(ByteBufCodecs.BOOL)
+            .build());
+
+    /** Cast-time level, shared with clients so hooked players see their own stronger reel impulse. */
+    public static final Supplier<AttachmentType<Integer>> WRANGLER_LEVEL = ATTACHMENTS.register(
+        "wrangler_level", () -> AttachmentType.builder(() -> 0)
+            .sync(ByteBufCodecs.VAR_INT)
+            .build());
+
+    /** Lets the client keep the remaining hook selected when the primary is reeled first. */
+    public static final Supplier<AttachmentType<Boolean>> DOUBLE_HOOK_SECONDARY = ATTACHMENTS.register(
+        "double_hook_secondary", () -> AttachmentType.builder(() -> false)
+            .sync(ByteBufCodecs.BOOL)
             .build());
 
     private AeAttachments() {}

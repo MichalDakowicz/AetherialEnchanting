@@ -824,3 +824,39 @@ For the client charge cue, `LivingEntity.getTicksUsingItem(float partialTicks)` 
 NeoForge's `RegisterGuiLayersEvent.registerAbove(VanillaGuiLayers.CROSSHAIR, id, layer)` places a `GuiLayer`
 after the crosshair. Such a custom layer does not inherit vanilla's HUD-visible predicate, so it checks
 `Minecraft.gui.hud.isHidden()` itself; `Minecraft.gui.screen()` gives the active screen.
+
+## Fishing hook: cast state, lava, and loot
+
+Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar` while adding Cinderline.
+`FishingRodItem.use` creates `FishingHook(player, level, luck, lureSpeed)` and calls
+`Projectile.spawnProjectile(hook, serverLevel, rod)`; the hook does not keep the casting stack. The mixin
+must copy any cast-time enchantment state onto the hook before that spawn call.
+
+`FishingHook.tick` tests `FluidState.is(FluidTags.WATER)` to enter `BOBBING` and again to advance its bite
+timer. The lava case must cover both checks. `FishingHook.retrieve(ItemStack)` uses
+`BuiltInLootTables.FISHING` with `LootContextParamSets.FISHING`, posts `ItemFishedEvent`, then spawns the
+items and experience. Replacing only that loot-table key preserves the event and vanilla reel behavior.
+`Entity.fireImmune()` normally delegates to the entity type; a bobber can override it for its own cast.
+NeoForge rejects `SynchedEntityData.defineId(FishingHook.class, ...)` from a mixin with
+`Identified an attempt to add synced data to a foreign entity`. Use a syncable `AttachmentType<Boolean>` on
+the hook instead; `Entity.setData` syncs changes and `getData` reads the value on both sides.
+
+`FishingHook.retrieve` calls protected `pullEntity(Entity)` for any hooked entity. That method adds
+`(owner.position - hook.position) * 0.1` to the target's movement. The same method also runs on the
+hooked local player when the client receives entity event `31`, so a synced cast-time level lets client
+prediction use Wrangler's stronger impulse too.
+
+`FishingHook.retrieve` constructs each `ItemEntity` at the hook's coordinates and calls
+`Level.addFreshEntity(Entity)` after setting its reel velocity. If the hook is submerged in lava, that
+spawn point burns the catch on its first tick; intercepting that add call can raise only item entities
+above `FluidState.getHeight(level, blockPos)` while retaining the velocity and XP path. The bite cue in
+`FishingHook.catchingFish` reads `ParticleTypes.BUBBLE`, `FISHING`, and `SPLASH` and
+`SoundEvents.FISHING_BOBBER_SPLASH` directly. Its approaching-fish block check is `BlockState.is(Blocks.WATER)`.
+
+`FishingHook(Player, Level, int, int)` sets `player.fishing` in its constructor, and every removal clears
+that field. A second working bobber must spawn before the primary one, restore `player.fishing` to the
+primary on the server, and avoid clearing that pointer if the companion disappears first. Each hook's
+`retrieve(ItemStack)` runs its own bite check, loot context, `ItemFishedEvent`, drops and XP. Reel only a
+biting hook, then transfer `player.fishing` to the survivor; client removal needs the same transfer because
+that field is not synced. Vanilla's `FishingHookRenderer` renders every owned hook, including its line,
+without checking `player.fishing`.

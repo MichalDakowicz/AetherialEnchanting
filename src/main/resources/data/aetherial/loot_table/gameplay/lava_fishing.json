@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:quartz", "weight": 300 },
+        { "type": "minecraft:item", "name": "minecraft:gold_nugget", "weight": 250 },
+        { "type": "minecraft:item", "name": "minecraft:nether_wart", "weight": 150 },
+        { "type": "minecraft:item", "name": "minecraft:magma_cream", "weight": 150 },
+        { "type": "minecraft:item", "name": "minecraft:obsidian", "weight": 129 },
+        { "type": "minecraft:item", "name": "minecraft:blaze_rod", "weight": 20, "quality": 1 },
+        { "type": "minecraft:item", "name": "minecraft:ancient_debris", "weight": 1, "quality": 1 }
+      ]
+    }
+  ]
+}
