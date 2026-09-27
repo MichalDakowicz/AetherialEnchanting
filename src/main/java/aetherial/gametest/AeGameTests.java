@@ -113,6 +113,7 @@ public final class AeGameTests {
         NativePowerTests.register(event);
         VisionTests.register(event);
         LongreachTests.register(event);
+        PullbackTests.register(event);
         AltarSurveyTests.register(event);
         AltarMenuTests.register(event);
         UtilityPowerTests.register(event);
