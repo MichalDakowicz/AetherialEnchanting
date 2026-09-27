@@ -840,3 +840,8 @@ items and experience. Replacing only that loot-table key preserves the event and
 NeoForge rejects `SynchedEntityData.defineId(FishingHook.class, ...)` from a mixin with
 `Identified an attempt to add synced data to a foreign entity`. Use a syncable `AttachmentType<Boolean>` on
 the hook instead; `Entity.setData` syncs changes and `getData` reads the value on both sides.
+
+`FishingHook.retrieve` calls protected `pullEntity(Entity)` for any hooked entity. That method adds
+`(owner.position - hook.position) * 0.1` to the target's movement. The same method also runs on the
+hooked local player when the client receives entity event `31`, so a synced cast-time level lets client
+prediction use Wrangler's stronger impulse too.

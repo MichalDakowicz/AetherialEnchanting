@@ -88,6 +88,12 @@ public final class AeAttachments {
             .sync(ByteBufCodecs.BOOL)
             .build());
 
+    /** Cast-time level, shared with clients so hooked players see their own stronger reel impulse. */
+    public static final Supplier<AttachmentType<Integer>> WRANGLER_LEVEL = ATTACHMENTS.register(
+        "wrangler_level", () -> AttachmentType.builder(() -> 0)
+            .sync(ByteBufCodecs.VAR_INT)
+            .build());
+
     private AeAttachments() {}
 
     public static void register(IEventBus modBus) {

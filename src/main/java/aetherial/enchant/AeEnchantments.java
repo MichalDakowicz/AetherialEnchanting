@@ -126,6 +126,9 @@ public final class AeEnchantments {
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
+    /** Reeling a hooked living target gives it more of vanilla's pull toward the angler. */
+    public static final ResourceKey<Enchantment> WRANGLER = key("wrangler");
+
     // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
     // promise while allowing modded swords and axes to participate through the ordinary item tags.
     public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
@@ -371,6 +374,13 @@ public final class AeEnchantments {
                 WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(CINDERLINE.identifier()));
+
+        context.register(WRANGLER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.FISHING_ENCHANTABLE),
+                WEIGHT, WranglerPull.MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(WRANGLER.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

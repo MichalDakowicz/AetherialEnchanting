@@ -10,7 +10,8 @@
     "EnchantmentFullnameMixin",
     "EnchantmentPostAttackMixin",
     "FishingHookCinderlineMixin",
-    "FishingRodCinderlineMixin",
+    "FishingHookWranglerMixin",
+    "FishingRodEnchantmentsMixin",
     "PlayerSweepAttackMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"

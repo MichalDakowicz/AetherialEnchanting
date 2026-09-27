@@ -14,9 +14,10 @@ import net.minecraft.world.item.ItemStack;
 
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AeFishingHook;
+import aetherial.registry.AeAttachments;
 
 @Mixin(FishingRodItem.class)
-public class FishingRodCinderlineMixin {
+public class FishingRodEnchantmentsMixin {
     // The hook must remember the rod that cast it. Reading either current hand later lets a plain rod inherit
     // Cinderline by swapping hands before the bobber lands, and loses Cinderline if the original hand changes.
     @WrapOperation(method = "use", at = @At(value = "INVOKE", target =
@@ -26,9 +27,13 @@ public class FishingRodCinderlineMixin {
     private Projectile aetherial$markCinderline(Projectile projectile, ServerLevel level, ItemStack rod,
                                                  Operation<Projectile> original) {
         if (projectile instanceof FishingHook hook) {
-            boolean enchanted = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            var enchantments = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            boolean enchanted = enchantments
                 .get(AeEnchantments.CINDERLINE).map(rod.getEnchantments()::getLevel).orElse(0) > 0;
             ((AeFishingHook) hook).aetherial$setCinderline(enchanted);
+            int wranglerLevel = enchantments.get(AeEnchantments.WRANGLER)
+                .map(rod.getEnchantments()::getLevel).orElse(0);
+            hook.setData(AeAttachments.WRANGLER_LEVEL.get(), wranglerLevel);
         }
         return original.call(projectile, level, rod);
     }

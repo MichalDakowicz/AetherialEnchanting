@@ -113,6 +113,12 @@ entries gain weight from fishing luck. Water fishing, including its usual loot t
 cast rod determines whether its bobber can fish lava, so swapping hands cannot grant the effect to a plain
 cast. Cinderline is altar-only, has no backlash or over-cap ceiling, and coexists with Lure and Luck of the Sea.
 
+**Wrangler** is a fishing rod enchantment with levels I–III (Cellar `1df96d8a`, settled 2026-09-27).
+Reeling in a hooked mob or player multiplies vanilla's one-time pull impulse by 2 / 3 / 4 at those
+levels. Hooked item entities keep vanilla's pull. The level is copied from the casting rod onto the
+bobber, so switching rods during a cast does not change its strength. It is altar-only, has no backlash
+or over-cap ceiling, and coexists with Cinderline, Lure, and Luck of the Sea.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
