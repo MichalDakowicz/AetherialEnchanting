@@ -10,6 +10,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -64,6 +65,8 @@ public class AetherialEnchantingClient {
      */
     private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(AetherialEnchanting.id("essence_tank"), new EssenceHud());
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, AetherialEnchanting.id("pullback_charge"),
+            new PullbackHud());
     }
 
     /** Gives the essence mote something to be drawn as. Without this it exists and is invisible. */

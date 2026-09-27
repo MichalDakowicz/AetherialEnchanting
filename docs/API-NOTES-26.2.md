@@ -812,3 +812,8 @@ boolean critical, LivingEntity)` with speed `power * 3.0F` and critical when `po
 Changing only the speed argument preserves the normal full-draw critical arrow and the event's cancellation.
 `ItemTags.BOW_ENCHANTABLE` is the vanilla bow support tag; `AbstractArrow.isCritArrow()` exposes the flag
 for gametests.
+
+For the client charge cue, `LivingEntity.getTicksUsingItem(float partialTicks)` reports fractional held time.
+NeoForge's `RegisterGuiLayersEvent.registerAbove(VanillaGuiLayers.CROSSHAIR, id, layer)` places a `GuiLayer`
+after the crosshair. Such a custom layer does not inherit vanilla's HUD-visible predicate, so it checks
+`Minecraft.gui.hud.isHidden()` itself; `Minecraft.gui.screen()` gives the active screen.

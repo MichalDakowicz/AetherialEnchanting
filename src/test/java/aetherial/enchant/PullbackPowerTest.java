@@ -6,6 +6,15 @@ import org.junit.jupiter.api.Test;
 
 class PullbackPowerTest {
     @Test
+    void hudReadinessMatchesTheShotCurve() {
+        assertEquals(0.0F, PullbackPower.overdrawProgress(19.9F), 0.0001F);
+        assertEquals(0.0F, PullbackPower.overdrawProgress(20.0F), 0.0001F);
+        assertEquals(0.5F, PullbackPower.overdrawProgress(30.0F), 0.0001F);
+        assertEquals(1.0F, PullbackPower.overdrawProgress(40.0F), 0.0001F);
+        assertEquals(1.0F, PullbackPower.overdrawProgress(60.0F), 0.0001F);
+    }
+
+    @Test
     void startsOnlyAfterVanillaFullDraw() {
         assertEquals(1.0F, PullbackPower.multiplier(3, 19), 0.0001F);
         assertEquals(1.0F, PullbackPower.multiplier(3, 20), 0.0001F);

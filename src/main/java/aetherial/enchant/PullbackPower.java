@@ -8,15 +8,18 @@ public final class PullbackPower {
 
     private PullbackPower() {}
 
+    public static float overdrawProgress(float heldTicks) {
+        return Math.clamp((heldTicks - FULL_DRAW_TICKS) / OVERDRAW_TICKS, 0.0F, 1.0F);
+    }
+
     public static float multiplier(int level, int heldTicks) {
         if (level <= 0 || heldTicks <= FULL_DRAW_TICKS) {
             return 1.0F;
         }
 
-        int extraTicks = Math.min(heldTicks - FULL_DRAW_TICKS, OVERDRAW_TICKS);
         // Pullback has no over-cap ladder. Cap component-edited levels too, or /enchant can turn the
         // promised 30% ceiling into an unbounded projectile speed boost.
         int effectiveLevel = Math.min(level, MAX_LEVEL);
-        return 1.0F + effectiveLevel * BONUS_PER_LEVEL * extraTicks / OVERDRAW_TICKS;
+        return 1.0F + effectiveLevel * BONUS_PER_LEVEL * overdrawProgress(heldTicks);
     }
 }

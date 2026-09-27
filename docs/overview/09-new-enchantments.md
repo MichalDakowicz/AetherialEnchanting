@@ -100,7 +100,9 @@ vanilla bow reaches full draw at 20 ticks, holding it for up to 20 more ticks li
 speed. The maximum bonus is 10% / 20% / 30% at levels I / II / III. It therefore extends range and permits
 the faster arrow's normal impact damage increase; vanilla's full-draw critical shot remains intact. Holding
 past 40 ticks adds nothing. Pullback is altar-only, has no backlash or over-cap ceiling, and coexists with
-Power and Punch.
+Power and Punch. While the player holds a Pullback bow, a small meter appears below the crosshair once vanilla
+full draw is reached. It fills during the extra second, then turns white and shows **READY** at maximum speed.
+It disappears when the bow is released or use stops.
 
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
