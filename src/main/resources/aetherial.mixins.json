@@ -9,6 +9,8 @@
     "EnchantCommandMixin",
     "EnchantmentFullnameMixin",
     "EnchantmentPostAttackMixin",
+    "FishingHookCinderlineMixin",
+    "FishingRodCinderlineMixin",
     "PlayerSweepAttackMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"

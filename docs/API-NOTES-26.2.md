@@ -824,3 +824,19 @@ For the client charge cue, `LivingEntity.getTicksUsingItem(float partialTicks)` 
 NeoForge's `RegisterGuiLayersEvent.registerAbove(VanillaGuiLayers.CROSSHAIR, id, layer)` places a `GuiLayer`
 after the crosshair. Such a custom layer does not inherit vanilla's HUD-visible predicate, so it checks
 `Minecraft.gui.hud.isHidden()` itself; `Minecraft.gui.screen()` gives the active screen.
+
+## Fishing hook: cast state, lava, and loot
+
+Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar` while adding Cinderline.
+`FishingRodItem.use` creates `FishingHook(player, level, luck, lureSpeed)` and calls
+`Projectile.spawnProjectile(hook, serverLevel, rod)`; the hook does not keep the casting stack. The mixin
+must copy any cast-time enchantment state onto the hook before that spawn call.
+
+`FishingHook.tick` tests `FluidState.is(FluidTags.WATER)` to enter `BOBBING` and again to advance its bite
+timer. The lava case must cover both checks. `FishingHook.retrieve(ItemStack)` uses
+`BuiltInLootTables.FISHING` with `LootContextParamSets.FISHING`, posts `ItemFishedEvent`, then spawns the
+items and experience. Replacing only that loot-table key preserves the event and vanilla reel behavior.
+`Entity.fireImmune()` normally delegates to the entity type; a bobber can override it for its own cast.
+NeoForge rejects `SynchedEntityData.defineId(FishingHook.class, ...)` from a mixin with
+`Identified an attempt to add synced data to a foreign entity`. Use a syncable `AttachmentType<Boolean>` on
+the hook instead; `Entity.setData` syncs changes and `getData` reads the value on both sides.

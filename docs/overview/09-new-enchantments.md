@@ -105,6 +105,14 @@ Power and Punch. While the player holds a Pullback bow, a small meter appears be
 full draw is reached. It fills during the extra second, then turns white and shows **READY** at maximum speed.
 It disappears when the bow is released or use stops.
 
+**Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
+Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
+`aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,
+magma cream and obsidian, with rare blaze rods and ancient debris. Initial weights are provisional; rare
+entries gain weight from fishing luck. Water fishing, including its usual loot table, is unchanged. The
+cast rod determines whether its bobber can fish lava, so swapping hands cannot grant the effect to a plain
+cast. Cinderline is altar-only, has no backlash or over-cap ceiling, and coexists with Lure and Luck of the Sea.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
