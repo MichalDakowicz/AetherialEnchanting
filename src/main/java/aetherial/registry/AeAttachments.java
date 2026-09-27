@@ -94,6 +94,10 @@ public final class AeAttachments {
             .sync(ByteBufCodecs.VAR_INT)
             .build());
 
+    /** Only the server rolls fishing loot; this cast-time level does not need client sync. */
+    public static final Supplier<AttachmentType<Integer>> DOUBLE_HOOK_LEVEL = ATTACHMENTS.register(
+        "double_hook_level", () -> AttachmentType.builder(() -> 0).build());
+
     private AeAttachments() {}
 
     public static void register(IEventBus modBus) {

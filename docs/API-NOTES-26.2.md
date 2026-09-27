@@ -845,3 +845,8 @@ the hook instead; `Entity.setData` syncs changes and `getData` reads the value o
 `(owner.position - hook.position) * 0.1` to the target's movement. The same method also runs on the
 hooked local player when the client receives entity event `31`, so a synced cast-time level lets client
 prediction use Wrangler's stronger impulse too.
+
+`LootTable.getRandomItems(LootParams)` returns a mutable `ObjectArrayList<ItemStack>` and constructs a
+fresh loot context each call. Calling it twice with the same fishing parameters makes two independent
+rolls of whichever table `FishingHook.retrieve` selected. Modifying that list before vanilla constructs
+`ItemFishedEvent` keeps both results on its ordinary event and drop path.

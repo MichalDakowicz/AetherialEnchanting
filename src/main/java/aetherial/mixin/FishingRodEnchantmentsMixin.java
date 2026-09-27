@@ -34,6 +34,9 @@ public class FishingRodEnchantmentsMixin {
             int wranglerLevel = enchantments.get(AeEnchantments.WRANGLER)
                 .map(rod.getEnchantments()::getLevel).orElse(0);
             hook.setData(AeAttachments.WRANGLER_LEVEL.get(), wranglerLevel);
+            int doubleHookLevel = enchantments.get(AeEnchantments.DOUBLE_HOOK)
+                .map(rod.getEnchantments()::getLevel).orElse(0);
+            hook.setData(AeAttachments.DOUBLE_HOOK_LEVEL.get(), doubleHookLevel);
         }
         return original.call(projectile, level, rod);
     }
