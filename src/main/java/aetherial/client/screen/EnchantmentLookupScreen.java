@@ -2,10 +2,19 @@ package aetherial.client.screen;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import aetherial.AeColours;
+import aetherial.enchant.AeBacklashRoll;
+import aetherial.enchant.AeCeilings;
+import aetherial.enchant.AeEnchantmentInspection;
+import aetherial.enchant.BacklashAction;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.ScrollableLayout;
@@ -14,14 +23,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import aetherial.enchant.AeEnchantmentInspection;
-import aetherial.enchant.AeBacklashRoll;
-import aetherial.enchant.AeCeilings;
-import aetherial.enchant.BacklashAction;
+import net.neoforged.fml.ModList;
 
 /**
  * A read-only catalogue, optionally scoped to the item that was hovered when it opened.
@@ -37,6 +44,7 @@ public final class EnchantmentLookupScreen extends Screen {
     private final ItemStack inspected;
     private final ItemEnchantments itemEnchantments;
     private final List<AbstractWidget> contentWidgets = new ArrayList<>();
+    private final Map<String, Boolean> collapsedGroups = new HashMap<>();
     private boolean itemOnly;
     private String query = "";
     private Holder<Enchantment> selected;
@@ -64,6 +72,8 @@ public final class EnchantmentLookupScreen extends Screen {
             search.setValue(this.query);
             search.setResponder(value -> {
                 this.query = value;
+                // A new search must reveal matches even when their old section was closed.
+                this.collapsedGroups.clear();
                 this.populate();
             });
             this.addRenderableWidget(new ArcaneButton(this.left, this.height - 28,
@@ -121,26 +131,54 @@ public final class EnchantmentLookupScreen extends Screen {
             if (this.itemOnly) {
                 this.text(content, tr("item", this.inspected.getHoverName()), textWidth);
             }
-            int count = 0;
-            var visible = AeEnchantmentInspection.entries(this.minecraft.level.registryAccess(), this.inspected, this.itemOnly)
-                .stream().sorted(Comparator.comparing((Holder<Enchantment> holder) -> holder.value().description().getString(),
-                    String.CASE_INSENSITIVE_ORDER).thenComparing(EnchantmentLookupScreen::id)).toList();
-            for (Holder<Enchantment> enchantment : visible) {
-                if (!LookupSearch.matches(this.query, enchantment.value().description().getString(), id(enchantment))) {
-                    continue;
+            Map<String, List<Holder<Enchantment>>> groups = new HashMap<>();
+            for (Holder<Enchantment> enchantment : AeEnchantmentInspection.entries(
+                    this.minecraft.level.registryAccess(), this.inspected, this.itemOnly)) {
+                if (LookupSearch.matches(this.query, enchantment.value().description().getString(), id(enchantment))) {
+                    String namespace = enchantment.unwrapKey().orElseThrow().identifier().getNamespace();
+                    groups.computeIfAbsent(namespace, ignored -> new ArrayList<>()).add(enchantment);
                 }
-                int onItem = this.itemEnchantments.getLevel(enchantment);
-                Component label = this.itemOnly ? Enchantment.getFullname(enchantment, onItem)
-                    : enchantment.value().description();
-                content.addChild(new ArcaneButton(0, 0, textWidth, 20, label, button -> {
-                    this.selected = enchantment;
-                    this.level = this.itemOnly ? onItem : 1;
-                    this.rebuildWidgets();
-                }, () -> false));
-                count++;
             }
-            if (count == 0) {
+            if (groups.isEmpty()) {
                 this.text(content, tr(this.itemOnly && this.itemEnchantments.isEmpty() ? "unenchanted" : "empty"), textWidth);
+            } else {
+                this.text(content, tr("legend"), textWidth);
+                List<String> namespaces = new ArrayList<>(groups.keySet());
+                namespaces.sort(Comparator.comparingInt(EnchantmentLookupScreen::groupOrder)
+                    .thenComparing(this::modName, String.CASE_INSENSITIVE_ORDER).thenComparing(namespace -> namespace));
+                for (String namespace : namespaces) {
+                    List<Holder<Enchantment>> entries = groups.get(namespace);
+                    entries.sort(Comparator.comparing((Holder<Enchantment> holder) ->
+                        holder.value().description().getString(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(EnchantmentLookupScreen::id));
+                    boolean collapsed = this.collapsedGroups.getOrDefault(namespace, false);
+                    Component heading = Component.literal((collapsed ? "▸ " : "▾ ") + this.modName(namespace)
+                        + " (" + entries.size() + ")");
+                    content.addChild(new LookupButton(textWidth, heading, groupColour(namespace), null,
+                        button -> {
+                            this.collapsedGroups.put(namespace, !this.collapsedGroups.getOrDefault(namespace, false));
+                            this.populate();
+                        }));
+                    if (collapsed) {
+                        continue;
+                    }
+                    for (Holder<Enchantment> enchantment : entries) {
+                        int onItem = this.itemEnchantments.getLevel(enchantment);
+                        Component name = this.itemOnly ? Enchantment.getFullname(enchantment, onItem)
+                            : enchantment.value().description();
+                        Role role = Role.of(enchantment);
+                        boolean overLevel = AeCeilings.ceilingFor(this.minecraft.level.registryAccess(), enchantment)
+                            > enchantment.value().getMaxLevel();
+                        Component fullLabel = tr("entry_narration", name, tr(role.key),
+                            overLevel ? tr("over_level") : tr("normal_levels"));
+                        content.addChild(new LookupButton(textWidth, fullLabel, role.colour,
+                            tr(role.key).getString(), button -> {
+                                this.selected = enchantment;
+                                this.level = this.itemOnly ? onItem : 1;
+                                this.rebuildWidgets();
+                            }, name.getString(), overLevel));
+                    }
+                }
             }
         } else {
             for (Component line : LookupDescription.lines(this.minecraft.level.registryAccess(), this.selected,
@@ -213,5 +251,87 @@ public final class EnchantmentLookupScreen extends Screen {
 
     static Component tr(String key, Object... args) {
         return Component.translatable("gui.aetherial.lookup." + key, args);
+    }
+
+    private String modName(String namespace) {
+        if (namespace.equals("minecraft")) {
+            return tr("minecraft").getString();
+        }
+        return ModList.get().getModContainerById(namespace)
+            .map(container -> container.getModInfo().getDisplayName())
+            .filter(name -> !name.isBlank()).orElse(namespace);
+    }
+
+    private static int groupOrder(String namespace) {
+        return namespace.equals("minecraft") ? 0 : namespace.equals("aetherial") ? 1 : 2;
+    }
+
+    private static int groupColour(String namespace) {
+        return namespace.equals("minecraft") ? 0xFFBFC4CF
+            : namespace.equals("aetherial") ? AeColours.opaque(AeColours.AETHERIAL) : 0xFF73D5DC;
+    }
+
+    private enum Role {
+        CURSE("curse", AeColours.opaque(AeColours.DANGER)),
+        TREASURE("treasure", 0xFFE8BC5A),
+        REGULAR("regular", 0xFFBFC4CF);
+
+        private final String key;
+        private final int colour;
+
+        Role(String key, int colour) {
+            this.key = key;
+            this.colour = colour;
+        }
+
+        private static Role of(Holder<Enchantment> enchantment) {
+            return enchantment.is(EnchantmentTags.CURSE) ? CURSE
+                : enchantment.is(EnchantmentTags.TREASURE) ? TREASURE : REGULAR;
+        }
+    }
+
+    /** Text remains present in the button narration even when a narrow screen must clip its visible name. */
+    private static final class LookupButton extends Button {
+        private final int accent;
+        private final String role;
+        private final String name;
+        private final boolean overLevel;
+
+        private LookupButton(int width, Component message, int accent, String role, OnPress onPress) {
+            this(width, message, accent, role, onPress, message.getString(), false);
+        }
+
+        private LookupButton(int width, Component message, int accent, String role, OnPress onPress,
+                             String name, boolean overLevel) {
+            super(0, 0, width, 20, message, onPress, DEFAULT_NARRATION);
+            this.accent = accent;
+            this.role = role;
+            this.name = name;
+            this.overLevel = overLevel;
+        }
+
+        @Override
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+            int x = this.getX();
+            int y = this.getY();
+            int right = x + this.getWidth();
+            graphics.fill(x, y, right, y + 20, this.isHoveredOrFocused() ? 0xFF423354 : 0xFF241D35);
+            graphics.fill(x, y, x + 3, y + 20, this.accent);
+            graphics.horizontalLine(x + 3, right - 1, y, 0xFF624B78);
+            graphics.horizontalLine(x + 3, right - 1, y + 19, 0xFF473854);
+            var font = Minecraft.getInstance().font;
+            int nameX = x + (this.role == null ? 9 : this.overLevel ? 21 : 9);
+            if (this.overLevel) {
+                graphics.text(font, "↑", x + 8, y + 6, AeColours.opaque(AeColours.AETHERIAL));
+            }
+            int roleWidth = this.role == null ? 0 : font.width(this.role) + 10;
+            int available = Math.max(0, right - nameX - roleWidth - 6);
+            String shown = font.width(this.name) <= available ? this.name
+                : font.plainSubstrByWidth(this.name, Math.max(0, available - font.width("…"))) + "…";
+            graphics.text(font, shown, nameX, y + 6, this.role == null ? this.accent : 0xFFEDE6F7);
+            if (this.role != null) {
+                graphics.text(font, this.role, right - roleWidth, y + 6, this.accent);
+            }
+        }
     }
 }

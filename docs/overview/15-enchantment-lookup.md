@@ -18,6 +18,14 @@ ceiling, backlash timing, triggering actions and consequence. Level controls all
 the declared ceiling, or through the actual item's level if it is higher. The two pages fit within
 vanilla's minimum 320×240 scaled window; long descriptions scroll rather than growing the screen.
 
+Results are grouped by origin mod in collapsible sections. Minecraft comes first, then Aetherial
+Enchanting, then other mods by displayed name; enchantments are alphabetical within each section.
+Sections start expanded and retain their collapsed state while the screen remains open. Editing the
+search reopens sections so matching entries stay visible. Section accents distinguish Minecraft,
+Aetherial, and other mods, while each entry names and colors its role: regular, treasure, or curse
+(curse takes precedence if tags overlap). An up-arrow marks enchantments whose effective declared
+altar ceiling exceeds their normal maximum; a legend and keyboard narration explain the mark.
+
 **The warning describes the actual roll.** Both the timing predicate and the registered consequence
 must allow it. A timing declaration without a consequence does not create a warning about danger the
 game cannot produce. Individual preview odds go through `AeBacklashRoll.chanceFor` on a private copy
