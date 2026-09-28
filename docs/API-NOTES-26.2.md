@@ -813,6 +813,12 @@ Changing only the speed argument preserves the normal full-draw critical arrow a
 `ItemTags.BOW_ENCHANTABLE` is the vanilla bow support tag; `AbstractArrow.isCritArrow()` exposes the flag
 for gametests.
 
+`BowItem.releaseUsing` passes uncertainty `1.0F` to `shoot`. `Projectile.getMovementToShoot` adds an
+independent `RandomSource.triangle(0.0, 0.0172275 * uncertainty)` term to each normalized direction axis before
+scaling by launch speed; `triangle` is bounded to plus or minus its spread. `shootFromRotation` then adds the
+shooter's known movement. A stationary, zero-rotation bow shot therefore has a measured speed within 1.8% of
+the nominal `3.0 * speed multiplier`, but dividing two independently fired arrows can compound their spread.
+
 `ProjectileWeaponItem.shoot` creates each arrow, then `Projectile.spawnProjectile` calls the bow's
 `shootProjectile` callback before spawning it. `AbstractArrow.onHitEntity` reads movement length, applies
 `EnchantmentHelper.modifyDamage` to base damage, then multiplies those values and rounds up before adding
