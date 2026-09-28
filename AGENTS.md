@@ -2,6 +2,10 @@
 
 Read `CLAUDE.md` and the workspace instructions in `C:\mc\CLAUDE.md` before changing this project.
 
+## Subagents
+
+Use only `gpt-6-sol` for subagents, with reasoning effort no higher than `high`. This overrides any older conflicting model or effort instructions.
+
 ## Change workflow
 
 - Before each change, record a concise plan covering its goal, files in scope, validation, and intended commit.
