@@ -25,6 +25,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.enchant.AeEnchantments;
@@ -32,6 +33,9 @@ import aetherial.enchant.AePullbackArrow;
 import aetherial.enchant.PullbackPower;
 
 public final class PullbackTests {
+    private static final double FULL_DRAW_SPEED = 3.0;
+    private static final double MAX_LAUNCH_SPEED_VARIATION = 0.018;
+
     private PullbackTests() {}
 
     public static void register(RegisterGameTestsEvent event) {
@@ -60,13 +64,14 @@ public final class PullbackTests {
         double beyond = fire(helper, pullback, 3, 60);
         double vanillaAfter = fire(helper, pullback, 0, 40);
 
-        assertRatio(helper, "vanilla full draw", fullDraw, vanilla, 1.0);
-        assertRatio(helper, "half overdraw", halfway, vanilla, 1.3);
-        assertRatio(helper, "Pullback I", first, vanilla, 1.2);
-        assertRatio(helper, "Pullback II", second, vanilla, 1.4);
-        assertRatio(helper, "Pullback III", third, vanilla, 1.6);
-        assertRatio(helper, "past maximum", beyond, vanilla, 1.6);
-        assertRatio(helper, "plain shot after Pullback", vanillaAfter, vanilla, 1.0);
+        assertSpeed(helper, "vanilla full draw", vanilla, 1.0);
+        assertSpeed(helper, "uncharged Pullback", fullDraw, 1.0);
+        assertSpeed(helper, "half overdraw", halfway, 1.3);
+        assertSpeed(helper, "Pullback I", first, 1.2);
+        assertSpeed(helper, "Pullback II", second, 1.4);
+        assertSpeed(helper, "Pullback III", third, 1.6);
+        assertSpeed(helper, "past maximum", beyond, 1.6);
+        assertSpeed(helper, "plain shot after Pullback", vanillaAfter, 1.0);
         helper.succeed();
     }
 
@@ -99,6 +104,9 @@ public final class PullbackTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos origin = helper.absolutePos(new BlockPos(0, 2, 0));
         player.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+        player.setXRot(0.0F);
+        player.setYRot(0.0F);
+        player.setDeltaMovement(Vec3.ZERO);
         ItemStack bow = new ItemStack(Items.BOW);
         if (enchantmentLevel > 0) {
             bow.enchant(pullback, enchantmentLevel);
@@ -171,11 +179,13 @@ public final class PullbackTests {
         return damage;
     }
 
-    private static void assertRatio(GameTestHelper helper, String shot, double actual, double vanilla,
-                                    double expectedRatio) {
-        double ratio = actual / vanilla;
-        if (Math.abs(ratio - expectedRatio) > 0.04) {
-            helper.fail(Component.literal(shot + " speed ratio was " + ratio + ", expected " + expectedRatio));
+    private static void assertSpeed(GameTestHelper helper, String shot, double actual, double expectedMultiplier) {
+        double expectedSpeed = FULL_DRAW_SPEED * expectedMultiplier;
+        // BowItem passes uncertainty 1 to Projectile.getMovementToShoot, which perturbs each axis by at most
+        // 0.0172275 before scaling. Comparing independent arrows doubles that noise; a stationary, forward
+        // shot's speed stays within 1.8% of its nominal value even at the extreme of all three perturbations.
+        if (Math.abs(actual - expectedSpeed) > expectedSpeed * MAX_LAUNCH_SPEED_VARIATION) {
+            helper.fail(Component.literal(shot + " speed was " + actual + ", expected " + expectedSpeed));
         }
     }
 }
