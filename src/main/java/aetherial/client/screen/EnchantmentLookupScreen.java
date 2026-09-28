@@ -22,7 +22,10 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -148,8 +151,9 @@ public final class EnchantmentLookupScreen extends Screen {
                     .thenComparing(this::modName, String.CASE_INSENSITIVE_ORDER).thenComparing(namespace -> namespace));
                 for (String namespace : namespaces) {
                     List<Holder<Enchantment>> entries = groups.get(namespace);
-                    entries.sort(Comparator.comparing((Holder<Enchantment> holder) ->
-                        holder.value().description().getString(), String.CASE_INSENSITIVE_ORDER)
+                    entries.sort(Comparator.comparingInt((Holder<Enchantment> holder) ->
+                        namespace.equals("minecraft") && this.canOverLevel(holder) ? 0 : 1)
+                        .thenComparing(holder -> holder.value().description().getString(), String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(EnchantmentLookupScreen::id));
                     boolean collapsed = this.collapsedGroups.getOrDefault(namespace, false);
                     Component heading = Component.literal((collapsed ? "▸ " : "▾ ") + this.modName(namespace)
@@ -164,11 +168,13 @@ public final class EnchantmentLookupScreen extends Screen {
                     }
                     for (Holder<Enchantment> enchantment : entries) {
                         int onItem = this.itemEnchantments.getLevel(enchantment);
+                        // The lookup is not an item at level I. Borrow the tooltip's root style without
+                        // adding its level numeral, and keep any styles inside another mod's description.
                         Component name = this.itemOnly ? Enchantment.getFullname(enchantment, onItem)
-                            : enchantment.value().description();
+                            : ComponentUtils.mergeStyles(enchantment.value().description().copy(),
+                                Enchantment.getFullname(enchantment, 1).getStyle());
                         Role role = Role.of(enchantment);
-                        boolean overLevel = AeCeilings.ceilingFor(this.minecraft.level.registryAccess(), enchantment)
-                            > enchantment.value().getMaxLevel();
+                        boolean overLevel = this.canOverLevel(enchantment);
                         Component fullLabel = tr("entry_narration", name, tr(role.key),
                             overLevel ? tr("over_level") : tr("normal_levels"));
                         content.addChild(new LookupButton(textWidth, fullLabel, role.colour,
@@ -176,7 +182,7 @@ public final class EnchantmentLookupScreen extends Screen {
                                 this.selected = enchantment;
                                 this.level = this.itemOnly ? onItem : 1;
                                 this.rebuildWidgets();
-                            }, name.getString(), overLevel));
+                            }, name, overLevel));
                     }
                 }
             }
@@ -253,6 +259,11 @@ public final class EnchantmentLookupScreen extends Screen {
         return Component.translatable("gui.aetherial.lookup." + key, args);
     }
 
+    private boolean canOverLevel(Holder<Enchantment> enchantment) {
+        return AeCeilings.ceilingFor(this.minecraft.level.registryAccess(), enchantment)
+            > enchantment.value().getMaxLevel();
+    }
+
     private String modName(String namespace) {
         if (namespace.equals("minecraft")) {
             return tr("minecraft").getString();
@@ -263,7 +274,7 @@ public final class EnchantmentLookupScreen extends Screen {
     }
 
     private static int groupOrder(String namespace) {
-        return namespace.equals("minecraft") ? 0 : namespace.equals("aetherial") ? 1 : 2;
+        return namespace.equals("aetherial") ? 0 : namespace.equals("minecraft") ? 1 : 2;
     }
 
     private static int groupColour(String namespace) {
@@ -294,15 +305,15 @@ public final class EnchantmentLookupScreen extends Screen {
     private static final class LookupButton extends Button {
         private final int accent;
         private final String role;
-        private final String name;
+        private final Component name;
         private final boolean overLevel;
 
         private LookupButton(int width, Component message, int accent, String role, OnPress onPress) {
-            this(width, message, accent, role, onPress, message.getString(), false);
+            this(width, message, accent, role, onPress, message, false);
         }
 
         private LookupButton(int width, Component message, int accent, String role, OnPress onPress,
-                             String name, boolean overLevel) {
+                             Component name, boolean overLevel) {
             super(0, 0, width, 20, message, onPress, DEFAULT_NARRATION);
             this.accent = accent;
             this.role = role;
@@ -326,9 +337,14 @@ public final class EnchantmentLookupScreen extends Screen {
             }
             int roleWidth = this.role == null ? 0 : font.width(this.role) + 10;
             int available = Math.max(0, right - nameX - roleWidth - 6);
-            String shown = font.width(this.name) <= available ? this.name
-                : font.plainSubstrByWidth(this.name, Math.max(0, available - font.width("…"))) + "…";
-            graphics.text(font, shown, nameX, y + 6, this.role == null ? this.accent : 0xFFEDE6F7);
+            boolean clipped = font.width(this.name) > available;
+            FormattedText shown = clipped
+                ? font.substrByWidth(this.name, Math.max(0, available - font.width("…"))) : this.name;
+            graphics.text(font, Language.getInstance().getVisualOrder(shown), nameX, y + 6,
+                this.role == null ? this.accent : 0xFFFFFFFF);
+            if (clipped) {
+                graphics.text(font, "…", nameX + font.width(shown), y + 6, 0xFFEDE6F7);
+            }
             if (this.role != null) {
                 graphics.text(font, this.role, right - roleWidth, y + 6, this.accent);
             }

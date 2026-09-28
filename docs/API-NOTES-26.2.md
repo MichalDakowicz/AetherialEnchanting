@@ -17,6 +17,11 @@ For grouped lookup rows, verified against Minecraft 26.2 patched sources and Fan
 `ModList.get().getModContainerById(String)` returns an optional mod container, whose
 `getModInfo().getDisplayName()` supplies the mod's display name. A registry namespace may have no
 loaded mod container, so the lookup falls back to the namespace.
+`Font.substrByWidth(FormattedText, int)` clips styled text to a pixel width and returns
+`FormattedText`; `Language.getInstance().getVisualOrder(FormattedText)` converts it to the
+`FormattedCharSequence` accepted by `GuiGraphicsExtractor.text(Font, FormattedCharSequence, int, int, int)`.
+`ComponentUtils.mergeStyles(MutableComponent, Style)` applies the tooltip name's root style to a
+description copy without appending the level numeral.
 
 Verified against NeoForge 26.2.0.63's merged sources while building the enchantment lookup:
 
