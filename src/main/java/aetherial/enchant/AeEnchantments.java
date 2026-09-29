@@ -147,6 +147,9 @@ public final class AeEnchantments {
     /** Shows the shooter where an aimed projectile will first strike. */
     public static final ResourceKey<Enchantment> LANDMARK = key("landmark");
 
+    /** Caps its holder's fall while a bow is drawn. */
+    public static final ResourceKey<Enchantment> SUSPEND = key("suspend");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -178,6 +181,9 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> LANDMARK_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/landmark"));
+
+    public static final TagKey<Item> SUSPEND_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/suspend"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -475,6 +481,14 @@ public final class AeEnchantments {
                 WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(LANDMARK.identifier()));
+
+        context.register(SUSPEND, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(SUSPEND_ENCHANTABLE),
+                items.getOrThrow(SUSPEND_ENCHANTABLE),
+                WEIGHT, SuspendRules.MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(SUSPEND.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

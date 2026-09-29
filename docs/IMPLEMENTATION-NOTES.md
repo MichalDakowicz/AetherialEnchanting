@@ -1010,3 +1010,60 @@ a first-tick water flag (1.06), no Bubblestream (2.72), arrow physics for either
 entity hits (marked the wall), the draft's build-limit exit (no marker) and a launch from the bare eye
 height (0.09–0.14 in four cases). The rendered marker — colour, size, line width, how it reads underwater
 and that it vanishes on release — still needs a live-client check.
+
+## Suspend (2026-09-29)
+
+Cellar `d67fda06`: a two-level, bow-only, altar-only enchantment with no backlash and no ceiling. The rules
+are in the game-free `SuspendRules`: the draw threshold is `PullbackPower.FULL_DRAW_TICKS` (20) at level I and
+half of it (10) at level II, with no upper bound so Pullback's overdraw stays fully drawn; the cap is 0.125
+blocks per tick on downward speed only; level II's air-control multiplier is 1.5, from full draw only; levels
+above II act as II. `SuspendRules.step` is the per-tick transition, and holds the one piece of memory: a level
+II draw that was suspending on the last tick is `armed`, and the first tick it is no longer drawn (released,
+cancelled or swapped away) starts a 20-tick grace. A draw that ends while Suspend is off (on the ground, in
+water, ...) arms nothing. Anything that switches Suspend off also ends the grace, for good; the user named
+landing, and the other interruptions were taken the same way rather than pausing the second and resuming it.
+A short re-draw below its threshold neither extends nor ends a running grace. The grace gives no air control.
+
+`PlayerSuspendMixin` injects at the head and the returns of `Player.travel`, and scales the return of
+`Player.getFlyingSpeed`. `travel` rather than the private `travelInAir`, because the grace must see every tick:
+a draw ending in water takes `travelInFluid`, and an air-only hook would leave the grace armed until the player
+left the water. The head of `travel` asks `AeSuspend.beforeTravel` for this tick's decision and caps the velocity
+before the move, so a draw completing mid-fall takes hold that tick; the returns cap the stored velocity again,
+because `travelInAir` subtracts gravity after the move and would otherwise leave -0.2 behind a player moving
+0.125, which a loosed arrow and Landmark both read as the shooter's movement. Both ends read the one decision
+stored on the transient `AeAttachments.SUSPEND` attachment (no serializer, no sync, removed when idle), as does
+the air-speed hook, which vanilla calls only from `getFrictionInfluencedSpeed` while airborne. The hook is common
+code: a real player's movement is simulated by their `LocalPlayer`, the server simulates its `ServerPlayer` and a
+gametest mock, and each side works from its own use-item state. Suspend is off on the ground, while
+creative-flying, gliding, riding, in any fluid (`isInFluidType` as well as water and lava), on a climbable, or
+under Levitation; the drawn level is read from `getUseItem()` when it is a `BowItem`, so either hand counts and a
+command-enchanted crossbow never does. Fall distance is never touched: the capped descent accumulates through
+`checkFallDamage` like any other, and a real server takes it from the client's packets regardless. The bow's
+input cut (0.2) is `LocalPlayer.modifyInput`'s, client-side and untouched, so level II's 1.5 stacks on it.
+
+One tick of lag, read from the sources and seen in the tests: the tick a player leaves the ground starts with
+`onGround()` still true, so Suspend first applies on the second airborne tick. The first moves only by the
+ground's -0.078 anyway, and leaves -0.155 behind for the cap to take from on the next.
+
+`SuspendRulesTest` (12 cases) pins the thresholds and their boundaries, overdraw and over-cap levels, the cap's
+direction, a 20-tick grace to the tick, landing, a draw ended while not suspending, a short re-draw, and the
+state invariants. Seven gametests in `SuspendTests` tick a mock player whole, drawn on a platform and dropped
+when it is removed: (a) level I at full draw is held at 0.125 over a drop an unenchanted bow falls faster, and an
+upward launch is unchanged; (b) level I from 11 to 19 ticks falls exactly as vanilla; (c) level II from half draw
+is capped; (d) level II keeps the cap for exactly 20 ticks after a release and after swapping the bow away, level
+I for none, and landing ends the grace; (e) a capped ten-block drop deals the same 7 damage as the unenchanted
+drop; (f) level II at full draw gives 1.5x the air acceleration of an unenchanted bow for the same input, and
+level I, level II at half draw and level II's grace give 1.0x; (g) gliding, a plunge into water and a charging
+Suspend II crossbow each match the unenchanted result exactly. Each was falsified with the change it guards:
+no cap (a, c, d, e failed), a cap that also clamps upward speed (the upward case of a), level I from half draw
+(b), level II from full draw (c), a 19-tick grace, no grace, a grace for level I and a grace that survives
+landing (each failed its part of d), fall distance reset while capped (e: 0 damage against 7), no multiplier,
+air control from half draw and air control during the grace (each failed its part of f), and dropping the
+gliding, fluid or `BowItem` test (each failed its part of g); capping only before the move or only after it
+failed a, c and d. The grace case of (f) first passed the air-control-during-grace break: it released the bow
+straight after the drop's grounded tick, so no grace ever started. It now releases after a suspending tick and
+asserts the grace is holding the cap.
+
+Not tested, needing a live client: whether 0.125 reads as the right drift, how the level II air control feels
+under the 0.2 input cut, and that a real server accepts the client's slowed descent without rubber-banding.
+From the sources, the floating kick needs a packet descent under 0.03125 and the capped fall is four times that.

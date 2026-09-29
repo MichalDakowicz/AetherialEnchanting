@@ -1056,3 +1056,59 @@ chunkZ)` it delegates to is a trap on the client: `LevelAccessor.hasChunk` defau
 `ServerChunkCache` overrides to "a holder at FULL level exists". `ItemStack.getEnchantments()` is
 NeoForge-deprecated in favour of `getTagEnchantments()` or `getAllEnchantments()`; the ranged enchantments
 still read it for their own levels.
+
+# Bow slow fall (Suspend)
+
+Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then exercised by
+`SuspendTests` on a mock player ticked whole.
+
+**The travel path.** `Player.travel(Vec3)` overrides `LivingEntity.travel`, and every branch (passenger,
+swimming, creative flight, ordinary) ends in `super.travel`. That dispatches to `travelInFluid` when
+`shouldTravelInFluid` (water, lava or a NeoForge fluid type), `travelFallFlying` when gliding, and otherwise
+the private `travelInAir`. `travelInAir` calls `handleRelativeFrictionAndCalculateMovement` —
+`moveRelative(getFrictionInfluencedSpeed(friction), input)`, `handleOnClimbable`, then
+`move(MoverType.SELF, getDeltaMovement())` — and only afterwards subtracts `getEffectiveGravity()` (0.08 for a
+player) or applies levitation, then drags by 0.91 horizontally and 0.98 vertically. So the velocity stored after
+an air tick is (moved - gravity) x 0.98: a cap applied only to the move leaves the stored velocity growing
+underneath, and a cap applied only afterwards lets the first capped tick move at the old speed. Suspend caps the
+velocity at `Player.travel` head and again at its returns.
+
+**Air speed.** `getFrictionInfluencedSpeed` returns `getFlyingSpeed()` whenever `!onGround()`, and nothing else
+calls it. `Player.getFlyingSpeed()` is `0.02F` (`0.025999999F` sprinting), or the abilities' flying speed while
+creative-flying and not a passenger. `moveRelative` adds that speed times the input (normalised only when its
+length exceeds 1), so one airborne tick from a standstill moves exactly `speed x input`.
+
+**The bow's movement cut is client-side input scaling.** `LocalPlayer.modifyInput` scales the move vector by
+0.98, then by `DataComponents.USE_EFFECTS` `speedMultiplier` while `isUsingItem()` and not a passenger.
+`UseEffects.DEFAULT` is `(canSprint false, interactVibrations true, speedMultiplier 0.2F)` and the bow item sets
+no explicit component. It never reaches `getFlyingSpeed`, so a multiplier there stacks with it; a server-side mock
+player's input goes to `travel` unscaled.
+
+**Tick order and sides.** `LivingEntity.tick` runs `updatingUsingItem()` (the use counter decrements) before
+`aiStep()`, and `aiStep` calls `travel` only when `canSimulateMovement() && isEffectiveAi()`: for a `Player`, on
+the server always, and on the client for the local player only. `ServerPlayer.doTick` runs that simulation and the
+connection then `absSnapTo`s the player back to the last accepted packet position, so a real player's position is
+the client's. `LocalPlayer.isUsingItem()` returns its own `startedUsingItem`; `getTicksUsingItem()` works on both
+sides. `aiStep` resets fall distance before `travel` while Slow Falling or Levitation is active, and
+`Player.aiStep` while creative-flying. `GameTestHelper.makeMockPlayer` is never added to the level; calling its
+`tick()` runs the whole of this, `baseTick`'s fluid refresh included, and NeoForge's player tick events.
+
+**Fall distance.** `Entity.move` calls `checkFallDamage(movement.y, onGround, …)` only when
+`isLocalInstanceAuthoritative()`; `Entity.checkFallDamage` adds `-ya` when not in water and on landing calls
+`Block.fallOn`, which calls `causeFallDamage`. On a real server the distance comes from
+`ServerGamePacketListenerImpl.handleMovePlayer` → `doCheckFallDamage(clientDelta…)`, reset only when the packet
+moved upward. `checkFallDistanceAccumulation` (distance cut to 1 while vertical velocity is above -0.5) runs only
+from `updateFallFlying`. A slow descent therefore accumulates its full height unless something resets it.
+
+**Floating kick.** `handleMovePlayer` sets `clientIsFloating = oyDist >= -0.03125 && !playerStandsOnSomething &&
+!spectator && !server.allowFlight() && !mayFly() && !LEVITATION && !isFallFlying && !autoSpinAttack &&
+noBlocksAround(player)`, where `noBlocksAround` tests the box inflated by 0.0625 and extended 0.55 down.
+The private `tickPlayer` kicks after more than `getMaximumFlyingTicks` consecutive floating ticks. A descent of 0.125 per
+packet is four times the threshold and never counts as floating.
+
+**Attachments with neither serializer nor sync.** `AttachmentType.builder(Supplier).build()` with no `serialize`
+and no `sync` is transient: never saved, and `AttachmentSync.syncEntityUpdate` returns at `type.syncHandler ==
+null` before any connection, so `setData` is safe even on a mock `ServerPlayer`. `IAttachmentHolder.removeData`
+drops it again. `CommonHooks.canContinueUsing(from, to)` is false when either stack is empty, so emptying the used
+hand ends the use on the next `updatingUsingItem`. `CrossbowItem.getUseDuration` is 72000 at 26.2; its charge
+length is `getChargeDuration`.

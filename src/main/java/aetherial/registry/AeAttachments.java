@@ -21,6 +21,7 @@ import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
+import aetherial.enchant.SuspendRules;
 
 /**
  * State attached to entities rather than to items or blocks.
@@ -158,6 +159,19 @@ public final class AeAttachments {
         "ricochet_state", () -> AttachmentType.builder(() -> new RicochetState(1, 0))
             .serialize(RICOCHET_STATE_CODEC)
             .build());
+
+    /**
+     * Suspend's memory between one movement tick and the next: whether a level II draw was holding the cap, and
+     * how much of the grace after it is left.
+     *
+     * <p><b>Transient on purpose</b> — no serializer and no sync. It lives at most a second past a draw, so there
+     * is nothing worth saving across a reload, and each side derives it from its own use-item state and its own
+     * view of the body every tick; a synced copy would be the server's opinion of a fall the client is
+     * simulating. Being unsynced also keeps it safe on a gametest mock {@code ServerPlayer}, whose null connection
+     * a synced write would reach. Removed again once idle, so an ordinary player carries none.
+     */
+    public static final Supplier<AttachmentType<SuspendRules.State>> SUSPEND = ATTACHMENTS.register(
+        "suspend", () -> AttachmentType.builder(() -> SuspendRules.State.IDLE).build());
 
     private AeAttachments() {}
 

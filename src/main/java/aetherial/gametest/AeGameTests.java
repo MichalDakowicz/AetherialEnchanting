@@ -153,5 +153,6 @@ public final class AeGameTests {
         PearlshotTests.register(event);
         RicochetTests.register(event);
         LandmarkTests.register(event);
+        SuspendTests.register(event);
     }
 }

@@ -23,6 +23,7 @@
     "FishingHookWranglerMixin",
     "FishingRodEnchantmentsMixin",
     "LivingEntityClimberMixin",
+    "PlayerSuspendMixin",
     "PlayerSweepAttackMixin",
     "ProjectileAimAssistMixin",
     "ProjectileBubblestreamMixin",

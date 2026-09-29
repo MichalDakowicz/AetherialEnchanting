@@ -198,6 +198,20 @@ Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It
 and while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests check the
 predicted point against real arrows and pearls; the rendered marker itself needs a live-client check.
 
+**Suspend** is a two-level bow enchantment (Cellar `d67fda06`). While the holder is airborne with a
+fully drawn Suspend bow (20 ticks of draw, Pullback's overdraw included), their downward speed is capped at
+0.125 blocks per tick; upward motion is untouched. It is a slow fall only, **not** fall-damage protection:
+the fall distance keeps counting through the slow descent, so a long drift still hurts on landing exactly
+as the same drop would at full speed. Level II adds three things: the cap starts at half draw (10 ticks);
+it lingers for 1 second (20 ticks) after the draw ends, whether the bow is released, the draw cancelled or
+the bow swapped away, but only if Suspend was active at that moment; and while fully drawn, horizontal air
+acceleration is 50% stronger. That boost applies on top of vanilla's bow-draw movement cut rather than lifting
+it, for about 30% of normal air control. The linger gives no air control, and landing ends it, as does
+anything else that switches Suspend off. Suspend does nothing on the ground, while creative or spectator
+flying, gliding, riding, in water, lava or another fluid, on a climbable block, or under Levitation. A bow
+drawn in either hand counts; a crossbow never does. Levels above II act as II. It is altar-only, with no
+backlash or over-cap ceiling.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,
