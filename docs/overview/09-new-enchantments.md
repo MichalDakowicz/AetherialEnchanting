@@ -63,6 +63,12 @@ range per level: 4.5 blocks normally becomes 5.5 / 6.5 / 7.5 blocks. The same ra
 breaking and other block interactions, because all use the player's block-interaction-range attribute. Removing
 the helmet removes the bonus. Longreach is altar-only and has no backlash or over-cap ceiling.
 
+**Climber** is a chestplate enchantment with two levels (Cellar `b442cac2`, settled 2026-09-29). While worn,
+it multiplies vertical travel on ladders, regular vines, weeping vines, twisting vines, cave vines and
+scaffolding by 1.5 at level I or 2 at level II, both ascending and descending. Ordinary movement controls
+and horizontal travel remain unchanged. Removing the chestplate removes the bonus. Climber is altar-only and
+has no backlash or over-cap ceiling.
+
 **Pilfer is built: `aetherial:pilfer`, for swords and axes, levels I–III** (settled 2026-09-26).
 Every direct player melee hit that takes health from a non-player mob has a **5% / 10% / 15%** chance to
 roll that mob's normal kill loot table and drop **one randomly chosen resulting item stack**, with its rolled

@@ -115,6 +115,9 @@ public final class AeEnchantments {
     /** Extends every block interaction while this helmet is worn. */
     public static final ResourceKey<Enchantment> LONGREACH = key("longreach");
 
+    /** Speeds vertical travel on ladders, vines and scaffolding while chest armour is worn. */
+    public static final ResourceKey<Enchantment> CLIMBER = key("climber");
+
     /** Extra loot on damaging melee hits, with no instability cost. */
     public static final ResourceKey<Enchantment> PILFER = key("pilfer");
 
@@ -345,6 +348,14 @@ public final class AeEnchantments {
                 AetherialEnchanting.id("enchantment.longreach"), Attributes.BLOCK_INTERACTION_RANGE,
                 LevelBasedValue.perLevel(1.0F), AttributeModifier.Operation.ADD_VALUE))
             .build(LONGREACH.identifier()));
+
+        context.register(CLIMBER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                WEIGHT, 2,
+                Enchantment.dynamicCost(34, 20), Enchantment.dynamicCost(84, 20),
+                4, EquipmentSlotGroup.CHEST)).build(CLIMBER.identifier()));
 
         // Pilfer is safe at all three shipped levels. No ceiling, backlash entry or table tag is added:
         // the altar offers the base range, and the slot it occupies is its cost.
