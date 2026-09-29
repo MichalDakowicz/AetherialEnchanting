@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 import aetherial.enchant.AeAimAssist;
 import aetherial.enchant.AeAimAssistArrow;
+import aetherial.enchant.AeAimAssistShot;
 import aetherial.enchant.AeEnchantments;
 
 /** Launch hook runs after vanilla has shot each arrow; an entity-join hook would also retarget loaded arrows. */
@@ -28,7 +29,7 @@ public class ProjectileAimAssistMixin {
         int enchantmentLevel = weapon == null || !weapon.is(AeEnchantments.AIM_ASSIST_ENCHANTABLE)
             ? 0 : AeAimAssist.level(level, weapon);
         var target = AeAimAssist.target(level, shooter, weapon, enchantmentLevel);
-        if (target != null) {
+        if (target != null && !AeAimAssistShot.lockFailed(shooter, level.getGameTime())) {
             ((AeAimAssistArrow)arrow).aetherial$lockTarget(target, enchantmentLevel);
         }
     }

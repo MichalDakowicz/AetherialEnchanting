@@ -934,3 +934,10 @@ rejecting other entities, while `noBorderCollision(@Nullable Entity, AABB)` chec
 returns a `HitResult` for a center-line block ray. Aim Assist uses the box check for route cells and
 the ray for visible path segments, before `AbstractArrow.tick` runs vanilla collision on its next
 movement.
+
+`BowItem.releaseUsing` posts NeoForge's `ArrowLooseEvent` before drawing and spawning arrows.
+`CrossbowItem.performShooting` posts the same event before clearing its `CHARGED_PROJECTILES` component
+and spawning the volley. `AbstractArrow` copies the firing weapon, so integrity must be spent on
+`ArrowLooseEvent.getBow()`, not `AbstractArrow.getWeaponItem()`. `ChargedProjectiles.itemCopies()` exposes
+the still-charged projectile list at that event. `AABB.distanceToSqr(Vec3)` measures from a point to
+the nearest point of a hitbox, used for the six-block ballistic handoff.

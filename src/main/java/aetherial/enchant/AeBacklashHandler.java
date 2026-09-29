@@ -2,11 +2,15 @@ package aetherial.enchant;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -19,10 +23,9 @@ import aetherial.registry.AeDataComponents;
 /**
  * Where a backlash actually happens to somebody: the four uses section 7's table attaches to.
  *
- * <p>Each listener does the same three things in the same order — roll the item for <i>this</i> action, cancel
- * the action if anything fired, then apply what fired. The order matters: cancelling before applying means a
- * consequence can never be the thing that un-cancels an action, and applying after means a consequence sees a
- * world in which the action did not happen.
+ * <p>Each listener rolls the item for <i>this</i> action, then applies what fired. Most firings cancel that
+ * action before applying their consequence. Aim Assist is the exception: its arrow still fires, but has no
+ * target lock. Power, Punch or Unbreaking firing on the same shot still cancels it normally.
  *
  * <p><b>Listeners are added explicitly rather than by annotation</b>, matching the workspace's other mod. It
  * costs four lines and buys a single place to read what this mod listens to.
@@ -98,7 +101,7 @@ public final class AeBacklashHandler {
         }
     }
 
-    /** Power and Punch. The bow misfires and the arrow is consumed. */
+    /** Projectile backlash: misfires cancel the shot; Aim Assist alone only withholds its lock. */
     private static void onArrowLoose(ArrowLooseEvent event) {
         Player player = event.getEntity();
         if (!(player.level() instanceof ServerLevel level)) {
@@ -106,22 +109,28 @@ public final class AeBacklashHandler {
         }
 
         ItemStack bow = event.getBow();
+        ChargedProjectiles charged = bow.get(DataComponents.CHARGED_PROJECTILES);
+        boolean fireworkOnly = bow.getItem() instanceof CrossbowItem && charged != null && !charged.isEmpty()
+            && charged.itemCopies().stream().allMatch(projectile -> projectile.is(Items.FIREWORK_ROCKET));
         AeBacklashRoll.Outcome outcome =
-            AeBacklashRoll.roll(level.registryAccess(), bow, BacklashAction.PROJECTILE_LOOSE, AeBacklashDice.of(level));
+            AeBacklashRoll.roll(level.registryAccess(), bow, BacklashAction.PROJECTILE_LOOSE,
+                AeBacklashDice.of(level), enchantment -> !fireworkOnly || !enchantment.is(AeEnchantments.AIM_ASSIST));
+        AeAimAssistShot.record(player, level.getGameTime(), outcome.has(BacklashFlavour.AIM_ASSIST_LOST));
         if (!outcome.fizzles()) {
             return;
         }
 
-        event.setCanceled(true);
+        boolean misfire = outcome.firings().stream()
+            .anyMatch(firing -> firing.flavour() != BacklashFlavour.AIM_ASSIST_LOST);
+        if (misfire) {
+            event.setCanceled(true);
 
-        // The arrow is eaten, which is the half of section 7's row the cancellation does not cover -- a
-        // cancelled loose leaves the ammo in the quiver, and a misfire that costs nothing is not a misfire.
-        // Creative is exempt because its ammo is not a resource, so consuming it would be a no-op that only
-        // confused whoever read this next.
-        if (!player.getAbilities().instabuild) {
-            ItemStack ammo = player.getProjectile(bow);
-            if (!ammo.isEmpty()) {
-                ammo.shrink(1);
+            // The arrow is eaten only when the shot itself misfires. Aim Assist's lost lock still fires it.
+            if (!player.getAbilities().instabuild) {
+                ItemStack ammo = player.getProjectile(bow);
+                if (!ammo.isEmpty()) {
+                    ammo.shrink(1);
+                }
             }
         }
 

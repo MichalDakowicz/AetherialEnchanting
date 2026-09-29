@@ -122,19 +122,30 @@ dead entities and spectators are not. The target's hitbox, rather than only its 
 close it is to the crosshair, so aiming directly at a large mob still counts. Levels I / II / III allow
 4° / 8° / 12° off the crosshair. These are initial tuning values.
 
-Each fired **arrow** locks an initially visible target once. In clear flight it curves toward the target's
+Each fired **arrow** can lock an initially visible target once. In clear flight it curves toward the target's
 center by at most 2° / 4° / 6° per tick at levels I / II / III, preserving its speed before vanilla drag
 and gravity. When blocks obstruct that line, it searches for an arrow-sized route through openings from
-its current position to the target and recalculates each tick. It starts turning when a block ahead cuts
-the direct route, rather than waiting until the last block, and can turn up to 90° near a detour or snap
+its current position to the target and recalculates each tick while guidance is active. It starts turning
+when a block ahead cuts the direct route, rather than waiting until the last block, and can turn up to
+90° near a detour or snap
 away from an imminent collision. A route segment can slow an arrow enough to make a corner. Search is
 bounded to 2048 cells and a 12-block margin around start and target; if no route is found, vanilla
-collision still applies. Moving the crosshair or encountering another mob cannot retarget an arrow. An
-arrow that loses its target continues normally. Crossbow fireworks do not home. Aim Assist adds no damage, has no backlash or over-cap
-ceiling, and is altar-only. It coexists with Pullback and vanilla bow and crossbow enchantments.
+collision still applies. At six blocks from the target's hitbox, guidance ends for the rest of the
+flight; normal arrow motion decides the hit, even if the target moves farther away again. Moving the
+crosshair or encountering another mob cannot retarget an arrow. An arrow that loses its target
+continues normally. Crossbow fireworks do not home. Aim Assist adds no damage or over-cap ceiling,
+and is altar-only. It coexists with Pullback and vanilla bow and crossbow enchantments.
+
+Aim Assist can backlash at levels I–III using the ordinary backlash chance and integrity cost. Its
+backlash makes the shot fire as a normal arrow without a target lock; it does not eat ammunition or
+cancel the shot. Power or Punch backlash on the same weapon can still misfire normally. One roll covers
+each bow shot or crossbow volley, so every Multishot arrow shares the lock failure. Firework-only
+crossbow shots do not roll Aim Assist's arrow-only backlash. Because this can backlash from level I,
+the altar requires a Brazier to create or apply it.
 
 Only the shooter sees the chosen target outlined during aim. The fired arrow keeps that outline on its
-locked target until it hits that target or terrain. An arrow that disappears or a target that dies also
+locked target during the ballistic finish, until it hits that target or terrain. A backlashed shot has
+no post-fire outline. An arrow that disappears or a target that dies also
 ends the outline. Multiple arrows can keep their own targets outlined at once. This is a client visual;
 server gametests cover the lock and its release, but the outline itself still needs a live client check.
 

@@ -148,7 +148,7 @@ public final class BacklashEffects {
             case SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED -> invert(level, player, firing);
             // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
             case RETURNED_SPENT -> returnSpent(tool);
-            case MISFIRE, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
+            case MISFIRE, AIM_ASSIST_LOST, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
                  VISION_BLACKOUT -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
@@ -171,6 +171,8 @@ public final class BacklashEffects {
             case CONSUME_DROP -> true;
             // The cancelled shot, plus the arrow the handler consumes.
             case MISFIRE -> true;
+            // The shot hook withholds its lock while leaving the arrow in flight.
+            case AIM_ASSIST_LOST -> true;
             // A reduction modifier on the damage event, which is the only place it can be done.
             case UNREDUCED_HIT -> true;
             // Arithmetic, resolved inside the roll so the reported cost and the actual cost agree.

@@ -2,6 +2,7 @@ package aetherial.registry;
 
 import java.util.function.Supplier;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
@@ -106,14 +107,16 @@ public final class AeAttachments {
     private static final MapCodec<AimAssistLock> AIM_ASSIST_LOCK_CODEC = RecordCodecBuilder.mapCodec(
         i -> i.group(
             UUIDUtil.CODEC.fieldOf("target").forGetter(AimAssistLock::target),
-            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("level").forGetter(AimAssistLock::level)
-        ).apply(i, (target, level) -> new AimAssistLock(target, -1, level)));
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("level").forGetter(AimAssistLock::level),
+            Codec.BOOL.optionalFieldOf("coasting", false).forGetter(AimAssistLock::coasting)
+        ).apply(i, (target, level, coasting) -> new AimAssistLock(target, -1, level, coasting)));
 
     private static final StreamCodec<ByteBuf, AimAssistLock> AIM_ASSIST_LOCK_STREAM_CODEC =
         StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, AimAssistLock::target,
             ByteBufCodecs.VAR_INT, AimAssistLock::targetId,
             ByteBufCodecs.VAR_INT, AimAssistLock::level,
+            ByteBufCodecs.BOOL, AimAssistLock::coasting,
             AimAssistLock::new);
 
     /** Only the shooter needs the arrow's lock to keep its target outlined until impact. */

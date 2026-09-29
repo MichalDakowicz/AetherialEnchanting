@@ -895,7 +895,8 @@ selector reads current player rotation, checks living entities against a visible
 base range plus 4 blocks per Power level on the firing weapon, and
 scores the nearest point of each hitbox to the sight line. `Projectile.applyOnProjectileSpawned` locks
 once after vanilla has shot and added each arrow; fireworks never enter that path. Each arrow carries
-its target UUID, runtime entity id and enchantment level in `AIM_ASSIST_LOCK`. The UUID and level save;
+its target UUID, runtime entity id, enchantment level and ballistic-handoff flag in `AIM_ASSIST_LOCK`.
+The UUID, level and handoff flag save;
 the id syncs to the shooter for the client outline. Vanilla arrow synced data rejects fields from a
 mixin, so the attachment is required here. `AbstractArrow.tick` turns the velocity before vanilla
 moves the arrow. Direct flight uses the level's 2° / 4° / 6° cap. A blocked direct route triggers a
@@ -903,13 +904,22 @@ fresh, bounded 3D A* search every tick over cells large enough for the arrow's c
 checks smooth the next waypoint and prevent a segment cutting through a wall. Detours permit a 90°
 turn and slow for short segments; an imminent block collision permits a full evasive turn. The search
 caps at 2048 expanded cells and 12 blocks outside the start-target bounds to limit trapped arrows'
-server cost. When no route is found, vanilla collision remains decisive. Target and block impacts
+server cost. Guidance stops permanently within six blocks of the target's hitbox, leaving the final
+approach to vanilla ballistics while retaining the shooter's outline. When no route is found, vanilla collision remains decisive. Target and block impacts
 clear the lock. The shooter-only client checks the
 preview while aiming and the synced lock on any of its flying arrows. Outline rendering uses vanilla's
 glowing-outline path without putting a potion effect or a public glowing flag on the target.
 
+Aim Assist declares base backlash timing and an `AIM_ASSIST_LOST` projectile consequence. The existing
+`ArrowLooseEvent` roll happens once before a bow shot or crossbow volley and spends integrity on the real
+held weapon. `AeAimAssistShot` carries that result to each spawned arrow in the same server tick. Its
+failure withholds the lock but leaves the shot and ammunition use intact; other projectile backlash
+firings still cancel the shot. Firework-only crossbow volleys exclude this arrow-only consequence.
+Base timing also subjects applying Aim Assist to the altar's Brazier requirement.
+
 `AimAssistMathTest` checks all three cone and turn limits, speed preservation, Power range, and a
-directly opposite target. `AimAssistPathfinderTest` checks opening routes and changed blocks. Five
-gametests cover bow and crossbow launch, turning, Power on both weapons, cover, a wall opening, and
-terrain release. Client
+directly opposite target. `AimAssistPathfinderTest` checks opening routes and changed blocks. Seven
+gametests cover bow and crossbow launch, turning, Power on both weapons, cover, wall replanning,
+terrain release, ballistic handoff and save/load, and base backlash at every Aim Assist level on bows
+and crossbows without affecting fireworks. Client
 appearance and multiplayer visibility still need a live-client check.

@@ -25,7 +25,7 @@ public abstract class AbstractArrowAimAssistMixin implements AeAimAssistArrow {
     @Override
     public void aetherial$lockTarget(LivingEntity target, int level) {
         ((AbstractArrow)(Object)this).setData(AeAttachments.AIM_ASSIST_LOCK.get(),
-            new AimAssistLock(target.getUUID(), target.getId(), level));
+            new AimAssistLock(target.getUUID(), target.getId(), level, false));
     }
 
     @Override
@@ -50,7 +50,16 @@ public abstract class AbstractArrowAimAssistMixin implements AeAimAssistArrow {
             return;
         }
         if (lock.targetId() != target.getId()) {
-            arrow.setData(AeAttachments.AIM_ASSIST_LOCK.get(), lock.withTargetId(target.getId()));
+            lock = lock.withTargetId(target.getId());
+            arrow.setData(AeAttachments.AIM_ASSIST_LOCK.get(), lock);
+        }
+        if (lock.coasting()) {
+            return;
+        }
+        if (target.getBoundingBox().distanceToSqr(arrow.position()) <= 36.0) {
+            // Final six blocks use normal ballistics, and the saved flag prevents re-homing if target flees.
+            arrow.setData(AeAttachments.AIM_ASSIST_LOCK.get(), lock.coast());
+            return;
         }
         Vec3 velocity = arrow.getDeltaMovement();
         Vec3 targetCenter = target.getBoundingBox().getCenter();

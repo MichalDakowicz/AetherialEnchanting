@@ -24,7 +24,7 @@ public enum BacklashAction {
      */
     MELEE_ATTACK,
 
-    /** Loosing a projectile. Power and Punch, whose backlash misfires the bow and eats the arrow. */
+    /** Loosing a projectile. Power and Punch misfire; Aim Assist can lose its lock. */
     PROJECTILE_LOOSE,
 
     /** Breaking a block. Efficiency and Fortune. */
