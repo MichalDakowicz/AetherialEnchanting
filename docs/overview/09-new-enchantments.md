@@ -116,15 +116,21 @@ It disappears when the bow is released or use stops.
 
 **Aim Assist** is a bow and crossbow enchantment with levels I–III (Cellar `f0aa0639`, settled
 2026-09-29). While a bow is drawn or a crossbow is charging or charged, it chooses the visible living
-target nearest the shooter's crosshair within 32 blocks. Mobs and players are eligible; the shooter,
+target nearest the shooter's crosshair within 32 blocks plus 4 blocks per level of Power on that bow or
+crossbow (up to 60 blocks at Power VII). Mobs and players are eligible; the shooter,
 dead entities and spectators are not. The target's hitbox, rather than only its center, determines how
 close it is to the crosshair, so aiming directly at a large mob still counts. Levels I / II / III allow
 4° / 8° / 12° off the crosshair. These are initial tuning values.
 
-Each fired **arrow** locks that target once. It curves toward the target's center by at most 2° / 4° /
-6° per tick at levels I / II / III, preserving its speed before vanilla drag and gravity. Moving the
-crosshair or encountering another mob cannot retarget an arrow. An arrow that loses its target continues
-normally. Crossbow fireworks do not home. Aim Assist adds no damage, has no backlash or over-cap
+Each fired **arrow** locks an initially visible target once. In clear flight it curves toward the target's
+center by at most 2° / 4° / 6° per tick at levels I / II / III, preserving its speed before vanilla drag
+and gravity. When blocks obstruct that line, it searches for an arrow-sized route through openings from
+its current position to the target and recalculates each tick. It starts turning when a block ahead cuts
+the direct route, rather than waiting until the last block, and can turn up to 90° near a detour or snap
+away from an imminent collision. A route segment can slow an arrow enough to make a corner. Search is
+bounded to 2048 cells and a 12-block margin around start and target; if no route is found, vanilla
+collision still applies. Moving the crosshair or encountering another mob cannot retarget an arrow. An
+arrow that loses its target continues normally. Crossbow fireworks do not home. Aim Assist adds no damage, has no backlash or over-cap
 ceiling, and is altar-only. It coexists with Pullback and vanilla bow and crossbow enchantments.
 
 Only the shooter sees the chosen target outlined during aim. The fired arrow keeps that outline on its

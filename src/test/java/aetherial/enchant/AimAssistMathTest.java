@@ -19,6 +19,13 @@ class AimAssistMathTest {
     }
 
     @Test
+    void powerAddsFourBlocksPerLevel() {
+        assertEquals(32.0, AimAssistMath.range(0));
+        assertEquals(36.0, AimAssistMath.range(1));
+        assertEquals(60.0, AimAssistMath.range(7));
+    }
+
+    @Test
     void eachLevelCapsTurnAndPreservesSpeed() {
         Direction original = new Direction(0.0, 0.0, 3.0);
         Direction target = new Direction(3.0, 0.0, 0.0);

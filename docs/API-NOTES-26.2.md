@@ -927,3 +927,10 @@ mixin can return true for a locally selected target without setting the entity's
 `EntityRenderer.extractRenderState` then uses the entity's team color for its outline. The client
 can inspect `ClientLevel.entitiesForRendering()` and the arrow's synced attachment to keep the
 outline until impact.
+
+`CollisionGetter.noBlockCollision(@Nullable Entity, AABB)` checks block collision shapes without
+rejecting other entities, while `noBorderCollision(@Nullable Entity, AABB)` checks the world border.
+`Level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity))`
+returns a `HitResult` for a center-line block ray. Aim Assist uses the box check for route cells and
+the ray for visible path segments, before `AbstractArrow.tick` runs vanilla collision on its next
+movement.

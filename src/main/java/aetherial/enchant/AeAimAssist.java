@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -20,14 +21,21 @@ public final class AeAimAssist {
             .get(AeEnchantments.AIM_ASSIST).map(weapon.getEnchantments()::getLevel).orElse(0);
     }
 
-    public static LivingEntity target(Level world, Player shooter, int enchantmentLevel) {
+    public static double range(Level world, ItemStack weapon) {
+        int power = world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .get(Enchantments.POWER).map(weapon.getEnchantments()::getLevel).orElse(0);
+        return AimAssistMath.range(power);
+    }
+
+    public static LivingEntity target(Level world, Player shooter, ItemStack weapon, int enchantmentLevel) {
         if (enchantmentLevel <= 0) {
             return null;
         }
+        double range = range(world, weapon);
         Vec3 eye = shooter.getEyePosition();
         // Bow release reads current rotation, while an interpolated view can lag a quick aim change by a tick.
         Vec3 look = shooter.getLookAngle().normalize();
-        AABB reach = new AABB(eye, eye).inflate(AimAssistMath.RANGE);
+        AABB reach = new AABB(eye, eye).inflate(range);
         LivingEntity chosen = null;
         double bestDot = Math.cos(Math.toRadians(AimAssistMath.coneDegrees(enchantmentLevel)));
         double bestDistance = Double.POSITIVE_INFINITY;
@@ -37,12 +45,12 @@ public final class AeAimAssist {
             AABB box = candidate.getBoundingBox();
             Vec3 centerOffset = box.getCenter().subtract(eye);
             double distance = centerOffset.lengthSqr();
-            if (distance > AimAssistMath.RANGE * AimAssistMath.RANGE || distance < 1.0E-8) {
+            if (distance > range * range || distance < 1.0E-8) {
                 continue;
             }
             // Measure the nearest point on the hitbox to the sight line. A crosshair already on a tall or
             // wide mob should count as aligned even when its geometric center sits outside a narrow cone.
-            Vec3 sightPoint = eye.add(look.scale(Math.clamp(look.dot(centerOffset), 0.0, AimAssistMath.RANGE)));
+            Vec3 sightPoint = eye.add(look.scale(Math.clamp(look.dot(centerOffset), 0.0, range)));
             Vec3 offset = new Vec3(
                 Math.clamp(sightPoint.x, box.minX, box.maxX),
                 Math.clamp(sightPoint.y, box.minY, box.maxY),

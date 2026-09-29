@@ -50,7 +50,7 @@ public final class AimAssistHighlights {
         boolean crossbowAiming = weapon.is(ItemTags.CROSSBOW_ENCHANTABLE)
             && (player.isUsingItem() || CrossbowItem.isCharged(weapon));
         if (bowAiming || crossbowAiming) {
-            LivingEntity preview = AeAimAssist.target(level, player, AeAimAssist.level(level, weapon));
+            LivingEntity preview = AeAimAssist.target(level, player, weapon, AeAimAssist.level(level, weapon));
             if (preview != null) {
                 targets.add(preview.getId());
             }

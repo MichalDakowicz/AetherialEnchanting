@@ -27,7 +27,7 @@ public class ProjectileAimAssistMixin {
         ItemStack weapon = arrow.getWeaponItem();
         int enchantmentLevel = weapon == null || !weapon.is(AeEnchantments.AIM_ASSIST_ENCHANTABLE)
             ? 0 : AeAimAssist.level(level, weapon);
-        var target = AeAimAssist.target(level, shooter, enchantmentLevel);
+        var target = AeAimAssist.target(level, shooter, weapon, enchantmentLevel);
         if (target != null) {
             ((AeAimAssistArrow)arrow).aetherial$lockTarget(target, enchantmentLevel);
         }

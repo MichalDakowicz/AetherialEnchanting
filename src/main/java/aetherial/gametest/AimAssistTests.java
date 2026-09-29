@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -33,6 +34,7 @@ import aetherial.enchant.AeAimAssist;
 import aetherial.enchant.AeAimAssistArrow;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.AimAssistRouting;
 import aetherial.registry.AeAttachments;
 
 /** Exercises the actual spawn hook, target lock, per-tick turn and terrain release. */
@@ -43,6 +45,8 @@ public final class AimAssistTests {
         AeGameTest.register(event, "aim_assist_bow_locks_and_turns_until_terrain", AimAssistTests::bow);
         AeGameTest.register(event, "aim_assist_crossbow_locks_arrow", AimAssistTests::crossbow);
         AeGameTest.register(event, "aim_assist_respects_cone_and_cover", AimAssistTests::selection);
+        AeGameTest.register(event, "aim_assist_power_extends_lock_range", AimAssistTests::powerRange);
+        AeGameTest.register(event, "aim_assist_routes_through_opening", AimAssistTests::route);
     }
 
     private static void bow(GameTestHelper helper) {
@@ -60,7 +64,7 @@ public final class AimAssistTests {
         AbstractArrow arrow = firedArrow(helper, shooter);
         if (((AeAimAssistArrow)arrow).aetherial$targetId() != target.getId()) {
             helper.fail(Component.literal("bow arrow lock " + ((AeAimAssistArrow)arrow).aetherial$targetId()
-                + ", target " + target.getId() + ", selection " + AeAimAssist.target(helper.getLevel(), shooter, 2)
+                + ", target " + target.getId() + ", selection " + AeAimAssist.target(helper.getLevel(), shooter, bow, 2)
                 + ", line of sight " + shooter.hasLineOfSight(target)));
         }
 
@@ -83,11 +87,18 @@ public final class AimAssistTests {
                 + arrow.getDeltaMovement()));
         }
 
-        // Move the arrow in front of a wall, keeping the target behind it. The outline must stop when
-        // the real arrow lands, rather than persisting for its in-ground despawn timer.
-        helper.setBlock(new BlockPos(0, 2, 2), Blocks.STONE);
-        BlockPos origin = helper.absolutePos(new BlockPos(0, 2, 0));
-        arrow.setPos(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 1.4);
+        // A single wall is now a detour, so seal the arrow into one air cell to test a real block impact.
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 1; y <= 3; y++) {
+                for (int z = 0; z <= 2; z++) {
+                    if (x != 1 || y != 2 || z != 1) {
+                        helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+                    }
+                }
+            }
+        }
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 2, 1));
+        arrow.setPos(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ() + 0.5);
         arrow.setDeltaMovement(new Vec3(0.0, 0.0, 0.8));
         arrow.tick();
         if (((AeAimAssistArrow)arrow).aetherial$targetId() >= 0) {
@@ -110,7 +121,7 @@ public final class AimAssistTests {
         AbstractArrow arrow = firedArrow(helper, shooter);
         if (((AeAimAssistArrow)arrow).aetherial$targetId() != target.getId()) {
             helper.fail(Component.literal("crossbow arrow lock " + ((AeAimAssistArrow)arrow).aetherial$targetId()
-                + ", target " + target.getId() + ", selection " + AeAimAssist.target(helper.getLevel(), shooter, 3)
+                + ", target " + target.getId() + ", selection " + AeAimAssist.target(helper.getLevel(), shooter, crossbow, 3)
                 + ", line of sight " + shooter.hasLineOfSight(target)));
         }
         arrow.discard();
@@ -120,21 +131,92 @@ public final class AimAssistTests {
     private static void selection(GameTestHelper helper) {
         Player shooter = shooter(helper);
         IronGolem target = target(helper, 1.5);
-        if (AeAimAssist.target(helper.getLevel(), shooter, 1) != null
-                || AeAimAssist.target(helper.getLevel(), shooter, 2) != target) {
+        ItemStack bow = new ItemStack(Items.BOW);
+        if (AeAimAssist.target(helper.getLevel(), shooter, bow, 1) != null
+                || AeAimAssist.target(helper.getLevel(), shooter, bow, 2) != target) {
             helper.fail(Component.literal("Aim Assist cone target " + target.getId() + ", level I "
-                + AeAimAssist.target(helper.getLevel(), shooter, 1) + ", level II "
-                + AeAimAssist.target(helper.getLevel(), shooter, 2) + ", line of sight "
+                + AeAimAssist.target(helper.getLevel(), shooter, bow, 1) + ", level II "
+                + AeAimAssist.target(helper.getLevel(), shooter, bow, 2) + ", line of sight "
                 + shooter.hasLineOfSight(target) + ", eye " + shooter.getEyePosition()
                 + ", center " + target.getBoundingBox().getCenter() + ", look "
                 + shooter.getViewVector(1.0F) + ", dot " + shooter.getViewVector(1.0F).normalize().dot(
                     target.getBoundingBox().getCenter().subtract(shooter.getEyePosition()).normalize())));
         }
         helper.setBlock(new BlockPos(0, 3, 1), Blocks.STONE);
-        if (AeAimAssist.target(helper.getLevel(), shooter, 3) != null) {
+        if (AeAimAssist.target(helper.getLevel(), shooter, bow, 3) != null) {
             helper.fail(Component.literal("Aim Assist locked a target behind cover"));
         }
         helper.succeed();
+    }
+
+    private static void powerRange(GameTestHelper helper) {
+        Holder<Enchantment> power = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getOrThrow(Enchantments.POWER);
+        for (ItemStack weapon : List.of(new ItemStack(Items.BOW), new ItemStack(Items.CROSSBOW))) {
+            if (AeAimAssist.range(helper.getLevel(), weapon) != 32.0) {
+                helper.fail(Component.literal("plain weapon Aim Assist range changed"));
+            }
+            weapon.enchant(power, 1);
+            if (AeAimAssist.range(helper.getLevel(), weapon) != 36.0) {
+                helper.fail(Component.literal("Power I did not extend Aim Assist range"));
+            }
+            weapon.enchant(power, 7);
+            if (AeAimAssist.range(helper.getLevel(), weapon) != 60.0) {
+                helper.fail(Component.literal("Power VII did not extend Aim Assist range"));
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void route(GameTestHelper helper) {
+        Player shooter = shooter(helper);
+        IronGolem target = target(helper, 1.5);
+        ItemStack bow = new ItemStack(Items.BOW);
+        bow.enchant(enchantment(helper), 3);
+        shooter.setItemInHand(InteractionHand.MAIN_HAND, bow);
+        shooter.getInventory().add(new ItemStack(Items.ARROW));
+        ((BowItem)bow.getItem()).releaseUsing(bow, helper.getLevel(), shooter, 72000 - 20);
+        AbstractArrow arrow = firedArrow(helper, shooter);
+        if (((AeAimAssistArrow)arrow).aetherial$targetId() != target.getId()) {
+            helper.fail(Component.literal("route test did not lock visible target at launch"));
+        }
+
+        for (int x = -1; x <= 2; x++) {
+            for (int y = 1; y <= 5; y++) {
+                if (x != 2 || y != 3) {
+                    helper.setBlock(new BlockPos(x, y, 2), Blocks.STONE);
+                }
+            }
+        }
+        Vec3 first = AimAssistRouting.waypoint(helper.getLevel(), arrow,
+            target.getBoundingBox().getCenter());
+        if (first == null || first.equals(target.getBoundingBox().getCenter())) {
+            helper.fail(Component.literal("arrow did not plan through opening ahead of wall"));
+        }
+        helper.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(0, 3, 2), Blocks.AIR);
+        Vec3 replanned = AimAssistRouting.waypoint(helper.getLevel(), arrow,
+            target.getBoundingBox().getCenter());
+        if (replanned == null || replanned.equals(first)
+                || replanned.equals(target.getBoundingBox().getCenter())) {
+            helper.fail(Component.literal("arrow kept stale route after opening moved: " + first
+                + " -> " + replanned));
+        }
+        helper.setBlock(new BlockPos(0, 3, 2), Blocks.STONE);
+        helper.setBlock(new BlockPos(2, 3, 2), Blocks.AIR);
+        for (int tick = 0; tick < 8 && !arrow.isRemoved(); tick++) {
+            arrow.tick();
+            if (arrow.position().z > helper.absolutePos(new BlockPos(0, 2, 2)).getZ() + 1.0) {
+                double openingX = helper.absolutePos(new BlockPos(2, 3, 2)).getX();
+                if (arrow.position().x < openingX || arrow.position().x > openingX + 1.0) {
+                    helper.fail(Component.literal("arrow bypassed opening: " + arrow.position()));
+                }
+                helper.succeed();
+                return;
+            }
+        }
+        helper.fail(Component.literal("arrow did not pass wall opening: " + arrow.position()
+            + ", lock " + ((AeAimAssistArrow)arrow).aetherial$targetId()));
     }
 
     private static Holder<Enchantment> enchantment(GameTestHelper helper) {

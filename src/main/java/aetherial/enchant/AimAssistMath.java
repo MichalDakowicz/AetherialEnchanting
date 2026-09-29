@@ -15,14 +15,22 @@ public final class AimAssistMath {
         return 2.0 * Math.clamp(level, 0, MAX_LEVEL);
     }
 
+    public static double range(int powerLevel) {
+        return RANGE + 4.0 * Math.max(0, powerLevel);
+    }
+
     public static boolean insideCone(double dot, int level) {
         return level > 0 && dot >= Math.cos(Math.toRadians(coneDegrees(level)));
     }
 
     public static Direction turn(Direction velocity, Direction desired, int level) {
+        return turn(velocity, desired, turnDegrees(level));
+    }
+
+    public static Direction turn(Direction velocity, Direction desired, double maxDegrees) {
         double speed = velocity.length();
         double targetLength = desired.length();
-        if (level <= 0 || speed < 1.0E-8 || targetLength < 1.0E-8) {
+        if (maxDegrees <= 0.0 || speed < 1.0E-8 || targetLength < 1.0E-8) {
             return velocity;
         }
 
@@ -30,7 +38,7 @@ public final class AimAssistMath {
         Direction to = desired.scale(1.0 / targetLength);
         double dot = Math.clamp(from.dot(to), -1.0, 1.0);
         double angle = Math.acos(dot);
-        double limit = Math.toRadians(turnDegrees(level));
+        double limit = Math.toRadians(maxDegrees);
         if (angle <= limit) {
             return to.scale(speed);
         }

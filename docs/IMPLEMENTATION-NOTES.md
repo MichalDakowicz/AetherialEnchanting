@@ -891,16 +891,25 @@ frame while keeping the server's material checks authoritative.
 ## Aim Assist (2026-09-29)
 
 Cellar `f0aa0639` is built as a three-level bow and crossbow arrow enchantment. The shared target
-selector reads current player rotation, checks living entities against the visible 32-block cone, and
+selector reads current player rotation, checks living entities against a visible cone with a 32-block
+base range plus 4 blocks per Power level on the firing weapon, and
 scores the nearest point of each hitbox to the sight line. `Projectile.applyOnProjectileSpawned` locks
 once after vanilla has shot and added each arrow; fireworks never enter that path. Each arrow carries
 its target UUID, runtime entity id and enchantment level in `AIM_ASSIST_LOCK`. The UUID and level save;
 the id syncs to the shooter for the client outline. Vanilla arrow synced data rejects fields from a
 mixin, so the attachment is required here. `AbstractArrow.tick` turns the velocity before vanilla
-moves the arrow, while target and block impacts clear the lock. The shooter-only client checks the
+moves the arrow. Direct flight uses the level's 2° / 4° / 6° cap. A blocked direct route triggers a
+fresh, bounded 3D A* search every tick over cells large enough for the arrow's collision box; ray
+checks smooth the next waypoint and prevent a segment cutting through a wall. Detours permit a 90°
+turn and slow for short segments; an imminent block collision permits a full evasive turn. The search
+caps at 2048 expanded cells and 12 blocks outside the start-target bounds to limit trapped arrows'
+server cost. When no route is found, vanilla collision remains decisive. Target and block impacts
+clear the lock. The shooter-only client checks the
 preview while aiming and the synced lock on any of its flying arrows. Outline rendering uses vanilla's
 glowing-outline path without putting a potion effect or a public glowing flag on the target.
 
-`AimAssistMathTest` checks all three cone and turn limits, speed preservation and a directly opposite
-target. Three gametests cover bow and crossbow launch, turning, cover and terrain release. Client
+`AimAssistMathTest` checks all three cone and turn limits, speed preservation, Power range, and a
+directly opposite target. `AimAssistPathfinderTest` checks opening routes and changed blocks. Five
+gametests cover bow and crossbow launch, turning, Power on both weapons, cover, a wall opening, and
+terrain release. Client
 appearance and multiplayer visibility still need a live-client check.
