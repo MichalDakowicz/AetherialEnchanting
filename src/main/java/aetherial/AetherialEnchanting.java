@@ -16,6 +16,7 @@ import aetherial.enchant.AeNativePowerHandler;
 import aetherial.enchant.AePilferHandler;
 import aetherial.enchant.AeRenewalHandler;
 import aetherial.enchant.AePhantomMantleWorkstations;
+import aetherial.enchant.AeAutoLoader;
 import aetherial.integrity.AeIntegrityHandler;
 import aetherial.essence.AeEssenceCommand;
 import aetherial.essence.AeCaveEssence;
@@ -69,6 +70,7 @@ public class AetherialEnchanting {
         // anything already here.
         AeRenewalHandler.register(NeoForge.EVENT_BUS);
         AePhantomMantleWorkstations.register(NeoForge.EVENT_BUS);
+        AeAutoLoader.register(NeoForge.EVENT_BUS);
         AeIntegrityHandler.register(NeoForge.EVENT_BUS);
 
         // Section 10's economy rather than section 9's enchantments, which is why it is its own line: this

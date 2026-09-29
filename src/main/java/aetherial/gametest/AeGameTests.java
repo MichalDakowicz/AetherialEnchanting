@@ -117,6 +117,7 @@ public final class AeGameTests {
         PullbackTests.register(event);
         AimAssistTests.register(event);
         BubblestreamTests.register(event);
+        AutoLoaderTests.register(event);
         CinderlineTests.register(event);
         WranglerTests.register(event);
         DoubleHookTests.register(event);

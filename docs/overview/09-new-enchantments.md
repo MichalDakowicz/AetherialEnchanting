@@ -155,6 +155,13 @@ vanilla's water drag (`0.6`), including when fired underwater. Vanilla's bubble 
 underwater arrows, so no separate particle effect is needed. It is altar-only and has no backlash or
 over-cap ceiling. Crossbow fireworks are unchanged.
 
+**Autoloader** is a two-level crossbow enchantment (Cellar `405f13c3`). After a fired shot, level I
+automatically loads one arrow while the crossbow stays held. Its reload takes 150% of manual charge
+time. Level II loads up to two successive extra arrows, each at 125% of manual charge time, and
+continues while the crossbow sits in inventory. Quick Charge affects the underlying manual duration.
+Each automatic load consumes normal arrow ammunition; firing a manually loaded shot starts a new
+chain. It is altar-only, with no backlash or over-cap ceiling.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

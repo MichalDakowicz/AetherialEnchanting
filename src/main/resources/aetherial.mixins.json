@@ -6,6 +6,8 @@
   "mixins": [
     "AbstractArrowAimAssistMixin",
     "AbstractArrowBubblestreamMixin",
+    "CrossbowAutoLoaderMixin",
+    "ProjectileWeaponDrawInvoker",
     "AbstractArrowPullbackMixin",
     "BowPullbackMixin",
     "EnchantCommandMixin",

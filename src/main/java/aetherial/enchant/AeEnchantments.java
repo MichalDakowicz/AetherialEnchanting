@@ -132,6 +132,9 @@ public final class AeEnchantments {
     /** Keeps fired arrows moving through water at their ordinary air drag. */
     public static final ResourceKey<Enchantment> BUBBLESTREAM = key("bubblestream");
 
+    /** Reloads a fired crossbow from carried arrows after a slower passive charge. */
+    public static final ResourceKey<Enchantment> AUTOLOADER = key("autoloader");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -409,6 +412,13 @@ public final class AeEnchantments {
                 WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(BUBBLESTREAM.identifier()));
+
+        context.register(AUTOLOADER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.CROSSBOW_ENCHANTABLE),
+                WEIGHT, 2,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(AUTOLOADER.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

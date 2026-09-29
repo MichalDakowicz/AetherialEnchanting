@@ -950,3 +950,13 @@ protected `getWaterInertia()` returns `0.6F`; the protected `getAirDrag()` retur
 adds the entity before calling `applyOnProjectileSpawned(ServerLevel, ItemStack)`; an attachment set
 in that hook can be saved and synced to clients even though `AbstractArrow.getWeaponItem()` itself is
 server-only.
+
+# Crossbow automatic loading (Autoloader)
+
+Verified against Minecraft 26.2 sources: `CrossbowItem.performShooting` clears
+`DataComponents.CHARGED_PROJECTILES` after `ArrowLooseEvent` and shoots its stored projectiles.
+`CrossbowItem.getChargeDuration(ItemStack, LivingEntity)` includes Quick Charge. Its private static
+`tryLoadProjectiles(LivingEntity, ItemStack)` handles manual loading. Protected static
+`ProjectileWeaponItem.draw(ItemStack, ItemStack, LivingEntity)` performs vanilla ammo draw and
+Multishot expansion; a mixin invoker exposes it for automatic loading. `PlayerTickEvent.Post` runs
+on the server for real players; headless `makeMockPlayer` gametest players need direct tick calls.

@@ -932,3 +932,12 @@ the ordinary `0.99` air factor rather than `0.6`; vanilla already emits underwat
 No backlash, ceiling or enchanting-table tag is registered. A gametest exercises bow and crossbow
 launch, water drag, a plain-arrow comparison and save/load. Client particle appearance still needs a
 live-client check.
+
+## Autoloader (2026-09-29)
+
+Cellar `405f13c3`: a crossbow stack component stores automatic reload stage and remaining ticks.
+`CrossbowItem.performShooting` queues a reload after a charged shot; successful manual loading clears
+the chain. A server player tick advances it, with level I limited to a held crossbow and level II
+continuing in inventory. The reload uses vanilla `ProjectileWeaponItem.draw`, so arrow consumption,
+creative mode, and Multishot follow the normal crossbow rules. The component persists across saves.
+Two gametests cover stage timing, ammo use, held-only level I and inventory level II.

@@ -14,6 +14,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.integrity.Integrity;
+import aetherial.enchant.AutoLoaderState;
 
 /**
  * The mod's item data components.
@@ -151,6 +152,17 @@ public final class AeDataComponents {
         DATA_COMPONENTS.registerComponentType("locked_curses", builder -> builder
             .persistent(Codec.STRING.listOf())
             .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())));
+
+    private static final Codec<AutoLoaderState> AUTOLOADER_STATE_CODEC = RecordCodecBuilder.create(
+        i -> i.group(
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("ticks_remaining").forGetter(AutoLoaderState::ticksRemaining),
+            ExtraCodecs.POSITIVE_INT.fieldOf("stage").forGetter(AutoLoaderState::stage)
+        ).apply(i, AutoLoaderState::new));
+
+    /** State follows the exact crossbow stack through inventory moves and world saves. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AutoLoaderState>> AUTOLOADER_STATE =
+        DATA_COMPONENTS.registerComponentType("autoloader_state", builder -> builder
+            .persistent(AUTOLOADER_STATE_CODEC));
 
     private AeDataComponents() {}
 }
