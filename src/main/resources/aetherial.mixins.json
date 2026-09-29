@@ -13,6 +13,7 @@
     "FishingHookDoubleHookMixin",
     "FishingHookWranglerMixin",
     "FishingRodEnchantmentsMixin",
+    "LivingEntityClimberMixin",
     "PlayerSweepAttackMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"

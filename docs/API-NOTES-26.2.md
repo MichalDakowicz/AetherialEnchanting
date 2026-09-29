@@ -776,6 +776,28 @@ times the argument. An `EnchantmentAttributeEffect` with `ADD_VALUE` and `Equipm
 add one block per level while a helmet is worn. `LivingEntity.collectEquipmentChanges` removes old modifiers
 and applies those from newly equipped stacks when equipment changes are detected.
 
+## Minecraft 26.2 climbing movement
+
+Verified against `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar` and the patched class bytecode
+while adding Climber. `LivingEntity.travel(Vec3)` selects `travelInAir` for ordinary climbing.
+`handleRelativeFrictionAndCalculateMovement(Vec3, float)` applies `moveRelative`, then
+`handleOnClimbable(Vec3)`, then calls `move(MoverType.SELF, getDeltaMovement())`. The latter call uses the
+`LivingEntity` owner in the bytecode. `handleOnClimbable` caps descent at -0.15 and cancels it while a player
+suppresses sliding on a non-scaffolding climbable block; the later horizontal-collision or jump branch sets
+the next vertical movement to 0.2. `LivingEntity.onClimbable()` delegates through NeoForge's
+`CommonHooks.isLivingOnLadder`. `Entity.getInBlockState()` exposes the block occupying the entity's position.
+Replacing only the vertical argument of the `move` call preserves horizontal travel and leaves the stored
+velocity for the next tick untouched. For gaze-driven Climber, that argument can be set to vanilla's 0.2
+ascent or -0.15 descent even when movement input and existing vertical velocity are zero. `Entity.getXRot()`
+is public and returns pitch in degrees; `setXRot` clamps it to [-90, 90], and `calculateViewVector` uses
+`-sin(xRot)` for the vertical look component, so negative pitch looks up. `LivingEntity` exposes public
+`isSuppressingSlidingDownLadder()` and `BlockState.isScaffolding(LivingEntity)`, which keep the vanilla sneak
+hold on non-scaffolding surfaces while allowing scaffolding descent.
+The patched jar's `data/minecraft/tags/block/climbable.json` includes regular vines, both weeping vine blocks,
+both twisting vine blocks and both cave vine blocks, along with ladders and scaffolding. Cave vines also have
+their own `#minecraft:cave_vines` block tag. Climber checks those vanilla blocks explicitly so an unrelated
+modded addition to the broader climbable tag does not silently gain the enchantment's boost.
+
 ## Phantom Mantle: 26.2 gliding, Mending, workstations and wings
 
 Verified from the shared `mergeWithSources_*_output.jar` and NeoForge 26.2.0.63 source jar while implementing
