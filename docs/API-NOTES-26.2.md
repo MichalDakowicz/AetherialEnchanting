@@ -990,3 +990,69 @@ recreates the right ammo subtype with the original firing weapon. `AbstractArrow
 while `baseDamage` is private and needs an accessor to preserve full damage. A newly spawned arrow
 gets its usual launch hooks; the saved remaining-bounce and Recall attachments must be transferred
 after that hook runs.
+
+# Shot impact preview (Landmark)
+
+Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then compiled and
+checked by gametests that compare a prediction against real projectiles.
+
+**Level rendering.** `ExtractLevelRenderStateEvent` (client, game bus) fires after vanilla's extraction and
+exposes `getLevel()` (`ClientLevel`), `getRenderState()`, `getCamera()`, `getFrustum()` and
+`getDeltaTracker()`. `LevelRenderState` extends NeoForge's `BaseRenderState`: `setRenderData(ContextKey<T>, T)`
+(null removes) and `getRenderData(ContextKey<T>)`, keyed by `new ContextKey<>(Identifier)`.
+`LevelExtractor` calls `LevelRenderState.reset()`, which ends in `resetRenderData()`, at the start of every
+frame's extraction and posts the event near its end, so data not extracted again that frame is gone.
+`SubmitCustomGeometryEvent` is posted from `LevelRenderer.submitFeatures` after the block outline, with
+`getLevelRenderState()`, `getSubmitNodeCollector()` and `getPoseStack()`; the pose stack is a fresh identity,
+so geometry is translated by position minus `levelRenderState.cameraRenderState.pos` exactly as vanilla's
+block outline is. `OrderedSubmitNodeCollector.submitShapeOutline(PoseStack, VoxelShape, RenderType, int argb,
+float width, boolean afterTerrain)` is the outline call; vanilla passes `RenderTypes.lines()`, the width
+`Minecraft.gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth`, and `afterTerrain` true only
+for translucent blocks. `Shapes.box` accepts negative coordinates for a shape centred on the pose origin.
+
+**Tick orders.** `AbstractArrow.tick` captures `movement` first; in water it applies the water inertia
+(`getWaterInertia()`, `0.6F`) to the stored movement, but clips and steps along the captured movement; after
+the step it applies `0.99F` air drag only if not in water, then gravity `0.05` if not in ground.
+`ThrowableProjectile.tick` applies gravity `0.03`, then inertia (`0.8F` in water, `0.99F` in air), then moves.
+Both read `isInWater()`, which returns `wasTouchingWater`, refreshed by `baseTick` → `updateFluidInteraction`
+at the end of the tick, so a projectile that has never ticked reads false on its first tick even underwater.
+That update tests the bounding box deflated by 0.001 for a fluid whose `getFluidType().getIsWaterLike()` is
+true and whose top, `y + FluidState.getHeight`, reaches the box's bottom. Arrows and throwables are pushed
+by currents (`AbstractArrow.isPushedByFluid()` is true until in ground).
+
+**Launch.** `AbstractArrow(type, LivingEntity, …)` and `ThrowableItemProjectile(type, LivingEntity, …)` spawn at
+`(x, getEyeY() - 0.1F, z)`. `BowItem.shootProjectile` calls `shootFromRotation(shooter, getXRot(), getYRot() +
+angle, 0, power, uncertainty)`, which uses `Mth` table trigonometry and then adds `getKnownMovement()` with its
+y zeroed on the ground. `CrossbowItem.shootProjectile` calls `shoot` along `getViewVector(1.0F)` converted to
+a JOML `Vector3f`, with no known movement. `LivingEntity.getViewYRot` returns `yHeadRot`, not `getYRot()`;
+`Player.aiStep` copies `yRot` into it each tick, but a gametest mock player is never ticked and starts with a
+random head yaw, so a test pose needs `setYHeadRot`. `ServerGamePacketListenerImpl.handleUseItem` snaps
+`yRot`/`xRot` from the packet but not `yHeadRot`.
+
+**Hits.** `ServerLevel.tickNonPassenger` raises `tickCount` before `tick()`, and `ProjectileUtil.computeMargin`
+is `clamp((tickCount - 2) / 20F, 0, 0.3)`, so the first two ticks use no margin. Arrows search with
+`getManyEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin, ClipContext.Block,
+boolean includeFromEntity)` and `stepMoveAndHit` takes the hit whose *entity position* is nearest the start;
+throwables use `getEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin)`, nearest by
+hit point. The search box is the projectile's box `.expandTowards(getDeltaMovement()).inflate(1.0)`, and an
+arrow in water has already been dragged at that point. `Projectile.canHitEntity` requires
+`canBeHitByProjectile()` (alive and pickable; `Player.isPickable` refuses spectators) and skips the owner's
+vehicle stack until the projectile has left it; `AbstractArrow.canHitEntity` also skips players the owner
+`!canHarmPlayer`. `ClipContext` has a `(from, to, Block, Fluid, CollisionContext)` constructor, and
+`CollisionContext.positionContext(double y)` is a non-entity context whose `isAbove` compares that height,
+which matches a projectile's own context for scaffolding and powder snow.
+
+**Landing.** `AbstractArrow.onHitBlock` zeroes movement and backs the arrow off `0.05F * signum(movement)` on
+each axis. `stepMoveAndHit` moves an arrow to an entity hit before the hit can discard it, and
+`ThrowableProjectile.tick` moves to the hit before `onHit`. A thrown pearl whose owner is not a
+`ServerPlayer` teleports that owner through `Entity.teleport`; `EntityReference` caches the entity, so a mock
+owner not in the level still resolves. `Projectile.setOwner((Entity) null)` leaves a plain discard.
+
+**Chunks and deprecations.** `LevelReader.hasChunkAt` is `@Deprecated`, and the level's `hasChunk(chunkX,
+chunkZ)` it delegates to is a trap on the client: `LevelAccessor.hasChunk` defaults to
+`getChunkSource().hasChunk`, but `ClientLevel` overrides it to return `true` unconditionally. Ask
+`level.getChunkSource().hasChunk(chunkX, chunkZ)` instead: `ChunkSource.hasChunk` is
+`getChunk(x, z, FULL, false) != null`, which `ClientChunkCache` answers only for chunks it has received, and
+`ServerChunkCache` overrides to "a holder at FULL level exists". `ItemStack.getEnchantments()` is
+NeoForge-deprecated in favour of `getTagEnchantments()` or `getAllEnchantments()`; the ranged enchantments
+still read it for their own levels.

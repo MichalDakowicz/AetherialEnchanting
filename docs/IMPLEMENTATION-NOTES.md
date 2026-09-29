@@ -967,3 +967,46 @@ within 12 blocks. The successor copies ammo type, pickup mode, critical flag and
 the bounce budget decrements and persists across the chain. Recall state transfers to the successor
 without rolling at the intermediate block impact. Four gametests cover bow and crossbow launch,
 damage and speed, budget exhaustion, and real block and mob collisions.
+
+## Landmark (2026-09-29)
+
+Cellar `b2c25abf`: `LandmarkPreview` predicts the impact in `ExtractLevelRenderStateEvent` and draws a
+half-block outline in `SubmitCustomGeometryEvent`. The point lives only in that frame's render state,
+which the game clears every frame, so the marker follows the crosshair and the draw and is gone on the
+frame after the shot; nothing is stored or sent. The bow marker appears once the draw would fire (power
+0.1, the third tick) and uses the whole held ticks with Pullback's multiplier, pearls included. A
+crossbow is previewed while charging (with the ammo `getProjectile` would load) and while charged; a load
+with no arrow shows nothing, and a firework in the load uses the 1.6 volley speed.
+
+`LandmarkPrediction` builds the launch as vanilla does — spawn at eye less `0.1F`, bows through
+`shootFromRotation` with the shooter's known movement, crossbows and the crossbow pearl along
+`getViewVector` — and flies the game-free `LandmarkBallistics` through the world with vanilla's own
+calls: `clipIncludingBorder` with a position collision context, the projectile-sized entity search box,
+the tick-count margin, and each projectile's first-hit rule. The entity filter mirrors `canHitEntity`:
+`canBeHitByProjectile`, the shooter's vehicle stack skipped, and for arrows the friendly-fire test. The
+flight ends only on a hit, below the world, at a chunk the client does not have, or after 1200 ticks as a
+per-frame cost guard.
+
+The uncommitted draft this replaced had four errors, all fixed: arrow water drag applied before the step
+(vanilla steps with the undragged velocity and drags afterwards); water read from the start block on the
+first tick, where vanilla's lagging `isInWater()` flag is always false; a loop that ended at the build
+limit; and `isPickable` instead of `canBeHitByProjectile`, with no friendly-fire or vehicle test.
+Measured against a real arrow, the draft's water model landed an underwater shot 2.14 blocks short.
+
+Known limits, not modelled: random spread, Multishot side arrows, Aim Assist, Ricochet, Piercing,
+water currents and bubble columns. The shooter and its mount are never marked, although a real
+projectile that has cleared them can come back down on them. Read from the sources, not measured: the
+bow marker uses the client's current rotation, while the server fires from the rotation of the last
+movement packet, so during a fast turn the bow marker can lead the arrow by up to a tick; crossbows read
+head yaw, which lags the mouse by up to a tick on both sides, so their marker should not lead.
+
+`LandmarkBallisticsTest` pins the arrow and pearl orders, the first-tick air rule, Bubblestream, the
+entity margin, the absent ceiling and the cost guard. Six gametests in `LandmarkTests` fire real arrows
+and pearls with no spread from the same mock pose, tick them by hand as the server would, and require the
+prediction within 0.02 blocks (every case agrees exactly): a bow into a floor and a crossbow into a wall;
+an underwater arrow and an underwater Bubblestream arrow; bow and crossbow Pearlshot pearls; a NoAI golem
+in front of a wall; and a lob over the build limit. Each was falsified: pre-step drag (1.07 blocks off),
+a first-tick water flag (1.06), no Bubblestream (2.72), arrow physics for either pearl (0.64 / 0.76), no
+entity hits (marked the wall), the draft's build-limit exit (no marker) and a launch from the bare eye
+height (0.09–0.14 in four cases). The rendered marker — colour, size, line width, how it reads underwater
+and that it vanishes on release — still needs a live-client check.

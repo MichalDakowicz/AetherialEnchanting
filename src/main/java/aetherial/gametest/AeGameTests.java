@@ -152,5 +152,6 @@ public final class AeGameTests {
         RecallTests.register(event);
         PearlshotTests.register(event);
         RicochetTests.register(event);
+        LandmarkTests.register(event);
     }
 }

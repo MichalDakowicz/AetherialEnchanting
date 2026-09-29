@@ -144,6 +144,9 @@ public final class AeEnchantments {
     /** Sends arrows from block or mob impacts toward nearby living targets. */
     public static final ResourceKey<Enchantment> RICOCHET = key("ricochet");
 
+    /** Shows the shooter where an aimed projectile will first strike. */
+    public static final ResourceKey<Enchantment> LANDMARK = key("landmark");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -172,6 +175,9 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> RICOCHET_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/ricochet"));
+
+    public static final TagKey<Item> LANDMARK_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/landmark"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -461,6 +467,14 @@ public final class AeEnchantments {
                 WEIGHT, 3,
                 Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(RICOCHET.identifier()));
+
+        context.register(LANDMARK, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(LANDMARK_ENCHANTABLE),
+                items.getOrThrow(LANDMARK_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(LANDMARK.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

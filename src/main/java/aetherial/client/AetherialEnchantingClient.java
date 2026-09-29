@@ -48,6 +48,7 @@ public class AetherialEnchantingClient {
         StructureTethers.register();
         VisionClientEffects.register(NeoForge.EVENT_BUS);
         AimAssistHighlights.register();
+        LandmarkPreview.register();
 
         // The mod's config, reachable from the mods list rather than only by editing a file on a server. Worth
         // the line because the one key in it defaults to ON and changes what an item does: a server owner who

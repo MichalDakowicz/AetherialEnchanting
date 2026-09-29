@@ -1,0 +1,21 @@
+{
+  "anvil_cost": 4,
+  "description": {
+    "translate": "enchantment.aetherial.landmark"
+  },
+  "max_cost": {
+    "base": 70,
+    "per_level_above_first": 20
+  },
+  "max_level": 1,
+  "min_cost": {
+    "base": 20,
+    "per_level_above_first": 20
+  },
+  "primary_items": "#aetherial:enchantable/landmark",
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#aetherial:enchantable/landmark",
+  "weight": 2
+}
