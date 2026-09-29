@@ -970,3 +970,13 @@ consumed arrows (`ALLOWED`) from Infinity or extra Multishot arrows (`CREATIVE_O
 at method head. `AbstractArrow.onHitBlock` sets its in-ground flag before returning. Vanilla
 `Entity.remove(RemovalReason)` receives `DISCARDED` for ordinary arrow lifetime despawn and is the
 shared hook for an unreturned arrow's final miss roll.
+
+# Bow and crossbow projectile replacement (Pearlshot)
+
+Verified against Minecraft 26.2 sources: `BowItem.releaseUsing` checks `Player.getProjectile`, then
+calls `ProjectileWeaponItem.draw` before its `shoot` call. Wrapping draw can preserve a required
+arrow while returning a nonempty shot list. `ProjectileWeaponItem.shoot` invokes `createProjectile`,
+`Projectile.spawnProjectile`, `shootProjectile`, and durability wear in that order; replacing only
+`createProjectile` keeps bow draw speed and the normal shot lifecycle. `CrossbowItem.performShooting`
+calls inherited `shoot` only after a successful arrow-loose event and nonempty charged projectiles,
+making that call the safe place to append a matching-speed pearl.

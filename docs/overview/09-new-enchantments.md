@@ -169,6 +169,14 @@ a living target does not qualify. Only ammunition actually consumed can return, 
 Multishot arrows cannot create ammunition. The return goes to the shooter's inventory or drops at
 the shooter when inventory is full. It is altar-only, with no backlash or over-cap ceiling.
 
+**Pearlshot** is a single-level bow and crossbow enchantment (Cellar `42e7481f`). While crouching
+with an ender pearl in the offhand, a bow needs an available arrow but fires the pearl instead;
+the arrow stays unconsumed. A charged crossbow fires its loaded arrow and an offhand pearl together.
+The pearl uses the weapon's arrow shot speed, including bow draw strength. The pearl is consumed
+unless the shooter has infinite materials. It is altar-only, with no backlash or over-cap ceiling.
+Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview follows
+the pearl's landing point.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

@@ -150,5 +150,6 @@ public final class AeGameTests {
         SealStripTests.register(event);
         EnchantingTabTests.register(event);
         RecallTests.register(event);
+        PearlshotTests.register(event);
     }
 }

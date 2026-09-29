@@ -950,3 +950,11 @@ Living-entity collision marks a hit before vanilla may discard the arrow. Block 
 rolls once at 25% per level. The original pickup item preserves tipped and spectral arrow types;
 leftover ammo drops at the shooter if inventory insertion fails. Two gametests cover both weapons,
 unconsumed arrows, saved state, one-roll behavior and full-inventory drops.
+
+## Pearlshot (2026-09-29)
+
+Cellar `42e7481f`: a bow draw wrapper keeps the required arrow unconsumed, while the normal
+`ProjectileWeaponItem.shoot` path creates a thrown pearl instead of an arrow. Vanilla bow velocity,
+durability, sound and shot event still run. A charged crossbow shoots its normal projectiles and adds
+one pearl at the same power. Two gametests check bow and crossbow behavior, ammo use and launch speed.
+Landmark's future preview must use the pearl trajectory for this combination.

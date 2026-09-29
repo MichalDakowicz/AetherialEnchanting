@@ -138,6 +138,9 @@ public final class AeEnchantments {
     /** Returns consumed arrows after a missed shot. */
     public static final ResourceKey<Enchantment> RECALL = key("recall");
 
+    /** Converts a crouched bow shot into an offhand pearl, or adds one to a crossbow shot. */
+    public static final ResourceKey<Enchantment> PEARLSHOT = key("pearlshot");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -160,6 +163,9 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> RECALL_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/recall"));
+
+    public static final TagKey<Item> PEARLSHOT_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/pearlshot"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -433,6 +439,14 @@ public final class AeEnchantments {
                 WEIGHT, 3,
                 Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(RECALL.identifier()));
+
+        context.register(PEARLSHOT, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(PEARLSHOT_ENCHANTABLE),
+                items.getOrThrow(PEARLSHOT_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(PEARLSHOT.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

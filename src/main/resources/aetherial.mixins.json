@@ -7,7 +7,9 @@
     "AbstractArrowAimAssistMixin",
     "AbstractArrowBubblestreamMixin",
     "AbstractArrowRecallMixin",
+    "BowPearlshotMixin",
     "CrossbowAutoLoaderMixin",
+    "CrossbowPearlshotMixin",
     "EntityRecallMixin",
     "ProjectileWeaponDrawInvoker",
     "AbstractArrowPullbackMixin",
@@ -24,6 +26,7 @@
     "ProjectileAimAssistMixin",
     "ProjectileBubblestreamMixin",
     "ProjectileRecallMixin",
+    "ProjectileWeaponPearlshotMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"
   ],
