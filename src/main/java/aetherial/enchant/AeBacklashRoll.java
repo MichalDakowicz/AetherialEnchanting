@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -18,7 +19,7 @@ import aetherial.integrity.AeIntegrityGrant;
  * Rolls one use of one item against the backlash curve, and takes the integrity it costs.
  *
  * <p>Section 8 of the spec gives a backlash three consequences, and this class owns two and names the third: it
- * <b>spends integrity</b>, it reports whether the action <b>fizzles</b>, and it says which enchantment fired so
+ * <b>spends integrity</b>, it reports what fired, and it says which enchantment fired so
  * the caller can apply <b>that enchantment's own flavoured consequence</b> from section 7's table. The
  * consequence itself is a thing done to a player in a world, and this class touches neither.
  *
@@ -82,10 +83,10 @@ public final class AeBacklashRoll {
         }
 
         /**
-         * Whether the action is cancelled — the swing deals no damage, the block does not break.
+         * Whether any firing occurred. Most handlers cancel the action; Aim Assist only loses its lock.
          *
-         * <p>Once, however many enchantments fired. Section 8 makes tempo the currency because it reads
-         * clearest in the moment, and an action cannot be cancelled twice.
+         * <p>Once, however many enchantments fired. Handlers decide whether a firing cancels their action;
+         * Aim Assist's arrow still flies even when its guidance fails.
          */
         public boolean fizzles() {
             return !this.firings.isEmpty();
@@ -112,6 +113,12 @@ public final class AeBacklashRoll {
      *              it from and which records what an un-held roll cost the test suite.
      */
     public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action, DoubleSupplier rolls) {
+        return roll(access, stack, action, rolls, enchantment -> true);
+    }
+
+    /** Selects effects relevant to this projectile, so a firework cannot lose an arrow-only lock. */
+    public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action,
+                               DoubleSupplier rolls, Predicate<Holder<Enchantment>> eligible) {
         List<Firing> firings = new ArrayList<>();
 
         // Before anything is read off the pool, make sure there is one. AeIntegrity.spend's own javadoc says
@@ -130,7 +137,8 @@ public final class AeBacklashRoll {
         boolean cancelEnabled = AeConfig.fullGroundingCancelsBacklash();
 
         forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
-            if (BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding, cancelEnabled),
+            if (eligible.test(enchantment)
+                    && BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding, cancelEnabled),
                     rolls.getAsDouble())) {
                 firings.add(new Firing(enchantment, level, depth, flavour));
             }

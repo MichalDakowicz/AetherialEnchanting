@@ -42,6 +42,9 @@ public enum BacklashFlavour {
     /** The bow misfires and the arrow is consumed. Power, Punch. */
     MISFIRE,
 
+    /** The shot fires normally but Aim Assist never locks its highlighted target. */
+    AIM_ASSIST_LOST,
+
     /** The thorns turn inward. Thorns. */
     THORNS_INWARD,
 
@@ -149,6 +152,7 @@ public enum BacklashFlavour {
         Map.entry("aetherial:arcing", new Effect(ARC_EARTHED, Set.of(BacklashAction.MELEE_ATTACK))),
         Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
         Map.entry("aetherial:vision", new Effect(VISION_BLACKOUT, Set.of(BacklashAction.INCOMING_DAMAGE))),
+        Map.entry("aetherial:aim_assist", new Effect(AIM_ASSIST_LOST, Set.of(BacklashAction.PROJECTILE_LOOSE))),
         // Section 9's utility powers, and the two rows in this table that needed no new consequence at all.
         // Both are CONSUME_DROP on a block break -- the same row Fortune has -- which the user settled as a
         // slip: the block survives, its progress is lost, the tool takes a cooldown. That is exactly what

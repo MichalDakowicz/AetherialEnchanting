@@ -900,3 +900,44 @@ primary on the server, and avoid clearing that pointer if the companion disappea
 biting hook, then transfer `player.fishing` to the survivor; client removal needs the same transfer because
 that field is not synced. Vanilla's `FishingHookRenderer` renders every owned hook, including its line,
 without checking `player.fishing`.
+
+## Aim Assist: arrow spawn, attachment sync, and shooter-only outlines
+
+Verified against the shared 26.2 sources while adding Aim Assist. `Projectile.spawnProjectile` runs
+the weapon's shoot callback, adds the entity, then calls `applyOnProjectileSpawned(ServerLevel,
+ItemStack)`. `AbstractArrow.getWeaponItem()` still holds the copied bow or crossbow there, and the
+arrow's owner is set. A mixin at the tail of `applyOnProjectileSpawned` therefore runs once for a
+fresh shot and not when an arrow loads from disk. `CrossbowItem.createProjectile` returns
+`FireworkRocketEntity` for fireworks and an `AbstractArrow` for arrows.
+
+`AbstractArrow.tick` reads velocity before its collision and movement step, so an injection at its
+head can turn that velocity before the hit test. `onHitEntity(EntityHitResult)` and
+`onHitBlock(BlockHitResult)` distinguish reaching the locked target from landing on terrain.
+`ServerLevel.getEntity(UUID)` resolves a saved target after reload.
+
+NeoForge rejects adding a `SynchedEntityData` accessor to vanilla `AbstractArrow` from a mixin with
+`Identified an attempt to add synced data to a foreign entity`. A syncable arrow attachment with a
+serializer keeps the UUID and level through saves and sends the current target id to the shooter.
+`getExistingDataOrNull` avoids creating and syncing a default on every ordinary arrow; `setData`
+syncs a changed lock or its cleared value automatically. The attachment sync predicate can compare
+the arrow's owner with the recipient `ServerPlayer` to send only to its shooter.
+
+`Minecraft.shouldEntityAppearGlowing(Entity)` drives the `EntityRenderer` outline state. A client
+mixin can return true for a locally selected target without setting the entity's shared glowing flag;
+`EntityRenderer.extractRenderState` then uses the entity's team color for its outline. The client
+can inspect `ClientLevel.entitiesForRendering()` and the arrow's synced attachment to keep the
+outline until impact.
+
+`CollisionGetter.noBlockCollision(@Nullable Entity, AABB)` checks block collision shapes without
+rejecting other entities, while `noBorderCollision(@Nullable Entity, AABB)` checks the world border.
+`Level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity))`
+returns a `HitResult` for a center-line block ray. Aim Assist uses the box check for route cells and
+the ray for visible path segments, before `AbstractArrow.tick` runs vanilla collision on its next
+movement.
+
+`BowItem.releaseUsing` posts NeoForge's `ArrowLooseEvent` before drawing and spawning arrows.
+`CrossbowItem.performShooting` posts the same event before clearing its `CHARGED_PROJECTILES` component
+and spawning the volley. `AbstractArrow` copies the firing weapon, so integrity must be spent on
+`ArrowLooseEvent.getBow()`, not `AbstractArrow.getWeaponItem()`. `ChargedProjectiles.itemCopies()` exposes
+the still-charged projectile list at that event. `AABB.distanceToSqr(Vec3)` measures from a point to
+the nearest point of a hitbox, used for the six-block ballistic handoff.
