@@ -177,6 +177,13 @@ unless the shooter has infinite materials. It is altar-only, with no backlash or
 Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview follows
 the pearl's landing point.
 
+**Ricochet** is a three-level bow and crossbow enchantment (Cellar `70ab8ecd`). An arrow that hits
+a block or living target redirects toward the nearest visible living target within 12 blocks.
+Level I allows one redirect, level II two, and level III three. Each successor arrow keeps the
+original shot's base damage and impact speed; no target leaves the ordinary impact behavior.
+The same arrow ammunition is carried through the chain, so the bounces cannot duplicate pickups.
+It is altar-only, with no backlash or over-cap ceiling.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

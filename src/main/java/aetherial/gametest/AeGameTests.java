@@ -151,5 +151,6 @@ public final class AeGameTests {
         EnchantingTabTests.register(event);
         RecallTests.register(event);
         PearlshotTests.register(event);
+        RicochetTests.register(event);
     }
 }

@@ -7,6 +7,7 @@
     "AbstractArrowAimAssistMixin",
     "AbstractArrowBubblestreamMixin",
     "AbstractArrowRecallMixin",
+    "AbstractArrowDamageAccessor",
     "BowPearlshotMixin",
     "CrossbowAutoLoaderMixin",
     "CrossbowPearlshotMixin",
@@ -26,6 +27,7 @@
     "ProjectileAimAssistMixin",
     "ProjectileBubblestreamMixin",
     "ProjectileRecallMixin",
+    "ProjectileRicochetMixin",
     "ProjectileWeaponPearlshotMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"

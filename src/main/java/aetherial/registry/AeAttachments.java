@@ -20,6 +20,7 @@ import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
 import aetherial.enchant.RecallState;
+import aetherial.enchant.RicochetState;
 
 /**
  * State attached to entities rather than to items or blocks.
@@ -145,6 +146,17 @@ public final class AeAttachments {
     public static final Supplier<AttachmentType<RecallState>> RECALL_STATE = ATTACHMENTS.register(
         "recall_state", () -> AttachmentType.builder(() -> new RecallState(1, false, false))
             .serialize(RECALL_STATE_CODEC)
+            .build());
+
+    private static final MapCodec<RicochetState> RICOCHET_STATE_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(
+            ExtraCodecs.POSITIVE_INT.fieldOf("level").forGetter(RicochetState::level),
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("remaining").forGetter(RicochetState::remaining)
+        ).apply(i, RicochetState::new));
+
+    public static final Supplier<AttachmentType<RicochetState>> RICOCHET_STATE = ATTACHMENTS.register(
+        "ricochet_state", () -> AttachmentType.builder(() -> new RicochetState(1, 0))
+            .serialize(RICOCHET_STATE_CODEC)
             .build());
 
     private AeAttachments() {}

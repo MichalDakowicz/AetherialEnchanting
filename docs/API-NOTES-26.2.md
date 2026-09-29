@@ -980,3 +980,13 @@ arrow while returning a nonempty shot list. `ProjectileWeaponItem.shoot` invokes
 `createProjectile` keeps bow draw speed and the normal shot lifecycle. `CrossbowItem.performShooting`
 calls inherited `shoot` only after a successful arrow-loose event and nonempty charged projectiles,
 making that call the safe place to append a matching-speed pearl.
+
+# Arrow impact replacement (Ricochet)
+
+Verified against Minecraft 26.2 sources: `AbstractArrow.onHitBlock` zeroes movement and marks the
+arrow in ground before returning; `onHitEntity` may discard the arrow before returning. Capture
+pre-impact speed at method head. `ArrowItem.createArrow(Level, ItemStack, LivingEntity, ItemStack)`
+recreates the right ammo subtype with the original firing weapon. `AbstractArrow.pickup` is public,
+while `baseDamage` is private and needs an accessor to preserve full damage. A newly spawned arrow
+gets its usual launch hooks; the saved remaining-bounce and Recall attachments must be transferred
+after that hook runs.

@@ -958,3 +958,12 @@ Cellar `42e7481f`: a bow draw wrapper keeps the required arrow unconsumed, while
 durability, sound and shot event still run. A charged crossbow shoots its normal projectiles and adds
 one pearl at the same power. Two gametests check bow and crossbow behavior, ammo use and launch speed.
 Landmark's future preview must use the pearl trajectory for this combination.
+
+## Ricochet (2026-09-29)
+
+Cellar `70ab8ecd`: launch stores a saved bounce budget on each arrow. Impact hooks capture velocity
+before vanilla changes it, then spawn a successor arrow toward the nearest visible living target
+within 12 blocks. The successor copies ammo type, pickup mode, critical flag and base damage;
+the bounce budget decrements and persists across the chain. Recall state transfers to the successor
+without rolling at the intermediate block impact. Four gametests cover bow and crossbow launch,
+damage and speed, budget exhaustion, and real block and mob collisions.
