@@ -35,23 +35,21 @@ public final class ClimberTests {
     public static void register(RegisterGameTestsEvent event) {
         for (Surface surface : Surface.values()) {
             AeGameTest.register(event, "climber_" + surface.name().toLowerCase(Locale.ROOT)
-                + "_speed_both_directions", h -> speed(h, surface));
+                + "_gaze_both_directions", h -> gaze(h, surface));
         }
-        AeGameTest.register(event, "climber_requires_worn_chestplate_and_supported_surface", ClimberTests::scope);
+        AeGameTest.register(event, "climber_gaze_threshold_and_scope", ClimberTests::scope);
     }
 
-    private static void speed(GameTestHelper helper, Surface surface) {
+    private static void gaze(GameTestHelper helper, Surface surface) {
         Holder<Enchantment> climber = definition(helper);
         prepare(helper, surface);
-        for (double direction : new double[] {1.0, -1.0}) {
-            double ordinary = movement(helper, climber, 0, EquipmentSlot.CHEST, direction, 0.0);
-            double vanillaLimit = direction > 0.0 ? RISE_SPEED : -0.15;
-            assertNear(helper, surface + " vanilla climb limit " + direction, vanillaLimit, ordinary);
-            for (int level = 1; level <= 2; level++) {
-                double moved = movement(helper, climber, level, EquipmentSlot.CHEST, direction, 0.0);
-                double factor = level == 1 ? 1.5 : 2.0;
-                assertNear(helper, surface + " " + direction + " level " + level, ordinary * factor, moved);
-            }
+        // A zero movement vector proves gaze supplies the climb instead of merely multiplying existing speed.
+        for (int level = 1; level <= 2; level++) {
+            double factor = level == 1 ? 1.5 : 2.0;
+            assertNear(helper, surface + " up level " + level, RISE_SPEED * factor,
+                movement(helper, climber, level, EquipmentSlot.CHEST, 0.0, 0.0, -30.0F));
+            assertNear(helper, surface + " down level " + level, -0.15 * factor,
+                movement(helper, climber, level, EquipmentSlot.CHEST, 0.0, 0.0, 30.0F));
         }
         helper.succeed();
     }
@@ -59,44 +57,62 @@ public final class ClimberTests {
     private static void scope(GameTestHelper helper) {
         Holder<Enchantment> climber = definition(helper);
         prepare(helper, Surface.LADDER);
-        double ordinary = movement(helper, climber, 0, EquipmentSlot.CHEST, 1.0, 0.0);
-        double helmet = movement(helper, climber, 2, EquipmentSlot.HEAD, 1.0, 0.0);
-        assertNear(helper, "helmet enchantment", ordinary, helmet);
+        double ordinary = movement(helper, climber, 0, EquipmentSlot.CHEST, 0.0, 0.0, -30.0F);
+        assertNear(helper, "no chestplate looking up", 0.0, ordinary);
+        assertNear(helper, "helmet enchantment", ordinary,
+            movement(helper, climber, 2, EquipmentSlot.HEAD, 0.0, 0.0, -30.0F));
 
-        Player player = player(helper, climber, 2, EquipmentSlot.CHEST, 1.0, 0.0);
+        Player player = player(helper, climber, 2, EquipmentSlot.CHEST, 0.0, 0.0, -30.0F);
         double worn = travel(player);
-        assertNear(helper, "worn chestplate", ordinary * 2.0, worn);
+        assertNear(helper, "worn chestplate looking up", RISE_SPEED * 2.0, worn);
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         player.setPos(start(helper));
-        player.setDeltaMovement(0.0, RISE_SPEED, 0.0);
+        player.setDeltaMovement(Vec3.ZERO);
         assertNear(helper, "removed chestplate", ordinary, travel(player));
 
+        assertNear(helper, "just below up threshold", 0.0,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, 0.0, 0.0, -29.9F));
+        assertNear(helper, "just below down threshold", 0.0,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, 0.0, 0.0, 29.9F));
+        assertNear(helper, "horizon preserves vanilla ascent", RISE_SPEED,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, RISE_SPEED, 0.0, 0.0F));
+        assertNear(helper, "horizon preserves vanilla descent", -0.15,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, 0.0F));
+        assertNear(helper, "downward gaze overrides upward velocity", -0.3,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, RISE_SPEED, 0.0, 30.0F));
+        assertNear(helper, "upward gaze overrides falling velocity", 0.4,
+            movement(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, -30.0F));
+
         helper.setBlock(CLIMB, Blocks.AIR);
-        double openAir = movement(helper, climber, 2, EquipmentSlot.CHEST, -1.0, 0.0);
-        double plainAir = movement(helper, climber, 0, EquipmentSlot.CHEST, -1.0, 0.0);
+        double openAir = movement(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, -30.0F);
+        double plainAir = movement(helper, climber, 0, EquipmentSlot.CHEST, FALL_SPEED, 0.0, -30.0F);
         assertNear(helper, "air fall", plainAir, openAir);
 
         helper.setBlock(CLIMB, Blocks.COBWEB);
-        double otherVine = movement(helper, climber, 2, EquipmentSlot.CHEST, -1.0, 0.0);
-        double plainOtherVine = movement(helper, climber, 0, EquipmentSlot.CHEST, -1.0, 0.0);
+        double otherVine = movement(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, -30.0F);
+        double plainOtherVine = movement(helper, climber, 0, EquipmentSlot.CHEST, FALL_SPEED, 0.0, -30.0F);
         assertNear(helper, "cobweb", plainOtherVine, otherVine);
 
         prepare(helper, Surface.LADDER);
-        Player crouchedLadder = player(helper, climber, 2, EquipmentSlot.CHEST, -1.0, 0.0);
+        Player crouchedLadder = player(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, 30.0F);
         crouchedLadder.setShiftKeyDown(true);
         assertNear(helper, "crouching holds ladder", 0.0, travel(crouchedLadder));
+        Player crouchedAscent = player(helper, climber, 2, EquipmentSlot.CHEST, 0.0, 0.0, -30.0F);
+        crouchedAscent.setShiftKeyDown(true);
+        assertNear(helper, "crouching still allows ascent", 0.4, travel(crouchedAscent));
 
         prepare(helper, Surface.SCAFFOLDING);
-        Player plainCrouchedScaffold = player(helper, climber, 0, EquipmentSlot.CHEST, -1.0, 0.0);
+        Player plainCrouchedScaffold = player(helper, climber, 0, EquipmentSlot.CHEST, FALL_SPEED, 0.0, 30.0F);
         plainCrouchedScaffold.setShiftKeyDown(true);
         double plainScaffoldDescent = travel(plainCrouchedScaffold);
-        Player crouchedScaffold = player(helper, climber, 2, EquipmentSlot.CHEST, -1.0, 0.0);
+        Player crouchedScaffold = player(helper, climber, 2, EquipmentSlot.CHEST, FALL_SPEED, 0.0, 30.0F);
         crouchedScaffold.setShiftKeyDown(true);
         double scaffoldDescent = travel(crouchedScaffold);
-        assertNear(helper, "crouching descends scaffolding", plainScaffoldDescent * 2.0, scaffoldDescent);
+        assertNear(helper, "crouching descends scaffolding", -0.3, scaffoldDescent);
+        assertNear(helper, "vanilla scaffold descent", -0.15, plainScaffoldDescent);
 
-        Player plainHorizontal = player(helper, climber, 0, EquipmentSlot.CHEST, 1.0, 0.03);
-        Player enchantedHorizontal = player(helper, climber, 2, EquipmentSlot.CHEST, 1.0, 0.03);
+        Player plainHorizontal = player(helper, climber, 0, EquipmentSlot.CHEST, 0.0, 0.03, -30.0F);
+        Player enchantedHorizontal = player(helper, climber, 2, EquipmentSlot.CHEST, 0.0, 0.03, -30.0F);
         double plainX = plainHorizontal.getX();
         double enchantedX = enchantedHorizontal.getX();
         travel(plainHorizontal);
@@ -138,15 +154,16 @@ public final class ClimberTests {
     }
 
     private static double movement(GameTestHelper helper, Holder<Enchantment> climber, int level,
-                                   EquipmentSlot slot, double direction, double horizontal) {
-        return travel(player(helper, climber, level, slot, direction, horizontal));
+                                   EquipmentSlot slot, double vertical, double horizontal, float pitch) {
+        return travel(player(helper, climber, level, slot, vertical, horizontal, pitch));
     }
 
     private static Player player(GameTestHelper helper, Holder<Enchantment> climber, int level,
-                                 EquipmentSlot slot, double direction, double horizontal) {
+                                 EquipmentSlot slot, double vertical, double horizontal, float pitch) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(start(helper));
-        player.setDeltaMovement(horizontal, direction > 0.0 ? RISE_SPEED : FALL_SPEED, 0.0);
+        player.setDeltaMovement(horizontal, vertical, 0.0);
+        player.setXRot(pitch);
         if (level > 0) {
             ItemStack armour = new ItemStack(slot == EquipmentSlot.CHEST ? Items.DIAMOND_CHESTPLATE
                 : Items.DIAMOND_HELMET);

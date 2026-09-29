@@ -365,7 +365,7 @@
   "enchantment.aetherial.vision.desc": "Extends visibility underwater. Level II adds dark vision without a potion. Incoming backlash blacks out your sight for three seconds.",
   "enchantment.aetherial.highstep.desc": "Step up full blocks without jumping while wearing these boots, even from lower paths.",
   "enchantment.aetherial.longreach.desc": "While wearing this helmet, reach one block farther per level for placing, breaking, and other block interactions.",
-  "enchantment.aetherial.climber.desc": "While wearing this chestplate, climb and descend ladders, regular, weeping, twisting and cave vines, and scaffolding 50% faster at level I or twice as fast at level II.",
+  "enchantment.aetherial.climber.desc": "Look up or down at least 30 degrees to automatically climb or descend ladders, vines, and scaffolding at 1.5 times normal speed at level I or twice normal speed at level II.",
   "enchantment.aetherial.pilfer.desc": "Damaging melee hits have a 5% / 10% / 15% chance to drop one random stack from a mob's normal loot roll. Level III also gives each damaged sweep target a 10% chance. Can trigger repeatedly; bosses are immune. Normal death drops remain. Has no backlash.",
   "enchantment.aetherial.phantom_mantle.desc": "Binds an elytra into a chestplate, preserving armour and giving visible wings and gliding. The glider keeps separate wear. Phantom membranes or Mending repair it.",
   "enchantment.aetherial.pullback.desc": "Hold a bow for one extra second after full draw. Arrow speed rises by 20% per level, up to 60% at level III. Impact damage keeps its 10% per level bonus, up to 30%.",

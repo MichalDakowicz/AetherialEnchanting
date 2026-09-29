@@ -786,8 +786,13 @@ while adding Climber. `LivingEntity.travel(Vec3)` selects `travelInAir` for ordi
 suppresses sliding on a non-scaffolding climbable block; the later horizontal-collision or jump branch sets
 the next vertical movement to 0.2. `LivingEntity.onClimbable()` delegates through NeoForge's
 `CommonHooks.isLivingOnLadder`. `Entity.getInBlockState()` exposes the block occupying the entity's position.
-Scaling only the vertical argument of the `move` call preserves vanilla's climb and sneak controls and leaves
-the stored velocity for the next tick untouched.
+Replacing only the vertical argument of the `move` call preserves horizontal travel and leaves the stored
+velocity for the next tick untouched. For gaze-driven Climber, that argument can be set to vanilla's 0.2
+ascent or -0.15 descent even when movement input and existing vertical velocity are zero. `Entity.getXRot()`
+is public and returns pitch in degrees; `setXRot` clamps it to [-90, 90], and `calculateViewVector` uses
+`-sin(xRot)` for the vertical look component, so negative pitch looks up. `LivingEntity` exposes public
+`isSuppressingSlidingDownLadder()` and `BlockState.isScaffolding(LivingEntity)`, which keep the vanilla sneak
+hold on non-scaffolding surfaces while allowing scaffolding descent.
 The patched jar's `data/minecraft/tags/block/climbable.json` includes regular vines, both weeping vine blocks,
 both twisting vine blocks and both cave vine blocks, along with ladders and scaffolding. Cave vines also have
 their own `#minecraft:cave_vines` block tag. Climber checks those vanilla blocks explicitly so an unrelated
