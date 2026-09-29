@@ -941,3 +941,12 @@ the chain. A server player tick advances it, with level I limited to a held cros
 continuing in inventory. The reload uses vanilla `ProjectileWeaponItem.draw`, so arrow consumption,
 creative mode, and Multishot follow the normal crossbow rules. The component persists across saves.
 Two gametests cover stage timing, ammo use, held-only level I and inventory level II.
+
+## Recall (2026-09-29)
+
+Cellar `4966bf56`: launch stores enchantment level and one-roll state as a saved arrow attachment
+only when vanilla pickup mode is `ALLOWED`, which excludes Infinity and free Multishot projectiles.
+Living-entity collision marks a hit before vanilla may discard the arrow. Block impact or discard
+rolls once at 25% per level. The original pickup item preserves tipped and spectral arrow types;
+leftover ammo drops at the shooter if inventory insertion fails. Two gametests cover both weapons,
+unconsumed arrows, saved state, one-roll behavior and full-inventory drops.

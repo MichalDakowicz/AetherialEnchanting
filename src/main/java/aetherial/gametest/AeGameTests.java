@@ -149,5 +149,6 @@ public final class AeGameTests {
         RitualStagingTests.register(event);
         SealStripTests.register(event);
         EnchantingTabTests.register(event);
+        RecallTests.register(event);
     }
 }

@@ -960,3 +960,13 @@ Verified against Minecraft 26.2 sources: `CrossbowItem.performShooting` clears
 `ProjectileWeaponItem.draw(ItemStack, ItemStack, LivingEntity)` performs vanilla ammo draw and
 Multishot expansion; a mixin invoker exposes it for automatic loading. `PlayerTickEvent.Post` runs
 on the server for real players; headless `makeMockPlayer` gametest players need direct tick calls.
+
+# Arrow pickup and removal (Recall)
+
+Verified against Minecraft 26.2 sources: `AbstractArrow.pickup` is public and distinguishes normal
+consumed arrows (`ALLOWED`) from Infinity or extra Multishot arrows (`CREATIVE_ONLY`).
+`getPickupItemStackOrigin()` exposes the original ammo stack, including tipped-arrow data.
+`AbstractArrow.onHitEntity` can call `discard()` before returning, so a living hit must be recorded
+at method head. `AbstractArrow.onHitBlock` sets its in-ground flag before returning. Vanilla
+`Entity.remove(RemovalReason)` receives `DISCARDED` for ordinary arrow lifetime despawn and is the
+shared hook for an unreturned arrow's final miss roll.

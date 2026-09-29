@@ -19,6 +19,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.RecallState;
 
 /**
  * State attached to entities rather than to items or blocks.
@@ -132,6 +133,18 @@ public final class AeAttachments {
         "bubblestream_arrow", () -> AttachmentType.builder(() -> false)
             .serialize(Codec.BOOL.fieldOf("enabled"))
             .sync(ByteBufCodecs.BOOL)
+            .build());
+
+    private static final MapCodec<RecallState> RECALL_STATE_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(
+            ExtraCodecs.POSITIVE_INT.fieldOf("level").forGetter(RecallState::level),
+            Codec.BOOL.fieldOf("hit_living").forGetter(RecallState::hitLiving),
+            Codec.BOOL.fieldOf("attempted").forGetter(RecallState::attempted)
+        ).apply(i, RecallState::new));
+
+    public static final Supplier<AttachmentType<RecallState>> RECALL_STATE = ATTACHMENTS.register(
+        "recall_state", () -> AttachmentType.builder(() -> new RecallState(1, false, false))
+            .serialize(RECALL_STATE_CODEC)
             .build());
 
     private AeAttachments() {}

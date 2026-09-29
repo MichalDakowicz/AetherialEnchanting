@@ -6,7 +6,9 @@
   "mixins": [
     "AbstractArrowAimAssistMixin",
     "AbstractArrowBubblestreamMixin",
+    "AbstractArrowRecallMixin",
     "CrossbowAutoLoaderMixin",
+    "EntityRecallMixin",
     "ProjectileWeaponDrawInvoker",
     "AbstractArrowPullbackMixin",
     "BowPullbackMixin",
@@ -21,6 +23,7 @@
     "PlayerSweepAttackMixin",
     "ProjectileAimAssistMixin",
     "ProjectileBubblestreamMixin",
+    "ProjectileRecallMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"
   ],

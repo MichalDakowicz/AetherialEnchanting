@@ -162,6 +162,13 @@ continues while the crossbow sits in inventory. Quick Charge affects the underly
 Each automatic load consumes normal arrow ammunition; firing a manually loaded shot starts a new
 chain. It is altar-only, with no backlash or over-cap ceiling.
 
+**Recall** is a three-level bow and crossbow enchantment (Cellar `4966bf56`). An arrow that misses
+has a 25%, 50%, or 75% chance to return at levels I, II, or III. A miss is a block impact or arrow
+despawn; each arrow rolls once, even when it later despawns after hitting a block. An arrow that struck
+a living target does not qualify. Only ammunition actually consumed can return, so Infinity and extra
+Multishot arrows cannot create ammunition. The return goes to the shooter's inventory or drops at
+the shooter when inventory is full. It is altar-only, with no backlash or over-cap ceiling.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

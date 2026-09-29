@@ -135,6 +135,9 @@ public final class AeEnchantments {
     /** Reloads a fired crossbow from carried arrows after a slower passive charge. */
     public static final ResourceKey<Enchantment> AUTOLOADER = key("autoloader");
 
+    /** Returns consumed arrows after a missed shot. */
+    public static final ResourceKey<Enchantment> RECALL = key("recall");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -154,6 +157,9 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> BUBBLESTREAM_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/bubblestream"));
+
+    public static final TagKey<Item> RECALL_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/recall"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -419,6 +425,14 @@ public final class AeEnchantments {
                 WEIGHT, 2,
                 Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(AUTOLOADER.identifier()));
+
+        context.register(RECALL, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(RECALL_ENCHANTABLE),
+                items.getOrThrow(RECALL_ENCHANTABLE),
+                WEIGHT, 3,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(RECALL.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(
