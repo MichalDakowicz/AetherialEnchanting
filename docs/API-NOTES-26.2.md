@@ -941,3 +941,12 @@ and spawning the volley. `AbstractArrow` copies the firing weapon, so integrity 
 `ArrowLooseEvent.getBow()`, not `AbstractArrow.getWeaponItem()`. `ChargedProjectiles.itemCopies()` exposes
 the still-charged projectile list at that event. `AABB.distanceToSqr(Vec3)` measures from a point to
 the nearest point of a hitbox, used for the six-block ballistic handoff.
+# Arrow water drag and launch state (Bubblestream)
+
+Verified against Minecraft 26.2 sources in the shared NeoForm cache: `AbstractArrow.tick()` calls
+`applyInertia(getWaterInertia())` while in water and `applyInertia(getAirDrag())` otherwise. The
+protected `getWaterInertia()` returns `0.6F`; the protected `getAirDrag()` returns `0.99F`.
+`AbstractArrow.tick()` already calls `addBubbleParticles` in water. `Projectile.spawnProjectile`
+adds the entity before calling `applyOnProjectileSpawned(ServerLevel, ItemStack)`; an attachment set
+in that hook can be saved and synced to clients even though `AbstractArrow.getWeaponItem()` itself is
+server-only.

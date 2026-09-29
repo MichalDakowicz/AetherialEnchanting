@@ -923,3 +923,12 @@ gametests cover bow and crossbow launch, turning, Power on both weapons, cover, 
 terrain release, ballistic handoff and save/load, and base backlash at every Aim Assist level on bows
 and crossbows without affecting fireworks. Client
 appearance and multiplayer visibility still need a live-client check.
+
+## Bubblestream (2026-09-29)
+
+Cellar `502d00d8`: a single-level bow and crossbow arrow enchantment. Fired arrows carry a synced,
+saved attachment because vanilla does not sync their firing weapon to clients. Its water inertia uses
+the ordinary `0.99` air factor rather than `0.6`; vanilla already emits underwater bubble particles.
+No backlash, ceiling or enchanting-table tag is registered. A gametest exercises bow and crossbow
+launch, water drag, a plain-arrow comparison and save/load. Client particle appearance still needs a
+live-client check.

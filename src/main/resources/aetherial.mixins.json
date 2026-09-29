@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "AbstractArrowAimAssistMixin",
+    "AbstractArrowBubblestreamMixin",
     "AbstractArrowPullbackMixin",
     "BowPullbackMixin",
     "EnchantCommandMixin",
@@ -17,6 +18,7 @@
     "LivingEntityClimberMixin",
     "PlayerSweepAttackMixin",
     "ProjectileAimAssistMixin",
+    "ProjectileBubblestreamMixin",
     "PhantomMantleGlideMixin",
     "PhantomMantleMendingMixin"
   ],

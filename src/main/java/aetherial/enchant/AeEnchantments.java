@@ -129,6 +129,9 @@ public final class AeEnchantments {
     /** Steers arrows toward the visible living target nearest the shooter's crosshair. */
     public static final ResourceKey<Enchantment> AIM_ASSIST = key("aim_assist");
 
+    /** Keeps fired arrows moving through water at their ordinary air drag. */
+    public static final ResourceKey<Enchantment> BUBBLESTREAM = key("bubblestream");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -145,6 +148,9 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> AIM_ASSIST_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/aim_assist"));
+
+    public static final TagKey<Item> BUBBLESTREAM_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/bubblestream"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -395,6 +401,14 @@ public final class AeEnchantments {
                 WEIGHT, AimAssistMath.MAX_LEVEL,
                 Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(AIM_ASSIST.identifier()));
+
+        context.register(BUBBLESTREAM, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(BUBBLESTREAM_ENCHANTABLE),
+                items.getOrThrow(BUBBLESTREAM_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(BUBBLESTREAM.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

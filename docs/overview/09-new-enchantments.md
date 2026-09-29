@@ -149,6 +149,12 @@ no post-fire outline. An arrow that disappears or a target that dies also
 ends the outline. Multiple arrows can keep their own targets outlined at once. This is a client visual;
 server gametests cover the lock and its release, but the outline itself still needs a live client check.
 
+**Bubblestream** is a single-level bow and crossbow enchantment (Cellar `502d00d8`, settled
+2026-09-29). Its arrows use normal air drag (`0.99` per tick) throughout underwater flight instead of
+vanilla's water drag (`0.6`), including when fired underwater. Vanilla's bubble particles already trace
+underwater arrows, so no separate particle effect is needed. It is altar-only and has no backlash or
+over-cap ceiling. Crossbow fireworks are unchanged.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

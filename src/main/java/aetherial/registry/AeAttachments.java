@@ -127,6 +127,13 @@ public final class AeAttachments {
                 AIM_ASSIST_LOCK_STREAM_CODEC)
             .build());
 
+    /** Fired weapon is server-only, so every viewer needs this saved flag for matching water flight and bubbles. */
+    public static final Supplier<AttachmentType<Boolean>> BUBBLESTREAM_ARROW = ATTACHMENTS.register(
+        "bubblestream_arrow", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("enabled"))
+            .sync(ByteBufCodecs.BOOL)
+            .build());
+
     private AeAttachments() {}
 
     public static void register(IEventBus modBus) {
