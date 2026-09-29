@@ -887,3 +887,20 @@ and any Phantom bond. The rate is provisional; rendered layout and live ritual b
 The open menu reuses its pedestal-position snapshot when refreshing the quote, reading offerings from those
 block entities; server commit and ritual checkpoints scan the room again. This avoids a radius scan each screen
 frame while keeping the server's material checks authoritative.
+
+## Aim Assist (2026-09-29)
+
+Cellar `f0aa0639` is built as a three-level bow and crossbow arrow enchantment. The shared target
+selector reads current player rotation, checks living entities against the visible 32-block cone, and
+scores the nearest point of each hitbox to the sight line. `Projectile.applyOnProjectileSpawned` locks
+once after vanilla has shot and added each arrow; fireworks never enter that path. Each arrow carries
+its target UUID, runtime entity id and enchantment level in `AIM_ASSIST_LOCK`. The UUID and level save;
+the id syncs to the shooter for the client outline. Vanilla arrow synced data rejects fields from a
+mixin, so the attachment is required here. `AbstractArrow.tick` turns the velocity before vanilla
+moves the arrow, while target and block impacts clear the lock. The shooter-only client checks the
+preview while aiming and the synced lock on any of its flying arrows. Outline rendering uses vanilla's
+glowing-outline path without putting a potion effect or a public glowing flag on the target.
+
+`AimAssistMathTest` checks all three cone and turn limits, speed preservation and a directly opposite
+target. Three gametests cover bow and crossbow launch, turning, cover and terrain release. Client
+appearance and multiplayer visibility still need a live-client check.

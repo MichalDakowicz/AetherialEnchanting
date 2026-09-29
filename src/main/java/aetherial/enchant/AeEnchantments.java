@@ -126,6 +126,9 @@ public final class AeEnchantments {
 
     public static final ResourceKey<Enchantment> PULLBACK = key("pullback");
 
+    /** Steers arrows toward the visible living target nearest the shooter's crosshair. */
+    public static final ResourceKey<Enchantment> AIM_ASSIST = key("aim_assist");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -139,6 +142,9 @@ public final class AeEnchantments {
     // promise while allowing modded swords and axes to participate through the ordinary item tags.
     public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/pilfer"));
+
+    public static final TagKey<Item> AIM_ASSIST_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/aim_assist"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -381,6 +387,14 @@ public final class AeEnchantments {
                 WEIGHT, PullbackPower.MAX_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(PULLBACK.identifier()));
+
+        context.register(AIM_ASSIST, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(AIM_ASSIST_ENCHANTABLE),
+                items.getOrThrow(AIM_ASSIST_ENCHANTABLE),
+                WEIGHT, AimAssistMath.MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(AIM_ASSIST.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

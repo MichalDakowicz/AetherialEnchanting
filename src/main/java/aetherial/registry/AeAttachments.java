@@ -5,9 +5,11 @@ import java.util.function.Supplier;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -15,6 +17,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
+import aetherial.enchant.AimAssistLock;
 
 /**
  * State attached to entities rather than to items or blocks.
@@ -98,6 +101,27 @@ public final class AeAttachments {
     public static final Supplier<AttachmentType<Boolean>> DOUBLE_HOOK_SECONDARY = ATTACHMENTS.register(
         "double_hook_secondary", () -> AttachmentType.builder(() -> false)
             .sync(ByteBufCodecs.BOOL)
+            .build());
+
+    private static final MapCodec<AimAssistLock> AIM_ASSIST_LOCK_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(
+            UUIDUtil.CODEC.fieldOf("target").forGetter(AimAssistLock::target),
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("level").forGetter(AimAssistLock::level)
+        ).apply(i, (target, level) -> new AimAssistLock(target, -1, level)));
+
+    private static final StreamCodec<ByteBuf, AimAssistLock> AIM_ASSIST_LOCK_STREAM_CODEC =
+        StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC, AimAssistLock::target,
+            ByteBufCodecs.VAR_INT, AimAssistLock::targetId,
+            ByteBufCodecs.VAR_INT, AimAssistLock::level,
+            AimAssistLock::new);
+
+    /** Only the shooter needs the arrow's lock to keep its target outlined until impact. */
+    public static final Supplier<AttachmentType<AimAssistLock>> AIM_ASSIST_LOCK = ATTACHMENTS.register(
+        "aim_assist_lock", () -> AttachmentType.builder(() -> AimAssistLock.EMPTY)
+            .serialize(AIM_ASSIST_LOCK_CODEC)
+            .sync((holder, to) -> holder instanceof AbstractArrow arrow && arrow.getOwner() == to,
+                AIM_ASSIST_LOCK_STREAM_CODEC)
             .build());
 
     private AeAttachments() {}

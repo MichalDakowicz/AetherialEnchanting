@@ -115,6 +115,7 @@ public final class AeGameTests {
         LongreachTests.register(event);
         ClimberTests.register(event);
         PullbackTests.register(event);
+        AimAssistTests.register(event);
         CinderlineTests.register(event);
         WranglerTests.register(event);
         DoubleHookTests.register(event);

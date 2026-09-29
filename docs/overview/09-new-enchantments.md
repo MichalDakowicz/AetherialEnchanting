@@ -114,6 +114,24 @@ Power and Punch. While the player holds a Pullback bow, a small meter appears be
 full draw is reached. It fills during the extra second, then turns white and shows **READY** at maximum speed.
 It disappears when the bow is released or use stops.
 
+**Aim Assist** is a bow and crossbow enchantment with levels I–III (Cellar `f0aa0639`, settled
+2026-09-29). While a bow is drawn or a crossbow is charging or charged, it chooses the visible living
+target nearest the shooter's crosshair within 32 blocks. Mobs and players are eligible; the shooter,
+dead entities and spectators are not. The target's hitbox, rather than only its center, determines how
+close it is to the crosshair, so aiming directly at a large mob still counts. Levels I / II / III allow
+4° / 8° / 12° off the crosshair. These are initial tuning values.
+
+Each fired **arrow** locks that target once. It curves toward the target's center by at most 2° / 4° /
+6° per tick at levels I / II / III, preserving its speed before vanilla drag and gravity. Moving the
+crosshair or encountering another mob cannot retarget an arrow. An arrow that loses its target continues
+normally. Crossbow fireworks do not home. Aim Assist adds no damage, has no backlash or over-cap
+ceiling, and is altar-only. It coexists with Pullback and vanilla bow and crossbow enchantments.
+
+Only the shooter sees the chosen target outlined during aim. The fired arrow keeps that outline on its
+locked target until it hits that target or terrain. An arrow that disappears or a target that dies also
+ends the outline. Multiple arrows can keep their own targets outlined at once. This is a client visual;
+server gametests cover the lock and its release, but the outline itself still needs a live client check.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,
