@@ -41,14 +41,14 @@ public final class AeAutoLoader {
         if (level == 0) {
             return;
         }
-        AutoLoaderState prior = weapon.get(AeDataComponents.AUTOLOADER_STATE.get());
-        int stage = prior == null ? 1 : prior.stage() + 1;
-        if (stage > level) {
-            weapon.remove(AeDataComponents.AUTOLOADER_STATE.get());
-            return;
-        }
         int ticks = AutoLoaderState.duration(CrossbowItem.getChargeDuration(weapon, shooter), level);
-        weapon.set(AeDataComponents.AUTOLOADER_STATE.get(), new AutoLoaderState(ticks, stage));
+        AutoLoaderState next = AutoLoaderState.afterShot(
+            weapon.get(AeDataComponents.AUTOLOADER_STATE.get()), level, ticks);
+        if (next == null) {
+            weapon.remove(AeDataComponents.AUTOLOADER_STATE.get());
+        } else {
+            weapon.set(AeDataComponents.AUTOLOADER_STATE.get(), next);
+        }
     }
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -68,8 +68,23 @@ public final class AeAutoLoader {
                 continue;
             }
             int level = level(player.level(), weapon);
-            if (level == 0 || CrossbowItem.isCharged(weapon)) {
+            if (level == 0) {
                 weapon.remove(AeDataComponents.AUTOLOADER_STATE.get());
+                continue;
+            }
+            if (CrossbowItem.isCharged(weapon)) {
+                // This used to clear the state from any charged crossbow, which included the tick straight after
+                // the chain's own automatic load: the stage was gone before the player fired, afterShot saw a
+                // fresh shot and queued stage one again, and every automatic shot queued another for ever at both
+                // levels. The gametests fired on the tick of the load and so never gave this line a tick to run.
+                //
+                // Only a load with time still on the countdown is cleared now. Vanilla's manual load is already
+                // cleared by the tryLoadProjectiles hook; this catches the rest. It cannot tell a load that lands
+                // while the countdown sits at zero waiting for arrows, which would take this chain's extra shot;
+                // a flag in the state would, and only a command or another mod can charge a crossbow that way.
+                if (!state.survivesCharge()) {
+                    weapon.remove(AeDataComponents.AUTOLOADER_STATE.get());
+                }
                 continue;
             }
             boolean held = weapon == player.getMainHandItem() || weapon == player.getOffhandItem();

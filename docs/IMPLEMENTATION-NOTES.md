@@ -940,7 +940,26 @@ Cellar `405f13c3`: a crossbow stack component stores automatic reload stage and 
 the chain. A server player tick advances it, with level I limited to a held crossbow and level II
 continuing in inventory. The reload uses vanilla `ProjectileWeaponItem.draw`, so arrow consumption,
 creative mode, and Multishot follow the normal crossbow rules. The component persists across saves.
-Two gametests cover stage timing, ammo use, held-only level I and inventory level II.
+Six gametests cover stage timing, ammo use, held-only level I, inventory level II, chains whose extra
+shots wait in the hand, and a manual charge racing the countdown in both orders.
+
+**Endless chains (fixed 2026-09-30).** The player tick cleared the state from any charged crossbow,
+including on the tick straight after its own automatic load. The stage was gone before the shot, so
+`afterShot` took every automatic shot for a fresh one and queued stage one again: at both levels each
+extra shot queued another for as long as arrows lasted. The first gametests fired on the tick of the
+load and so never let a player tick run over the loaded crossbow. The state now survives an automatic
+load (countdown at zero) until the shot. A charged crossbow with time still on its countdown was loaded
+some other way and still has the state cleared. Both rules, and the stage step a shot takes, live in the
+game-free `AutoLoaderState` with unit tests. Known limit: a load by a command or another mod while
+the countdown waits at zero for arrows is taken for the chain's own load.
+
+**Manual charge during a countdown.** Whichever load finishes first is the only one. An automatic load
+that lands under a manual charge makes vanilla's `onUseTick` skip its own load, because it loads only an
+uncharged crossbow; the shot then counts as the chain's extra shot. A manual charge that finishes first
+loads through `tryLoadProjectiles`, whose hook ends the chain, with the player tick's mid-countdown clear
+as a second guard behind it. The gametests step the use through a `Player` subclass that calls the
+protected `LivingEntity.updateUsingItem`, since the private `updatingUsingItem` is out of reach and a
+mock player is never ticked.
 
 ## Recall (2026-09-29)
 

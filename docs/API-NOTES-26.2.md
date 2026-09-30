@@ -961,6 +961,15 @@ Verified against Minecraft 26.2 sources: `CrossbowItem.performShooting` clears
 Multishot expansion; a mixin invoker exposes it for automatic loading. `PlayerTickEvent.Post` runs
 on the server for real players; headless `makeMockPlayer` gametest players need direct tick calls.
 
+**Manual charging.** At 26.2 the load happens in `CrossbowItem.onUseTick`, server side only, once
+`(getUseDuration - ticksRemaining) / getChargeDuration >= 1` and only while `!isCharged(stack)`;
+`releaseUsing` merely reports whether the crossbow is charged. A crossbow charged by other means under a
+held use is therefore never loaded a second time. `LivingEntity.updatingUsingItem` is private; its
+protected half `updateUsingItem(ItemStack)` posts `LivingEntityUseItemEvent.Tick` through
+`EventHooks.onItemUseTick` and then calls `onUseTick`, so a gametest `Player` subclass can step a held use.
+`releaseUsingItem` runs one more `updatingUsingItem` for a `useOnRelease` item, which a crossbow is, before
+stopping the use.
+
 # Arrow pickup and removal (Recall)
 
 Verified against Minecraft 26.2 sources: `AbstractArrow.pickup` is public and distinguishes normal
