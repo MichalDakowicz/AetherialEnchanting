@@ -23,6 +23,7 @@ import aetherial.enchant.AeFurrow;
 import aetherial.enchant.AeFragility;
 import aetherial.enchant.AeSlipperyHands;
 import aetherial.enchant.AeBurden;
+import aetherial.enchant.AeOverreach;
 import aetherial.enchant.AeHarvester;
 import aetherial.enchant.AeReplanter;
 import aetherial.integrity.AeIntegrityHandler;
@@ -83,6 +84,7 @@ public class AetherialEnchanting {
         AeFragility.register(NeoForge.EVENT_BUS);
         AeSlipperyHands.register(NeoForge.EVENT_BUS);
         AeBurden.register(NeoForge.EVENT_BUS);
+        AeOverreach.register(NeoForge.EVENT_BUS);
         AeGrindstoneHandler.register(NeoForge.EVENT_BUS);
         AeAutoLoader.register(NeoForge.EVENT_BUS);
         AeIntegrityHandler.register(NeoForge.EVENT_BUS);

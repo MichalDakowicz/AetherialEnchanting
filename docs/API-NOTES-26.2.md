@@ -1408,3 +1408,12 @@ calls `shrink(1)` and the break callback. Volatility wraps that shrink to read t
 stack loses its components, but consumes the item before dealing explosion damage. `Level.explode(Entity,
 double, double, double, float, boolean, ExplosionInteraction)` accepts a null source; `NONE` keeps blocks,
 and null source includes the holder in `ServerExplosion`'s entity query.
+
+## Successful block removal and click direction
+
+`PlayerInteractEvent.LeftClickBlock` exposes `getFace()` and START/STOP/ABORT action; retain START's face
+through delayed mining. `ServerPlayerGameMode.destroyBlock(BlockPos)` returns true even when its private
+`removeBlock(BlockPos, BlockState, boolean, ItemStack)` returns false. Hook the latter's RETURN for successful
+removal. It runs after original tool wear and before `playerDestroy` uses a saved tool copy. Extra cuts through
+`destroyBlock` post `BreakBlockEvent`, including third-party protection. `setNotifyClient(false)` on
+a test's denied break avoids trying to send through a mock player's absent connection.

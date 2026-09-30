@@ -119,6 +119,7 @@ public final class AeGameTests {
         RisenTests.register(event);
         VolatilityTests.register(event);
         BurdenTests.register(event);
+        OverreachTests.register(event);
         PullbackTests.register(event);
         AimAssistTests.register(event);
         BubblestreamTests.register(event);
