@@ -970,6 +970,24 @@ protected half `updateUsingItem(ItemStack)` posts `LivingEntityUseItemEvent.Tick
 `releaseUsingItem` runs one more `updatingUsingItem` for a `useOnRelease` item, which a crossbow is, before
 stopping the use.
 
+**Persistent-only components are synced, and the held-item swap.** Verified against the Minecraft and
+NeoForge 26.2.0.63 sources. `DataComponentType.Builder.build()` falls back to
+`ByteBufCodecs.fromCodecWithRegistries(codec)` when `networkSynchronized` was not called, and
+`DataComponentPatch.STREAM_CODEC` writes each patched component with `type.streamCodec()`. So a component
+registered with only `persistent(codec)` still reaches the client, and a server write to a held stack
+arrives as a changed stack. `ItemInHandRenderer.tick` swaps the visible item in at once when
+`shouldInstantlyReplaceVisibleItem` holds: `ItemStack.matchesIgnoringComponents(current, next,
+DataComponentType::ignoreSwapAnimation)`, or an item model that plays no swap animation. Otherwise it asks
+`ClientHooks.shouldCauseReequipAnimation(from, to, slot)`, which ends in
+`IItemExtension.shouldCauseReequipAnimation(old, new, slotChanged)`, default `oldStack != newStack`;
+`CrossbowItem` does not override it. A swap sets the hand's target height to 0 and moves it at most 0.4 a
+tick, so a stack that changes every tick keeps the item lowered. `matchesIgnoringComponents` still requires
+the same component keys on both stacks, so adding or removing a flagged component is a swap; only a changed
+value is ignored. `Builder.ignoreSwapAnimation()` sets the flag; vanilla sets it only on `damage`. The use
+itself survives the new stack: `LivingEntity.updatingUsingItem` adopts it when
+`CommonHooks.canContinueUsing(from, to)` is true, and the `IItemExtension` default is identity or
+`ItemStack.isSameItem`.
+
 # Arrow pickup and removal (Recall)
 
 Verified against Minecraft 26.2 sources: `AbstractArrow.pickup` is public and distinguishes normal

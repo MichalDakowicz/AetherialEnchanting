@@ -940,8 +940,9 @@ Cellar `405f13c3`: a crossbow stack component stores automatic reload stage and 
 the chain. A server player tick advances it, with level I limited to a held crossbow and level II
 continuing in inventory. The reload uses vanilla `ProjectileWeaponItem.draw`, so arrow consumption,
 creative mode, and Multishot follow the normal crossbow rules. The component persists across saves.
-Six gametests cover stage timing, ammo use, held-only level I, inventory level II, chains whose extra
-shots wait in the hand, and a manual charge racing the countdown in both orders.
+Seven gametests cover stage timing, ammo use, held-only level I, inventory level II, chains whose extra
+shots wait in the hand, a manual charge racing the countdown in both orders, and the held stack across a
+countdown tick.
 
 **Endless chains (fixed 2026-09-30).** The player tick cleared the state from any charged crossbow,
 including on the tick straight after its own automatic load. The stage was gone before the shot, so
@@ -960,6 +961,23 @@ loads through `tryLoadProjectiles`, whose hook ends the chain, with the player t
 as a second guard behind it. The gametests step the use through a `Player` subclass that calls the
 protected `LivingEntity.updateUsingItem`, since the private `updatingUsingItem` is out of reach and a
 mock player is never ticked.
+
+**Held crossbow re-equipping every tick (fixed 2026-09-30; the cause is read from client code, not
+seen).** The countdown rewrites `autoloader_state` on the stack every server tick. The component had no
+stream codec of its own but is synced anyway, through the builder's fallback to one derived from the
+codec, so the client received a changed held stack every tick. The hand renderer keeps a held item in
+place only when the stacks match ignoring `ignoreSwapAnimation` components, and NeoForge's default
+re-equip test is stack identity, so the crossbow would sit lowered out of view for the whole passive
+reload: the likely glitch in "autoloader glitches when player is also trying to charge the crossbow".
+The use itself carries on, because `canContinueUsing` defaults to `isSameItem`. The component now carries
+`ignoreSwapAnimation()`. A gametest asserts the renderer's own predicate across a countdown tick at both
+levels; the dip, and its absence, still need a client. The automatic load and the shot still change
+`charged_projectiles`, as vanilla's own load and shot do, so by reading they may still swap once each.
+
+Storing a deadline instead of a per-tick countdown would stop the writes altogether, and lost as the
+larger change: it would have to rebuild level I's pause while the crossbow is not held and level II's
+count only while it is in the player's inventory, both of which a game-time deadline runs straight
+through.
 
 ## Recall (2026-09-29)
 

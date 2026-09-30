@@ -7,6 +7,7 @@ import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -53,6 +54,8 @@ public final class AutoLoaderTests {
             AutoLoaderTests::automaticFinishesFirst);
         AeGameTest.register(event, "autoloader_manual_charge_mid_countdown_draws_one_arrow",
             AutoLoaderTests::manualFinishesFirst);
+        AeGameTest.register(event, "autoloader_countdown_does_not_reequip_the_held_crossbow",
+            AutoLoaderTests::countdownKeepsCrossbowEquipped);
     }
 
     private static void levelOne(GameTestHelper helper) {
@@ -237,6 +240,37 @@ public final class AutoLoaderTests {
         AutoLoaderState fresh = weapon.get(AeDataComponents.AUTOLOADER_STATE.get());
         if (fresh == null || fresh.stage() != 1 || fresh.ticksRemaining() != automatic) {
             helper.fail(Component.literal("Manually loaded shot did not start a fresh chain: " + fresh));
+        }
+        helper.succeed();
+    }
+
+    /**
+     * The countdown rewrites its component on the held stack every tick, and the client is sent every rewrite.
+     * The hand renderer keeps a held item in place only while {@code ItemStack.matchesIgnoringComponents} with
+     * {@code DataComponentType::ignoreSwapAnimation} says the new stack is the old one, so that predicate is asserted
+     * here exactly as the renderer asks it. Whether the crossbow then visibly stays put needs a client.
+     */
+    private static void countdownKeepsCrossbowEquipped(GameTestHelper helper) {
+        for (int level = 1; level <= 2; level++) {
+            Player player = shooter(helper);
+            ItemStack weapon = weapon(helper, level);
+            player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+            player.getInventory().add(new ItemStack(Items.ARROW, 1));
+            fire(helper, player, weapon);
+            advance(player, 1);
+            ItemStack before = player.getMainHandItem().copy();
+            AeAutoLoader.advance(player);
+            ItemStack after = player.getMainHandItem().copy();
+            AutoLoaderState state = after.get(AeDataComponents.AUTOLOADER_STATE.get());
+            // Without a real write this case would pass whatever the flag said.
+            if (state == null || state.ticksRemaining() == 0 || ItemStack.matches(before, after)) {
+                helper.fail(Component.literal("Autoloader " + level + " countdown did not tick mid-countdown: "
+                    + state));
+            }
+            if (!ItemStack.matchesIgnoringComponents(before, after, DataComponentType::ignoreSwapAnimation)) {
+                helper.fail(Component.literal("Autoloader " + level
+                    + " countdown tick makes the hand renderer re-equip the held crossbow"));
+            }
         }
         helper.succeed();
     }
