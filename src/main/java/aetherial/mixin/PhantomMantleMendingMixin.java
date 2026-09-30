@@ -15,6 +15,7 @@ import net.minecraft.world.item.enchantment.EnchantedItemInUse;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import aetherial.enchant.AePhantomMantle;
+import aetherial.enchant.AeFragility;
 import aetherial.registry.AeDataComponents;
 
 @Mixin(ExperienceOrb.class)
@@ -30,8 +31,8 @@ public abstract class PhantomMantleMendingMixin {
         // damaged. Use the same selection once, with the wings included, so each orb still picks one item.
         Optional<EnchantedItemInUse> selected = EnchantmentHelper.getRandomItemWith(
             EnchantmentEffectComponents.REPAIR_WITH_XP, player,
-            stack -> stack.isDamaged() || stack.has(AeDataComponents.PHANTOM_GLIDER_WEAR)
-                && AePhantomMantle.needsRepair(stack));
+            stack -> !AeFragility.has(stack) && (stack.isDamaged() || stack.has(AeDataComponents.PHANTOM_GLIDER_WEAR)
+                && AePhantomMantle.needsRepair(stack)));
         if (selected.isEmpty()) {
             result.setReturnValue(amount);
             return;

@@ -174,6 +174,20 @@ public final class AeEnchantments {
     /** Right-click with the hoe harvests every ripe crop in a square, at no cost to the hoe's durability. */
     public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
 
+    public static final ResourceKey<Enchantment> FRAGILITY = key("curse_of_fragility");
+    public static final ResourceKey<Enchantment> SLIPPERY_HANDS = key("curse_of_slippery_hands");
+    public static final ResourceKey<Enchantment> RISEN = key("curse_of_the_risen");
+    public static final ResourceKey<Enchantment> VOLATILITY = key("curse_of_volatility");
+    public static final ResourceKey<Enchantment> BURDEN = key("curse_of_burden");
+    public static final ResourceKey<Enchantment> OVERREACH = key("curse_of_overreach");
+    public static final ResourceKey<Enchantment> DUSK = key("curse_of_dusk");
+    public static final TagKey<Item> OVERREACH_ENCHANTABLE =
+        TagKey.create(Registries.ITEM, AetherialEnchanting.id("enchantable/overreach"));
+    public static final TagKey<Item> RISEN_ENCHANTABLE =
+        TagKey.create(Registries.ITEM, AetherialEnchanting.id("enchantable/risen"));
+    public static final TagKey<Enchantment> FRAGILITY_EXCLUSIVE =
+        TagKey.create(Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/fragility"));
+
     // Hoes only until Timber exists; the axe's half is a line in this tag rather than a change to the definition.
     public static final TagKey<Item> REPLANTER_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/replanter"));
@@ -253,6 +267,42 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(DUSK, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.ANY))
+            .build(DUSK.identifier()));
+
+        context.register(OVERREACH, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(OVERREACH_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.MAINHAND))
+            .build(OVERREACH.identifier()));
+
+        context.register(BURDEN, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.HAND))
+            .build(BURDEN.identifier()));
+
+        context.register(VOLATILITY, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.ANY))
+            .build(VOLATILITY.identifier()));
+
+        context.register(RISEN, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(RISEN_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.MAINHAND))
+            .build(RISEN.identifier()));
+
+        context.register(SLIPPERY_HANDS, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.HAND))
+            .build(SLIPPERY_HANDS.identifier()));
+
+        context.register(FRAGILITY, Enchantment.enchantment(Enchantment.definition(
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+                Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.ANY))
+            .exclusiveWith(context.lookup(Registries.ENCHANTMENT).getOrThrow(FRAGILITY_EXCLUSIVE))
+            .build(FRAGILITY.identifier()));
 
         // Melee only, and mainhand only. All three weapon powers read the blow that was just struck, so an
         // offhand or worn copy would have nothing to measure -- and slots is one of the two things the game

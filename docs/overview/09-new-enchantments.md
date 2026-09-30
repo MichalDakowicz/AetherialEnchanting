@@ -2,7 +2,58 @@
 
 ## 9. New enchantments
 
-Four groups, all registered normally as this mod's own entries.
+The following groups are registered normally as this mod's own entries.
+
+### Curses (settled 2026-09-30)
+
+The seven new curses are single-level, altar-only enchantments, with no over-cap ceiling or instability
+backlash. They join `#minecraft:curse`, so the grindstone preserves them and the altar's curse ritual can
+remove or transfer them.
+
+**Curse of Fragility** (Cellar `9019d2d6`) fits any durability item and prevents all durability repair:
+anvil materials and combining, crafting repair, grindstone combining, Mending, and Dusk. It is incompatible
+with Mending and Dusk. Renaming, single-input grindstone disenchantment, and integrity repair remain allowed.
+Forced Mending does not consume experience trying to repair it. Bound Phantom Mantle wings cannot be repaired
+either. Removing the curse restores repair.
+
+**Curse of Slippery Hands** (Cellar `874af33b`) fits durability items. After damage reduces the player's
+health, each cursed hand independently has a 25% chance to drop its entire stack with normal pickup delay.
+Absorbed, blocked, cancelled or rejected damage gives no roll; armor and inventory items cannot slip.
+
+**Curse of the Risen** (Cellar `c404bdea`) fits swords, axes, bows and crossbows. A melee or arrow kill has
+a 10% chance to return a villager as a zombie villager, piglin as a zombified piglin, horse as a zombie horse,
+or zombie as its own type. Other mobs, players and bosses are excluded. Each mob returns only once, with a
+saved marker on its replacement, and equipment is not copied. Arrows use their fired weapon, so swapping
+hands after shooting cannot change the curse. Echo, Arcing and unattributed environmental damage do not proc.
+
+**Curse of Volatility** (Cellar `b632cf69`) fits any durability item. Its actual durability break produces a
+power-1 explosion that hurts the holder and nearby entities, without block destruction or fire. Ordinary wear,
+Unbreaking-prevented wear, unbreakable items and the elytra's nonbreaking exhaustion do not explode. The broken
+stack is consumed before explosion damage is applied, avoiding a recursive break of the same equipped armor.
+
+**Curse of Burden** (Cellar `faad6c73`) fits any durability item. Holding one in either hand ramps a movement
+speed penalty linearly to 60% and jump-height penalty to 50% over 30 seconds, then caps both. Jump height
+uses vanilla's discrete ascent, including block factors and Jump Boost, rather than halving launch velocity.
+Swapping cursed stacks or hands keeps the buildup;
+holding two does not double it. Neither hand holding Burden resets the counter and penalty immediately.
+Worn armor alone has no effect. The counter is transient player state and the speed modifier is not saved.
+The synced speed modifier also drives jump prediction on the client.
+
+**Curse of Overreach** (Cellar `476606f3`) fits pickaxes, shovels, axes and hoes. A successful player cut has a 10%
+chance to mine one block immediately behind it, inward from the initially clicked face. The extra block uses
+normal loot, wear and protection checks; air, unbreakable blocks and denied cuts are skipped. It cannot recurse.
+If the original cut breaks the tool, there is no surviving cursed tool to take the extra block. Sneaking does
+not suppress this curse. Cuts without a player click cannot invent a direction.
+
+**Curse of Dusk** (Cellar `c8a1b020`) fits any durability item. Held or worn gear repairs one durability
+point by day and loses one by night, every second (20 ticks), first changing after one second equipped.
+Each stack has its own transient equipped-time counter; newly equipped gear cannot borrow another item's
+partial second, and unequipping resets that stack's countdown. Cadence does not depend on world age.
+Unequipped inventory gear is unaffected.
+It follows the dimension's default clock: 0–11999 is day, 12000–23999 night; weather does not change it.
+Fixed-time dimensions or dimensions without skylight/default clock are excluded. Unbreakable gear is safe.
+Night wear is exactly one point, unaffected by Unbreaking, and can break gear and trigger Volatility.
+Fragility is incompatible with Dusk and prevents repair if a command forces both onto one stack.
 
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high

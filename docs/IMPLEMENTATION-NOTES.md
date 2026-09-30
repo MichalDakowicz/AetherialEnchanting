@@ -1488,3 +1488,79 @@ six corresponding gametests failed. Restoring those rules returned the full suit
 Not tested in a live client: actual swing feel, fast-decay visuals and the sapling shield's prediction
 flicker. The gametests drive the break event and reproduce vanilla's post-event original cut, not a real
 client swing. Extra cuts do not post separate break events, retaining Vein Mining's claim-mod limitation.
+
+### Seven curses — 2026-09-30
+
+Cellar `9019d2d6`, `874af33b`, `c404bdea`, `b632cf69`, `faad6c73`, `476606f3`, and `c8a1b020` are built
+to the user's approved rules in the New enchantments spec. All seven are single-level and altar-only, join
+the vanilla curse tag, declare no ceiling, and have no instability backlash at their supported level.
+The existing inscription catalog, library, tooltip, extraction and curse-removal paths use their definitions
+and curse tag without a second special-case system.
+
+Fragility guards the common durability setter, both-input crafting and grindstone repair, anvil repair
+inputs, and the existing Mending selection. Single-input disenchantment and integrity repair remain legal.
+Bound Phantom Mantle wings cannot repair; their custom membrane anvil input is also rejected so it cannot
+charge for an unchanged output. Forced incompatible Mending preserves the XP budget. Slippery Hands runs
+after final health damage, rolls each hand independently, and uses normal toss hooks and pickup delay.
+
+Risen waits for an actual completed death, uses the melee or arrow's weapon, and spawns only the approved
+counterparts with fresh equipment. Its saved attachment prevents a second return and is copied through mob
+conversion, including drowning and curing. Volatility reads the curse at the actual item-break shrink and
+consumes the stack before dealing a power-1 explosion with no block destruction or fire; a null explosion
+source ensures the holder is included in damage.
+
+Burden uses a transient player counter and transient movement modifier, keeps cursed-item and hand swaps,
+caps after 1200 ticks, and resets with neither hand holding the curse. Overreach records START's clicked
+face and waits for actual block removal. Its one extra cut runs through the full server game-mode path,
+including break-event protection, normal drops and tool wear. Consuming the click before the extra prevents
+recursive curse procs. The original tool breaking leaves no tool for an extra cut.
+
+Dusk follows the dimension's default clock every 400 game ticks, affects equipped stacks only, ignores
+fixed-time dimensions, and uses exact night wear through the common damage application. Unbreaking does not
+roll against that clock wear; unbreakable items remain safe. Night break reaches Volatility, and forced
+Fragility prevents daytime repair. Tests restore changed game time and world clocks.
+
+Validation: server datagen in a separate invocation, then `build` and `runGameTestServer`; **536 unit tests
+and 318 required gametests pass**. Three new unit tests cover odds, weight ramp and clock boundaries; sixteen
+new gametests cover repair loopholes, health-damage/absorption scope, resurrection mappings and persistence,
+fired-weapon swaps, explosion damage/block safety, burden scope, six mining directions/protection, dusk
+dimensions/cadence and the Volatility combination. Integration checks confirm all seven reach the altar and
+curse ritual with the settled access and ceilings. Disabling each curse's relevant runtime hook caused its
+positive gametest to fail; disabling the extra membrane guard failed its regression too. All mutations were
+restored before the final passing build.
+
+Not tested in a live client: curse lookup/tooltip rendering, dropped-item pickup feel, Burden movement feel,
+resurrection and explosion visuals, or compatibility with the launcher's third-party mod pack. The tests
+exercise server behavior and game-bus events, not a rendered player session.
+
+### Curse tuning — 2026-09-30
+
+The user approved stronger Slippery Hands: 25% independently per cursed hand on health damage. Risen and
+Overreach retain their separate 10% rate. A roll immediately below 25% now drops the hand, while exactly
+25% misses; restoring the old 10% runtime rate fails the real damage/drop regression. Build and all 318
+required gametests pass after restoring the tuned hook.
+
+Overreach now supports pickaxes, shovels, axes and hoes. The runtime checks the same item tag as inscription,
+so support cannot diverge between applying the curse and mining. Actual axe/log, shovel/dirt and hoe/hay
+cuts each remove one extra block with two ordinary drops and two wear, leaving the third block intact.
+Restoring the old runtime tool gate fails the axe regression. Build and all 319 required gametests pass.
+
+Burden now ramps over 600 ticks to 60% slower movement and 50% lower jump height. The jump hook reads the
+existing synced movement modifier on both sides and applies after vanilla's block factors and Jump Boost.
+Game-free math inverts vanilla's discrete gravity/drag ascent; neither halving velocity nor simply changing
+the jump-strength attribute would deliver the requested height. Actual jump travel measures 75% height
+halfway through the ramp, 50% at the cap, 50% with Jump Boost, and normal height after putting the curse away.
+Disabling the jump hook fails that regression. Build and all 320 required gametests pass; rendered client
+prediction and movement feel still need a player check.
+
+Dusk now changes one durability point every 20 equipped ticks, beginning after the first equipped second.
+Each stack owns a transient identity-based countdown within the player attachment; unequipping or leaving
+normal day/night dimensions removes its old timing. World age no longer delays startup, newly equipped gear
+cannot borrow another stack's partial second, and held/worn items repeat without affecting inventory gear.
+Restoring the old 400-tick interval fails the cadence and equipping regressions. Exact night wear still
+bypasses Unbreaking, respects unbreakable gear, and triggers Volatility on an actual break.
+
+Final tuning validation: `build` and all **540 unit tests and 321 required gametests pass**. Four tuning
+regressions were falsified by restoring the old chance/tool gate/interval or disabling the jump hook, then
+restored before the final passing build. These checks cover server behavior; live-client feel, visuals,
+prediction and third-party mod-pack compatibility remain untested.

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.DuskCycle;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
 import aetherial.enchant.SuspendRules;
@@ -174,6 +175,18 @@ public final class AeAttachments {
         "suspend", () -> AttachmentType.builder(() -> SuspendRules.State.IDLE).build());
 
     private AeAttachments() {}
+
+    /** Transient held-time counter; death and reconnect start a new stretch of holding. */
+    public static final Supplier<AttachmentType<Integer>> BURDEN_TICKS = ATTACHMENTS.register(
+        "burden_ticks", () -> AttachmentType.builder(() -> 0).build());
+
+    /** Stack identities only live while equipped; no save, sync or death copy can revive an old countdown. */
+    public static final Supplier<AttachmentType<DuskCycle.Equipped>> DUSK_TIMING = ATTACHMENTS.register(
+        "dusk_timing", () -> AttachmentType.builder(DuskCycle.Equipped::new).build());
+
+    public static final Supplier<AttachmentType<Boolean>> RISEN_RETURNED = ATTACHMENTS.register(
+        "risen_returned", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("returned")).build());
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);

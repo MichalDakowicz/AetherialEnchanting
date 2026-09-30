@@ -69,6 +69,7 @@ public final class AePhantomMantle {
     }
 
     public static int repair(ItemStack stack, int amount) {
+        if (AeFragility.has(stack)) return 0;
         int fixed = Math.min(Math.max(0, amount), wear(stack));
         if (fixed > 0) setWear(stack, wear(stack) - fixed);
         return fixed;

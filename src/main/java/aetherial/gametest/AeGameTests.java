@@ -114,6 +114,14 @@ public final class AeGameTests {
         VisionTests.register(event);
         LongreachTests.register(event);
         ClimberTests.register(event);
+        FragilityTests.register(event);
+        SlipperyHandsTests.register(event);
+        RisenTests.register(event);
+        VolatilityTests.register(event);
+        BurdenTests.register(event);
+        OverreachTests.register(event);
+        DuskTests.register(event);
+        CurseDefinitionTests.register(event);
         PullbackTests.register(event);
         AimAssistTests.register(event);
         BubblestreamTests.register(event);

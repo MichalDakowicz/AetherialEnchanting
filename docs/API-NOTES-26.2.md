@@ -1381,3 +1381,59 @@ not every possible branch of an arbitrary custom table. Mangrove leaves have no 
 `GameTestHelper.makeMockPlayer(GameType)` overrides `gameMode()` but does not update abilities;
 `makeMockServerPlayer(GameType)` does both. Use the latter for creative tests. Equipping a main-hand axe
 replaces the selected inventory slot, so test saplings must be placed in other slots first.
+## Curse repair hooks
+
+Verified from the 26.2 merged sources while implementing Fragility:
+`ItemStack.setDamageValue(int)` delegates to the item's setter. `RepairItemRecipe.canCombine(ItemStack,
+ItemStack)` is private static and gates both matches and assembly; assembly repairs a fresh stack before
+copying curses. `GrindstoneMenu.mergeItems(ItemStack, ItemStack)` also repairs before copying the second
+input's curses. Both need input guards. `AnvilUpdateEvent` receives the vanilla output after computation;
+cancel repair inputs rather than charging for an unchanged result. `ExperienceOrb.repairPlayerItems`
+is private and returns unused XP; the existing Phantom Mantle Mending mixin owns this selection.
+
+## Actual death and weapon attribution
+
+`LivingEntity.die(DamageSource)` fires cancellable `LivingDeathEvent` before `handleKillingBlow()` sets
+protected `dead`. A RETURN mixin checks that flag and guards repeated calls before spawning Risen bodies.
+`DamageSource.getWeaponItem()` delegates to its direct entity: living entities return their main hand,
+while arrows return their fired weapon. `Mob.convertTo(EntityType, ConversionParams, EntitySpawnReason,
+ConversionParams.AfterConversion)` returns the new mob; copy the saved Risen marker there to preserve it
+across drowning and curing. `EntityType.create(Level, EntitySpawnReason.CONVERSION)` creates fresh equipment.
+
+## Durability break and explosion
+
+`ItemStack.hurtAndBreak(int, ServerLevel, LivingEntity, Consumer<Item>)` applies item hooks and Unbreaking
+before `applyDamage(int, LivingEntity, Consumer<Item>)`. The latter sets damage, checks `isBroken()`, then
+calls `shrink(1)` and the break callback. Volatility wraps that shrink to read the curse before an empty
+stack loses its components, but consumes the item before dealing explosion damage. `Level.explode(Entity,
+double, double, double, float, boolean, ExplosionInteraction)` accepts a null source; `NONE` keeps blocks,
+and null source includes the holder in `ServerExplosion`'s entity query.
+
+## Successful block removal and click direction
+
+`PlayerInteractEvent.LeftClickBlock` exposes `getFace()` and START/STOP/ABORT action; retain START's face
+through delayed mining. `ServerPlayerGameMode.destroyBlock(BlockPos)` returns true even when its private
+`removeBlock(BlockPos, BlockState, boolean, ItemStack)` returns false. Hook the latter's RETURN for successful
+removal. It runs after original tool wear and before `playerDestroy` uses a saved tool copy. Extra cuts through
+`destroyBlock` post `BreakBlockEvent`, including third-party protection. `setNotifyClient(false)` on
+a test's denied break avoids trying to send through a mock player's absent connection.
+
+## Day/night clocks and exact clock wear
+
+26.2 uses `Level.getDefaultClockTime()` and `DimensionType.defaultClock()` rather than day-time setters.
+`ServerClockManager.setTotalTicks(Holder<WorldClock>, long)` changes a clock; tests restore it alongside
+`ServerLevelData.setGameTime(long)`. `hasFixedTime()` and `hasSkyLight()` gate normal day/night dimensions.
+`Level.isBrightOutside()` depends on sky darkening and weather, so Dusk uses clock time for its day/night rule.
+An invoker for `ItemStack.applyDamage(int, LivingEntity, Consumer<Item>)` applies exactly one clock wear while
+preserving normal break callbacks and Volatility, without rolling Unbreaking again.
+
+## Burden jump height and shared prediction
+
+`LivingEntity.getJumpPower(float)` is protected and returns `JUMP_STRENGTH * multiplier * blockJumpFactor`
+plus `getJumpBoostPower()`. `jumpFromGround()` is public and calls it through the no-argument overload.
+Its return can be modified on both logical sides after potion/block factors. `getEffectiveGravity()` is
+protected double and `getAirDrag()` protected float; the latter derives vertical drag from the air-drag
+attribute. Air travel moves using the current velocity, then subtracts effective gravity and multiplies
+vertical velocity by drag. Burden inverts that discrete ascent to target height instead of velocity.
+Its transient `MOVEMENT_SPEED` modifier syncs with the ordinary player attributes, so the common jump hook
+can read the same buildup on the server and controlling client without syncing the held-time attachment.
