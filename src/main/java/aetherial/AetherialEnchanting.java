@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import aetherial.data.AeDataGeneration;
 import aetherial.enchant.AeBacklashHandler;
 import aetherial.enchant.AeSoulboundHandler;
+import aetherial.enchant.AeTimber;
 import aetherial.enchant.AeUnenchantCommand;
 import aetherial.enchant.AeUtilityHandler;
 import aetherial.enchant.AeNativePowerHandler;
@@ -60,6 +61,8 @@ public class AetherialEnchanting {
         // After the backlash handler, and that order is load-bearing rather than tidy: a swing that backlashed
         // cancels its BreakBlockEvent, and a cancelled event never reaches a listener registered later.
         AeUtilityHandler.register(NeoForge.EVENT_BUS);
+        // Also after the backlash handler, for the same reason: a slipped Timber V must fell nothing.
+        AeTimber.register(NeoForge.EVENT_BUS);
         AeSoulboundHandler.register(NeoForge.EVENT_BUS);
 
         // Section 9's own powers, on the same bus and for the same reason. Separate from the backlash

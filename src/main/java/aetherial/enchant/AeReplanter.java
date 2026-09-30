@@ -13,6 +13,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -26,11 +27,11 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 /**
  * Replanter: a hoe that puts a grown crop back where it broke it.
  *
- * <p>Cellar {@code 39e23b12}. Only the hoe's half is built. The axe's half, replanting a felled tree, was tied by
- * the user to Timber (Cellar {@code 26f83fce}, not built), and it will find the sapling by what the tree's leaves
- * drop, with mangrove the exception because its propagule grows on the leaves instead of falling from them.
- * Nothing here is shaped around that yet, on purpose: a tree has no {@code age}, and forcing one class to
- * hold both would have meant guessing the second half.
+ * <p>Cellar {@code 39e23b12}. On a hoe it plants a broken crop back, which is this class. On an axe it plants a
+ * sapling where a tree stood, and that half is {@link #plantSapling}, called by Timber after it fells a tree:
+ * the user tied it to Timber (Cellar {@code 26f83fce}), so an axe that breaks one log at a time replants
+ * nothing. A tree has no {@code age} to test for maturity and no drops to take a seed from, so the two halves
+ * share the seed rule and the shield and little else.
  *
  * <h2>The seed is paid for, and the drops are asked first</h2>
  *
@@ -86,8 +87,8 @@ public final class AeReplanter {
     /** Which block, in which dimension. A position alone would shield the same coordinates in the Nether. */
     private record Spot(ResourceKey<Level> dimension, long pos) {}
 
-    /** Who may not break it, and the game time the shield ends. */
-    private record Shield(UUID player, long until) {}
+    /** Who may not break it, what stands there, and the game time the shield ends. */
+    private record Shield(UUID player, long until, Block block) {}
 
     /**
      * The seedlings currently shielded. Static because the listeners are, and small because entries end after a
@@ -132,13 +133,44 @@ public final class AeReplanter {
         }
 
         level.setBlock(pos, seedling, Block.UPDATE_ALL);
-        shield(level, pos, player);
+        shield(level, pos, player, seedling.getBlock());
     }
 
-    private static void shield(ServerLevel level, BlockPos pos, Player player) {
+    /**
+     * Plants a sapling where a tree stood, paying for it from the player's inventory.
+     *
+     * <p>Called by Timber a moment after it fells a tree, for an axe that also carries Replanter (Cellar
+     * {@code 39e23b12}, the tree half). The seed comes from the inventory alone: a log drops no sapling, so the
+     * drops-first rule that serves crops has nothing to look at here, and the leaves that do drop saplings decay
+     * later, into the world, where nothing is collecting them. The rule is otherwise the crops': no sapling
+     * carried, nothing planted; sneaking is checked by the caller; the planted sapling is shielded from the
+     * player who planted it, because a held attack button breaks a sapling as readily as a seedling.
+     *
+     * @return whether a sapling was planted
+     */
+    public static boolean plantSapling(ServerLevel level, Player player, BlockPos pos, Item sapling) {
+        if (!(sapling instanceof BlockItem blockItem)) {
+            return false;
+        }
+        BlockState state = blockItem.getBlock().defaultBlockState();
+        // The base log has been broken by now; anything else standing there is not ours to replace. And a
+        // sapling that could not stand where the tree did -- a trunk on a platform -- would pop straight off.
+        if (!level.isLoaded(pos) || !player.mayInteract(level, pos) || player.gameMode() == null
+                || player.blockActionRestricted(level, pos, player.gameMode())
+                || !level.getBlockState(pos).isAir() || !state.canSurvive(level, pos)
+                || !takeSeed(List.of(), player, sapling)) {
+            return false;
+        }
+        level.setBlock(pos, state, Block.UPDATE_ALL);
+        shield(level, pos, player, state.getBlock());
+        return true;
+    }
+
+    private static void shield(ServerLevel level, BlockPos pos, Player player, Block planted) {
         long now = level.getGameTime();
         SHIELDS.values().removeIf(shield -> shield.until() <= now);
-        SHIELDS.put(new Spot(level.dimension(), pos.asLong()), new Shield(player.getUUID(), now + GRACE_TICKS));
+        SHIELDS.put(new Spot(level.dimension(), pos.asLong()),
+            new Shield(player.getUUID(), now + GRACE_TICKS, planted));
     }
 
     /**
@@ -163,10 +195,11 @@ public final class AeReplanter {
             return;
         }
 
-        // The block must still be the young crop that was planted: if something else stands there now the
-        // shield is stale and the break is nothing to do with it.
+        // The block must still be what was planted, and still young: if something else stands there now the
+        // shield is stale and the break is nothing to do with it, and a crop that has somehow grown is a crop
+        // like any other.
         BlockState state = event.getState();
-        if (shield.player().equals(event.getPlayer().getUUID()) && FarmCrops.isCrop(state)
+        if (shield.player().equals(event.getPlayer().getUUID()) && state.is(shield.block())
                 && !FarmCrops.isMature(state)) {
             event.setCanceled(true);
             event.setNotifyClient(true);

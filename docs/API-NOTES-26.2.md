@@ -1355,3 +1355,29 @@ impossible for a rule the client cannot know. `event.getLevel()` is a `LevelAcce
 is the server check and gives `dimension()`. `ServerStoppedEvent` (in `event.server`) is the hook for clearing
 static state. Two `makeMockPlayer` players have different UUIDs. `GameTestHelper.runAfterDelay(ticks, Runnable)`
 runs the body that many ticks later inside the same test's time limit.
+
+# Tree felling, leaf decay and sapling lookup (Timber)
+
+Verified against the cached Minecraft 26.2 / NeoForge-patched sources while completing Cellar `26f83fce`.
+`ServerPlayerGameMode.destroyBlock(BlockPos)` posts the break event before reading the held stack again,
+copying it for drops and calling `ItemStack.mineBlock(Level, BlockState, BlockPos, Player)`. Extra cuts inside
+that event must reserve the final durability point for the original cut; otherwise vanilla rereads an empty
+hand. Creative's `Player.preventsBlockDrops()` branch skips both mining wear and `playerDestroy`.
+`BlockState.onDestroyedByPlayer(...)` returns whether removal succeeded, after which vanilla calls
+`Block.destroy(LevelAccessor, BlockPos, BlockState)` even when the tool cannot harvest drops.
+
+`LeavesBlock` exposes `PERSISTENT` and `DISTANCE` properties. A leaf randomly ticks only when nonpersistent
+and distance seven, and its random tick drops ordinary resources with no tool before removing it. Calling
+`BlockState.randomTick(ServerLevel, BlockPos, RandomSource)` after scheduled distance updates accelerates
+decay while preserving neighbouring log support and ignoring Silk Touch on the axe.
+
+`LootTable.getRandomItems(LootParams, RandomSource)` permits an explicit random source, and block loot
+accepts `ORIGIN`, `BLOCK_STATE` and `TOOL`. `LegacyRandomSource.next(int bits)` feeds its integer, boolean,
+float and double draws; overriding it with zero reveals vanilla's sapling chance branch without retrying
+random drops. Its Gaussian sampler needs a separate override to avoid looping on a constant source.
+The loot origin should be the actual leaf position for custom location conditions. This samples one branch,
+not every possible branch of an arbitrary custom table. Mangrove leaves have no propagule drop branch.
+
+`GameTestHelper.makeMockPlayer(GameType)` overrides `gameMode()` but does not update abilities;
+`makeMockServerPlayer(GameType)` does both. Use the latter for creative tests. Equipping a main-hand axe
+replaces the selected inventory slot, so test saplings must be placed in other slots first.
