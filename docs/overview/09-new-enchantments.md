@@ -2,7 +2,7 @@
 
 ## 9. New enchantments
 
-Four groups, all registered normally as this mod's own entries.
+The following groups are registered normally as this mod's own entries.
 
 ### Curses (settled 2026-09-30)
 

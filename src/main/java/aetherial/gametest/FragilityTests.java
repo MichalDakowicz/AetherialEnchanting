@@ -30,6 +30,7 @@ public final class FragilityTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "fragility_blocks_repair_preserves_integrity_and_curse", FragilityTests::repair);
         AeGameTest.register(event, "fragility_blocks_workstation_and_crafting_loopholes", FragilityTests::workstations);
+        AeGameTest.register(event, "fragility_rejects_paid_phantom_membrane_repair", FragilityTests::wings);
     }
 
     private static ItemStack cursed(GameTestHelper helper) {
@@ -110,5 +111,21 @@ public final class FragilityTests {
 
     private static void check(GameTestHelper helper, boolean condition, String message) {
         if (!condition) helper.fail(Component.literal(message));
+    }
+
+    private static void wings(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        ItemStack chestplate = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        aetherial.enchant.AePhantomMantle.bind(chestplate, 100);
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        chestplate.enchant(registry.getOrThrow(AeEnchantments.PHANTOM_MANTLE), 1);
+        chestplate.enchant(registry.getOrThrow(AeEnchantments.FRAGILITY), 1);
+        AnvilMenu anvil = new AnvilMenu(4, player.getInventory());
+        anvil.getSlot(0).set(chestplate);
+        anvil.getSlot(1).set(new ItemStack(Items.PHANTOM_MEMBRANE));
+        check(helper, anvil.getSlot(2).getItem().isEmpty(), "Fragile wings offered a paid unchanged repair");
+        check(helper, aetherial.enchant.AePhantomMantle.repair(chestplate, 50) == 0
+            && aetherial.enchant.AePhantomMantle.wear(chestplate) == 100, "Fragile bonded wings repaired");
+        helper.succeed();
     }
 }

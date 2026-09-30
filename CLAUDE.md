@@ -26,6 +26,7 @@ The project has moved well beyond the base mod layer. Major systems recorded as 
 - Over-cap levels, curated ceilings for vanilla enchantments, item support widenings, and selected coexistence pairs.
 - The integrity pool and action-specific backlash, including Thorns suppression.
 - Four backlash-native enchantments: Siphon, Echo, Arcing, and Stasis; plus Grounding as a stabilizer.
+- Seven single-level altar-only curses: Fragility, Slippery Hands, the Risen, Volatility, Burden, Overreach, and Dusk.
 - Ordinary and risky over-cap extraction, curse removal, and the Unbreaking seal that preserves wear and owed Mending.
 - Altar room surveys and menus, shelf-backed library storage, and the essence pool and display.
 

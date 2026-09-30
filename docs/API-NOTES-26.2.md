@@ -1381,7 +1381,7 @@ not every possible branch of an arbitrary custom table. Mangrove leaves have no 
 `GameTestHelper.makeMockPlayer(GameType)` overrides `gameMode()` but does not update abilities;
 `makeMockServerPlayer(GameType)` does both. Use the latter for creative tests. Equipping a main-hand axe
 replaces the selected inventory slot, so test saplings must be placed in other slots first.
-# Curse repair hooks
+## Curse repair hooks
 
 Verified from the 26.2 merged sources while implementing Fragility:
 `ItemStack.setDamageValue(int)` delegates to the item's setter. `RepairItemRecipe.canCombine(ItemStack,
