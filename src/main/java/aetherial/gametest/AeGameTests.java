@@ -117,6 +117,7 @@ public final class AeGameTests {
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
         RisenTests.register(event);
+        VolatilityTests.register(event);
         PullbackTests.register(event);
         AimAssistTests.register(event);
         BubblestreamTests.register(event);

@@ -26,6 +26,11 @@ or zombie as its own type. Other mobs, players and bosses are excluded. Each mob
 saved marker on its replacement, and equipment is not copied. Arrows use their fired weapon, so swapping
 hands after shooting cannot change the curse. Echo, Arcing and unattributed environmental damage do not proc.
 
+**Curse of Volatility** (Cellar `b632cf69`) fits any durability item. Its actual durability break produces a
+power-1 explosion that hurts the holder and nearby entities, without block destruction or fire. Ordinary wear,
+Unbreaking-prevented wear, unbreakable items and the elytra's nonbreaking exhaustion do not explode. The broken
+stack is consumed before explosion damage is applied, avoiding a recursive break of the same equipped armor.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.

@@ -1399,3 +1399,12 @@ protected `dead`. A RETURN mixin checks that flag and guards repeated calls befo
 while arrows return their fired weapon. `Mob.convertTo(EntityType, ConversionParams, EntitySpawnReason,
 ConversionParams.AfterConversion)` returns the new mob; copy the saved Risen marker there to preserve it
 across drowning and curing. `EntityType.create(Level, EntitySpawnReason.CONVERSION)` creates fresh equipment.
+
+## Durability break and explosion
+
+`ItemStack.hurtAndBreak(int, ServerLevel, LivingEntity, Consumer<Item>)` applies item hooks and Unbreaking
+before `applyDamage(int, LivingEntity, Consumer<Item>)`. The latter sets damage, checks `isBroken()`, then
+calls `shrink(1)` and the break callback. Volatility wraps that shrink to read the curse before an empty
+stack loses its components, but consumes the item before dealing explosion damage. `Level.explode(Entity,
+double, double, double, float, boolean, ExplosionInteraction)` accepts a null source; `NONE` keeps blocks,
+and null source includes the holder in `ServerExplosion`'s entity query.
