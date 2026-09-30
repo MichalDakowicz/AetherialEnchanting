@@ -1642,3 +1642,19 @@ five-second midair boundary and actual landing followed by immediate Rocketeer t
 Restoring a permanent activation lockout failed both; removing collision cleanup failed the landing
 case; shortening the cooldown to four seconds failed the midair case. All mutations were restored.
 Live-client prediction, input feel and multiplayer movement still require the player's retest.
+
+## Airborn hover exit resumes flight (2026-09-30)
+
+The user requested normal flight when hover stops. Hover release and expiry now clear the hover
+state and attempt ordinary gliding on both logical sides, including the accepted-move exit path.
+The current chest item must still provide usable wings and the player must remain eligible for
+airborne movement; vanilla glide eligibility makes the final decision. No jump or rocket is required.
+The existing five-second recharge is preserved. Plain chestplates, removed or exhausted wings,
+landing and excluded movement states do not grant flight.
+
+Build, 544 unit tests and all 341 required gametests passed. New cases cover release on elytra and
+Phantom Mantle, expiry with crouch held, and exhausted/removed wings; existing cases now check plain
+chestplates and collision landing cannot start gliding. Disabling resume failed both positive cases.
+Bypassing wing eligibility failed the unusable-wing case and plain-chestplate regression. Production
+code was restored before the final checks. Client transition feel and multiplayer prediction remain
+untested in a rendered session.

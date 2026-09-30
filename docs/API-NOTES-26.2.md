@@ -1504,3 +1504,14 @@ that flag before the next travel call, so a HEAD-only landing reset misses a rea
 travel's RETURN and accepted `ServerGamePacketListenerImpl.handleMovePlayer` results instead.
 `ServerLevelData.setGameTime(long)` permits deterministic duration/cooldown boundaries in synchronous
 gametests; restore the original game time in `finally` so other cases retain their own clock.
+
+## Returning from hover to gliding
+
+`Player.tryToStartFallFlying()` is public boolean; it calls `startFallFlying()` only when not already
+gliding, `canGlide()` succeeds and the player is not in water. NeoForge's `LivingEntity.canGlide(boolean)`
+uses the entity's `GLIDING_FLIGHT` attribute on NeoForge connections and rejects grounded, mounted or
+levitating players. Equipment updates refresh during `LivingEntity.tick()`; checking the current stack
+with public static `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` also rejects removed or spent
+wings before an equipment-attribute refresh. Phantom Mantle's existing eligibility mixin uses its
+separate wing-wear pool. Normal player ticking in gametests refreshes elytra attributes before testing
+the same glide-start method used for common client/server hover exit.

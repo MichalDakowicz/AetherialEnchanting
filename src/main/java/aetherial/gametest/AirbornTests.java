@@ -30,6 +30,9 @@ public final class AirbornTests {
         AeGameTest.register(event, "airborn_backlash_denies_hover_and_spends_integrity", AirbornTests::backlash);
         AeGameTest.register(event, "airborn_hover_recharges_in_midair_after_five_seconds", AirbornTests::recharge);
         AeGameTest.register(event, "airborn_hover_works_after_landing_and_immediate_takeoff_when_recharged", AirbornTests::landing);
+        AeGameTest.register(event, "airborn_hover_release_resumes_elytra_and_mantle_gliding", AirbornTests::releaseGlide);
+        AeGameTest.register(event, "airborn_hover_expiry_resumes_gliding_with_crouch_held", AirbornTests::expiryGlide);
+        AeGameTest.register(event, "airborn_hover_exit_requires_usable_wings", AirbornTests::unusableWings);
     }
 
     private static Player wearer(GameTestHelper helper, int level) {
@@ -71,6 +74,7 @@ public final class AirbornTests {
             "Hover failed to brake, steer, or retain fall distance");
         player.setShiftKeyDown(false);
         player.travel(Vec3.ZERO);
+        check(helper, !player.isFallFlying(), "Plain chestplate started gliding when hover ended");
         player.setShiftKeyDown(true);
         player.travel(Vec3.ZERO);
         check(helper, !AeAirborn.hovering(player), "Releasing crouch recharged an airborne hover");
@@ -148,7 +152,7 @@ public final class AirbornTests {
             player.setPos(player.getX(), floor.getY() + 1.05, player.getZ());
             player.setDeltaMovement(0, -0.2, 0);
             player.travel(Vec3.ZERO);
-            check(helper, player.onGround() && player.getData(AeAttachments.AIRBORN).until() == 0,
+            check(helper, player.onGround() && !player.isFallFlying() && player.getData(AeAttachments.AIRBORN).until() == 0,
                 "Collision landing did not end hover and start its cooldown");
             player.setShiftKeyDown(false);
             player.travel(Vec3.ZERO);
@@ -162,6 +166,85 @@ public final class AirbornTests {
             data.setGameTime(previousTime);
             helper.getLevel().removeBlock(floor, false);
         }
+        helper.succeed();
+    }
+
+    private static Player wingedWearer(GameTestHelper helper, boolean mantle) {
+        Player player = wearer(helper, 2);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        if (mantle) {
+            chest.enchant(registry.getOrThrow(AeEnchantments.PHANTOM_MANTLE), 1);
+            AePhantomMantle.bind(chest, 0);
+        } else {
+            chest = new ItemStack(Items.ELYTRA);
+            chest.enchant(registry.getOrThrow(AeEnchantments.AIRBORN), 2);
+            player.setItemSlot(EquipmentSlot.CHEST, chest);
+        }
+        // Equipment attributes refresh during a normal tick; keep the subsequent flight test in open air.
+        Vec3 position = player.position();
+        player.tick();
+        player.setPos(position);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.setOnGround(false);
+        player.startFallFlying();
+        player.setShiftKeyDown(true);
+        player.travel(Vec3.ZERO);
+        check(helper, AeAirborn.hovering(player) && !player.isFallFlying(), "Glide did not transition into hover");
+        return player;
+    }
+
+    private static void releaseGlide(GameTestHelper helper) {
+        for (boolean mantle : new boolean[]{false, true}) {
+            Player player = wingedWearer(helper, mantle);
+            player.setShiftKeyDown(false);
+            // Exercise both common travel and the exit check used by accepted server move packets.
+            if (mantle) AeAirborn.afterTravel(player);
+            else player.travel(Vec3.ZERO);
+            check(helper, player.isFallFlying() && !AeAirborn.hovering(player)
+                && player.getData(AeAttachments.AIRBORN).readyAt() == player.level().getGameTime() + AirbornRules.COOLDOWN_TICKS,
+                "Releasing hover did not resume gliding and start recharge");
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, player.isFallFlying() && !AeAirborn.hovering(player), "Cooldown crouch stopped resumed glide");
+        }
+        helper.succeed();
+    }
+
+    private static void expiryGlide(GameTestHelper helper) {
+        ServerLevelData data = (ServerLevelData) helper.getLevel().getLevelData();
+        long previousTime = helper.getLevel().getGameTime();
+        try {
+            Player elytra = wingedWearer(helper, false);
+            Player mantle = wingedWearer(helper, true);
+            data.setGameTime(previousTime + 40);
+            for (Player player : new Player[]{elytra, mantle}) {
+                player.travel(Vec3.ZERO);
+                check(helper, player.isShiftKeyDown() && player.isFallFlying() && !AeAirborn.hovering(player)
+                    && player.getData(AeAttachments.AIRBORN).readyAt() == previousTime + 140,
+                    "Hover expiry did not resume gliding with crouch still held");
+            }
+        } finally {
+            data.setGameTime(previousTime);
+        }
+        helper.succeed();
+    }
+
+    private static void unusableWings(GameTestHelper helper) {
+        for (boolean mantle : new boolean[]{false, true}) {
+            Player player = wingedWearer(helper, mantle);
+            ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+            if (mantle) AePhantomMantle.setWear(chest, AePhantomMantle.MAX_DAMAGE - 1);
+            else chest.setDamageValue(chest.getMaxDamage() - 1);
+            player.setShiftKeyDown(false);
+            player.travel(Vec3.ZERO);
+            check(helper, !player.isFallFlying() && !AeAirborn.hovering(player), "Unusable wings resumed gliding");
+        }
+        Player removed = wingedWearer(helper, false);
+        removed.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        removed.setShiftKeyDown(false);
+        AeAirborn.afterTravel(removed);
+        check(helper, !removed.isFallFlying(), "Removed wings resumed gliding");
         helper.succeed();
     }
 

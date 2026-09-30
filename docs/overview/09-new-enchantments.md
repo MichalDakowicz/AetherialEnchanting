@@ -26,7 +26,9 @@ airborne mining penalty; underwater penalties remain. Its ceiling is IV. Over-ca
 allow a fresh crouch press in midair to brake into a lightly steerable hover for 2 / 4 / 6 seconds.
 Crouch must stay held. Hover recharges five seconds after it ends, including expiry, releasing crouch,
 landing, gear removal, fluids or climbing. It can be activated again in midair with a fresh crouch press
-after that cooldown; landing cannot bypass the wait. Hover stops gliding and leaves fall damage intact.
+after that cooldown; landing cannot bypass the wait. Hover stops gliding and retains fall distance.
+Ending hover in midair resumes ordinary gliding when worn elytra or Phantom Mantle wings remain usable;
+no jump or rocket is needed. Landing or losing flight eligibility does not start gliding.
 Creative flight, riding, fluids, climbables and levitation exclude it. Activation rolls ordinary
 over-cap backlash against the chest item: a failure consumes the activation and integrity, and falling
 continues. A failed activation starts the same five-second cooldown immediately. Level I's mining benefit

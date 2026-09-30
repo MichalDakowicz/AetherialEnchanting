@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,7 +37,7 @@ public final class AeAirborn {
         }
         // A timestamp needs syncing only on transitions. A tick counter would send twenty packets a second
         // and could still disagree with prediction; the server's failed activation must reach the client.
-        if (!next.equals(previous)) player.setData(AeAttachments.AIRBORN, next);
+        applyState(player, previous, next);
         if (next.hovering(now)) {
             player.stopFallFlying();
             Vec3 motion = player.getDeltaMovement();
@@ -57,7 +58,19 @@ public final class AeAirborn {
         if (state == null || state.until() == 0) return;
         AirbornRules.State next = AirbornRules.step(state, level(player), player.level().getGameTime(),
             player.onGround(), eligible(player), player.isShiftKeyDown());
-        if (!next.equals(state)) player.setData(AeAttachments.AIRBORN, next);
+        applyState(player, state, next);
+    }
+
+    private static void applyState(Player player, AirbornRules.State previous, AirbornRules.State next) {
+        if (next.equals(previous)) return;
+        player.setData(AeAttachments.AIRBORN, next);
+        // Hover clears the gliding flag, so release or expiry otherwise strands a winged player in a fall.
+        // Clear hover first: the Rocketeer jump hook correctly refuses glide starts while hover is active.
+        // Check the current stack as well as vanilla eligibility, because equipment attributes can lag a swap.
+        if (previous.until() > 0 && next.until() == 0 && eligible(player)
+                && LivingEntity.canGlideUsing(player.getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
+            player.tryToStartFallFlying();
+        }
     }
 
     private static boolean eligible(Player player) {
