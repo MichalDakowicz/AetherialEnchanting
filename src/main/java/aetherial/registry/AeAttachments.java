@@ -175,6 +175,10 @@ public final class AeAttachments {
 
     private AeAttachments() {}
 
+    public static final Supplier<AttachmentType<Boolean>> RISEN_RETURNED = ATTACHMENTS.register(
+        "risen_returned", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("returned")).build());
+
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
     }

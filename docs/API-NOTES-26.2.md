@@ -1390,3 +1390,12 @@ copying curses. `GrindstoneMenu.mergeItems(ItemStack, ItemStack)` also repairs b
 input's curses. Both need input guards. `AnvilUpdateEvent` receives the vanilla output after computation;
 cancel repair inputs rather than charging for an unchanged result. `ExperienceOrb.repairPlayerItems`
 is private and returns unused XP; the existing Phantom Mantle Mending mixin owns this selection.
+
+## Actual death and weapon attribution
+
+`LivingEntity.die(DamageSource)` fires cancellable `LivingDeathEvent` before `handleKillingBlow()` sets
+protected `dead`. A RETURN mixin checks that flag and guards repeated calls before spawning Risen bodies.
+`DamageSource.getWeaponItem()` delegates to its direct entity: living entities return their main hand,
+while arrows return their fired weapon. `Mob.convertTo(EntityType, ConversionParams, EntitySpawnReason,
+ConversionParams.AfterConversion)` returns the new mob; copy the saved Risen marker there to preserve it
+across drowning and curing. `EntityType.create(Level, EntitySpawnReason.CONVERSION)` creates fresh equipment.

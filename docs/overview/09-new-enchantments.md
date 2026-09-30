@@ -20,6 +20,12 @@ either. Removing the curse restores repair.
 health, each cursed hand independently has a 10% chance to drop its entire stack with normal pickup delay.
 Absorbed, blocked, cancelled or rejected damage gives no roll; armor and inventory items cannot slip.
 
+**Curse of the Risen** (Cellar `c404bdea`) fits swords, axes, bows and crossbows. A melee or arrow kill has
+a 10% chance to return a villager as a zombie villager, piglin as a zombified piglin, horse as a zombie horse,
+or zombie as its own type. Other mobs, players and bosses are excluded. Each mob returns only once, with a
+saved marker on its replacement, and equipment is not copied. Arrows use their fired weapon, so swapping
+hands after shooting cannot change the curse. Echo, Arcing and unattributed environmental damage do not proc.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.
