@@ -20,23 +20,25 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-import aetherial.AeColours;
 import aetherial.AetherialEnchanting;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AePearlshot;
+import aetherial.enchant.LandmarkDashes;
 import aetherial.enchant.LandmarkPath;
 import aetherial.enchant.LandmarkPrediction;
 import aetherial.enchant.PullbackPower;
 
 /**
- * Landmark's preview, drawn for the shooter alone: a line along the path {@link LandmarkPrediction} says the shot
- * being aimed would fly, and a small outline marker at the point it would first strike, where the line ends.
+ * Landmark's preview, drawn for the shooter alone: a dashed line along the path {@link LandmarkPrediction} says the
+ * shot being aimed would fly, and a small dashed box marking the point it would first strike, where the line ends.
+ *
+ * <p><b>Dashed, and dashed in the world.</b> Seen from the eye it leaves beside, the arc lies in a plane through the
+ * eye and projects to a straight line however it curves; a solid line read as exactly that. Dashes of one length in
+ * blocks shrink with distance and give the line back its depth — {@link LandmarkDashes} has the full reasoning.
  *
  * <p><b>Worked out again every frame, and stored nowhere.</b> The prediction runs in the level's render-state
  * extraction and lives only in that frame's state, which the game wipes before the next one. So the line and the
@@ -71,11 +73,39 @@ public final class LandmarkPreview {
     private static final double PATH_START_DISTANCE = 2.0;
 
     /**
-     * A half-block cube centred on the impact point. Centred rather than resting on the surface because the
-     * prediction knows the point and not which face it is on; half of the cube stands proud of whatever was struck,
-     * wall, floor or mob, which is enough to find it at a distance. Built once, since it never changes.
+     * The path's dash and the gap after it, in blocks along the path. Provisional tuning, chosen before anyone has
+     * looked at them in a client (2026-09-30).
+     *
+     * <p>The intent, unchecked until someone looks: a dash long enough that the nearest ones, two blocks out, read as
+     * dashes and not as a dotted line, and a gap short enough against it that the whole still reads as one line and not
+     * as scattered marks. Farther out, distance and the path's recession from the eye shrink both on screen until the
+     * pattern closes up, and that shrinking is the depth cue the dashes exist for. Measured in the world because a
+     * screen-constant pattern would carry no depth at all.
      */
-    private static final VoxelShape MARKER_SHAPE = Shapes.box(-0.25, -0.25, -0.25, 0.25, 0.25, 0.25);
+    private static final double PATH_DASH = 0.5;
+    private static final double PATH_GAP = 0.3;
+
+    /**
+     * Half the side of the marker, a half-block cube centred on the impact point. Centred rather than resting on the
+     * surface because the prediction knows the point and not which face it is on; half of the cube stands proud of
+     * whatever was struck, wall, floor or mob, which is enough to find it at a distance.
+     */
+    private static final double MARKER_HALF_SIZE = 0.25;
+
+    /**
+     * Three dashes an edge: on a half-block edge, dashes and gaps of a tenth of a block each, every corner solid.
+     * Provisional, like the path's pattern. Counted per edge rather than cut with the path's own dash, because the
+     * path's half-block dash would draw a half-block edge whole; see {@link LandmarkDashes#cubeEdges}.
+     */
+    private static final int MARKER_DASHES_PER_EDGE = 3;
+
+    /**
+     * Opaque white, for the line and the marker alike, as the user asked (2026-09-30) when the line was made dashed;
+     * it replaces the mod's violet, which both wore before. Kept here rather than in {@code AeColours}, which holds
+     * the mod's own palette: white is not the mod's colour, only this preview's. Written with its alpha, because the
+     * lines render type blends by it, and a colour written without one would be drawn fully transparent.
+     */
+    private static final int COLOUR = 0xFFFFFFFF;
 
     /** {@code BowItem.releaseUsing} fires nothing below this power, which a draw reaches on its third tick. */
     private static final float MINIMUM_BOW_POWER = 0.1F;
@@ -136,9 +166,8 @@ public final class LandmarkPreview {
         Vec3 camera = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack pose = event.getPoseStack();
         // The block outline's line width, so the line and the marker read as the same kind of line at any window
-        // size, and the mod's own violet, so neither can be mistaken for vanilla's black selection box beside them.
+        // size. White and dashed, they cannot be mistaken for vanilla's solid black selection box beside them.
         float width = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
-        int colour = AeColours.opaque(AeColours.AETHERIAL);
         LandmarkPath path = event.getLevelRenderState().getRenderData(PATH);
         if (path != null) {
             // Submitted before the marker's translation, because the collector keeps a copy of the pose as it stands
@@ -146,50 +175,70 @@ public final class LandmarkPreview {
             // camera-relative one at a time as they are written. The lambda holds the path itself, which nothing
             // touches again once extraction has handed it over.
             event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.lines(),
-                (last, buffer) -> drawPath(last, buffer, path, camera, colour, width));
+                (last, buffer) -> drawPath(last, buffer, path, camera, width));
         }
         pose.pushPose();
         pose.translate(impact.x - camera.x, impact.y - camera.y, impact.z - camera.z);
-        event.getSubmitNodeCollector().submitShapeOutline(pose, MARKER_SHAPE, RenderTypes.lines(), colour, width,
-            false);
+        // Custom lines like the path's, where this was a submitShapeOutline of the cube before the marker was dashed:
+        // a shape outline draws a shape's edges whole and has no way to leave gaps in them. The translation is
+        // copied with the pose at this call, as for the path, so the cube is written about the origin.
+        event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.lines(),
+            (last, buffer) -> LandmarkDashes.cubeEdges(MARKER_HALF_SIZE, MARKER_DASHES_PER_EDGE,
+                (fromX, fromY, fromZ, toX, toY, toZ) -> line(last, buffer, fromX, fromY, fromZ, toX, toY, toZ,
+                    width)));
         pose.popPose();
     }
 
     /**
-     * Writes the path as line segments, vertex for vertex as {@code ShapeOutlineFeatureRenderer} writes an outline's
-     * edges, so the line is the same kind of line as the marker at its end.
+     * Writes the path's dashes, each piece of each dash as one line segment, cut by {@link LandmarkDashes#along} from
+     * the start of the trimmed line so that the near dashes hold still while the player aims.
      *
      * <p>Custom geometry rather than {@code submitShapeOutline}, because a shape outline can only draw the edges of
-     * boxes and a flight path is a curve. {@code RenderTypes.lines()} draws <i>pairs</i> of vertices — its topology
-     * is separate lines, not a strip — so every segment writes both of its ends, and each vertex needs all four of
-     * the format's elements or {@code BufferBuilder} throws: the colour, the width, and a normal that is the
-     * segment's unit direction, which is what the lines shader widens the line across on screen.
-     *
-     * <p>A segment of no length is skipped: it has no direction to widen across, and normalising it would write NaN
-     * into the normal. No flight is known to produce one — a tick either moves the whole velocity or stops at a hit
-     * found along it, and even a ray starting inside a solid block is struck a thousandth of the way along — but an
-     * impact found exactly at the start of a tick's ray would, and the guard is one comparison.
+     * boxes and a flight path is a curve. The dashes are cut here, inside the callback, rather than during
+     * extraction, because the sink can then write each piece straight into the vertex buffer: cut earlier, they would
+     * have to be kept in something between the two events, allocated anew every frame for a path that can run to
+     * hundreds of dashes.
      */
     private static void drawPath(PoseStack.Pose pose, VertexConsumer buffer, LandmarkPath path, Vec3 camera,
-                                 int colour, float width) {
-        for (int i = 1; i < path.size(); i++) {
-            double stepX = path.x(i) - path.x(i - 1);
-            double stepY = path.y(i) - path.y(i - 1);
-            double stepZ = path.z(i) - path.z(i - 1);
-            double length = Math.sqrt(stepX * stepX + stepY * stepY + stepZ * stepZ);
-            if (length == 0.0) {
-                continue;
-            }
-            float normalX = (float)(stepX / length);
-            float normalY = (float)(stepY / length);
-            float normalZ = (float)(stepZ / length);
-            buffer.addVertex(pose, (float)(path.x(i - 1) - camera.x), (float)(path.y(i - 1) - camera.y),
-                    (float)(path.z(i - 1) - camera.z))
-                .setColor(colour).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
-            buffer.addVertex(pose, (float)(path.x(i) - camera.x), (float)(path.y(i) - camera.y),
-                    (float)(path.z(i) - camera.z))
-                .setColor(colour).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
+                                 float width) {
+        double cameraX = camera.x;
+        double cameraY = camera.y;
+        double cameraZ = camera.z;
+        LandmarkDashes.along(path, PATH_DASH, PATH_GAP, (fromX, fromY, fromZ, toX, toY, toZ) ->
+            line(pose, buffer, fromX - cameraX, fromY - cameraY, fromZ - cameraZ, toX - cameraX, toY - cameraY,
+                toZ - cameraZ, width));
+    }
+
+    /**
+     * Writes one straight piece of a dash, vertex for vertex as {@code ShapeOutlineFeatureRenderer} writes an
+     * outline's edges, so the dashes of the path and of the marker are the same kind of line.
+     *
+     * <p>{@code RenderTypes.lines()} draws <i>pairs</i> of vertices — its topology is separate lines, not a strip — so
+     * every piece writes both of its ends, and each vertex needs all four of the format's elements or
+     * {@code BufferBuilder} throws: the colour, the width, and a normal that is the piece's unit direction, which is
+     * what the lines shader widens the line across on screen.
+     *
+     * <p>A piece of no length is skipped: it has no direction to widen across, and normalising it would write NaN into
+     * the normal. {@link LandmarkDashes} never cuts a piece of no length along the path, but a dash ending a rounding
+     * error past one of the path's points leaves a sliver whose two ends can land on one position once made
+     * camera-relative, and the guard is one comparison.
+     */
+    private static void line(PoseStack.Pose pose, VertexConsumer buffer, double fromX, double fromY, double fromZ,
+                             double toX, double toY, double toZ, float width) {
+        double stepX = toX - fromX;
+        double stepY = toY - fromY;
+        double stepZ = toZ - fromZ;
+        double length = Math.sqrt(stepX * stepX + stepY * stepY + stepZ * stepZ);
+        if (length == 0.0) {
+            return;
         }
+        float normalX = (float)(stepX / length);
+        float normalY = (float)(stepY / length);
+        float normalZ = (float)(stepZ / length);
+        buffer.addVertex(pose, (float)fromX, (float)fromY, (float)fromZ)
+            .setColor(COLOUR).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
+        buffer.addVertex(pose, (float)toX, (float)toY, (float)toZ)
+            .setColor(COLOUR).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
     }
 
     /**

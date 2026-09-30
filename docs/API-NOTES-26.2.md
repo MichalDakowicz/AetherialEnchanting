@@ -1145,6 +1145,16 @@ float)` and `setNormal(PoseStack.Pose, float, float, float)` are defaults that t
 whose squared length is under `1.0E-7`, and when `from + 0.001 * (to - from)` lies in a full voxel it returns a hit
 *there*, not at `from`.
 
+**Phase order of custom lines against shape outlines (verified 2026-09-30, for the dashed marker).**
+`FeatureRenderDispatcher.renderAllFeatures` runs `executeSolid`, `executeTranslucent`,
+`executeTranslucentAfterTerrain`, `executeAlwaysOnTop`. `executeTranslucent` walks every order's
+`SubmitNodeCollection` running `shadows`, `translucentModels`, `seeThroughNameTags`, `nameTags`, `texts` and then
+`translucentCustomGeometry`; then walks them all again for `shapeOutlines` and `gizmos`; then again for
+`translucentBlocksAndItems`, `breakingOverlay` and `waterMask`. So lines moved from `submitShapeOutline(...,
+afterTerrain false)` to `submitCustomGeometry(..., RenderTypes.lines(), ...)` still draw in the same pass, just before
+the shape outlines rather than among them. `ShapeOutlineFeatureRenderer` has no dash or gap support: it writes every
+edge `VoxelShape.forAllEdges` yields, whole.
+
 # Bow slow fall (Suspend)
 
 Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then exercised by

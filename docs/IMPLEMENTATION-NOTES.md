@@ -1044,7 +1044,7 @@ damage and speed, budget exhaustion, and real block and mob collisions.
 ## Landmark (2026-09-29)
 
 Cellar `b2c25abf`: `LandmarkPreview` predicts the impact in `ExtractLevelRenderStateEvent` and draws a
-half-block outline in `SubmitCustomGeometryEvent`. The point lives only in that frame's render state,
+half-block marker in `SubmitCustomGeometryEvent`. The point lives only in that frame's render state,
 which the game clears every frame, so the marker follows the crosshair and the draw and is gone on the
 frame after the shot; nothing is stored or sent. The bow marker appears once the draw would fire (power
 0.1, the third tick) and uses the whole held ticks with Pullback's multiplier, pearls included. A
@@ -1064,7 +1064,37 @@ state under its own `ContextKey`, set only when there is an impact, so everythin
 impact, unloaded chunks, the cost guard, fireworks, F1, a screen) hides the line too. It is drawn with
 `submitCustomGeometry(pose, RenderTypes.lines(), …)`, written vertex for vertex as `ShapeOutlineFeatureRenderer`
 writes an outline — two vertices a segment, each with the colour, the segment's unit direction as its normal
-and the block outline's width — in the marker's violet; a zero-length segment is skipped.
+and the block outline's width — in the marker's violet at first (see below for white and dashes); a zero-length
+segment is skipped.
+
+White dashes (2026-09-30, the user's "make the line and landing point white and dashed so it looks more curved
+right now it appears like a straight line"): in first person the arc lies in a vertical plane that passes almost
+through the eye — the shot leaves 0.1 under it along the crosshair — and a curve in a plane through the eye always
+projects to a straight line on screen, so the solid line could never look curved from there. Dashes of a constant
+length *in world space* supply the missing depth cue — near dashes long on screen, far ones short, the gaps closing
+with distance — so the line reads as receding and falling. Screen-constant dashes would carry no depth and were never
+an option. The game-free `LandmarkDashes.along(path, dash, gap, sink)` cuts the trimmed path by arc length: dash `k`
+covers `[k(dash + gap), k(dash + gap) + dash]` (bounds from the index, so rounding does not accumulate), the phase is
+anchored at the trimmed line's first point (the 2-block start) so the near dashes hold still while aiming instead of
+crawling, a dash crossing a tick boundary is handed over as one piece per segment meeting exactly on the point, and a
+dash still running at the end is cut exactly on the impact. A path ending inside a gap ends with the dash before it,
+up to one gap (0.3) short of the impact — a consequence of anchoring at the start, which was preferred to anchoring
+at the impact because the whole pattern would then crawl along the line with every twitch of the aim. Zero-length
+segments are passed over without breaking the pattern and no piece of no length is handed over; the renderer keeps
+its zero-length guard for slivers that round to one point once camera-relative. The pieces are streamed into a sink
+from inside the `submitCustomGeometry` callback and written straight into the vertex buffer, so nothing is allocated
+per dash or per vertex. The dash and gap — `PATH_DASH` 0.5 and `PATH_GAP` 0.3 blocks — are provisional tuning.
+
+The marker is now twelve dashed edges drawn as custom `RenderTypes.lines()` geometry in the same translated pose,
+replacing `submitShapeOutline` (which draws a shape's edges whole and cannot leave gaps). `LandmarkDashes.cubeEdges(
+half, dashesPerEdge, sink)` divides each edge into `2n - 1` equal parts and draws every other one, so each edge starts
+and ends on a dash and every corner is solid by construction; `MARKER_HALF_SIZE` 0.25 with `MARKER_DASHES_PER_EDGE` 3
+gives three dashes of 0.1 with two gaps of 0.1 (provisional). Cutting the edges with the path's own dash and gap was
+rejected: a 0.5 dash would draw a 0.5 edge whole, and a dash and gap that do not divide the edge leave a corner open.
+Both line and marker are opaque white (`0xFFFFFFFF`, a preview-local constant rather than an `AeColours` entry, since
+white is not the mod's palette) at the block outline's width. Moving the marker from `shapeOutlines` to
+`translucentCustomGeometry` changes only its order against other outlines and gizmos, not against terrain: both
+phases run in the same `executeTranslucent` pass, custom geometry immediately first.
 
 `LandmarkPrediction` builds the launch as vanilla does — spawn at eye less `0.1F`, bows through
 `shootFromRotation` with the shooter's known movement, crossbows and the crossbow pearl along
@@ -1105,9 +1135,23 @@ shifting it up 0.05 (all six fail at tick 1, 0.050 apart), and ending the path 0
 tolerance (all six fail the exact-end check alone). `LandmarkPathTest` pins the trim — the clipped first segment,
 a slanted crossing on a later segment, dropped short ticks, a crossing exactly on a point, no line inside 2
 blocks, the kept descent of a lob and growth past 1200 points; replacing the clip with dropping the crossing
-segment fails four of its eight cases. The rendered marker and line — colour, size, line width, where the line
-starts in first and third person, how it reads underwater, and that both vanish on release — still need a
-live-client check.
+segment fails four of its eight cases.
+
+`LandmarkDashesTest` (12 cases) pins the dashes: a straight line starting with a dash and repeating dash and gap; a
+dash bending round a corner as two pieces sharing the corner exactly, positioned by length along the path; a dash
+cut exactly on the last point of a world-coordinate path; a path ending in a gap; the total drawn on a 60-tick arc
+matching the pattern along its length, with no empty or over-long piece; a zero-length segment passed over; a dash
+ending exactly on a point adding nothing to the next segment; empty, single-point and all-coincident paths; no gap
+drawing the path whole; rejected dash and gap lengths; the marker's 36 dashes (three an edge, on the edges,
+axis-aligned, 3.6 in total) with exactly three dashes meeting on each of the eight corners; and one dash an edge
+drawing the edges whole. Falsified 2026-09-30: interpolating the last piece's end instead of taking the point fails
+the exact-end case alone (its coordinates were chosen because interpolation misses there by an ulp in z; the first
+set tried happened to round exactly and did not catch it); starting the pattern with a gap fails seven cases;
+restarting the pattern at every tick fails five; cutting each cube edge as dash-then-gap pairs, leaving the far
+corner open, fails both cube cases; and handing over pieces of no length fails the dash-ending-on-a-point case. The
+Landmark gametests are unchanged and pass, since the path data is unchanged. The rendered marker and line —
+colour, size, line width, how the dashes read and whether the arc now looks curved, where the line starts in first
+and third person, how it reads underwater, and that both vanish on release — still need a live-client check.
 
 ## Suspend (2026-09-29)
 

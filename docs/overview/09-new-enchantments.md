@@ -188,12 +188,20 @@ It is altar-only, with no backlash or over-cap ceiling.
 
 **Landmark** is a single-level bow and crossbow enchantment (Cellar `b2c25abf`). It is an aiming
 preview: while a bow is drawn far enough to fire (from its third tick of draw), or a crossbow is
-charging or holding a charged load, a small outline marks the first block or entity the shot would
-strike, and a solid line in the same violet and line width runs along the predicted flight path —
-the projectile's position at each tick, joined — ending exactly at the marker. The line starts 2
-blocks (straight-line) from the launch point, so it does not lie across the crosshair in first
-person; the segment crossing that distance is clipped there rather than dropped, and a shot striking
-within those 2 blocks shows the marker alone. The line and marker follow the crosshair, move as the
+charging or holding a charged load, a small dashed white box marks the first block or entity the
+shot would strike, and a dashed white line in the block outline's width runs along the predicted
+flight path — the projectile's position at each tick, joined — to the marker. The line is dashed
+because in first person the arc lies in a vertical plane through the eye, so on screen it always
+projects to a straight line; dashes of a fixed length in the world (provisionally 0.5 blocks with
+0.3-block gaps, measured along the path) shrink and close up with distance, which gives the line
+its depth back and lets it read as curving away. The pattern starts with a dash where the line
+starts, so the near dashes hold still while aiming; a dash crossing a tick boundary bends with the
+path, a dash still running at the impact is cut there, and a path ending in a gap stops at the dash
+before it. The marker is a half-block cube whose twelve edges are each three dashes with two gaps,
+a tenth of a block each, so every corner stays solid. The line starts 2 blocks (straight-line) from
+the launch point, so it does not lie across the crosshair in first person; the segment crossing that
+distance is clipped there rather than dropped, and a shot striking within those 2 blocks shows the
+marker alone. The line and marker follow the crosshair, move as the
 bow draws and through Pullback's overdraw, and disappear as soon as the shot is fired; nothing marks
 where a shot actually landed. The path follows the projectile until impact or until it falls below
 the bottom of the world, with no fixed range, including shots that arc above the build limit.
