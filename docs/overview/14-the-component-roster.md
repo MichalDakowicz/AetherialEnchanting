@@ -56,6 +56,15 @@ more than four types without a fixed field limit.
 
 These graphics remain provisional; their code generator and offline previews live in the repository.
 
+### Block crafting costs — revised 2026-09-30
+
+Block recipes use smooth basalt instead of polished deepslate. The altar carries the largest increase: four
+diamonds alongside an enchanting table, one amethyst block, two smooth basalt and one calcite. Other blocks
+gain smaller material costs; the wooden shelf uses five books and the Brazier includes its netherrack fire bed.
+Pedestals still craft in pairs. Current per-craft ingredients are recorded in
+[the recipe/support plan](../RECIPE-AND-SUPPORT-TEXTURE-PLAN.md), with exact crafting patterns in the recipe JSONs.
+The guide's Crafting chapter follows these costs. Balance remains provisional.
+
 ### Conditional component — the Magician's Desk
 
 | Block | Qualification | Contribution |

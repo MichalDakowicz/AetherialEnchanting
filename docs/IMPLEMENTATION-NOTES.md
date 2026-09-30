@@ -396,6 +396,16 @@ the former flight origin above the rim. These verify stock snapshots, reservatio
 coordinates. They do not verify rendered pixels or client packet delivery. The packaged jar was checked for
 complete block/item resource chains, all four facing variants and current native textures without duplicates.
 
+The client's later screenshots exposed the vertical crystal seam being cropped onto support tops: a purple
+stripe on pedestal feet and a split obelisk collar. Dedicated stone-only base textures now cover those steps;
+the intentional crystal column/pad/core remain. Model geometry and collision shapes did not change. The same
+follow-up raises block crafting costs modestly, especially the altar (four diamonds plus an enchanting table,
+an amethyst block and geode supports), replaces polished deepslate with smooth basalt, and updates the guide's
+static crafting list. Exact revised ingredients are in `docs/RECIPE-AND-SUPPORT-TEXTURE-PLAN.md`.
+Build and all 487 unit tests passed; headless server recipe loading had no parse errors and all 233 gametests
+passed. Support assets regenerate deterministically and match the jar; the corrected client appearance is
+still unverified.
+
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
 components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the

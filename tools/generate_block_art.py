@@ -96,6 +96,9 @@ def pedestal():
                         "ccbaabcc", "ccbaabcc", "gggggggg", "cccccccc"], "calcite", True)
     pattern("pedestal_top", ["cccccccc", "cggggggc", "cgbbbbgc", "cgbaabgc",
                             "cgbaabgc", "cgbbbbgc", "cggggggc", "cccccccc"], "calcite", True)
+    # A vertical crystal seam cannot double as a horizontal foot: its cropped center becomes a purple stripe.
+    pattern("pedestal_base", ["cccccccc", "gggggggg", "cbbbbbbc", "cbbbbbbc",
+                             "cbbbbbbc", "cbbbbbbc", "gggggggg", "cccccccc"], "calcite", True)
 
 
 def brazier():
@@ -115,6 +118,9 @@ def ward():
                               "bcb..bcb", "bccaaccb", "bccaaccb", "bbbbbbbb"], "smooth_basalt", True)
     pattern("warding_obelisk_top", ["bbbbbbbb", "bccccccb", "bcaaaacb", "bcaaaacb",
                                   "bcaaaacb", "bcaaaacb", "bccccccb", "bbbbbbbb"], "smooth_basalt", True)
+    # The neck and steps previously sampled the front's interrupted crystal seam, splitting their top faces.
+    pattern("warding_obelisk_base", ["bbbbbbbb", "bccccccb", "bcbbbbcb", "bcbbbbcb",
+                                   "bcbbbbcb", "bcbbbbcb", "bccccccb", "bbbbbbbb"], "smooth_basalt", True)
 
 
 def cabinets():
@@ -270,7 +276,7 @@ def models():
     ]
     materials = {
         "aetherial_altar": "altar_support", "unbinding_stone": "unbinding_stone",
-        "pedestal": "pedestal", "brazier": "brazier", "warding_obelisk": "warding_obelisk",
+        "pedestal": "pedestal_base", "brazier": "brazier", "warding_obelisk": "warding_obelisk_base",
         "ritual_storage": "ritual_storage_side",
     }
     for name in BLOCKS:

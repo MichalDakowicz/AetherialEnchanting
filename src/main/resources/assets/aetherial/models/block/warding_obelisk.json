@@ -4,7 +4,7 @@
     "side": "aetherial:block/warding_obelisk",
     "top": "aetherial:block/warding_obelisk_top",
     "particle": "aetherial:block/warding_obelisk",
-    "stone": "aetherial:block/warding_obelisk"
+    "stone": "aetherial:block/warding_obelisk_base"
   },
   "elements": [
     {

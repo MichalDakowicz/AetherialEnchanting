@@ -1,10 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [" A ", "ADA", " O "],
+  "pattern": ["CAC", "ADA", "BOB"],
   "key": {
+    "C": "minecraft:calcite",
     "A": "minecraft:amethyst_shard",
     "D": "minecraft:diamond",
+    "B": "minecraft:smooth_basalt",
     "O": "minecraft:obsidian"
   },
   "result": {"id": "aetherial:warding_obelisk", "count": 1}

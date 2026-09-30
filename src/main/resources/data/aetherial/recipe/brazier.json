@@ -1,11 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["C C", "CFC", " S "],
+  "pattern": ["CNC", "CFC", "BSB"],
   "key": {
     "C": "minecraft:copper_ingot",
+    "N": "minecraft:netherrack",
     "F": "minecraft:campfire",
-    "S": "minecraft:stone_bricks"
+    "B": "minecraft:smooth_basalt",
+    "S": "minecraft:calcite"
   },
   "result": {"id": "aetherial:brazier", "count": 1}
 }

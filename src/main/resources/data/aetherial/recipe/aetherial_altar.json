@@ -1,12 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["OAO", "DED", "OAO"],
+  "pattern": ["DAD", "BEB", "DCD"],
   "key": {
-    "O": "minecraft:obsidian",
-    "A": "minecraft:amethyst_shard",
     "D": "minecraft:diamond",
-    "E": "minecraft:enchanting_table"
+    "A": "minecraft:amethyst_block",
+    "B": "minecraft:smooth_basalt",
+    "E": "minecraft:enchanting_table",
+    "C": "minecraft:calcite"
   },
   "result": {"id": "aetherial:aetherial_altar", "count": 1}
 }

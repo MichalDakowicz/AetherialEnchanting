@@ -63,3 +63,8 @@ shapes, and confirm floating items clear the altar/pedestal surfaces. Insert one
 remove types again, and check drawer direction, sprite size, totals and automation updates. Trigger a transfer
 to watch offerings emerge through the hole. Inspect inventory models and held guidebook/Tome sprites too.
 Final materials, geometry, animation and client lighting remain provisional.
+
+Pedestal feet and the obelisk's stepped supports/collar use dedicated stone-only `*_base` textures. They cannot
+reuse the vertical crystal-inlay faces: cropped UVs previously painted an amethyst stripe across pedestal
+feet and split the obelisk's horizontal cap into mismatched halves. Intentional crystal pads and cores retain
+their own textures; the model geometry and physical shapes are unchanged.
