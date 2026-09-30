@@ -1299,3 +1299,59 @@ Verified against `neoforge-26.2.0.63-sources.jar` (`GrindstoneEvent`, `CommonHoo
 - `EnchantmentHelper.getEnchantmentsForCrafting` is the vanilla-consistent read: `getComponentType` picks
   `STORED_ENCHANTMENTS` for `Items.ENCHANTED_BOOK` and `ENCHANTMENTS` otherwise. `ItemStack.enchant` writes through
   the same choice, and `updateEnchantments` returns empty and writes nothing if the item lacks the component.
+
+# Hoe use and the item-use event (Furrow)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `UseItemOnBlockEvent` has three phases,
+`ITEM_BEFORE_BLOCK`, `BLOCK` and `ITEM_AFTER_BLOCK`, and no post phase. It is posted from inside
+`ItemStack.useOn` and `onItemUseFirst` before the item's own code runs, so cancelling with
+`cancelWithResult(result)` replaces the item's use and the result is what the caller sees. On the server
+`ItemStack.useOn` then calls `CommonHooks.onPlaceItemIntoWorld`, which captures block snapshots and posts the
+placement events protection mods cancel, so `Item.useOn` called directly skips them. Calling `ItemStack.useOn`
+from a listener posts the event again and needs a re-entry guard.
+
+`HoeItem.useOn` returns `PASS` with no side effect when `getToolModifiedState(ctx, HOE_TILL, false)` is null; on
+a success it plays the sound and, server side, changes the block and calls `hurtAndBreak(1, player, hand)`.
+`InteractionResult` is sealed (`Success`, `Fail`, `Pass`, `TryEmptyHandInteraction`) and only `Success`
+`consumesAction()`. `ItemStack.hurtAndBreak(int, LivingEntity, InteractionHand)` empties the stack when the
+last point goes. `Entity.mayInteract(ServerLevel, BlockPos)` is overridden by `ServerPlayer` to add spawn
+protection and the world border through `ServerLevel.mayInteract`. `ItemTags.HOES` exists. A plain
+`makeMockPlayer` has `mayBuild` true, so `ItemStack.useOn` on it takes the ordinary path.
+
+# Crop drops and replanting (Replanter)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `BlockDropsEvent` documents no promise about
+the block: it "will either have already been removed from the world, or will be removed after the event
+terminates". `ServerPlayerGameMode.destroyBlock` calls `removeBlock` (through `onDestroyedByPlayer`) before
+`Block.playerDestroy`, which is what fires the event, so a player breaking a block sees it already gone.
+`getDrops()` is a mutable `List<ItemEntity>`; an entity's stack can be replaced with `ItemEntity.setItem`.
+`Block.asItem()` is the item that places a crop (wheat seeds, carrot, potato, beetroot seeds, nether wart, cocoa
+beans, sweet berries). Crops keep an `age` property: 0-7 for wheat, carrots and potatoes, 0-3 for beetroots,
+nether wart and sweet berries, 0-2 for cocoa; `CropBlock.isMaxAge` covers only `CropBlock` subclasses. Cocoa's
+`canSurvive` reads the block at `pos.relative(FACING)` and needs a jungle log there. `Inventory.INVENTORY_SIZE`
+is the 36 main slots and `Inventory.SLOT_OFFHAND` the offhand index.
+
+# Right-click order and swing source (Harvester)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `ServerPlayerGameMode.useItemOn` runs the
+item's `onItemUseFirst` (event phase `ITEM_BEFORE_BLOCK`), then the block's `useItemOn` and, on
+`TryEmptyHandInteraction`, its `useWithoutItem`, then the item's `useOn` (event phase `ITEM_AFTER_BLOCK`). Any
+result that `consumesAction()` from an earlier step ends the interaction, so a block that handles the click in
+`useWithoutItem` (a sweet berry bush picking berries) is never seen by the last phase. `InteractionResult.SUCCESS`
+swings from the client's prediction; `SUCCESS_SERVER` has `SwingSource.SERVER` and makes
+`ServerGamePacketListenerImpl` call `player.swing(hand, true)`; `CONSUME` does not swing.
+`ServerPlayerGameMode.destroyBlock` is `playerWillDestroy`, then `removeBlock` (which calls `onDestroyedByPlayer`
+and `Block.destroy`), then `playerDestroy`; `Player.preventsBlockDrops()` (creative's `instabuild`) skips the
+drops. `Player.blockActionRestricted(Level, BlockPos, GameType)` and the nullable abstract `Player.gameMode()`
+carry adventure and spectator rules. `ItemStack.onItemUseFirst(UseOnContext)` is public.
+
+# Cancelling a player's block break (Replanter shield)
+
+Verified against the NeoForge 26.2.0.63 sources. `BreakBlockEvent(Level, BlockPos, BlockState, Player)` fires on
+**both** the client and the server, and is cancellable. A cancel made only on the server leaves the client's
+prediction standing unless `event.setNotifyClient(true)` is set, which makes the server send a
+`ClientboundBlockUpdatePacket`; NeoForge's own advice is to run the handler on both sides instead, which is
+impossible for a rule the client cannot know. `event.getLevel()` is a `LevelAccessor`, so `instanceof ServerLevel`
+is the server check and gives `dimension()`. `ServerStoppedEvent` (in `event.server`) is the hook for clearing
+static state. Two `makeMockPlayer` players have different UUIDs. `GameTestHelper.runAfterDelay(ticks, Runnable)`
+runs the body that many ticks later inside the same test's time limit.

@@ -259,6 +259,47 @@ entities use vanilla's pull path on each bobber. The chance is fixed when the ro
 altar-only, has no backlash or over-cap ceiling, and coexists with Cinderline, Wrangler, Lure, and Luck of
 the Sea.
 
+**Furrow** is a hoe enchantment with levels I–III (Cellar `18c015e0`, settled 2026-09-30). Tilling a block
+tills a flat square on that block's layer: **2x2 / 3x3 / 4x4** at levels I / II / III. The 3x3 is centred on the
+clicked block. The even squares have no middle, so they lean toward the half of the clicked block the
+crosshair is over: a 2x2 is the clicked block plus the three toward that corner, and a 4x4 has the clicked
+block in its middle four. **Wear is one durability per block actually tilled**, so a neighbour vanilla
+refuses (stone, a block over the dirt) costs nothing, and a hoe with little life left tills the blocks nearest
+the click before it breaks. Each block is tilled by the hoe's own use, so coarse dirt, rooted dirt, paths and
+the air-above rule behave as they do by hand, and other mods' placement protection still applies. **Sneaking
+tills one block.** Furrow is altar-only and has no backlash or over-cap ceiling. It replaced an earlier
+3x3 / 5x5 / 9x9 line on the Cellar entry once the per-block wear made 81 durability for a click untenable.
+
+**Harvester** is a hoe enchantment with levels I–III (Cellar `e2f80c91`, settled 2026-09-30). **Right-click**
+a crop, or the soil under one, with the hoe and every fully grown crop in a square centred on it is broken as
+the player would break it, so Fortune applies: **3x3 / 5x5 / 9x9** at levels I / II / III. The jump from 5x5
+to 9x9 is intended; the user was asked whether it was a slip for 7x7. Breaking a crop by hand stays vanilla.
+**The hoe takes no durability**, however many crops it takes. Unripe crops are left standing, and sneaking
+does nothing. It composes with Replanter without either knowing the other: the crops are dropped through the
+ordinary drops path, so a hoe carrying both plants each one back, each paying its own seed, and the crops
+nearest the click are replanted first when the seeds run short. A creative player gets the removal without the
+drops, as by hand. A ripe sweet berry bush is taken whole rather than picked; without Replanter it is gone.
+Harvester is altar-only and has no backlash or over-cap ceiling. It does not fire the break event, which claim
+mods cancel and the backlash machinery rolls on, so a protection mod that only listens there does not see the
+extra crops; spawn protection, the world border and adventure-mode rules are still respected per column.
+
+**Replanter** is a single-level hoe enchantment (Cellar `39e23b12`, settled 2026-09-30). Breaking a **fully
+grown** crop with the hoe plants it again at its youngest age, on the spot it grew. The seed is paid for: one
+is taken from the crop's own drops, and only if those hold none, one from the player's inventory; with neither,
+nothing is planted. An unripe crop is never replanted, so a field can still be cleared with the hoe that farms it,
+and **sneaking breaks a crop without replanting it**. The seedling it plants is **shielded from the player who
+planted it for one second** (20 ticks, provisional), so a held attack button does not break the crop it just
+paid a seed for; other players, other blocks and grown crops are never shielded. It reads a crop's maturity as the top of its `age`
+property and its seed as the item that places it, so it needs no table: wheat, carrots, potatoes, beetroots,
+nether wart, cocoa (which returns on the same log face) and sweet berries ship in `aetherial:farm_crops`, and
+a datapack adds another mod's crop there. Replanter is altar-only, with no backlash or over-cap ceiling.
+
+**Replanter's tree half is not built.** The user tied it to Timber (Cellar `26f83fce`, itself not built):
+felling a tree with an axe carrying both would plant a sapling at the base. The sapling is to be found by what the
+tree's leaves drop, with mangrove the exception, since its propagule grows on the leaves instead of dropping
+from them. Until then Replanter supports hoes only; adding axes is one line in
+`aetherial:enchantable/replanter`.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

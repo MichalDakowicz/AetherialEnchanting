@@ -159,6 +159,19 @@ public final class AeEnchantments {
     /** Gives a successful fishing catch a chance to roll its loot table a second time. */
     public static final ResourceKey<Enchantment> DOUBLE_HOOK = key("double_hook");
 
+    /** Tills a square around the block a hoe is used on, at one point of wear per block tilled. */
+    public static final ResourceKey<Enchantment> FURROW = key("furrow");
+
+    /** Plants a grown crop again where the hoe broke it, paying one seed from its drops or the inventory. */
+    public static final ResourceKey<Enchantment> REPLANTER = key("replanter");
+
+    /** Right-click with the hoe harvests every ripe crop in a square, at no cost to the hoe's durability. */
+    public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
+
+    // Hoes only until Timber exists; the axe's half is a line in this tag rather than a change to the definition.
+    public static final TagKey<Item> REPLANTER_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/replanter"));
+
     // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
     // promise while allowing modded swords and axes to participate through the ordinary item tags.
     public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
@@ -510,6 +523,28 @@ public final class AeEnchantments {
                 WEIGHT, DoubleHookChance.MAX_LEVEL,
                 Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(DOUBLE_HOOK.identifier()));
+
+        context.register(FURROW, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HOES),
+                WEIGHT, FurrowArea.MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(FURROW.identifier()));
+
+        context.register(REPLANTER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(REPLANTER_ENCHANTABLE),
+                items.getOrThrow(REPLANTER_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(REPLANTER.identifier()));
+
+        context.register(HARVESTER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HOES),
+                WEIGHT, HarvestArea.MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(HARVESTER.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

@@ -1340,3 +1340,102 @@ expected about 102.5, awarded 41); the curse case is an identity case and passes
 Not tested, needing a live client: that the orbs look right and that the amount feels right — the grindstone
 screen shows no figure, so this is only visible in the experience bar. The payout is unchanged for a bonded
 Phantom Mantle chestplate because `AePhantomMantleWorkstations` cancels the event first.
+
+## Furrow (2026-09-30)
+
+Cellar `18c015e0`. `AeFurrow` listens to `UseItemOnBlockEvent` at `ITEM_AFTER_BLOCK`, server side, for a
+sneak-free hoe carrying the enchantment. It cannot run after vanilla's `useOn` because the event is posted
+before it, so it tills the clicked block itself through `ItemStack.useOn`, widens only if that succeeded, and
+cancels the event with that result so vanilla does not till the clicked block a second time. A refused click
+cancels with the refusal and changes nothing. Every neighbour also goes through `ItemStack.useOn` from the top
+face, which gives it vanilla's tilling rules, the tool-modification event, sound, one point of wear, and
+NeoForge's block-snapshot placement event that protection mods cancel. That call re-posts the event, so a
+static `tilling` guard stops each neighbour from starting a square of its own; it is cleared in a `finally`.
+Neighbours are skipped when unloaded or refused by `Entity.mayInteract` (spawn protection, world border).
+
+`FurrowArea` is the game-free square: side is level plus one, clamped at level III, with the clicked cell first
+and the rest nearest-first (distance, then x, then z). The even squares lean by two booleans read from the hit
+location's sign against the block centre. `FurrowAreaTest` (9 cases) pins the sides, the clamp, each lean, and
+the ordering. Eight gametests in `FurrowTests` drive `ItemStack.useOn` over a 7x7 plate of dirt: 3x3 with nine
+wear, the 2x2 lean, 4x4 sixteen, wear only for blocks tilled, a two-point hoe breaking after the click and its
+nearest neighbour, no enchantment, sneaking, and a refused click. Falsified by disabling the guard: the cases
+overflowed the stack in `AeFurrow.onUseItemOnBlock`.
+
+Altar-only and no backlash, so it ships no `enchantment_backlash` entry and no ceiling. `AeEnchantmentLevels`
+is the new shared level lookup for the farming enchantments; the three older private copies were left alone.
+
+Not tested, needing a live client: the feel of the lean under a real crosshair, and the tilling sound. The
+expectation, from reading `HoeItem`, is that the acting player hears one sound for the clicked block, because
+vanilla's server-side `playSound` excludes them and only their own client predicts it, while other players hear
+one per block; that is inferred from the source, not heard.
+
+## Replanter (2026-09-30)
+
+Cellar `39e23b12`. `AeReplanter` listens to `BlockDropsEvent` for a player breaking a mature `aetherial:farm_crops`
+block with a Replanter hoe. It requires the position to be air already, because `ServerPlayerGameMode.destroyBlock`
+removes the block (`removeBlock`) before `playerDestroy` drops anything, and planting into a block that is about to
+be removed would be undone. It takes the seed from the drops list in place, then from the main inventory and
+offhand, and plants `FarmCrops.seedling(broken)`: the broken state with only its age reset. Keeping the other
+properties is what returns cocoa to the log face it grew on; a default state faced the wrong way and popped off.
+`Block.canSurvive` is checked before the seed is spent.
+
+`FarmCrops` is the shared definition of crop and mature, for Harvester too: mature is the top of the `age`
+property, read from the property, so `CropBlock.isMaxAge` (which misses cocoa, nether wart and sweet berries) is
+not used. The seed is `Block.asItem()`. `aetherial:farm_crops` is its own list because `#minecraft:crops` holds
+stems and the torchflower and pitcher crops, which are not harvested at a top age.
+
+Ten gametests in `ReplanterTests` post `BlockDropsEvent` directly with a drops list they build, because wheat's
+seeds are random and a real break could not say which source it reached: drops first, a spent one-item drop
+removed, inventory fallback, no seed, unripe, sneaking, no enchantment, an axe, a still-standing block, cocoa's
+face, nether wart. Falsified by dropping the maturity check and the drops-first branch: five of them failed
+(drops-first, spent drop, unripe, cocoa, nether wart — the last two because their seed came only from the drops).
+
+Not built: the tree half, waiting on Timber `26f83fce`. Not tested, needing a live client or a real swing: a
+real `playerDestroy` through a real player, since a gametest mock player cannot drive one (see
+`UtilityPowerTests`), so the block-already-removed order rests on the vanilla source rather than on a test.
+
+## Harvester (2026-09-30)
+
+Cellar `e2f80c91`. `AeHarvester` listens to `UseItemOnBlockEvent` at `ITEM_BEFORE_BLOCK`, server side, for a
+sneak-free hoe carrying the enchantment. It centres on the clicked crop, or on the crop above clicked soil, and
+walks `HarvestArea.offsets(level)` on that layer. Each ripe `FarmCrops` column is broken in
+`ServerPlayerGameMode.destroyBlock`'s order without its `mineBlock` step: `playerWillDestroy`, removal,
+`destroy`, then `playerDestroy` with the real tool. That is why there is no wear, why Fortune applies, and why
+`BlockDropsEvent` fires per crop so Replanter plants from it. A creative player takes the removal without drops.
+Each column is skipped when unloaded or refused by `mayInteract` or `blockActionRestricted`. A click that took
+nothing is not cancelled and falls through to vanilla. The result is `SUCCESS_SERVER`, which makes the server
+send the swing (`ServerGamePacketListenerImpl` calls `player.swing(hand, true)` for that source).
+
+The first phase, not Furrow's last, because a ripe sweet berry bush picks itself in the block phase and returns
+success before the last one. The gametest `click` therefore drives the block's own use between the two; moving
+the handler to the last phase left the bush at age 1 and failed that case. I expected the same move to break the
+Furrow-sharing case and it did not, since Furrow's own nested use gives Harvester a turn, so that case guards
+composition but not the phase.
+
+`HarvestAreaTest` (7 cases) pins 1 / 2 / 4, the missing 7x7, the counts, the clamp, and nearest-first. Seventeen
+gametests in `HarvesterTests` cover the three squares, unripe crops, zero wear, drops, Replanter on and off, a
+click on the soil, sneaking, no enchantment, a field with nothing ripe, a click on stone, creative, the berry bush,
+and Furrow on the same hoe over crops and over dirt. Also falsified by dropping the maturity check: the unripe and
+nothing-ripe cases failed.
+
+Not done: the break event is not fired, so claim mods that only listen to it do not see the extra crops (see
+section 9). Not tested, needing a live client: the swing and the particles for a large harvest, and a real
+right-click through `ServerPlayerGameMode`, which the gametest reproduces call by call rather than runs.
+
+## Replanter shield (2026-09-30)
+
+A held attack button broke the seedling Replanter had just planted: crops have no hardness, vanilla retries a held
+break about every six ticks, and the seed was spent for nothing. `AeReplanter` now records a `Shield` (planter's
+UUID, game time to end) per `Spot` (dimension and block) when it plants, and a `BreakBlockEvent` listener cancels
+that player's break of a still-young crop there until `GRACE_TICKS` (20, provisional) has passed. It cancels with
+`setNotifyClient(true)` because the event fires on both sides and the client has no shield, so without the
+notification it would show the crop broken while the server still had it. Entries are pruned each time one is
+added and the map is cleared on `ServerStoppedEvent`, so a world reloaded in the same session cannot inherit a
+shield timed against the old clock.
+
+The window is time, not "until the button is released", because the server cannot tell a held button from a fresh
+click: both arrive as the same start-of-break packet. The rejected alternatives were shielding until the crop grows
+(the hoe that farms a field could no longer clear it) and shielding from every player. Two gametests: the planter is
+refused, another player is not, and the planter is allowed again after the window; and a grown crop is never
+shielded. Falsified by turning the cancel off, which failed the first. Not tested, needing a live client: how the
+flicker of a refused break looks while the button is held.

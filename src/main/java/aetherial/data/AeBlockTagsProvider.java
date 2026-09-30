@@ -49,6 +49,16 @@ public class AeBlockTagsProvider extends BlockTagsProvider {
                 .add(key(Blocks.FLOWERING_AZALEA))
                 .add(key(Blocks.SPORE_BLOSSOM));
 
+        // What Replanter and Harvester count as a crop. Explicit rather than #minecraft:crops -- see FARM_CROPS.
+        tag(AeBlockTags.FARM_CROPS)
+                .add(key(Blocks.WHEAT))
+                .add(key(Blocks.CARROTS))
+                .add(key(Blocks.POTATOES))
+                .add(key(Blocks.BEETROOTS))
+                .add(key(Blocks.NETHER_WART))
+                .add(key(Blocks.COCOA))
+                .add(key(Blocks.SWEET_BERRY_BUSH));
+
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(key(AeBlocks.ALTAR.get()))
                 .add(key(AeBlocks.UNBINDING_STONE.get()))
