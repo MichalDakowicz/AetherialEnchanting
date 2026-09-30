@@ -11,67 +11,25 @@ import org.junit.jupiter.api.Test;
 
 class LandmarkDashesTest {
     private static final double EXACT = 1.0E-12;
-    private static final double DASH = 0.5;
-    private static final double GAP = 0.3;
-
     @Test
-    void aStraightLineStartsWithADashAtItsFirstPointAndRepeatsDashAndGap() {
-        List<double[]> pieces = dashes(path(0, 0, 0, 3, 0, 0));
-        assertEquals(4, pieces.size());
-        assertPiece(pieces.get(0), 0.0, 0, 0, 0.5, 0, 0);
-        assertPiece(pieces.get(1), 0.8, 0, 0, 1.3, 0, 0);
-        assertPiece(pieces.get(2), 1.6, 0, 0, 2.1, 0, 0);
-        assertPiece(pieces.get(3), 2.4, 0, 0, 2.9, 0, 0);
-        assertEquals(2.0, total(pieces), EXACT);
+    void everyTickIsDrawnForItsFirstHalfAndLeftOpenForItsSecond() {
+        List<double[]> pieces = dashes(path(0, 0, 0, 3, 0, 0, 5.8, -0.4, 0, 8.4, -1.2, 0));
+        assertEquals(3, pieces.size());
+        assertPiece(pieces.get(0), 0, 0, 0, 1.5, 0, 0);
+        assertPiece(pieces.get(1), 3, 0, 0, 4.4, -0.2, 0);
+        assertPiece(pieces.get(2), 5.8, -0.4, 0, 7.1, -0.8, 0);
     }
 
     @Test
-    void aDashAcrossATickBoundaryBendsIntoTwoPiecesThatMeetOnThePoint() {
-        // Along x for a block, then straight down: the second dash, 0.8 to 1.3 along the path, crosses the corner.
-        List<double[]> pieces = dashes(path(0, 0, 0, 1, 0, 0, 1, -1, 0));
-        assertEquals(4, pieces.size());
-        assertPiece(pieces.get(0), 0, 0, 0, 0.5, 0, 0);
-        assertPiece(pieces.get(1), 0.8, 0, 0, 1, 0, 0);
-        assertPiece(pieces.get(2), 1, 0, 0, 1, -0.3, 0);
-        // Measured along the path, not in a straight line from the start: 1.6 along is 0.6 below the corner.
-        assertPiece(pieces.get(3), 1, -0.6, 0, 1, -1, 0);
-        // The two halves of the bent dash share the corner exactly, not to within rounding.
-        assertEquals(pieces.get(1)[3], pieces.get(2)[0]);
-        assertEquals(pieces.get(1)[4], pieces.get(2)[1]);
-        assertEquals(pieces.get(1)[5], pieces.get(2)[2]);
-        assertEquals(0.5 + 0.2 + 0.3 + 0.4, total(pieces), EXACT);
-    }
-
-    @Test
-    void aDashStillRunningWhenThePathEndsIsCutExactlyOnTheLastPoint() {
-        // World coordinates with no short binary form, several ticks long, ending part-way through a dash: the last
-        // piece has to end on the impact itself, not on a point interpolated a rounding error away from it.
-        // These were picked because interpolating to the end of the last segment misses this point in z by an ulp.
-        LandmarkPath path = path(577.98, 99.96, -1.97, 580.84, 99.57, -1.11, 582.79, 99.45, 0.1, 584.66, 98.72, 1.02);
-        assertTrue(length(path) % (DASH + GAP) < DASH, "the case needs a path that ends inside a dash");
-        List<double[]> pieces = dashes(path);
-        double[] last = pieces.get(pieces.size() - 1);
-        assertEquals(584.66, last[3]);
-        assertEquals(98.72, last[4]);
-        assertEquals(1.02, last[5]);
-        assertEquals(expectedTotal(length(path)), total(pieces), 1.0E-9);
-    }
-
-    @Test
-    void aPathEndingInAGapEndsWithTheDashBeforeIt() {
-        List<double[]> pieces = dashes(path(0, 0, 0, 0, 0, 1.1));
+    void theFinalPartialTickIntoTheImpactIsDashedLikeAnyOther() {
+        // A full tick of three blocks, then half a block into the wall: its first quarter block is drawn.
+        List<double[]> pieces = dashes(path(0, 0, 0, 0, 0, 3, 0, 0, 3.5));
         assertEquals(2, pieces.size());
-        assertPiece(pieces.get(0), 0, 0, 0, 0, 0, 0.5);
-        assertPiece(pieces.get(1), 0, 0, 0.8, 0, 0, 1.1);
-        pieces = dashes(path(0, 0, 0, 0, 0, 0.7));
-        assertEquals(1, pieces.size());
-        assertPiece(pieces.get(0), 0, 0, 0, 0, 0, 0.5);
+        assertPiece(pieces.get(1), 0, 0, 3, 0, 0, 3.25);
     }
 
     @Test
-    void theDashesOnACurvedFlightAddUpToThePatternAlongItsLength() {
-        // An arrow-like arc of 60 ticks: the total drawn is set by the length flown alone, so a dash measured on the
-        // wrong length (a straight line from the start, or restarted at every tick) shows up here.
+    void theDashesShrinkAsTheShotSlowsBecauseEachIsHalfOfItsOwnTick() {
         LandmarkPath path = new LandmarkPath();
         double x = 0.0;
         double y = 0.0;
@@ -85,29 +43,21 @@ class LandmarkDashesTest {
             velocityY = velocityY * 0.99 - 0.05;
         }
         List<double[]> pieces = dashes(path);
-        assertEquals(expectedTotal(length(path)), total(pieces), 1.0E-9);
-        for (double[] piece : pieces) {
-            assertTrue(length(piece) > 0.0, "a piece of no length was handed over");
-            assertTrue(length(piece) <= DASH + EXACT, "a piece longer than a dash: " + length(piece));
+        assertEquals(60, pieces.size());
+        for (int i = 0; i < pieces.size(); i++) {
+            double[] tick = {path.x(i), path.y(i), path.z(i), path.x(i + 1), path.y(i + 1), path.z(i + 1)};
+            assertEquals(0.5 * length(tick), length(pieces.get(i)), EXACT, "dash " + i + " is not half its tick");
+            assertEquals(path.x(i), pieces.get(i)[0], 0.0, "dash " + i + " does not start on its tick");
         }
+        assertEquals(0.5 * length(path), total(pieces), 1.0E-9);
     }
 
     @Test
-    void aSegmentOfNoLengthIsPassedOverWithoutBreakingThePattern() {
+    void aTickOfNoLengthIsPassedOverAndTheNextStillStartsOnItsOwnPoint() {
         List<double[]> pieces = dashes(path(0, 0, 0, 0.4, 0, 0, 0.4, 0, 0, 1, 0, 0));
-        assertEquals(3, pieces.size());
-        assertPiece(pieces.get(0), 0, 0, 0, 0.4, 0, 0);
-        assertPiece(pieces.get(1), 0.4, 0, 0, 0.5, 0, 0);
-        assertPiece(pieces.get(2), 0.8, 0, 0, 1, 0, 0);
-    }
-
-    @Test
-    void aDashEndingExactlyOnAPointAddsNothingToTheNextSegment() {
-        List<double[]> pieces = dashes(path(0, 0, 0, 0.5, 0, 0, 2, 0, 0));
-        assertEquals(3, pieces.size());
-        assertPiece(pieces.get(0), 0, 0, 0, 0.5, 0, 0);
-        assertPiece(pieces.get(1), 0.8, 0, 0, 1.3, 0, 0);
-        assertPiece(pieces.get(2), 1.6, 0, 0, 2, 0, 0);
+        assertEquals(2, pieces.size());
+        assertPiece(pieces.get(0), 0, 0, 0, 0.2, 0, 0);
+        assertPiece(pieces.get(1), 0.4, 0, 0, 0.7, 0, 0);
     }
 
     @Test
@@ -115,27 +65,6 @@ class LandmarkDashesTest {
         assertEquals(0, dashes(new LandmarkPath()).size());
         assertEquals(0, dashes(path(4, 5, 6)).size());
         assertEquals(0, dashes(path(4, 5, 6, 4, 5, 6, 4, 5, 6)).size());
-    }
-
-    @Test
-    void noGapDrawsThePathWhole() {
-        LandmarkPath path = path(0, 0, 0, 1, 0, 0, 1, -1.3, 0);
-        List<double[]> pieces = new ArrayList<>();
-        LandmarkDashes.along(path, DASH, 0.0, collect(pieces));
-        assertEquals(2.3, total(pieces), EXACT);
-    }
-
-    @Test
-    void aDashNeedsALengthAndAGapCannotBeNegative() {
-        LandmarkPath path = path(0, 0, 0, 3, 0, 0);
-        List<double[]> pieces = new ArrayList<>();
-        for (double dash : new double[] {0.0, -0.5, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> LandmarkDashes.along(path, dash, GAP, collect(pieces)));
-        }
-        for (double gap : new double[] {-0.1, Double.NaN, Double.POSITIVE_INFINITY}) {
-            assertThrows(IllegalArgumentException.class, () -> LandmarkDashes.along(path, DASH, gap, collect(pieces)));
-        }
-        assertEquals(0, pieces.size());
     }
 
     @Test
@@ -188,16 +117,9 @@ class LandmarkDashesTest {
         assertThrows(IllegalArgumentException.class, () -> LandmarkDashes.cubeEdges(Double.NaN, 3, collect(pieces)));
     }
 
-    /** What the pattern draws along a length: every whole period's dash, and whatever of the next one fits. */
-    private static double expectedTotal(double length) {
-        double period = DASH + GAP;
-        double whole = Math.floor(length / period);
-        return whole * DASH + Math.min(DASH, length - whole * period);
-    }
-
     private static List<double[]> dashes(LandmarkPath path) {
         List<double[]> pieces = new ArrayList<>();
-        LandmarkDashes.along(path, DASH, GAP, collect(pieces));
+        LandmarkDashes.tickHalves(path, collect(pieces));
         return pieces;
     }
 

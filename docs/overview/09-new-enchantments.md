@@ -176,8 +176,8 @@ Pearlshot bow with no arrow does nothing when used, rather than letting the clic
 pearl by hand. A charged crossbow fires its loaded arrow and an offhand pearl together.
 The pearl uses the weapon's arrow shot speed, including bow draw strength. The pearl is consumed
 unless the shooter has infinite materials. It is altar-only, with no backlash or over-cap ceiling.
-Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview follows
-the pearl's landing point.
+Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview shows
+the pearl's path; on a crossbow, beside its arrows'.
 
 **Ricochet** is a three-level bow and crossbow enchantment (Cellar `70ab8ecd`). An arrow that hits
 a block or living target redirects toward the nearest visible living target within 12 blocks.
@@ -188,32 +188,31 @@ It is altar-only, with no backlash or over-cap ceiling.
 
 **Landmark** is a single-level bow and crossbow enchantment (Cellar `b2c25abf`). It is an aiming
 preview: while a bow is drawn far enough to fire (from its third tick of draw), or a crossbow is
-charging or holding a charged load, a small dashed white box marks the first block or entity the
-shot would strike, and a dashed white line in the block outline's width runs along the predicted
-flight path — the projectile's position at each tick, joined — to the marker. The line is dashed
-because in first person the arc lies in a vertical plane through the eye, so on screen it always
-projects to a straight line; dashes of a fixed length in the world (provisionally 0.5 blocks with
-1.5-block gaps, measured along the path) shrink and close up with distance, which gives the line
-its depth back and lets it read as curving away. The pattern starts with a dash where the line
-starts, so the near dashes hold still while aiming; a dash crossing a tick boundary bends with the
-path, a dash still running at the impact is cut there, and a path ending in a gap stops at the dash
-before it. The marker is a half-block cube whose twelve edges are each three dashes with two gaps,
-a tenth of a block each, so every corner stays solid. The line starts 2 blocks (straight-line) from
-the launch point, so it does not lie across the crosshair in first person; the segment crossing that
-distance is clipped there rather than dropped, and a shot striking within those 2 blocks shows the
-marker alone. The line and marker follow the crosshair, move as the
-bow draws and through Pullback's overdraw, and disappear as soon as the shot is fired; nothing marks
-where a shot actually landed. The path follows the projectile until impact or until it falls below
-the bottom of the world, with no fixed range, including shots that arc above the build limit.
-Underwater arrows take vanilla's water drag, and Bubblestream arrows keep air drag. With Pearlshot
-active, both follow the pearl's trajectory instead of the arrow's. When no impact is found — the shot
-falls out of the world, reaches chunks the client has not loaded, or outlasts the per-frame cost
-guard — neither is shown, and a crossbow loaded only with fireworks shows neither. The preview shows
-the centre of the shot only: it ignores the random spread, Multishot's side arrows, Aim Assist homing
-and Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It hides with the
-HUD and while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests
-check the predicted path, tick by tick, and the impact against real arrows and pearls; the rendered
-line and marker need a live-client check.
+charging or holding a charged load, every projectile the shot would launch gets a dashed white line
+along its predicted flight and a small dashed white box on the first block or entity it would strike.
+A Multishot volley shows each of its arrows, fanned exactly as vanilla fans them: a crossbow turns its
+view about the shooter's own up vector, a bow turns its yaw, and the count and spread are read from the
+enchantments' own effect data. A Pearlshot bow shows its pearl alone, since its arrow is not fired; a
+Pearlshot crossbow shows its arrows and its pearl. The drawing follows ProjectilesTrajectoryPreview,
+which the user pointed at (2026-09-30). The line is dashed a tick at a time: each tick of the flight is
+drawn for its first half and left open for its second, so the dashes are long where the shot is fast
+(about a block and a half at full draw) and tighten as it slows. In first person the line starts at the
+drawn bow or crossbow rather than under the eye, and eases into the true path by the impact; the
+sideways start also lets the arc's fall show on screen, which a line from the eye cannot, because it
+lies in a plane through the eye. In third person the line starts at the real launch point. The hand
+offsets are provisional. The marker is a half-block cube whose twelve edges are each three dashes with
+two gaps, so every corner stays solid. The lines and markers follow the crosshair, move as the bow draws
+and through Pullback's overdraw, and disappear as soon as the shot is fired; nothing marks where a shot
+actually landed. Each path follows its projectile until impact or until it falls below the bottom of
+the world, with no fixed range, including shots that arc above the build limit. Underwater arrows take
+vanilla's water drag, and Bubblestream arrows keep air drag. A projectile whose flight finds no impact
+— it falls out of the world, reaches chunks the client has not loaded, or outlasts the per-frame cost
+guard — shows neither line nor marker, while the rest of its volley still shows; firework entries in a
+crossbow's load are never previewed. The preview ignores the random spread, Aim Assist homing and
+Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It hides with the HUD and
+while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests check each
+predicted path, tick by tick, and each impact against real arrows and pearls, Multishot volleys aimed
+upward included; the rendered lines and markers need a live-client check.
 
 **Suspend** is a two-level bow enchantment (Cellar `d67fda06`). While the holder is airborne with a
 fully drawn Suspend bow (20 ticks of draw, Pullback's overdraw included), their downward speed is capped at

@@ -1155,6 +1155,23 @@ afterTerrain false)` to `submitCustomGeometry(..., RenderTypes.lines(), ...)` st
 the shape outlines rather than among them. `ShapeOutlineFeatureRenderer` has no dash or gap support: it writes every
 edge `VoxelShape.forAllEdges` yields, whole.
 
+**Multishot volleys, verified 2026-09-30.**
+- *Angles.* `ProjectileWeaponItem.shoot` sets `maxAngle = processProjectileSpread(...)`,
+  `angleStep = n == 1 ? 0 : 2 * maxAngle / (n - 1)` and `angleOffset = (n - 1) % 2 * angleStep / 2`. Projectile i
+  gets `angleOffset + direction * ((i + 1) / 2) * angleStep`, with `direction` starting at +1 and flipped after
+  every fired projectile. For vanilla Multishot the volley is 0°, −10°, +10°, in spawn order.
+- *Crossbow.* `CrossbowItem.shootProjectile` with no target turns `getViewVector(1)` about `getUpVector(1)`, the
+  shooter's own up vector, which tilts with the pitch, using a JOML `Quaternionf.setAngleAxis`, then calls `shoot`.
+  Aimed up or down, that is not a world-yaw turn: at 25° up and 3.5 blocks, a yaw turn misses by 0.07 blocks.
+- *Bow.* `BowItem.shootProjectile` adds the angle to the yaw in `shootFromRotation`.
+- *Client access.* `processProjectileCount` and `processProjectileSpread` take a `ServerLevel` only to build each
+  effect's requirements context. The enchantment registry is synchronised to clients as
+  `RegistryDataLoader.RegistryData(ENCHANTMENT, Enchantment.DIRECT_CODEC)`, whose codec includes `effects`, so the
+  client can run an unconditioned `EnchantmentValueEffect.process(level, random, value)` itself.
+- *Gametests.* `BowItem.releaseUsing` hard-codes an uncertainty of 1.0. A zero-spread bow volley needs the protected
+  `shoot` through an `@Invoker` (`ProjectileWeaponShootInvoker`). `CrossbowItem.performShooting` is public and takes
+  the uncertainty.
+
 # Bow slow fall (Suspend)
 
 Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then exercised by

@@ -1,6 +1,7 @@
 package aetherial.gametest;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.joml.Vector3f;
@@ -8,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -23,13 +25,17 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -38,9 +44,14 @@ import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AePearlshot;
 import aetherial.enchant.LandmarkBallistics;
+import aetherial.enchant.LandmarkBallistics.Kind;
 import aetherial.enchant.LandmarkPath;
 import aetherial.enchant.LandmarkPrediction;
+import aetherial.enchant.LandmarkPrediction.Launch;
+import aetherial.enchant.LandmarkPrediction.Shot;
 import aetherial.enchant.LandmarkPrediction.Trajectory;
+import aetherial.enchant.LandmarkVolley;
+import aetherial.mixin.ProjectileWeaponShootInvoker;
 import aetherial.registry.AeAttachments;
 
 /**
@@ -73,10 +84,11 @@ import aetherial.registry.AeAttachments;
  */
 public final class LandmarkTests {
     /**
-     * How far apart the predicted and real impacts may be. Both follow the same arithmetic, and in every case here
-     * they agree to the last bit; the allowance is for the one intended difference, a crossbow arrow's launch
-     * vector, which the game rounds through JOML floats and the prediction does not, and which only an
-     * off-axis aim could expose. The draft's water order missed by two blocks.
+     * How far apart the predicted and real impacts may be. Both follow the same arithmetic, crossbow launches through
+     * the game's own JOML floats included, and in every case here they agree to the last bit; the allowance only keeps
+     * a rounding difference nobody has found yet from reading as a wrong flight. The draft's water order missed by two
+     * blocks; a Multishot side arrow turned about the world's vertical instead of the shooter's up vector misses by
+     * several hundredths at the range the volley cases shoot.
      */
     private static final double TOLERANCE = 0.02;
 
@@ -91,6 +103,11 @@ public final class LandmarkTests {
         AeGameTest.register(event, "landmark_pearlshot_pearls_land_where_real_pearls_do", LandmarkTests::pearls);
         AeGameTest.register(event, "landmark_marks_a_mob_in_the_path_not_the_wall_behind_it", LandmarkTests::mob);
         AeGameTest.register(event, "landmark_follows_a_lob_over_the_build_limit", LandmarkTests::overTheTop);
+        AeGameTest.register(event, "landmark_multishot_crossbow_arrows_land_where_real_ones_do",
+            helper -> multishotCrossbow(helper, false));
+        AeGameTest.register(event, "landmark_pearlshot_multishot_crossbow_previews_every_projectile",
+            helper -> multishotCrossbow(helper, true));
+        AeGameTest.register(event, "landmark_multishot_bow_arrows_land_where_real_ones_do", LandmarkTests::multishotBow);
     }
 
     /** A full-draw bow into a floor and a crossbow into a wall, plus the definition the siblings all check. */
@@ -116,14 +133,14 @@ public final class LandmarkTests {
 
         Player archer = shooter(helper, new BlockPos(-3, 2, -4), 35.0F, 0.0F);
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
+        Trajectory predicted = predict(helper, archer, Launch.BOW, Kind.ARROW, 3.0F);
         Landing real = land(helper, "full-draw bow", bowArrow(helper, archer, bow, 3.0F));
         agree(helper, "full-draw bow", predicted, real);
         onFloor(helper, "full-draw bow", real.point(), -2);
 
         Player crossbowman = shooter(helper, new BlockPos(-3, 2, -4), 0.0F, 0.0F);
         ItemStack crossbow = enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK);
-        predicted = LandmarkPrediction.predict(helper.getLevel(), crossbowman, 3.15F, false, false, false);
+        predicted = predict(helper, crossbowman, Launch.CROSSBOW, Kind.ARROW, 3.15F);
         real = land(helper, "crossbow", crossbowArrow(helper, crossbowman, crossbow));
         agree(helper, "crossbow", predicted, real);
         if (Math.abs(real.point().z - helper.absolutePos(new BlockPos(-3, 2, 4)).getZ()) > 1.0E-3) {
@@ -151,8 +168,8 @@ public final class LandmarkTests {
                 ? enchanted(helper, Items.BOW, AeEnchantments.LANDMARK, AeEnchantments.BUBBLESTREAM)
                 : enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
             float speed = BowItem.getPowerForTime(10) * 3.0F;
-            Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, speed, false, bubblestream,
-                true);
+            Trajectory predicted = predict(helper, archer, Launch.BOW,
+                bubblestream ? Kind.BUBBLESTREAM_ARROW : Kind.ARROW, speed);
 
             Arrow arrow = bowArrow(helper, archer, bow, speed);
             // The spawn hook is where Bubblestream marks an arrow; without it this case would fly a plain arrow
@@ -194,7 +211,7 @@ public final class LandmarkTests {
             helper.fail(Component.literal("a crouching archer with a pearl in hand does not meet Pearlshot's test"));
         }
         float speed = BowItem.getPowerForTime(5) * 3.0F;
-        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, speed, true, false, true);
+        Trajectory predicted = predict(helper, archer, Launch.BOW, Kind.PEARL, speed);
         ThrownEnderpearl pearl = AePearlshot.create(helper.getLevel(), archer);
         pearl.shootFromRotation(archer, archer.getXRot(), archer.getYRot(), 0.0F, speed, 0.0F);
         pearl.setOwner((Entity)null);
@@ -205,7 +222,7 @@ public final class LandmarkTests {
         Player crossbowman = pearlThrower(helper, -89.0F);
         ItemStack crossbow = enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK, AeEnchantments.PEARLSHOT);
         crossbowman.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
-        predicted = LandmarkPrediction.predict(helper.getLevel(), crossbowman, 3.15F, true, false, false);
+        predicted = predict(helper, crossbowman, Launch.CROSSBOW_PEARL, Kind.PEARL, 3.15F);
         pearl = AePearlshot.create(helper.getLevel(), crossbowman);
         Vec3 view = crossbowman.getViewVector(1.0F);
         pearl.shoot(view.x, view.y, view.z, 3.15F, 0.0F);
@@ -228,7 +245,7 @@ public final class LandmarkTests {
 
         Player archer = shooter(helper, new BlockPos(0, 2, -4), 0.0F, 0.0F);
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
+        Trajectory predicted = predict(helper, archer, Launch.BOW, Kind.ARROW, 3.0F);
         if (predicted == null || !golem.getBoundingBox().inflate(0.31).contains(predicted.impact())) {
             helper.fail(Component.literal("Landmark marked " + relative(helper,
                 predicted == null ? null : predicted.impact()) + " instead of the golem standing in the path"));
@@ -256,7 +273,7 @@ public final class LandmarkTests {
         Player archer = shooter(helper, new BlockPos(-3, 0, -4), -89.0F, 0.0F);
         archer.setPos(archer.getX(), helper.getLevel().getMaxY() - 10, archer.getZ());
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
+        Trajectory predicted = predict(helper, archer, Launch.BOW, Kind.ARROW, 3.0F);
         Landing landing = land(helper, "lob", bowArrow(helper, archer, bow, 3.0F));
         if (landing.peakY() <= helper.getLevel().getMaxY()) {
             helper.fail(Component.literal("the lob peaked at " + landing.peakY()
@@ -265,6 +282,166 @@ public final class LandmarkTests {
         agree(helper, "lob", predicted, landing);
         onFloor(helper, "lob", landing.point(), -2);
         helper.succeed();
+    }
+
+    /**
+     * A charged Multishot crossbow aimed 25 degrees up, fired for real through {@code performShooting} with the
+     * spread taken out, every projectile of the volley held to the path {@link LandmarkVolley} and
+     * {@link LandmarkPrediction} give it — with Pearlshot, the pearl beside the three arrows as well.
+     *
+     * <p><b>Aimed up on purpose.</b> Aimed level, turning the view about the shooter's up vector and turning the yaw
+     * are the same turn, so a preview that fanned its side arrows the wrong way would still pass. Tilted, the up
+     * vector tilts with the view and the two part: the side arrows fly lower and wider than a turn of the yaw puts
+     * them, which is the approximation ProjectilesTrajectoryPreview makes.
+     *
+     * <p><b>Shot from the structure's own column</b>, relative x = z = 0, because the real projectiles are spawned
+     * into the level by the game's own loop and have to be found again with an entity query, which only the forced
+     * chunk answers for sure (API notes, "An entity query silently skips chunks that are not accessible"). The volley
+     * leaves from eye height, above the barrier ring round the column's foot.
+     */
+    private static void multishotCrossbow(GameTestHelper helper, boolean pearl) {
+        String shot = pearl ? "Pearlshot Multishot volley" : "Multishot volley";
+        loadPaddedChunks(helper);
+        fill(helper, new BlockPos(-4, 2, VOLLEY_WALL_Z), new BlockPos(4, 9, VOLLEY_WALL_Z), Blocks.STONE);
+
+        Player crossbowman = shooter(helper, new BlockPos(0, 2, 0), -25.0F, 0.0F);
+        ItemStack crossbow = pearl
+            ? enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK, Enchantments.MULTISHOT,
+                AeEnchantments.PEARLSHOT)
+            : enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK, Enchantments.MULTISHOT);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.ofNonEmpty(List.of(
+            new ItemStack(Items.ARROW), new ItemStack(Items.ARROW), new ItemStack(Items.ARROW))));
+        crossbowman.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
+        if (pearl) {
+            crossbowman.setShiftKeyDown(true);
+            crossbowman.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.ENDER_PEARL, 4));
+        }
+
+        List<Predicted> predicted = predictAll(helper, shot, crossbowman,
+            LandmarkVolley.crossbow(crossbowman, crossbow), pearl ? 4 : 3);
+        List<Projectile> real = fire(helper, shot, crossbowman, pearl ? 4 : 3, () ->
+            ((CrossbowItem)crossbow.getItem()).performShooting(helper.getLevel(), crossbowman,
+                InteractionHand.MAIN_HAND, crossbow, 3.15F, 0.0F, null));
+        compareVolley(helper, shot, predicted, real);
+        helper.succeed();
+    }
+
+    /**
+     * A bow carrying Multishot, which vanilla fans by turning the <i>yaw</i>, every arrow keeping the shooter's
+     * pitch. Aimed up for the same reason as the crossbow case. Fired through vanilla's own volley loop with no spread
+     * ({@link ProjectileWeaponShootInvoker}), because the bow's release hard-codes one.
+     */
+    private static void multishotBow(GameTestHelper helper) {
+        String shot = "Multishot bow volley";
+        loadPaddedChunks(helper);
+        fill(helper, new BlockPos(-4, 2, VOLLEY_WALL_Z), new BlockPos(4, 9, VOLLEY_WALL_Z), Blocks.STONE);
+
+        Player archer = shooter(helper, new BlockPos(0, 2, 0), -25.0F, 0.0F);
+        ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK, Enchantments.MULTISHOT);
+        archer.setItemInHand(InteractionHand.MAIN_HAND, bow);
+
+        List<Predicted> predicted = predictAll(helper, shot, archer, LandmarkVolley.bow(archer, bow, 3.0F), 3);
+        List<ItemStack> ammo = List.of(new ItemStack(Items.ARROW), new ItemStack(Items.ARROW),
+            new ItemStack(Items.ARROW));
+        List<Projectile> real = fire(helper, shot, archer, 3, () ->
+            ((ProjectileWeaponShootInvoker)(Object)Items.BOW).aetherial$shoot(helper.getLevel(), archer,
+                InteractionHand.MAIN_HAND, bow, ammo, 3.0F, 0.0F, true, null));
+        compareVolley(helper, shot, predicted, real);
+        helper.succeed();
+    }
+
+    /** The wall the volley cases shoot at, a few blocks ahead of the column so the side arrows stay inside the box. */
+    private static final int VOLLEY_WALL_Z = 4;
+
+    /** One projectile of a previewed volley: how it was launched, and where the prediction flew it. */
+    private record Predicted(Shot shot, Trajectory flight) {}
+
+    private static List<Predicted> predictAll(GameTestHelper helper, String shot, Player shooter, List<Shot> volley,
+                                              int expected) {
+        if (volley.size() != expected) {
+            throw helper.assertionException(Component.literal(String.format("%s: Landmark previews %d projectiles,"
+                + " the weapon fires %d", shot, volley.size(), expected)));
+        }
+        List<Predicted> predicted = new ArrayList<>();
+        for (Shot each : volley) {
+            Trajectory flight = LandmarkPrediction.predict(helper.getLevel(), shooter, each);
+            if (flight == null) {
+                throw helper.assertionException(Component.literal(shot + ": Landmark found no impact for " + each));
+            }
+            predicted.add(new Predicted(each, flight));
+        }
+        return predicted;
+    }
+
+    /**
+     * Fires a real volley and hands back the projectiles it spawned, still unticked. Pearls lose their owner so their
+     * landing only discards them, as in {@link #pearls}.
+     */
+    private static List<Projectile> fire(GameTestHelper helper, String shot, Player shooter, int expected,
+                                         Runnable volley) {
+        Vec3 muzzle = new Vec3(shooter.getX(), shooter.getEyeY() - 0.1F, shooter.getZ());
+        volley.run();
+        List<Projectile> real = helper.getLevel().getEntitiesOfClass(Projectile.class, AABB.ofSize(muzzle, 1, 1, 1));
+        if (real.size() != expected) {
+            real.forEach(Entity::discard);
+            throw helper.assertionException(Component.literal(String.format("%s: the weapon spawned %d projectiles,"
+                + " %d expected", shot, real.size(), expected)));
+        }
+        for (Projectile projectile : real) {
+            if (projectile instanceof ThrownEnderpearl thrown) {
+                thrown.setOwner((Entity)null);
+            }
+        }
+        return real;
+    }
+
+    /**
+     * Pairs each real projectile with a prediction of the same kind, then holds each pair to {@link #agree}, and
+     * requires every landing on the wall the volley was aimed at, so that two misses cannot agree.
+     *
+     * <p>Paired by the direction it was launched in, because the query hands the spawned projectiles back in no order
+     * the volley promises. An arrow is paired with the arrow prediction whose first step points most nearly its way —
+     * for an arrow, the first step is its launch velocity exactly — which a preview fanning the wrong way still pairs
+     * correctly, a fraction of a degree off, so such a preview then fails on its points rather than on the pairing.
+     * There is at most one pearl, so it pairs by kind alone.
+     */
+    private static void compareVolley(GameTestHelper helper, String shot, List<Predicted> predicted,
+                                      List<Projectile> real) {
+        List<Predicted> unpaired = new ArrayList<>(predicted);
+        try {
+            for (Projectile projectile : real) {
+                boolean pearl = projectile instanceof ThrownEnderpearl;
+                Vec3 direction = projectile.getDeltaMovement().normalize();
+                Predicted match = unpaired.stream()
+                    .filter(each -> (each.shot().kind() == Kind.PEARL) == pearl)
+                    .max(Comparator.comparingDouble(each -> firstStep(each.flight()).normalize().dot(direction)))
+                    .orElseThrow(() -> helper.assertionException(Component.literal(shot
+                        + ": no prediction left for a real " + (pearl ? "pearl" : "arrow"))));
+                unpaired.remove(match);
+                String which = pearl ? shot + " pearl" : String.format("%s arrow at %.1f degrees", shot,
+                    match.shot().angle());
+                Landing landing = land(helper, which, projectile);
+                agree(helper, which, match.flight(), landing);
+                double wall = helper.absolutePos(new BlockPos(0, 0, VOLLEY_WALL_Z)).getZ();
+                if (Math.abs(landing.point().z - wall) > 1.0E-3) {
+                    helper.fail(Component.literal(which + " missed the wall it was aimed at: "
+                        + relative(helper, landing.point())));
+                }
+            }
+        } finally {
+            real.forEach(Entity::discard);
+        }
+    }
+
+    private static Vec3 firstStep(Trajectory flight) {
+        LandmarkPath path = flight.path();
+        return new Vec3(path.x(1) - path.x(0), path.y(1) - path.y(0), path.z(1) - path.z(0));
+    }
+
+    /** One projectile launched straight, as the single-shot cases fire it. */
+    private static @Nullable Trajectory predict(GameTestHelper helper, Player shooter, Launch launch, Kind kind,
+                                                float speed) {
+        return LandmarkPrediction.predict(helper.getLevel(), shooter, new Shot(launch, kind, speed, 0.0F));
     }
 
     /**

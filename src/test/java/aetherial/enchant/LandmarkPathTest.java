@@ -1,10 +1,7 @@
 package aetherial.enchant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,72 +9,55 @@ class LandmarkPathTest {
     private static final double EXACT = 1.0E-12;
 
     @Test
-    void theFirstSegmentIsClippedAtTheDistanceRatherThanDropped() {
-        // A full-draw arrow's first tick: three blocks, so the two-block start lies inside it.
-        LandmarkPath path = path(0, 0, 0, 3, 0, 0, 6, -1, 0);
-        LandmarkPath line = trimmed(path);
-        assertEquals(3, line.size());
-        assertPoint(line, 0, 2, 0, 0);
-        assertPoint(line, 1, 3, 0, 0);
-        assertPoint(line, 2, 6, -1, 0);
+    void theStartMovesToTheWeaponAndTheImpactStaysExactlyWhereItWas() {
+        // World coordinates with no short binary form, so an impact moved "by zero" through arithmetic would show.
+        LandmarkPath path = path(577.98, 99.96, -1.97, 580.84, 99.57, -1.11, 582.79, 99.45, 0.1, 584.66, 98.72, 1.02);
+        path.startFrom(578.13, 99.81, -1.83);
+        assertEquals(578.13, path.x(0));
+        assertEquals(99.81, path.y(0));
+        assertEquals(-1.83, path.z(0));
+        // Exactly, not to within rounding: the marker is drawn on the impact and the line has to end inside it.
+        assertEquals(584.66, path.x(3));
+        assertEquals(98.72, path.y(3));
+        assertEquals(1.02, path.z(3));
     }
 
     @Test
-    void theClipPointIsTheDistanceFromTheLaunchInAStraightLineOnTheSegmentThatCrosses() {
-        // The second point is 1.22 blocks out, the third 5.9: the crossing is on the second segment, slanted in all
-        // three axes, which is where an arithmetic slip in the quadratic would show.
-        LandmarkPath path = path(10, 64, 10, 10.5, 64.5, 11, 13, 65, 15);
-        LandmarkPath line = trimmed(path);
-        assertEquals(2, line.size());
-        double dx = line.x(0) - 10;
-        double dy = line.y(0) - 64;
-        double dz = line.z(0) - 10;
-        assertEquals(2.0, Math.sqrt(dx * dx + dy * dy + dz * dz), EXACT);
-        double along = (line.x(0) - 10.5) / 2.5;
-        assertTrue(along > 0.0 && along < 1.0, "the start is not inside the segment that crosses: " + along);
-        assertEquals(64.5 + along * 0.5, line.y(0), EXACT);
-        assertEquals(11 + along * 4, line.z(0), EXACT);
-        assertPoint(line, 1, 13, 65, 15);
+    void theOffsetEasesOutByTheSameShareEveryTick() {
+        // Four points, so the two in between keep two thirds and one third of the offset.
+        LandmarkPath path = path(0, 0, 0, 3, 0, 0, 6, -1, 0, 9, -3, 0);
+        path.startFrom(0.3, -0.6, 0.9);
+        assertPoint(path, 0, 0.3, -0.6, 0.9);
+        assertPoint(path, 1, 3 + 0.2, -0.4, 0.6);
+        assertPoint(path, 2, 6 + 0.1, -1 - 0.2, 0.3);
+        assertPoint(path, 3, 9, -3, 0);
     }
 
     @Test
-    void aWeakDrawDropsTheShortTicksInsideAndClipsTheOneThatCrosses() {
-        // Half a block a tick: the first four points stay inside two blocks, the fifth leaves it.
-        LandmarkPath path = path(0, 0, 0, 0.5, 0, 0, 1.0, 0, 0, 1.5, 0, 0, 2.5, 0, 0, 3.0, 0, 0);
-        LandmarkPath line = trimmed(path);
-        assertEquals(3, line.size());
-        assertPoint(line, 0, 2.0, 0, 0);
-        assertPoint(line, 1, 2.5, 0, 0);
-        assertPoint(line, 2, 3.0, 0, 0);
+    void aLaunchPointAndAnImpactAloneMoveOnlyTheLaunchPoint() {
+        LandmarkPath path = path(1, 2, 3, 4, 5, 6);
+        path.startFrom(1.2, 1.9, 3.1);
+        assertPoint(path, 0, 1.2, 1.9, 3.1);
+        assertPoint(path, 1, 4, 5, 6);
     }
 
     @Test
-    void aCrossingExactlyOnAPointIsNotWrittenTwice() {
-        LandmarkPath path = path(0, 0, 0, 2, 0, 0, 5, 0, 0);
-        LandmarkPath line = trimmed(path);
-        assertEquals(2, line.size());
-        assertPoint(line, 0, 2, 0, 0);
-        assertPoint(line, 1, 5, 0, 0);
+    void aPathWithNoSegmentIsLeftAlone() {
+        LandmarkPath single = path(4, 5, 6);
+        single.startFrom(0, 0, 0);
+        assertPoint(single, 0, 4, 5, 6);
+        LandmarkPath empty = new LandmarkPath();
+        empty.startFrom(0, 0, 0);
+        assertEquals(0, empty.size());
     }
 
     @Test
-    void aShotStrikingWithinTheDistanceLeavesNoLine() {
-        assertNull(path(0, 0, 0, 0.5, 0, 0, 1.2, -0.3, 0).beyond(2.0));
-        // Striking exactly at the distance leaves a single point, which is no line either.
-        assertNull(path(0, 0, 0, 1, 0, 0, 2, 0, 0).beyond(2.0));
-        assertNull(path(0, 0, 0).beyond(2.0));
-        assertNull(new LandmarkPath().beyond(2.0));
-    }
-
-    @Test
-    void onlyTheStartIsTrimmedSoAFlightFallingBackPastItsArcherKeepsItsDescent() {
-        // Straight up and back down past the launch point: the return passes inside two blocks and is kept.
-        LandmarkPath path = path(0, 0, 0, 0, 3, 0, 0, 4, 0, 0, 1, 0, 0, -3, 0);
-        LandmarkPath line = trimmed(path);
-        assertEquals(5, line.size());
-        assertPoint(line, 0, 0, 2, 0);
-        assertPoint(line, 3, 0, 1, 0);
-        assertPoint(line, 4, 0, -3, 0);
+    void startingFromTheLaunchPointItselfChangesNothing() {
+        LandmarkPath path = path(0, 0, 0, 2.5, 0.4, 0, 4.8, 0.3, 0);
+        path.startFrom(0, 0, 0);
+        assertPoint(path, 0, 0, 0, 0);
+        assertPoint(path, 1, 2.5, 0.4, 0);
+        assertPoint(path, 2, 4.8, 0.3, 0);
     }
 
     @Test
@@ -91,20 +71,6 @@ class LandmarkPathTest {
             assertPoint(path, tick, tick, -0.5 * tick, 2 * tick);
         }
         assertThrows(IndexOutOfBoundsException.class, () -> path.x(LandmarkBallistics.MAX_TICKS + 1));
-    }
-
-    @Test
-    void theDistanceMustBePositive() {
-        LandmarkPath path = path(0, 0, 0, 3, 0, 0);
-        assertThrows(IllegalArgumentException.class, () -> path.beyond(0.0));
-        assertThrows(IllegalArgumentException.class, () -> path.beyond(Double.NaN));
-    }
-
-    /** The path past the preview's two blocks, which the case expects there to be. */
-    private static LandmarkPath trimmed(LandmarkPath path) {
-        LandmarkPath line = path.beyond(2.0);
-        assertNotNull(line, "the path was expected to reach past two blocks");
-        return line;
     }
 
     private static LandmarkPath path(double... coordinates) {

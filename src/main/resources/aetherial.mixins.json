@@ -13,6 +13,7 @@
     "CrossbowPearlshotMixin",
     "EntityRecallMixin",
     "ProjectileWeaponDrawInvoker",
+    "ProjectileWeaponShootInvoker",
     "AbstractArrowPullbackMixin",
     "BowPullbackMixin",
     "EnchantCommandMixin",

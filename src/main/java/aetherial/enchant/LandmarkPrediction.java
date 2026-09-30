@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.function.Predicate;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -39,14 +41,51 @@ import aetherial.enchant.LandmarkBallistics.Kind;
  * <p>It lives here rather than under {@code client/} because nothing in it is client-only, and the gametests have to
  * run it on the server to compare it against a real shot. Only {@code LandmarkPreview} calls it in play.
  *
+ * <p>One call flies one projectile. A Multishot volley, or a Pearlshot crossbow's arrows and pearl, is one call per
+ * projectile, each with its own {@link Shot}; {@link LandmarkVolley} works out which projectiles a weapon would
+ * launch and at what angles.
+ *
  * <p><b>What it does not model</b>, each deliberately: the shot's random spread (the marker is the centre of the
- * cone, and a spread marker would jitter every frame); Multishot's side arrows; Aim Assist's homing and Ricochet's
- * redirects, which depend on targets and impacts the preview would have to invent; flowing-water currents and bubble
- * columns, which push a projectile in ways a still-world preview cannot hold steady; and Piercing, since the first
- * thing an arrow strikes is the landing the player aims at.
+ * cone, and a spread marker would jitter every frame); Aim Assist's homing and Ricochet's redirects, which depend on
+ * targets and impacts the preview would have to invent; flowing-water currents and bubble columns, which push a
+ * projectile in ways a still-world preview cannot hold steady; and Piercing, since the first thing an arrow strikes
+ * is the landing the player aims at.
  */
 public final class LandmarkPrediction {
     private LandmarkPrediction() {}
+
+    /**
+     * How the weapon points the projectile it launches. Three ways rather than a bow flag, because a crossbow points
+     * its arrows and Pearlshot's pearl differently, and the difference is visible once Multishot turns the arrows.
+     */
+    public enum Launch {
+        /**
+         * {@code BowItem.shootProjectile}: {@code shootFromRotation} at the shooter's yaw plus the shot's angle, and
+         * the shooter's known movement added.
+         */
+        BOW,
+        /**
+         * {@code CrossbowItem.shootProjectile} with no target: the view vector turned by the shot's angle about the
+         * shooter's own up vector, through JOML floats, and no known movement.
+         */
+        CROSSBOW,
+        /**
+         * {@code AePearlshot.shootCrossbow}: the bare view vector, in doubles, never turned — the pearl flies along
+         * the crosshair whatever Multishot does to the arrows beside it. The shot's angle is not read.
+         */
+        CROSSBOW_PEARL
+    }
+
+    /**
+     * One projectile a weapon would launch.
+     *
+     * @param launch how the weapon points it
+     * @param kind   what flies: an arrow, one with Bubblestream's mark, or a pearl
+     * @param speed  the launch speed the weapon passes to the projectile, draw and Pullback included
+     * @param angle  the Multishot angle in degrees that {@code ProjectileWeaponItem.shoot} hands this projectile, as
+     *               {@link LandmarkSpread#angle} gives it; zero for a lone shot
+     */
+    public record Shot(Launch launch, Kind kind, float speed, float angle) {}
 
     /**
      * A predicted shot: the path it flies and the first thing it strikes.
@@ -67,17 +106,15 @@ public final class LandmarkPrediction {
      * anything. There is no path without an impact: a line that trails off into unloaded chunks, or ends where the
      * cost guard gave up, would promise a flight the preview cannot vouch for — the same reason there is then no
      * marker.
-     *
-     * @param speed    the launch speed the weapon would pass to the projectile, draw and Pullback included
-     * @param pearl    whether Pearlshot would put a pearl on this path instead of an arrow
-     * @param bubblestream whether the arrow would carry Bubblestream's mark and keep air drag in water
-     * @param fromBow  bows launch through {@code shootFromRotation}, which adds the shooter's own movement;
-     *                 crossbows, and the pearl a crossbow adds, launch through {@code shoot} and do not
      */
-    public static @Nullable Trajectory predict(Level level, Player shooter, float speed, boolean pearl,
-                                               boolean bubblestream, boolean fromBow) {
-        Vec3 launch = fromBow ? bowLaunch(shooter, speed) : shooter.getViewVector(1.0F).normalize().scale(speed);
-        Kind kind = pearl ? Kind.PEARL : bubblestream ? Kind.BUBBLESTREAM_ARROW : Kind.ARROW;
+    public static @Nullable Trajectory predict(Level level, Player shooter, Shot shot) {
+        Vec3 launch = switch (shot.launch()) {
+            case BOW -> bowLaunch(shooter, shot.speed(), shot.angle());
+            case CROSSBOW -> crossbowLaunch(shooter, shot.speed(), shot.angle());
+            case CROSSBOW_PEARL -> shooter.getViewVector(1.0F).normalize().scale(shot.speed());
+        };
+        Kind kind = shot.kind();
+        boolean pearl = kind == Kind.PEARL;
         // Both projectiles spawn at the owner's eye less 0.1F -- a float in both constructors, kept as one here.
         LandmarkBallistics flight = new LandmarkBallistics(kind, shooter.getX(), shooter.getEyeY() - 0.1F,
             shooter.getZ(), launch.x, launch.y, launch.z);
@@ -135,16 +172,46 @@ public final class LandmarkPrediction {
     /**
      * {@code Projectile.shootFromRotation} with no spread: the same {@code Mth} table trigonometry the bow uses,
      * then the shooter's known movement, minus its vertical part on the ground.
+     *
+     * <p>A bow's Multishot angle is a turn of the <i>yaw</i>, added before the trigonometry exactly as
+     * {@code BowItem.shootProjectile} adds it: every arrow keeps the shooter's pitch, so side arrows fired upward
+     * still leave at that pitch, and they fan out round the world's vertical, not round the shooter's up vector as
+     * a crossbow's do.
      */
-    private static Vec3 bowLaunch(Player shooter, float speed) {
+    private static Vec3 bowLaunch(Player shooter, float speed, float angle) {
         float xRot = shooter.getXRot();
-        float yRot = shooter.getYRot();
+        float yRot = shooter.getYRot() + angle;
         float xd = -Mth.sin(yRot * (float)(Math.PI / 180.0)) * Mth.cos(xRot * (float)(Math.PI / 180.0));
         float yd = -Mth.sin(xRot * (float)(Math.PI / 180.0));
         float zd = Mth.cos(yRot * (float)(Math.PI / 180.0)) * Mth.cos(xRot * (float)(Math.PI / 180.0));
         Vec3 known = shooter.getKnownMovement();
         return new Vec3(xd, yd, zd).normalize().scale(speed)
             .add(known.x, shooter.onGround() ? 0.0 : known.y, known.z);
+    }
+
+    /**
+     * {@code CrossbowItem.shootProjectile} with no target and no spread, expression for expression: the view vector
+     * as a JOML float vector, turned by the angle about the shooter's own up vector, then {@code shoot}'s normalise
+     * and scale.
+     *
+     * <p><b>About the up vector, not the world's vertical.</b> {@code getUpVector} is the view turned ninety degrees
+     * up, so it tilts with the pitch, and turning the view about it keeps the side arrows on the great circle through
+     * the crosshair. Aimed level the two are the same turn; aimed up or down they are not, and the side arrows land
+     * lower and wider than a turn of the yaw would put them — ProjectilesTrajectoryPreview approximates them with a
+     * world-vertical turn of ten degrees and is off by exactly that. The gametest fires a real Multishot crossbow 25
+     * degrees up to hold this to the game.
+     *
+     * <p><b>Through JOML floats, as the game goes</b>, not in doubles. The centre arrow used to be launched along the
+     * view vector in doubles, which the gametests' tolerance absorbed; turned side arrows are only the same vector as
+     * the game's if they are rounded the same way, so every crossbow arrow now takes the game's route, the centre one
+     * with a zero turn — which JOML leaves the vector exactly as it was.
+     */
+    private static Vec3 crossbowLaunch(Player shooter, float speed, float angle) {
+        Vec3 upVector = shooter.getUpVector(1.0F);
+        Quaternionf upQuaternion = new Quaternionf().setAngleAxis(angle * (float)(Math.PI / 180.0), upVector.x,
+            upVector.y, upVector.z);
+        Vector3f shotVector = shooter.getViewVector(1.0F).toVector3f().rotate(upQuaternion);
+        return new Vec3(shotVector.x(), shotVector.y(), shotVector.z()).normalize().scale(speed);
     }
 
     /**

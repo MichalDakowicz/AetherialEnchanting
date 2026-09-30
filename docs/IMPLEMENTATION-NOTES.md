@@ -1163,6 +1163,48 @@ Landmark gametests are unchanged and pass, since the path data is unchanged. The
 colour, size, line width, how the dashes read and whether the arc now looks curved, where the line starts in first
 and third person, how it reads underwater, and that both vanish on release — still need a live-client check.
 
+**Hand start, tick dashes, one line per projectile (2026-09-30).** The world-length dashes did not survive the
+client: at 0.5 on and 0.3 off the path read as a solid dotted line, at 0.5 on and 1.5 off the far gaps were still
+"tiny", and a pattern sized by view angle was half-built when the user pointed at ProjectilesTrajectoryPreview
+(`maDU59/ProjectilesTrajectoryPreview`, read, not copied) and asked for its look. Three things changed.
+
+- *Dashes.* `LandmarkDashes.tickHalves` draws the first half of every tick of the flight, the final partial tick
+  into the impact included, and skips ticks of no length. The dash is as long as the shot is fast, so the pattern
+  is open where the arrow is quick and tightens as it slows. It cannot crawl along the line either: each dash stands
+  on its own tick. The arc-length dashing and its constants went with it; the cube-edge dashing stayed.
+- *Hand start.* `LandmarkPath.startFrom` sets the first point where the weapon is drawn and eases the offset out by
+  the same share every tick, so the last point, the impact, is never touched. The start is taken from the camera,
+  along the camera's own axes, because the view and the weapon drawn in it are at this frame's interpolated position,
+  not the tick position the prediction flies from. Offsets from the eye are PTP's (bow 0.2 right, 0.06 down, 0.2
+  forward; crossbow 0.06 down, 0.03 forward), mirrored for the offhand and for a left main arm, and zero with a
+  detached camera. They are provisional: nobody has looked at them against our rendered weapon. The 2-block start
+  cut is gone; the line begins at the weapon. The sideways start is also what lets the curve show in first person:
+  a line from under the eye lies in a plane through the eye and projects straight whatever it does.
+- *One line and marker per projectile.* `LandmarkVolley` lists what the weapon would launch, in spawn order, as
+  `LandmarkPrediction.Shot`s. `LandmarkSpread.angle` is `ProjectileWeaponItem.shoot`'s angle loop, float for float.
+  A crossbow turns its view about the shooter's *up vector* (`CrossbowItem.shootProjectile`, through JOML floats); a
+  bow adds the angle to its *yaw*. PTP approximates both with a world-vertical turn of ten degrees, which is only
+  right when aiming level. Count and spread are read from the enchantments' own `projectile_count` and
+  `projectile_spread` effects, with effects that carry requirements skipped, because the client cannot build their
+  loot context. A charged crossbow's count is its load. A Pearlshot bow shows only its pearl, a Pearlshot crossbow
+  its arrows and its pearl (unturned, along the crosshair), and fireworks in a load are never previewed.
+
+Tests. Unit: `LandmarkDashesTest` rewritten for tick halves (half of each tick, the partial last tick, halves
+shrinking with a slowing 60-tick arc, a zero-length tick skipped, nothing from an empty path), keeping the cube
+cases; `LandmarkPathTest` rewritten for `startFrom` (start set exactly, impact untouched to the bit, linear easing,
+two-point and degenerate paths); new `LandmarkSpreadTest` against a copy of the vanilla loop for counts 1–7 and four
+spreads. Gametests: three new volley cases fire from the structure column, aimed 25 degrees up at a wall four blocks
+ahead: a charged Multishot crossbow through `performShooting`, the same with Pearlshot (three arrows and a pearl),
+and a Multishot bow through vanilla's own `shoot` via `ProjectileWeaponShootInvoker`, with no spread. Every real
+projectile is paired with the prediction of its kind whose first step points most nearly its way, then held tick by
+tick, and must land on the wall. They are aimed up because, aimed level, the up-vector and yaw turns are the same.
+Falsified 2026-09-30: a world-vertical turn for crossbows fails both crossbow volleys (0.069 blocks at the −10°
+arrow) and not the bow's; halving the spread fails all three; leaving out the Pearlshot crossbow's pearl fails the
+Pearlshot volley on its count; fanning a bow the crossbow way fails the bow volley (0.069); a whole tick instead of
+its half fails four `LandmarkDashesTest` cases; easing the offset the wrong way fails the easing case. 482 unit and
+234 gametests pass. Not verified: everything rendered, above all whether the hand offsets line up with the drawn
+bow and crossbow, and how the tick dashes read.
+
 ## Suspend (2026-09-29)
 
 Cellar `d67fda06`: a two-level, bow-only, altar-only enchantment with no backlash and no ceiling. The rules
