@@ -17,7 +17,7 @@ Forced Mending does not consume experience trying to repair it. Bound Phantom Ma
 either. Removing the curse restores repair.
 
 **Curse of Slippery Hands** (Cellar `874af33b`) fits durability items. After damage reduces the player's
-health, each cursed hand independently has a 10% chance to drop its entire stack with normal pickup delay.
+health, each cursed hand independently has a 25% chance to drop its entire stack with normal pickup delay.
 Absorbed, blocked, cancelled or rejected damage gives no roll; armor and inventory items cannot slip.
 
 **Curse of the Risen** (Cellar `c404bdea`) fits swords, axes, bows and crossbows. A melee or arrow kill has

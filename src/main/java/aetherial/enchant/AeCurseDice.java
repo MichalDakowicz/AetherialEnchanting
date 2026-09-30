@@ -9,8 +9,12 @@ public final class AeCurseDice {
     private AeCurseDice() {}
 
     public static boolean triggers(ServerLevel level) {
+        return triggers(level, CurseChance.CHANCE);
+    }
+
+    public static boolean triggers(ServerLevel level, double chance) {
         DoubleSupplier fixed = held;
-        return CurseChance.triggers(fixed == null ? level.getRandom().nextDouble() : fixed.getAsDouble());
+        return CurseChance.triggers(fixed == null ? level.getRandom().nextDouble() : fixed.getAsDouble(), chance);
     }
 
     public static DoubleSupplier hold(DoubleSupplier rolls) {

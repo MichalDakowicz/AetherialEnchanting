@@ -22,7 +22,7 @@ public final class AeSlipperyHands {
             ItemStack stack = player.getItemInHand(hand);
             if (!stack.has(net.minecraft.core.component.DataComponents.MAX_DAMAGE)
                     || AeEnchantmentLevels.of(level, stack, AeEnchantments.SLIPPERY_HANDS) <= 0
-                    || !AeCurseDice.triggers(level)) continue;
+                    || !AeCurseDice.triggers(level, CurseChance.SLIPPERY_HANDS)) continue;
             // Copy before clearing: drop hooks may refuse an item. A refused spawn must leave the hand
             // intact, and the entity must never share a mutable stack with the equipment slot.
             ItemEntity dropped = player.drop(stack.copy(), true);

@@ -267,7 +267,7 @@
   "enchantment.aetherial.curse_of_fragility": "Curse of Fragility",
   "enchantment.aetherial.curse_of_fragility.desc": "Prevents all durability repair, including anvils, crafting, grindstones and Mending. Integrity can still be repaired. Incompatible with Mending and Curse of Dusk.",
   "enchantment.aetherial.curse_of_slippery_hands": "Curse of Slippery Hands",
-  "enchantment.aetherial.curse_of_slippery_hands.desc": "Each cursed hand has a 10% chance to drop its item when you lose health. Absorbed damage does not trigger it.",
+  "enchantment.aetherial.curse_of_slippery_hands.desc": "Each cursed hand has a 25% chance to drop its item when you lose health. Absorbed damage does not trigger it.",
   "enchantment.aetherial.curse_of_the_risen": "Curse of the Risen",
   "enchantment.aetherial.curse_of_the_risen.desc": "Kills have a 10% chance to return villagers, piglins and horses as their zombie counterparts, or zombies as their own kind. Each mob returns once, without copied gear. Bosses are excluded.",
   "enchantment.aetherial.curse_of_volatility": "Curse of Volatility",

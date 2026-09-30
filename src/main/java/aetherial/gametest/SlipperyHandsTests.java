@@ -68,12 +68,12 @@ public final class SlipperyHandsTests {
             check(helper, !absorbed.getMainHandItem().isEmpty() && !absorbed.getOffhandItem().isEmpty(),
                 "Absorbed damage dropped items");
             Player missed = player(helper);
-            AeCurseDice.hold(() -> 0.1);
+            AeCurseDice.hold(() -> 0.25);
             missed.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 1.0F);
             check(helper, !missed.getMainHandItem().isEmpty() && !missed.getOffhandItem().isEmpty(), "Miss dropped items");
             Player split = player(helper);
             int[] rolls = {0};
-            AeCurseDice.hold(() -> rolls[0]++ == 0 ? 0.0 : 1.0);
+            AeCurseDice.hold(() -> rolls[0]++ == 0 ? Math.nextDown(0.25) : 0.25);
             split.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 1.0F);
             check(helper, split.getMainHandItem().isEmpty() && !split.getOffhandItem().isEmpty() && rolls[0] == 2,
                 "Hand rolls were not independent");

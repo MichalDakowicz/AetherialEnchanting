@@ -1532,3 +1532,10 @@ restored before the final passing build.
 Not tested in a live client: curse lookup/tooltip rendering, dropped-item pickup feel, Burden movement feel,
 resurrection and explosion visuals, or compatibility with the launcher's third-party mod pack. The tests
 exercise server behavior and game-bus events, not a rendered player session.
+
+### Curse tuning — 2026-09-30
+
+The user approved stronger Slippery Hands: 25% independently per cursed hand on health damage. Risen and
+Overreach retain their separate 10% rate. A roll immediately below 25% now drops the hand, while exactly
+25% misses; restoring the old 10% runtime rate fails the real damage/drop regression. Build and all 318
+required gametests pass after restoring the tuned hook.
