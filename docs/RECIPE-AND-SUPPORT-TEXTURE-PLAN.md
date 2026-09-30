@@ -25,7 +25,7 @@
 | Unbinding Stone | 1 shard, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt |
 | Pedestal (2 output) | 1 shard, 4 smooth basalt, 2 calcite |
 | Shelf | 5 books, 2 shards, 2 oak planks |
-| Brazier | 4 copper ingots, 1 campfire, 1 netherrack, 2 smooth basalt, 1 calcite |
+| Brazier | 4 amethyst shards, 1 campfire, 1 netherrack, 2 smooth basalt, 1 calcite |
 | Warding Obelisk | 3 shards, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt |
 | Book Storage | 2 books, 1 chest, 5 oak planks, 1 shard |
 | Ritual Storage | 3 shards, 1 chest, 3 smooth basalt, 2 iron ingots |
@@ -42,3 +42,14 @@
   no parse errors. No new behavioral tests were added for these data/art changes.
 - Packaged recipes, guide cost text, support model JSONs and support PNGs match source. Built jar remains
   `build/libs/aetherial-0.1.0.jar`. Minecraft client appearance of this correction still needs user review.
+
+## Brazier material correction — 2026-09-30
+
+- Goal: replace the inherited copper ingredient with amethyst, as requested by the user.
+- Scope: `recipe/brazier.json`, the guide's crafting translation and this document's cost table. Work inline
+  on `feat/distinct-placeholder-art` from `72a70d1`; no changes to recipe shape, output or other ingredients.
+- Validation: parse/count the ingredient substitution, confirm guide costs, build and compare packaged data.
+  No new tests or repeated gametests for this single ingredient substitution.
+- Intended commit: `fix: use amethyst in brazier crafting`.
+- Result: four amethyst shards replace four copper ingots; guide and cost table match. Recipe shape/output
+  and other ingredients preserved. Build passed; packaged recipe and guide match source.

@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": ["CNC", "CFC", "BSB"],
   "key": {
-    "C": "minecraft:copper_ingot",
+    "C": "minecraft:amethyst_shard",
     "N": "minecraft:netherrack",
     "F": "minecraft:campfire",
     "B": "minecraft:smooth_basalt",
