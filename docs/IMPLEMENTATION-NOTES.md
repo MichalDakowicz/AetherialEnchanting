@@ -1564,3 +1564,97 @@ Final tuning validation: `build` and all **540 unit tests and 321 required gamet
 regressions were falsified by restoring the old chance/tool gate/interval or disabling the jump hook, then
 restored before the final passing build. These checks cover server behavior; live-client feel, visuals,
 prediction and third-party mod-pack compatibility remain untested.
+
+## Airborn (2026-09-30)
+
+Cellar `4f53eead`, approved flight rules: chestplate/elytra, altar-only, base I and ceiling IV.
+I removes airborne mining slowdown; II?IV grant a crouch-held hover for 2/4/6 seconds, once per landing.
+Common movement prediction brakes vertical and horizontal motion with light air steering; gravity
+is suppressed without clearing fall distance. Fluids, mounts, climbables, levitation and creative
+flight exclude hover. Releasing crouch or swapping gear cannot recharge the used activation.
+Server activation rolls Airborn?s `HOVER` backlash, spends integrity and syncs denial to its owner.
+Movement packet validation still runs; authorized hover alone clears the floating-kick flag.
+Build, both datagen runs and all 324 gametests passed. All three new gametests were falsified by
+disabling the Airborn level lookup: mining, hover physics/fall distance, and backlash each failed.
+Live-client checks remain: braking feel, steering, owner prediction and a full six-second hover on
+a multiplayer server without a floating kick.
+
+## Windbreaker (2026-09-30)
+
+Cellar `cd927f4f`, approved levels I?III: altar-only, no ceiling/backlash, 20/40/60 percent faster
+glide and rocket flight. Only worn, usable elytra or a usable Phantom Mantle chestplate counts.
+Glide physics evaluates vanilla?s velocity map in scaled units rather than multiplying the final
+velocity each frame, preventing runaway speed. Rocket target and constant thrust both scale.
+Build, both datagen runs and all 327 gametests passed. The two speed cases were falsified by disabling
+the multiplier, and the exhaustion/unbound-gear case by removing the eligibility gate.
+Mock players? yaw must be fixed for paired flight comparisons; the helper randomizes their starting yaw.
+After datagen, build/gametests need a separate Gradle invocation to refresh copied resources.
+Live-client checks remain: flight feel, normal rockets and Mantle/elytra transitions.
+
+## Rocketeer (2026-09-30)
+
+Cellar `fd85265b`: single-level, altar-only inventory rockets for usable elytra/Phantom Mantle.
+A fresh jump press while gliding consumes one inventory rocket and creates its vanilla attached
+entity. Holding jump, releasing it, or changing another key cannot pay again. Vanilla creative
+infinite-material rules apply. The original rocket's duration and explosion components survive.
+With Airborn on the same chest item, a fresh ground jump reserves one rocket and predicts a
+two-block ascent. The impulse inverts discrete gravity/drag physics; collision still controls
+movement. At the apex, takeoff starts gliding and fires the reserved rocket at full duration.
+Wing removal/exhaustion, Airborn removal, hover, landing, fluids, mounts, climbables, levitation
+or timeout cancels the pending handoff. Cancellation does not refund the already launched rocket.
+Burden lowers the launch; Slow Falling does not shorten the ascent.
+No bespoke input packet: the server consumes the fresh jump edge before vanilla replaces its
+last input; a client-only mixin reads the same edge after the NeoForge input update for prediction.
+Build, both datagen runs and all 334 gametests passed. Seven new cases were falsified with disabled
+activation, removed Airborn gate, removed press/collision/cancellation rules, and restored incorrect
+stationary effective gravity. Each control produced exactly the expected failed tests.
+Live-client checks remain: remapped jump, inventory/offhand rockets, high-latency multiplayer
+takeoff, wing visuals, and all three flight enchantments together.
+
+## Rocketeer during Airborn hover (2026-09-30)
+
+The client report exposed a missing mode: hover stops fall-flying and brakes vertical velocity,
+while a vanilla attached firework provides thrust only to a fall-flying holder. The approved
+correction is a two-block vertical lift followed by the same hover, not a transition to gliding.
+Fresh jump now spends one inventory rocket and predicts a bounded lift target on both sides.
+Hover movement uses 0.25 blocks/tick upward until that target; ordinary collision stops it at
+a ceiling. The target and expiry sync only to the owner, with null mock connections excluded.
+Vanilla tryToStartFallFlying is suppressed during hover so the client's jump cannot interrupt it.
+The original hover expiry is retained, so rockets do not refill its timer. Rocket components and
+vanilla entity effects remain intact. Repeated fresh presses can lift again; held jump cannot.
+All 336 gametests passed. Both new cases were falsified by disabling hover activation; separate
+controls caught missing ceiling cleanup and vanilla glide-start suppression. Client retest remains.
+
+## Airborn timed recharge (2026-09-30)
+
+The user replaced the once-per-landing rule with a five-second cooldown after hover ends. Expiry,
+release, landing, loss of eligibility and backlash denial all start that cooldown. A fresh crouch
+press after recharge can activate another hover in midair; landing and gear changes cannot skip
+the wait. Expiry counts from its original deadline even when the next movement simulation is late.
+The transient owner-synced attachment now carries hover and recharge deadlines instead of a used flag.
+
+Landing had also been missed when Rocketeer cleared onGround before the next travel call. Common
+travel now observes the collision result, and accepted server move packets observe actual landing,
+so both paths end an active hover without requiring a subsequent grounded movement tick.
+
+Validation: build, 544 unit tests and all 338 required gametests passed. New regressions cover the
+five-second midair boundary and actual landing followed by immediate Rocketeer takeoff after recharge.
+Restoring a permanent activation lockout failed both; removing collision cleanup failed the landing
+case; shortening the cooldown to four seconds failed the midair case. All mutations were restored.
+Live-client prediction, input feel and multiplayer movement still require the player's retest.
+
+## Airborn hover exit resumes flight (2026-09-30)
+
+The user requested normal flight when hover stops. Hover release and expiry now clear the hover
+state and attempt ordinary gliding on both logical sides, including the accepted-move exit path.
+The current chest item must still provide usable wings and the player must remain eligible for
+airborne movement; vanilla glide eligibility makes the final decision. No jump or rocket is required.
+The existing five-second recharge is preserved. Plain chestplates, removed or exhausted wings,
+landing and excluded movement states do not grant flight.
+
+Build, 544 unit tests and all 341 required gametests passed. New cases cover release on elytra and
+Phantom Mantle, expiry with crouch held, and exhausted/removed wings; existing cases now check plain
+chestplates and collision landing cannot start gliding. Disabling resume failed both positive cases.
+Bypassing wing eligibility failed the unusable-wing case and plain-chestplate regression. Production
+code was restored before the final checks. Client transition feel and multiplayer prediction remain
+untested in a rendered session.

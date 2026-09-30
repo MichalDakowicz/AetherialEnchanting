@@ -106,7 +106,10 @@ public enum BacklashFlavour {
     DOUBLE_DRAIN,
 
     /** Incoming damage blinds the wearer briefly. Vision. */
-    VISION_BLACKOUT;
+    VISION_BLACKOUT,
+
+    /** Airborn's attempted hover fails and ordinary falling continues. */
+    HOVER_LOST;
 
     /** One enchantment's row of the table: what its backlash does, and which uses it can happen on. */
     public record Effect(BacklashFlavour flavour, Set<BacklashAction> actions) {
@@ -128,6 +131,7 @@ public enum BacklashFlavour {
      * vanilla Sharpness' consequence.
      */
     private static final Map<String, Effect> TABLE = Map.ofEntries(
+        Map.entry("aetherial:airborn", new Effect(HOVER_LOST, Set.of(BacklashAction.HOVER))),
         Map.entry("minecraft:sharpness", MELEE_STRIKE),
         Map.entry("minecraft:smite", MELEE_STRIKE),
         Map.entry("minecraft:bane_of_arthropods", MELEE_STRIKE),

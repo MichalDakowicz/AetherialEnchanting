@@ -4,6 +4,14 @@
   "package": "aetherial.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "LivingEntityRocketeerMixin",
+    "PlayerRocketeerMixin",
+    "ServerPlayerRocketeerMixin",
+    "LivingEntityWindbreakerMixin",
+    "FireworkWindbreakerMixin",
+    "PlayerAirbornMixin",
+    "LivingEntityAirbornMixin",
+    "ServerPlayerAirbornMixin",
     "LivingEntityBurdenMixin",
     "ItemStackDuskDamageInvoker",
     "ServerPlayerGameModeOverreachMixin",
@@ -44,6 +52,7 @@
     "PhantomMantleMendingMixin"
   ],
   "client": [
+    "LocalPlayerRocketeerMixin",
     "LightmapRenderStateExtractorMixin",
     "MinecraftAimAssistMixin",
     "PhantomMantleWingsMixin"

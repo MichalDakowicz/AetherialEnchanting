@@ -82,6 +82,11 @@ import aetherial.AetherialEnchanting;
  * reduces was still-open 25 and is settled: chance, at {@link BacklashChance#GROUNDING_PER_LEVEL}.
  */
 public final class AeEnchantments {
+    public static final ResourceKey<Enchantment> AIRBORN = key("airborn");
+    public static final ResourceKey<Enchantment> WINDBREAKER = key("windbreaker");
+    public static final ResourceKey<Enchantment> ROCKETEER = key("rocketeer");
+    public static final TagKey<Item> FLIGHT_CHEST_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/flight_chest"));
     /** Hits heal the wielder for a fraction. Inverted: the heal reverses onto the wielder. */
     public static final ResourceKey<Enchantment> SIPHON = key("siphon");
 
@@ -267,6 +272,21 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(ROCKETEER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.CHEST))
+            .build(ROCKETEER.identifier()));
+
+        context.register(WINDBREAKER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.CHEST))
+            .build(WINDBREAKER.identifier()));
+
+        context.register(AIRBORN, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.CHEST))
+            .build(AIRBORN.identifier()));
 
         context.register(DUSK, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,

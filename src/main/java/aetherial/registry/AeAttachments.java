@@ -19,6 +19,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.AirbornRules;
+import aetherial.enchant.AeRocketeer;
+import net.minecraft.world.item.ItemStack;
 import aetherial.enchant.DuskCycle;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
@@ -34,6 +37,31 @@ import aetherial.enchant.SuspendRules;
 public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
+
+    /** Both sides predict takeoff; only the server retains the reserved physical rocket. Never saved or synced. */
+    public static final Supplier<AttachmentType<AeRocketeer.Takeoff>> ROCKETEER_TAKEOFF =
+        ATTACHMENTS.register("rocketeer_takeoff", () -> AttachmentType.builder(() ->
+            new AeRocketeer.Takeoff(0, 0, 0, ItemStack.EMPTY)).build());
+
+    /** Owner prediction follows one bounded lift target; mock players do not have a packet connection. */
+    public static final Supplier<AttachmentType<AeRocketeer.HoverLift>> ROCKETEER_HOVER_LIFT =
+        ATTACHMENTS.register("rocketeer_hover_lift", () -> AttachmentType.builder(() ->
+            new AeRocketeer.HoverLift(0, 0))
+            .sync((holder, to) -> holder == to && to.connection != null, StreamCodec.composite(
+                ByteBufCodecs.DOUBLE, AeRocketeer.HoverLift::targetY,
+                ByteBufCodecs.VAR_LONG, AeRocketeer.HoverLift::expiresAt, AeRocketeer.HoverLift::new))
+            .build());
+
+    // Transient, owner-only authority for predicted movement. A mock player's null connection must never
+    // receive a packet; production players receive transitions, including failed backlash activations.
+    public static final Supplier<AttachmentType<AirbornRules.State>> AIRBORN = ATTACHMENTS.register(
+        "airborn", () -> AttachmentType.builder(() -> AirbornRules.State.IDLE)
+            .sync((holder, to) -> holder == to && to.connection != null, StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, AirbornRules.State::until,
+                ByteBufCodecs.VAR_LONG, AirbornRules.State::readyAt,
+                ByteBufCodecs.BOOL, AirbornRules.State::crouched,
+                AirbornRules.State::new))
+            .build());
 
     /**
      * <b>26.2 note:</b> {@code AttachmentType.Builder.serialize} takes a {@link MapCodec}, not a {@code Codec}.

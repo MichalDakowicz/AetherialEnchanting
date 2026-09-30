@@ -149,7 +149,7 @@ public final class BacklashEffects {
             // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
             case RETURNED_SPENT -> returnSpent(tool);
             case MISFIRE, AIM_ASSIST_LOST, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
-                 VISION_BLACKOUT -> {
+                 VISION_BLACKOUT, HOVER_LOST -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
             }
@@ -186,6 +186,7 @@ public final class BacklashEffects {
             // The incoming-damage handler writes its expiry to the firing helmet; the client renderer consumes
             // that synced component.
             case VISION_BLACKOUT -> true;
+            case HOVER_LOST -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
                  SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT -> false;
         };

@@ -2,6 +2,38 @@
 
 ## 9. New enchantments
 
+### Flight enchantments (settled 2026-09-30)
+
+**Rocketeer** (Cellar `fd85265b`) is single-level, altar-only, without backlash or an over-cap ceiling.
+A fresh jump press while gliding uses one firework from any player inventory slot, including offhand.
+It requires usable elytra or usable Phantom Mantle wings. With Airborn on that same chest item, a fresh
+ground jump launches two blocks through normal movement/collision physics, then starts gliding and fires
+the reserved rocket at the apex, preserving its full normal duration and explosion effects. Holding jump
+or changing another input key cannot spend another rocket. Missing fireworks, unbound/exhausted wings,
+fluids, mounts, climbables, levitation or creative flight refuse the use. Ordinary jumps remain when
+takeoff is unavailable; creative material consumption follows vanilla. Burden still lowers launch height.
+While Airborn hover is active, a fresh jump press instead spends one rocket on a collision-aware two-block
+vertical lift, then resumes the same hover. It does not start gliding, refill the hover timer, or spend
+additional rockets while jump stays held. A ceiling stops the lift and resumes hover at the reachable height.
+
+**Windbreaker** (Cellar `cd927f4f`) is altar-only, levels I–III with no over-cap ceiling or backlash.
+While wearing usable elytra or a usable Phantom Mantle chestplate, glide and firework flight speeds
+increase by 20% / 40% / 60%. Vanilla steering and drag remain; both glide physics and attached rocket
+thrust use the same scaled velocity units. Unbound or exhausted wings gain nothing.
+
+**Airborn** (Cellar `4f53eead`) is altar-only for chestplates and elytra. Level I removes only the
+airborne mining penalty; underwater penalties remain. Its ceiling is IV. Over-cap levels II / III / IV
+allow a fresh crouch press in midair to brake into a lightly steerable hover for 2 / 4 / 6 seconds.
+Crouch must stay held. Hover recharges five seconds after it ends, including expiry, releasing crouch,
+landing, gear removal, fluids or climbing. It can be activated again in midair with a fresh crouch press
+after that cooldown; landing cannot bypass the wait. Hover stops gliding and retains fall distance.
+Ending hover in midair resumes ordinary gliding when worn elytra or Phantom Mantle wings remain usable;
+no jump or rocket is needed. Landing or losing flight eligibility does not start gliding.
+Creative flight, riding, fluids, climbables and levitation exclude it. Activation rolls ordinary
+over-cap backlash against the chest item: a failure consumes the activation and integrity, and falling
+continues. A failed activation starts the same five-second cooldown immediately. Level I's mining benefit
+never rolls this backlash. This timed recharge replaces the original once-per-landing rule.
+
 The following groups are registered normally as this mod's own entries.
 
 ### Curses (settled 2026-09-30)

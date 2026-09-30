@@ -1437,3 +1437,81 @@ attribute. Air travel moves using the current velocity, then subtracts effective
 vertical velocity by drag. Burden inverts that discrete ascent to target height instead of velocity.
 Its transient `MOVEMENT_SPEED` modifier syncs with the ordinary player attributes, so the common jump hook
 can read the same buildup on the server and controlling client without syncing the held-time attachment.
+
+## Airborn movement and airborne mining
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`Player.getDestroySpeed(BlockState, @Nullable BlockPos)` divides speed by five when `!onGround()`,
+after the independent submerged-mining multiplier and before `EventHooks.getBreakSpeed`. Modifying
+that one gate preserves water penalties and other mods? final speed decisions.
+`LivingEntity.getEffectiveGravity()` is a protected double; `Player.travel(Vec3)` and
+`Player.getFlyingSpeed()` are common-side movement hooks, as recorded under Suspend.
+`LocalPlayer.isShiftKeyDown()` reads current input; the server receives secondary-action state.
+`ServerGamePacketListenerImpl.handleMovePlayer(ServerboundMovePlayerPacket)` sets private
+`clientIsFloating` for nearly stationary unsupported movement. Clearing it after ordinary packet
+validation only during an authorized timed hover prevents the 80-tick floating kick at level IV.
+`AttachmentType.Builder.sync(predicate, StreamCodec)` sends only to matching recipients; predicate
+can exclude mock players with a null `connection`. A transient owner-only timestamp attachment
+lets clients predict movement while the server publishes a failed activation without per-tick packets.
+
+## Windbreaker glide and rocket speed
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`LivingEntity.updateFallFlyingMovement(Vec3)` is a private velocity map; it uses effective gravity,
+lift, pitch-driven momentum exchange and steering, then multiplies by `(0.99F, 0.98F, 0.99F)`.
+There is no hard flight-speed cap. Evaluating `s * F(v / s)` preserves that map in scaled units and
+raises terminal speeds without compounding a multiplier each tick.
+`FireworkRocketEntity.tick()` applies `v + look * 0.1 + (look * 1.5 - v) * 0.5` on each axis
+while its private nullable `attachedToEntity` is fall-flying. Scaling both thrust constants by the
+same `s` makes the rocket and glide maps agree; unattached fireworks retain their original constants.
+`LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` is public static and checks usable glider gear;
+Phantom Mantle?s existing override checks its separate wing pool.
+
+## Rocketeer input, inventory fireworks and takeoff
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`LocalPlayer.aiStep()` updates `ClientInput.keyPresses` with `input.tick()`, then invokes
+`ClientHooks.onMovementInputUpdate(Player, ClientInput)`. Reading the jump edge after that hook
+respects remaps and mod input changes. `LocalPlayer.tick()` sends changed
+`ServerboundPlayerInputPacket(Input)` before position packets.
+`ServerGamePacketListenerImpl.handlePlayerInput(ServerboundPlayerInputPacket)` checks its thread,
+then calls `ServerPlayer.setLastClientInput(Input)`. Injecting before that call retains the previous
+jump bit; `getLastClientInput().jump()` exposes it. Public `hasClientLoaded()` gates active play.
+`LivingEntity.jumpFromGround()` is public, with normal motion, `needsSync = true` and
+`CommonHooks.onLivingJump(this)`; `ServerPlayer` adds jump statistics and exhaustion afterwards.
+Protected `getAirDrag()` and public final `getGravity()` provide ascent physics. Effective gravity
+uses Slow Falling's 0.01 while stationary, so it must not set a takeoff impulse meant for normal ascent.
+`Player.startFallFlying()` sets the shared gliding flag; beginning at the apex preserves a fixed
+two-block ascent through normal `Player.travel(Vec3)` collision handling.
+`FireworkRocketEntity(Level, ItemStack, LivingEntity)` copies the source rocket's components and
+attaches to its wearer. `getItem()` exposes that copy. Reserving it until the apex preserves full
+flight duration and vanilla explosion behavior. `ItemStack.consume(int, LivingEntity)` honors
+infinite materials; inventory `getContainerSize()`/`getItem(int)` includes the offhand slot.
+
+## Rocket jumps during hover
+
+`LocalPlayer.aiStep()` invokes `Player.tryToStartFallFlying()` on a fresh airborne jump before
+sending changed input. Suppressing that common method while hovering leaves the jump available
+to the existing server input handler and lets the client predict vertical lift instead.
+`FireworkRocketEntity.tick()` supplies thrust only while its holder is fall-flying, so an attached
+rocket alone cannot lift a hovering player. A bounded vertical velocity through Player.travel
+retains collision handling; public `Entity.verticalCollision` identifies a ceiling-stopped pulse.
+
+## Hover landing and recharge deadlines
+
+`Player.travel(Vec3)` updates `onGround()` from collision before returning. Ground launch can clear
+that flag before the next travel call, so a HEAD-only landing reset misses a real landing. Observe
+travel's RETURN and accepted `ServerGamePacketListenerImpl.handleMovePlayer` results instead.
+`ServerLevelData.setGameTime(long)` permits deterministic duration/cooldown boundaries in synchronous
+gametests; restore the original game time in `finally` so other cases retain their own clock.
+
+## Returning from hover to gliding
+
+`Player.tryToStartFallFlying()` is public boolean; it calls `startFallFlying()` only when not already
+gliding, `canGlide()` succeeds and the player is not in water. NeoForge's `LivingEntity.canGlide(boolean)`
+uses the entity's `GLIDING_FLIGHT` attribute on NeoForge connections and rejects grounded, mounted or
+levitating players. Equipment updates refresh during `LivingEntity.tick()`; checking the current stack
+with public static `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` also rejects removed or spent
+wings before an equipment-attribute refresh. Phantom Mantle's existing eligibility mixin uses its
+separate wing-wear pool. Normal player ticking in gametests refreshes elytra attributes before testing
+the same glide-start method used for common client/server hover exit.
