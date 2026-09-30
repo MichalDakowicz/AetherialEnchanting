@@ -1051,6 +1051,21 @@ frame after the shot; nothing is stored or sent. The bow marker appears once the
 crossbow is previewed while charging (with the ammo `getProjectile` would load) and while charged; a load
 with no arrow shows nothing, and a firework in the load uses the 1.6 volley speed.
 
+The path line (2026-09-30, the user's "add a line going with the arrows path not just the hit place"):
+`LandmarkPrediction.predict` returns a `Trajectory(LandmarkPath path, Vec3 impact)` from the one flight — the
+spawn point, the position after every tick flown clear, then the impact — so the preview still predicts once
+per frame. `LandmarkPath` is game-free flat doubles; `beyond(distance)` trims its start at a straight-line
+distance from the launch point, clipping the crossing segment rather than dropping it, keeping everything after
+the first crossing (a lob falling back past its archer keeps its descent), and returning null when nothing
+drawable is left. The preview trims at `PATH_START_DISTANCE` = 2 blocks, because the shot leaves from 0.1 under
+the eye along the crosshair and its first stretch would otherwise sweep up from the bottom of the screen into
+the crosshair; a shot striking inside 2 blocks shows the marker alone. The trimmed path rides on the render
+state under its own `ContextKey`, set only when there is an impact, so everything that hides the marker (no
+impact, unloaded chunks, the cost guard, fireworks, F1, a screen) hides the line too. It is drawn with
+`submitCustomGeometry(pose, RenderTypes.lines(), …)`, written vertex for vertex as `ShapeOutlineFeatureRenderer`
+writes an outline — two vertices a segment, each with the colour, the segment's unit direction as its normal
+and the block outline's width — in the marker's violet; a zero-length segment is skipped.
+
 `LandmarkPrediction` builds the launch as vanilla does — spawn at eye less `0.1F`, bows through
 `shootFromRotation` with the shooter's known movement, crossbows and the crossbow pearl along
 `getViewVector` — and flies the game-free `LandmarkBallistics` through the world with vanilla's own
@@ -1081,8 +1096,18 @@ an underwater arrow and an underwater Bubblestream arrow; bow and crossbow Pearl
 in front of a wall; and a lob over the build limit. Each was falsified: pre-step drag (1.07 blocks off),
 a first-tick water flag (1.06), no Bubblestream (2.72), arrow physics for either pearl (0.64 / 0.76), no
 entity hits (marked the wall), the draft's build-limit exit (no marker) and a launch from the bare eye
-height (0.09–0.14 in four cases). The rendered marker — colour, size, line width, how it reads underwater
-and that it vanishes on release — still needs a live-client check.
+height (0.09–0.14 in four cases).
+
+Since the path line, every one of the six cases also holds the whole predicted path to the real projectile's
+spawn point and per-tick positions: the same number of points, each within 0.02, and the last point exactly the
+impact. All six agree. Falsified 2026-09-30: dropping the point after tick 1 (all six fail on the point count),
+shifting it up 0.05 (all six fail at tick 1, 0.050 apart), and ending the path 0.001 off the impact, inside the
+tolerance (all six fail the exact-end check alone). `LandmarkPathTest` pins the trim — the clipped first segment,
+a slanted crossing on a later segment, dropped short ticks, a crossing exactly on a point, no line inside 2
+blocks, the kept descent of a lob and growth past 1200 points; replacing the clip with dropping the crossing
+segment fails four of its eight cases. The rendered marker and line — colour, size, line width, where the line
+starts in first and third person, how it reads underwater, and that both vanish on release — still need a
+live-client check.
 
 ## Suspend (2026-09-29)
 

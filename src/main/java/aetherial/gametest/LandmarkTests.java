@@ -1,5 +1,8 @@
 package aetherial.gametest;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -35,7 +38,9 @@ import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AePearlshot;
 import aetherial.enchant.LandmarkBallistics;
+import aetherial.enchant.LandmarkPath;
 import aetherial.enchant.LandmarkPrediction;
+import aetherial.enchant.LandmarkPrediction.Trajectory;
 import aetherial.registry.AeAttachments;
 
 /**
@@ -59,6 +64,12 @@ import aetherial.registry.AeAttachments;
  *
  * <p>Each landing is also checked against the surface it was built to hit. Agreement alone would pass a test in
  * which both flights sailed out of the box and struck the same distant grass.
+ *
+ * <p><b>The whole path is held to the real flight, not only the landing</b>, because the preview draws it: every
+ * case compares the predicted path point by point with where the real projectile stood at launch and after each
+ * tick. The same comparison in every case rather than a case of its own, so the path is checked through water, as a
+ * pearl, into a mob and over the build limit as well as through air — each a different way for a line to drift from
+ * the flight while the two still end in the same place.
  */
 public final class LandmarkTests {
     /**
@@ -105,19 +116,19 @@ public final class LandmarkTests {
 
         Player archer = shooter(helper, new BlockPos(-3, 2, -4), 35.0F, 0.0F);
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Vec3 predicted = LandmarkPrediction.firstImpact(helper.getLevel(), archer, 3.0F, false, false, true);
-        Vec3 real = land(helper, "full-draw bow", bowArrow(helper, archer, bow, 3.0F)).point();
+        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
+        Landing real = land(helper, "full-draw bow", bowArrow(helper, archer, bow, 3.0F));
         agree(helper, "full-draw bow", predicted, real);
-        onFloor(helper, "full-draw bow", real, -2);
+        onFloor(helper, "full-draw bow", real.point(), -2);
 
         Player crossbowman = shooter(helper, new BlockPos(-3, 2, -4), 0.0F, 0.0F);
         ItemStack crossbow = enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK);
-        predicted = LandmarkPrediction.firstImpact(helper.getLevel(), crossbowman, 3.15F, false, false, false);
-        real = land(helper, "crossbow", crossbowArrow(helper, crossbowman, crossbow)).point();
+        predicted = LandmarkPrediction.predict(helper.getLevel(), crossbowman, 3.15F, false, false, false);
+        real = land(helper, "crossbow", crossbowArrow(helper, crossbowman, crossbow));
         agree(helper, "crossbow", predicted, real);
-        if (Math.abs(real.z - helper.absolutePos(new BlockPos(-3, 2, 4)).getZ()) > 1.0E-3) {
+        if (Math.abs(real.point().z - helper.absolutePos(new BlockPos(-3, 2, 4)).getZ()) > 1.0E-3) {
             helper.fail(Component.literal("the crossbow arrow missed the wall it was aimed at: " + relative(helper,
-                real)));
+                real.point())));
         }
         helper.succeed();
     }
@@ -140,7 +151,7 @@ public final class LandmarkTests {
                 ? enchanted(helper, Items.BOW, AeEnchantments.LANDMARK, AeEnchantments.BUBBLESTREAM)
                 : enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
             float speed = BowItem.getPowerForTime(10) * 3.0F;
-            Vec3 predicted = LandmarkPrediction.firstImpact(helper.getLevel(), archer, speed, false, bubblestream,
+            Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, speed, false, bubblestream,
                 true);
 
             Arrow arrow = bowArrow(helper, archer, bow, speed);
@@ -150,9 +161,9 @@ public final class LandmarkTests {
             if (arrow.getData(AeAttachments.BUBBLESTREAM_ARROW.get()) != bubblestream) {
                 helper.fail(Component.literal(shot + ": the real arrow's Bubblestream mark is wrong"));
             }
-            Vec3 real = land(helper, shot, arrow).point();
+            Landing real = land(helper, shot, arrow);
             agree(helper, shot, predicted, real);
-            onFloor(helper, shot, real, -4);
+            onFloor(helper, shot, real.point(), -4);
         } finally {
             // Sources left behind would flow out of the box over the next ticks, towards other tests' ground.
             fill(helper, poolFrom, poolTo, Blocks.AIR);
@@ -183,25 +194,25 @@ public final class LandmarkTests {
             helper.fail(Component.literal("a crouching archer with a pearl in hand does not meet Pearlshot's test"));
         }
         float speed = BowItem.getPowerForTime(5) * 3.0F;
-        Vec3 predicted = LandmarkPrediction.firstImpact(helper.getLevel(), archer, speed, true, false, true);
+        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, speed, true, false, true);
         ThrownEnderpearl pearl = AePearlshot.create(helper.getLevel(), archer);
         pearl.shootFromRotation(archer, archer.getXRot(), archer.getYRot(), 0.0F, speed, 0.0F);
         pearl.setOwner((Entity)null);
-        Vec3 real = land(helper, "bow pearl", pearl).point();
+        Landing real = land(helper, "bow pearl", pearl);
         agree(helper, "bow pearl", predicted, real);
-        onFloor(helper, "bow pearl", real, -2);
+        onFloor(helper, "bow pearl", real.point(), -2);
 
         Player crossbowman = pearlThrower(helper, -89.0F);
         ItemStack crossbow = enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK, AeEnchantments.PEARLSHOT);
         crossbowman.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
-        predicted = LandmarkPrediction.firstImpact(helper.getLevel(), crossbowman, 3.15F, true, false, false);
+        predicted = LandmarkPrediction.predict(helper.getLevel(), crossbowman, 3.15F, true, false, false);
         pearl = AePearlshot.create(helper.getLevel(), crossbowman);
         Vec3 view = crossbowman.getViewVector(1.0F);
         pearl.shoot(view.x, view.y, view.z, 3.15F, 0.0F);
         pearl.setOwner((Entity)null);
-        real = land(helper, "crossbow pearl", pearl).point();
+        real = land(helper, "crossbow pearl", pearl);
         agree(helper, "crossbow pearl", predicted, real);
-        onFloor(helper, "crossbow pearl", real, -2);
+        onFloor(helper, "crossbow pearl", real.point(), -2);
         helper.succeed();
     }
 
@@ -217,15 +228,15 @@ public final class LandmarkTests {
 
         Player archer = shooter(helper, new BlockPos(0, 2, -4), 0.0F, 0.0F);
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Vec3 predicted = LandmarkPrediction.firstImpact(helper.getLevel(), archer, 3.0F, false, false, true);
-        if (predicted == null || !golem.getBoundingBox().inflate(0.31).contains(predicted)) {
-            helper.fail(Component.literal("Landmark marked " + relative(helper, predicted)
-                + " instead of the golem standing in the path"));
+        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
+        if (predicted == null || !golem.getBoundingBox().inflate(0.31).contains(predicted.impact())) {
+            helper.fail(Component.literal("Landmark marked " + relative(helper,
+                predicted == null ? null : predicted.impact()) + " instead of the golem standing in the path"));
         }
 
         float health = golem.getHealth();
         Arrow arrow = bowArrow(helper, archer, bow, 3.0F);
-        Vec3 real = land(helper, "arrow at the golem", arrow).point();
+        Landing real = land(helper, "arrow at the golem", arrow);
         if (!arrow.isRemoved() || golem.getHealth() >= health) {
             helper.fail(Component.literal("the real arrow never struck the golem, so the comparison proves nothing"));
         }
@@ -245,18 +256,22 @@ public final class LandmarkTests {
         Player archer = shooter(helper, new BlockPos(-3, 0, -4), -89.0F, 0.0F);
         archer.setPos(archer.getX(), helper.getLevel().getMaxY() - 10, archer.getZ());
         ItemStack bow = enchanted(helper, Items.BOW, AeEnchantments.LANDMARK);
-        Vec3 predicted = LandmarkPrediction.firstImpact(helper.getLevel(), archer, 3.0F, false, false, true);
+        Trajectory predicted = LandmarkPrediction.predict(helper.getLevel(), archer, 3.0F, false, false, true);
         Landing landing = land(helper, "lob", bowArrow(helper, archer, bow, 3.0F));
         if (landing.peakY() <= helper.getLevel().getMaxY()) {
             helper.fail(Component.literal("the lob peaked at " + landing.peakY()
                 + ", under the build limit, so this proves nothing"));
         }
-        agree(helper, "lob", predicted, landing.point());
+        agree(helper, "lob", predicted, landing);
         onFloor(helper, "lob", landing.point(), -2);
         helper.succeed();
     }
 
-    private record Landing(Vec3 point, double peakY) {}
+    /**
+     * Where a real projectile struck, how high it rose, and every position it held on the way: its spawn point,
+     * where it stood after each tick it flew clear, and last the point it struck.
+     */
+    private record Landing(Vec3 point, double peakY, List<Vec3> path) {}
 
     /**
      * Ticks a projectile as the server would until it strikes something, and says where.
@@ -269,6 +284,8 @@ public final class LandmarkTests {
      */
     private static Landing land(GameTestHelper helper, String shot, Projectile projectile) {
         double peak = projectile.getY();
+        List<Vec3> path = new ArrayList<>();
+        path.add(projectile.position());
         for (int tick = 0; tick < 2 * LandmarkBallistics.MAX_TICKS; tick++) {
             Vec3 incoming = projectile.getDeltaMovement();
             projectile.setOldPosAndRot();
@@ -276,27 +293,67 @@ public final class LandmarkTests {
             projectile.tick();
             peak = Math.max(peak, projectile.getY());
             if (projectile.isRemoved()) {
-                return new Landing(projectile.position(), peak);
+                return landed(projectile.position(), peak, path);
             }
             if (projectile instanceof AbstractArrow && projectile.getDeltaMovement().lengthSqr() == 0.0) {
-                return new Landing(projectile.position().add(Math.signum(incoming.x) * 0.05F,
-                    Math.signum(incoming.y) * 0.05F, Math.signum(incoming.z) * 0.05F), peak);
+                return landed(projectile.position().add(Math.signum(incoming.x) * 0.05F,
+                    Math.signum(incoming.y) * 0.05F, Math.signum(incoming.z) * 0.05F), peak, path);
             }
+            path.add(projectile.position());
         }
         projectile.discard();
         throw helper.assertionException(Component.literal(shot + ": the real projectile never struck anything"));
     }
 
-    private static void agree(GameTestHelper helper, String shot, @Nullable Vec3 predicted, Vec3 real) {
+    private static Landing landed(Vec3 point, double peak, List<Vec3> path) {
+        path.add(point);
+        return new Landing(point, peak, path);
+    }
+
+    /**
+     * The prediction agrees with the real flight: the same landing within {@link #TOLERANCE}, and the same path —
+     * as many points, each within the tolerance of the real projectile's position at that tick, ending on the
+     * predicted impact itself.
+     *
+     * <p>The count is checked before the points because a path that skipped or repeated a tick would otherwise be
+     * compared out of step, and the failure would name some later tick instead of the missing one. The last point is
+     * required to <i>be</i> the impact, exactly rather than within the tolerance, because the marker is drawn at the
+     * impact and the line is meant to end inside it: an end nudged by less than the tolerance would pass every other
+     * check here.
+     */
+    private static void agree(GameTestHelper helper, String shot, @Nullable Trajectory predicted, Landing real) {
         if (predicted == null) {
             helper.fail(Component.literal(shot + ": Landmark predicted no impact; the real projectile struck "
-                + relative(helper, real)));
+                + relative(helper, real.point())));
             return;
         }
-        double gap = predicted.distanceTo(real);
+        double gap = predicted.impact().distanceTo(real.point());
         if (gap > TOLERANCE) {
             helper.fail(Component.literal(String.format("%s: Landmark predicted %s, the real projectile struck %s"
-                + " (%.3f blocks apart)", shot, relative(helper, predicted), relative(helper, real), gap)));
+                + " (%.3f blocks apart)", shot, relative(helper, predicted.impact()), relative(helper, real.point()),
+                gap)));
+        }
+
+        LandmarkPath path = predicted.path();
+        if (path.size() != real.path().size()) {
+            helper.fail(Component.literal(String.format("%s: Landmark's path has %d points, the real flight %d",
+                shot, path.size(), real.path().size())));
+        }
+        for (int i = 0; i < path.size(); i++) {
+            Vec3 point = new Vec3(path.x(i), path.y(i), path.z(i));
+            double apart = point.distanceTo(real.path().get(i));
+            if (apart > TOLERANCE) {
+                helper.fail(Component.literal(String.format("%s: at tick %d Landmark's path is at %s, the real"
+                    + " projectile at %s (%.3f blocks apart)", shot, i, relative(helper, point),
+                    relative(helper, real.path().get(i)), apart)));
+            }
+        }
+        int last = path.size() - 1;
+        if (path.x(last) != predicted.impact().x || path.y(last) != predicted.impact().y
+                || path.z(last) != predicted.impact().z) {
+            helper.fail(Component.literal(shot + ": Landmark's path ends at " + relative(helper,
+                new Vec3(path.x(last), path.y(last), path.z(last))) + ", not at its own impact "
+                + relative(helper, predicted.impact())));
         }
     }
 

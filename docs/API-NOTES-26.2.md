@@ -1121,6 +1121,30 @@ chunkZ)` it delegates to is a trap on the client: `LevelAccessor.hasChunk` defau
 NeoForge-deprecated in favour of `getTagEnchantments()` or `getAllEnchantments()`; the ranged enchantments
 still read it for their own levels.
 
+**Custom line geometry (the path line, verified 2026-09-30).** `OrderedSubmitNodeCollector.submitCustomGeometry(
+PoseStack, RenderType, SubmitNodeCollector.CustomGeometryRenderer)` takes a `render(PoseStack.Pose, VertexConsumer)`
+callback. `SubmitNodeCollection` stores `poseStack.last().copy()` with the callback and runs it later in the frame
+from `CustomFeatureRenderer.buildGroup`, batched by render type, so transform the pose stack before the call, not
+inside the callback. It files the submit under the outline phase if `renderType.isOutline()`, else
+`translucentCustomGeometry` if `hasBlending()`, else `solid` — and `RenderTypes.lines()` blends
+(`BlendFunction.TRANSLUCENT`), so custom lines land in the translucent phase, not `shapeOutlines` where
+`submitShapeOutline(..., afterTerrain false)` goes. `RenderTypes.lines()` is `RenderPipelines.LINES`:
+vertex format `DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH` (Position, Color, Normal, LineWidth),
+`PrimitiveTopology.LINES`, no culling, default depth test, `VIEW_OFFSET_Z_LAYERING`, `ITEM_ENTITY_TARGET`.
+`BufferBuilder.endLastVertex` throws `IllegalStateException("Missing elements in vertex: …")` when any format
+element was not set, and for `LINES` copies each vertex once more, so a line is exactly two vertices —
+separate segments, not a strip. The copies are what `core/rendertype_lines.vsh` (in the game jar, not the
+sources jar) widens: it projects `Position` and `Position + Normal`, takes that screen direction, and pushes the
+two copies (by `gl_VertexID` parity) to either side of it by `LineWidth / ScreenSize` — so the normal is the
+line's direction, a zero normal is a NaN direction, and the width is in pixels. `setNormal` packs each component
+into a signed byte clamped to ±1, so the normal must be a unit vector; `ShapeOutlineFeatureRenderer.buildGroup` writes
+each edge as `addVertex(pose, x, y, z).setColor(argb).setNormal(pose, direction).setLineWidth(width)` for both
+ends, with the edge's normalised direction as the normal. `VertexConsumer.addVertex(PoseStack.Pose, float, float,
+float)` and `setNormal(PoseStack.Pose, float, float, float)` are defaults that transform through `pose.pose()` and
+`pose.transformNormal`; `setLineWidth(float)` is abstract. `VoxelShape.clip(from, to, pos)` returns null for a ray
+whose squared length is under `1.0E-7`, and when `from + 0.001 * (to - from)` lies in a full voxel it returns a hit
+*there*, not at `from`.
+
 # Bow slow fall (Suspend)
 
 Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then exercised by

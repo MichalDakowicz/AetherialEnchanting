@@ -27,8 +27,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import aetherial.enchant.LandmarkBallistics.Kind;
 
 /**
- * Where a shot fired this instant would first strike: {@link LandmarkBallistics} flown through the world with the
- * game's own collision calls, without creating a projectile or sending a packet.
+ * Where a shot fired this instant would fly and what it would first strike: {@link LandmarkBallistics} flown through
+ * the world with the game's own collision calls, without creating a projectile or sending a packet.
  *
  * <p><b>Mirroring the game's calls rather than approximating them</b> is the design, because Landmark is only worth
  * its slot if the marker is where the arrow goes. Each tick asks what the real projectile asks, in its order: the
@@ -49,8 +49,24 @@ public final class LandmarkPrediction {
     private LandmarkPrediction() {}
 
     /**
-     * The first block or entity the shot would strike, or {@code null} if it leaves the world, the client's loaded
-     * chunks, or {@link LandmarkBallistics#MAX_TICKS} without striking anything.
+     * A predicted shot: the path it flies and the first thing it strikes.
+     *
+     * <p><b>One record from one flight</b> rather than a second call for the path, because the flight is the
+     * expensive part — a world ray and an entity search every tick, every frame — and flying it twice to get two
+     * answers out of it would double the preview's cost for nothing. The impact is also the path's last point; it is
+     * kept apart because the marker and the gametests' landing checks want exactly that point, as a {@code Vec3}.
+     *
+     * @param path   where the projectile stands at launch and at the end of each tick it flies clear, then the impact
+     * @param impact the point where it first strikes a block or an entity
+     */
+    public record Trajectory(LandmarkPath path, Vec3 impact) {}
+
+    /**
+     * The path a shot fired this instant would fly and the first block or entity it would strike, or {@code null}
+     * if it leaves the world, the client's loaded chunks, or {@link LandmarkBallistics#MAX_TICKS} without striking
+     * anything. There is no path without an impact: a line that trails off into unloaded chunks, or ends where the
+     * cost guard gave up, would promise a flight the preview cannot vouch for — the same reason there is then no
+     * marker.
      *
      * @param speed    the launch speed the weapon would pass to the projectile, draw and Pullback included
      * @param pearl    whether Pearlshot would put a pearl on this path instead of an arrow
@@ -58,8 +74,8 @@ public final class LandmarkPrediction {
      * @param fromBow  bows launch through {@code shootFromRotation}, which adds the shooter's own movement;
      *                 crossbows, and the pearl a crossbow adds, launch through {@code shoot} and do not
      */
-    public static @Nullable Vec3 firstImpact(Level level, Player shooter, float speed, boolean pearl,
-                                             boolean bubblestream, boolean fromBow) {
+    public static @Nullable Trajectory predict(Level level, Player shooter, float speed, boolean pearl,
+                                               boolean bubblestream, boolean fromBow) {
         Vec3 launch = fromBow ? bowLaunch(shooter, speed) : shooter.getViewVector(1.0F).normalize().scale(speed);
         Kind kind = pearl ? Kind.PEARL : bubblestream ? Kind.BUBBLESTREAM_ARROW : Kind.ARROW;
         // Both projectiles spawn at the owner's eye less 0.1F -- a float in both constructors, kept as one here.
@@ -67,6 +83,8 @@ public final class LandmarkPrediction {
             shooter.getZ(), launch.x, launch.y, launch.z);
         EntityDimensions size = (pearl ? EntityTypes.ENDER_PEARL : EntityTypes.ARROW).getDimensions();
         Predicate<Entity> hittable = hittable(shooter, pearl);
+        LandmarkPath path = new LandmarkPath();
+        path.add(flight.x(), flight.y(), flight.z());
 
         while (!flight.finished(level.getMinY())) {
             // Past the chunks this client has, the world reads as air: the flight could never strike anything
@@ -94,14 +112,24 @@ public final class LandmarkPrediction {
                 ? pearlEntityHit(level, shooter, from, block.getLocation(), search, hittable, flight)
                 : arrowEntityHit(level, shooter, from, block.getLocation(), search, hittable, flight);
             if (entity != null) {
-                return entity;
+                return strike(path, entity);
             }
             if (block.getType() != HitResult.Type.MISS) {
-                return block.getLocation();
+                return strike(path, block.getLocation());
             }
             flight.endTick();
+            path.add(flight.x(), flight.y(), flight.z());
         }
         return null;
+    }
+
+    /**
+     * Ends the path at the impact. The impact, not the whole step: the projectile is moved to the point it struck,
+     * where the marker sits, so the line ends inside the marker rather than running on past it through the wall.
+     */
+    private static Trajectory strike(LandmarkPath path, Vec3 impact) {
+        path.add(impact.x, impact.y, impact.z);
+        return new Trajectory(path, impact);
     }
 
     /**

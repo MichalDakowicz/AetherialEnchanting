@@ -189,16 +189,23 @@ It is altar-only, with no backlash or over-cap ceiling.
 **Landmark** is a single-level bow and crossbow enchantment (Cellar `b2c25abf`). It is an aiming
 preview: while a bow is drawn far enough to fire (from its third tick of draw), or a crossbow is
 charging or holding a charged load, a small outline marks the first block or entity the shot would
-strike. The marker follows the crosshair, moves as the bow draws and through Pullback's overdraw, and
-disappears as soon as the shot is fired; nothing marks where a shot actually landed. The path follows
-the projectile until impact or until it falls below the bottom of the world, with no fixed range,
-including shots that arc above the build limit. Underwater arrows take vanilla's water drag, and
-Bubblestream arrows keep air drag. With Pearlshot active, the marker follows the pearl's trajectory
-instead of the arrow's. A crossbow loaded only with fireworks shows no marker. The marker shows the
-centre of the shot only: it ignores the random spread, Multishot's side arrows, Aim Assist homing and
-Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It hides with the HUD
-and while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests check the
-predicted point against real arrows and pearls; the rendered marker itself needs a live-client check.
+strike, and a solid line in the same violet and line width runs along the predicted flight path —
+the projectile's position at each tick, joined — ending exactly at the marker. The line starts 2
+blocks (straight-line) from the launch point, so it does not lie across the crosshair in first
+person; the segment crossing that distance is clipped there rather than dropped, and a shot striking
+within those 2 blocks shows the marker alone. The line and marker follow the crosshair, move as the
+bow draws and through Pullback's overdraw, and disappear as soon as the shot is fired; nothing marks
+where a shot actually landed. The path follows the projectile until impact or until it falls below
+the bottom of the world, with no fixed range, including shots that arc above the build limit.
+Underwater arrows take vanilla's water drag, and Bubblestream arrows keep air drag. With Pearlshot
+active, both follow the pearl's trajectory instead of the arrow's. When no impact is found — the shot
+falls out of the world, reaches chunks the client has not loaded, or outlasts the per-frame cost
+guard — neither is shown, and a crossbow loaded only with fireworks shows neither. The preview shows
+the centre of the shot only: it ignores the random spread, Multishot's side arrows, Aim Assist homing
+and Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It hides with the
+HUD and while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests
+check the predicted path, tick by tick, and the impact against real arrows and pearls; the rendered
+line and marker need a live-client check.
 
 **Suspend** is a two-level bow enchantment (Cellar `d67fda06`). While the holder is airborne with a
 fully drawn Suspend bow (20 ticks of draw, Pullback's overdraw included), their downward speed is capped at
