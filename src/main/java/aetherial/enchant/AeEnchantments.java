@@ -129,6 +129,27 @@ public final class AeEnchantments {
     /** Steers arrows toward the visible living target nearest the shooter's crosshair. */
     public static final ResourceKey<Enchantment> AIM_ASSIST = key("aim_assist");
 
+    /** Keeps fired arrows moving through water at their ordinary air drag. */
+    public static final ResourceKey<Enchantment> BUBBLESTREAM = key("bubblestream");
+
+    /** Reloads a fired crossbow from carried arrows after a slower passive charge. */
+    public static final ResourceKey<Enchantment> AUTOLOADER = key("autoloader");
+
+    /** Returns consumed arrows after a missed shot. */
+    public static final ResourceKey<Enchantment> RECALL = key("recall");
+
+    /** Converts a crouched bow shot into an offhand pearl, or adds one to a crossbow shot. */
+    public static final ResourceKey<Enchantment> PEARLSHOT = key("pearlshot");
+
+    /** Sends arrows from block or mob impacts toward nearby living targets. */
+    public static final ResourceKey<Enchantment> RICOCHET = key("ricochet");
+
+    /** Shows the shooter where an aimed projectile will first strike. */
+    public static final ResourceKey<Enchantment> LANDMARK = key("landmark");
+
+    /** Caps its holder's fall while a bow is drawn. */
+    public static final ResourceKey<Enchantment> SUSPEND = key("suspend");
+
     /** Allows a fishing bobber to work in lava and catch from the dedicated lava table. */
     public static final ResourceKey<Enchantment> CINDERLINE = key("cinderline");
 
@@ -145,6 +166,24 @@ public final class AeEnchantments {
 
     public static final TagKey<Item> AIM_ASSIST_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/aim_assist"));
+
+    public static final TagKey<Item> BUBBLESTREAM_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/bubblestream"));
+
+    public static final TagKey<Item> RECALL_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/recall"));
+
+    public static final TagKey<Item> PEARLSHOT_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/pearlshot"));
+
+    public static final TagKey<Item> RICOCHET_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/ricochet"));
+
+    public static final TagKey<Item> LANDMARK_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/landmark"));
+
+    public static final TagKey<Item> SUSPEND_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/suspend"));
 
     /**
      * Section 9's stabiliser: every backlash on this item is less likely to fire.
@@ -395,6 +434,61 @@ public final class AeEnchantments {
                 WEIGHT, AimAssistMath.MAX_LEVEL,
                 Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(AIM_ASSIST.identifier()));
+
+        context.register(BUBBLESTREAM, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(BUBBLESTREAM_ENCHANTABLE),
+                items.getOrThrow(BUBBLESTREAM_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(BUBBLESTREAM.identifier()));
+
+        context.register(AUTOLOADER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.CROSSBOW_ENCHANTABLE),
+                WEIGHT, 2,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(AUTOLOADER.identifier()));
+
+        context.register(RECALL, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(RECALL_ENCHANTABLE),
+                items.getOrThrow(RECALL_ENCHANTABLE),
+                WEIGHT, 3,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(RECALL.identifier()));
+
+        context.register(PEARLSHOT, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(PEARLSHOT_ENCHANTABLE),
+                items.getOrThrow(PEARLSHOT_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(PEARLSHOT.identifier()));
+
+        context.register(RICOCHET, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(RICOCHET_ENCHANTABLE),
+                items.getOrThrow(RICOCHET_ENCHANTABLE),
+                WEIGHT, 3,
+                Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(RICOCHET.identifier()));
+
+        context.register(LANDMARK, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(LANDMARK_ENCHANTABLE),
+                items.getOrThrow(LANDMARK_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(LANDMARK.identifier()));
+
+        context.register(SUSPEND, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(SUSPEND_ENCHANTABLE),
+                items.getOrThrow(SUSPEND_ENCHANTABLE),
+                WEIGHT, SuspendRules.MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(SUSPEND.identifier()));
 
         context.register(CINDERLINE, Enchantment.enchantment(
             Enchantment.definition(

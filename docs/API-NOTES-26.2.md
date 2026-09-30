@@ -941,3 +941,289 @@ and spawning the volley. `AbstractArrow` copies the firing weapon, so integrity 
 `ArrowLooseEvent.getBow()`, not `AbstractArrow.getWeaponItem()`. `ChargedProjectiles.itemCopies()` exposes
 the still-charged projectile list at that event. `AABB.distanceToSqr(Vec3)` measures from a point to
 the nearest point of a hitbox, used for the six-block ballistic handoff.
+# Arrow water drag and launch state (Bubblestream)
+
+Verified against Minecraft 26.2 sources in the shared NeoForm cache: `AbstractArrow.tick()` calls
+`applyInertia(getWaterInertia())` while in water and `applyInertia(getAirDrag())` otherwise. The
+protected `getWaterInertia()` returns `0.6F`; the protected `getAirDrag()` returns `0.99F`.
+`AbstractArrow.tick()` already calls `addBubbleParticles` in water. `Projectile.spawnProjectile`
+adds the entity before calling `applyOnProjectileSpawned(ServerLevel, ItemStack)`; an attachment set
+in that hook can be saved and synced to clients even though `AbstractArrow.getWeaponItem()` itself is
+server-only.
+
+# Crossbow automatic loading (Autoloader)
+
+Verified against Minecraft 26.2 sources: `CrossbowItem.performShooting` clears
+`DataComponents.CHARGED_PROJECTILES` after `ArrowLooseEvent` and shoots its stored projectiles.
+`CrossbowItem.getChargeDuration(ItemStack, LivingEntity)` includes Quick Charge. Its private static
+`tryLoadProjectiles(LivingEntity, ItemStack)` handles manual loading. Protected static
+`ProjectileWeaponItem.draw(ItemStack, ItemStack, LivingEntity)` performs vanilla ammo draw and
+Multishot expansion; a mixin invoker exposes it for automatic loading. `PlayerTickEvent.Post` runs
+on the server for real players; headless `makeMockPlayer` gametest players need direct tick calls.
+
+**Manual charging.** At 26.2 the load happens in `CrossbowItem.onUseTick`, server side only, once
+`(getUseDuration - ticksRemaining) / getChargeDuration >= 1` and only while `!isCharged(stack)`;
+`releaseUsing` merely reports whether the crossbow is charged. A crossbow charged by other means under a
+held use is therefore never loaded a second time. `LivingEntity.updatingUsingItem` is private; its
+protected half `updateUsingItem(ItemStack)` posts `LivingEntityUseItemEvent.Tick` through
+`EventHooks.onItemUseTick` and then calls `onUseTick`, so a gametest `Player` subclass can step a held use.
+`releaseUsingItem` runs one more `updatingUsingItem` for a `useOnRelease` item, which a crossbow is, before
+stopping the use.
+
+**Persistent-only components are synced, and the held-item swap.** Verified against the Minecraft and
+NeoForge 26.2.0.63 sources. `DataComponentType.Builder.build()` falls back to
+`ByteBufCodecs.fromCodecWithRegistries(codec)` when `networkSynchronized` was not called, and
+`DataComponentPatch.STREAM_CODEC` writes each patched component with `type.streamCodec()`. So a component
+registered with only `persistent(codec)` still reaches the client, and a server write to a held stack
+arrives as a changed stack. `ItemInHandRenderer.tick` swaps the visible item in at once when
+`shouldInstantlyReplaceVisibleItem` holds: `ItemStack.matchesIgnoringComponents(current, next,
+DataComponentType::ignoreSwapAnimation)`, or an item model that plays no swap animation. Otherwise it asks
+`ClientHooks.shouldCauseReequipAnimation(from, to, slot)`, which ends in
+`IItemExtension.shouldCauseReequipAnimation(old, new, slotChanged)`, default `oldStack != newStack`;
+`CrossbowItem` does not override it. A swap sets the hand's target height to 0 and moves it at most 0.4 a
+tick, so a stack that changes every tick keeps the item lowered. `matchesIgnoringComponents` still requires
+the same component keys on both stacks, so adding or removing a flagged component is a swap; only a changed
+value is ignored. `Builder.ignoreSwapAnimation()` sets the flag; vanilla sets it only on `damage`. The use
+itself survives the new stack: `LivingEntity.updatingUsingItem` adopts it when
+`CommonHooks.canContinueUsing(from, to)` is true, and the `IItemExtension` default is identity or
+`ItemStack.isSameItem`.
+
+# Arrow pickup and removal (Recall)
+
+Verified against Minecraft 26.2 sources: `AbstractArrow.pickup` is public and distinguishes normal
+consumed arrows (`ALLOWED`) from Infinity or extra Multishot arrows (`CREATIVE_ONLY`).
+`getPickupItemStackOrigin()` exposes the original ammo stack, including tipped-arrow data.
+`AbstractArrow.onHitEntity` can call `discard()` before returning, so a living hit must be recorded
+at method head. `AbstractArrow.onHitBlock` sets its in-ground flag before returning. Vanilla
+`Entity.remove(RemovalReason)` receives `DISCARDED` for ordinary arrow lifetime despawn and is the
+shared hook for an unreturned arrow's final miss roll.
+
+# Bow and crossbow projectile replacement (Pearlshot)
+
+Verified against Minecraft 26.2 sources: `BowItem.releaseUsing` checks `Player.getProjectile`, then
+calls `ProjectileWeaponItem.draw` before its `shoot` call. Wrapping draw can preserve a required
+arrow while returning a nonempty shot list. `ProjectileWeaponItem.shoot` invokes `createProjectile`,
+`Projectile.spawnProjectile`, `shootProjectile`, and durability wear in that order; replacing only
+`createProjectile` keeps bow draw speed and the normal shot lifecycle. `CrossbowItem.performShooting`
+calls inherited `shoot` only after a successful arrow-loose event and nonempty charged projectiles,
+making that call the safe place to append a matching-speed pearl.
+
+# Item-use hand order, creative ammo and the mock player's abilities (Pearlshot)
+
+Verified against Minecraft 26.2 sources, then by the Pearlshot gametests.
+
+**The client's hand loop.** `Minecraft.startUseItem` iterates `InteractionHand.values()`, main hand first.
+For each hand, after any entity or block interaction, it calls `MultiPlayerGameMode.useItem(player, hand)`,
+which runs `ItemStack.use` locally and sends a `ServerboundUseItemPacket` for that hand. It stops at the first
+`InteractionResult.Success`; **`FAIL` and `PASS` from `useItem` both fall through to the other hand**, so a
+main-hand item that refuses a click hands it to whatever is in the offhand (a refused bow draw throws an
+offhand ender pearl). Short of a `Success`, the loop ends early only on a block interaction's `Fail`, a
+cancelled `ClientHooks.onClickInput` event, a feature-disabled held item or a targeted entity outside the world
+border. The server hears about exactly the hands the client tried.
+
+Every `Success` from `useItem` calls `gameRenderer.itemInHandRenderer.itemUsed(hand)`, which sets that hand's
+height to 0 — the re-equip dip — whatever the swing source. The client swings only for `SwingSource.CLIENT`;
+`ServerGamePacketListenerImpl.handleUseItem` swings only for `SwingSource.SERVER`; `InteractionResult.CONSUME`
+is `Success(NONE, DEFAULT)` and swings on neither. A held use key reruns `startUseItem` whenever
+`rightClickDelay` (set to 4 by each run) reaches 0 and the player is not using an item.
+`ServerPlayerGameMode.useItem` returns a `Fail` straight back when the item has a use duration and the player
+is not using it; for such an item any other result with no use started ends in
+`inventoryMenu.sendAllDataToRemote()`.
+
+**Creative ammo.** `BowItem.use` returns `FAIL` only when `!player.hasInfiniteMaterials() && !foundProjectile`,
+then calls `startUsingItem` and returns `CONSUME`. `Player.getProjectile` checks held projectiles (offhand first,
+through `getSupportedHeldProjectiles`; `ARROW_ONLY` for a bow), then the inventory through
+`getAllSupportedProjectiles`, then returns `getDefaultCreativeAmmo` (a plain arrow) when `abilities.instabuild`,
+each result passed through `CommonHooks.getProjectile` (`LivingGetProjectileEvent`). `hasInfiniteMaterials()` is
+`abilities.instabuild`.
+
+**Mock players do not get their game mode's abilities.** `GameTestHelper.makeMockPlayer(GameType)` returns an
+anonymous `Player` that overrides `gameMode()` only; `makeMockServerPlayer` also calls
+`gameType.updatePlayerAbilities(player.getAbilities())`, and the plain mock does not. So a `CREATIVE` mock answers
+`isCreative()` but has `instabuild` false: `hasInfiniteMaterials()` is false, `getProjectile` gives it no creative
+ammo, and it spends items. Call `GameType.updatePlayerAbilities(player.getAbilities())` (public) on the mock when a
+case needs creative's infinite materials. `LivingEntity.startUsingItem` sets the using flag that `isUsingItem()`
+reads only on the server side, which a gametest level is.
+
+# Arrow impact replacement (Ricochet)
+
+Verified against Minecraft 26.2 sources: `AbstractArrow.onHitBlock` zeroes movement and marks the
+arrow in ground before returning; `onHitEntity` may discard the arrow before returning. Capture
+pre-impact speed at method head. `ArrowItem.createArrow(Level, ItemStack, LivingEntity, ItemStack)`
+recreates the right ammo subtype with the original firing weapon. `AbstractArrow.pickup` is public,
+while `baseDamage` is private and needs an accessor to preserve full damage. A newly spawned arrow
+gets its usual launch hooks; the saved remaining-bounce and Recall attachments must be transferred
+after that hook runs.
+
+# Shot impact preview (Landmark)
+
+Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then compiled and
+checked by gametests that compare a prediction against real projectiles.
+
+**Level rendering.** `ExtractLevelRenderStateEvent` (client, game bus) fires after vanilla's extraction and
+exposes `getLevel()` (`ClientLevel`), `getRenderState()`, `getCamera()`, `getFrustum()` and
+`getDeltaTracker()`. `LevelRenderState` extends NeoForge's `BaseRenderState`: `setRenderData(ContextKey<T>, T)`
+(null removes) and `getRenderData(ContextKey<T>)`, keyed by `new ContextKey<>(Identifier)`.
+`LevelExtractor` calls `LevelRenderState.reset()`, which ends in `resetRenderData()`, at the start of every
+frame's extraction and posts the event near its end, so data not extracted again that frame is gone.
+`SubmitCustomGeometryEvent` is posted from `LevelRenderer.submitFeatures` after the block outline, with
+`getLevelRenderState()`, `getSubmitNodeCollector()` and `getPoseStack()`; the pose stack is a fresh identity,
+so geometry is translated by position minus `levelRenderState.cameraRenderState.pos` exactly as vanilla's
+block outline is. `OrderedSubmitNodeCollector.submitShapeOutline(PoseStack, VoxelShape, RenderType, int argb,
+float width, boolean afterTerrain)` is the outline call; vanilla passes `RenderTypes.lines()`, the width
+`Minecraft.gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth`, and `afterTerrain` true only
+for translucent blocks. `Shapes.box` accepts negative coordinates for a shape centred on the pose origin.
+
+**Tick orders.** `AbstractArrow.tick` captures `movement` first; in water it applies the water inertia
+(`getWaterInertia()`, `0.6F`) to the stored movement, but clips and steps along the captured movement; after
+the step it applies `0.99F` air drag only if not in water, then gravity `0.05` if not in ground.
+`ThrowableProjectile.tick` applies gravity `0.03`, then inertia (`0.8F` in water, `0.99F` in air), then moves.
+Both read `isInWater()`, which returns `wasTouchingWater`, refreshed by `baseTick` → `updateFluidInteraction`
+at the end of the tick, so a projectile that has never ticked reads false on its first tick even underwater.
+That update tests the bounding box deflated by 0.001 for a fluid whose `getFluidType().getIsWaterLike()` is
+true and whose top, `y + FluidState.getHeight`, reaches the box's bottom. Arrows and throwables are pushed
+by currents (`AbstractArrow.isPushedByFluid()` is true until in ground).
+
+**Launch.** `AbstractArrow(type, LivingEntity, …)` and `ThrowableItemProjectile(type, LivingEntity, …)` spawn at
+`(x, getEyeY() - 0.1F, z)`. `BowItem.shootProjectile` calls `shootFromRotation(shooter, getXRot(), getYRot() +
+angle, 0, power, uncertainty)`, which uses `Mth` table trigonometry and then adds `getKnownMovement()` with its
+y zeroed on the ground. `CrossbowItem.shootProjectile` calls `shoot` along `getViewVector(1.0F)` converted to
+a JOML `Vector3f`, with no known movement. `LivingEntity.getViewYRot` returns `yHeadRot`, not `getYRot()`;
+`Player.aiStep` copies `yRot` into it each tick, but a gametest mock player is never ticked and starts with a
+random head yaw, so a test pose needs `setYHeadRot`. `ServerGamePacketListenerImpl.handleUseItem` snaps
+`yRot`/`xRot` from the packet but not `yHeadRot`.
+
+**Hits.** `ServerLevel.tickNonPassenger` raises `tickCount` before `tick()`, and `ProjectileUtil.computeMargin`
+is `clamp((tickCount - 2) / 20F, 0, 0.3)`, so the first two ticks use no margin. Arrows search with
+`getManyEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin, ClipContext.Block,
+boolean includeFromEntity)` and `stepMoveAndHit` takes the hit whose *entity position* is nearest the start;
+throwables use `getEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin)`, nearest by
+hit point. The search box is the projectile's box `.expandTowards(getDeltaMovement()).inflate(1.0)`, and an
+arrow in water has already been dragged at that point. `Projectile.canHitEntity` requires
+`canBeHitByProjectile()` (alive and pickable; `Player.isPickable` refuses spectators) and skips the owner's
+vehicle stack until the projectile has left it; `AbstractArrow.canHitEntity` also skips players the owner
+`!canHarmPlayer`. `ClipContext` has a `(from, to, Block, Fluid, CollisionContext)` constructor, and
+`CollisionContext.positionContext(double y)` is a non-entity context whose `isAbove` compares that height,
+which matches a projectile's own context for scaffolding and powder snow.
+
+**Landing.** `AbstractArrow.onHitBlock` zeroes movement and backs the arrow off `0.05F * signum(movement)` on
+each axis. `stepMoveAndHit` moves an arrow to an entity hit before the hit can discard it, and
+`ThrowableProjectile.tick` moves to the hit before `onHit`. A thrown pearl whose owner is not a
+`ServerPlayer` teleports that owner through `Entity.teleport`; `EntityReference` caches the entity, so a mock
+owner not in the level still resolves. `Projectile.setOwner((Entity) null)` leaves a plain discard.
+
+**Chunks and deprecations.** `LevelReader.hasChunkAt` is `@Deprecated`, and the level's `hasChunk(chunkX,
+chunkZ)` it delegates to is a trap on the client: `LevelAccessor.hasChunk` defaults to
+`getChunkSource().hasChunk`, but `ClientLevel` overrides it to return `true` unconditionally. Ask
+`level.getChunkSource().hasChunk(chunkX, chunkZ)` instead: `ChunkSource.hasChunk` is
+`getChunk(x, z, FULL, false) != null`, which `ClientChunkCache` answers only for chunks it has received, and
+`ServerChunkCache` overrides to "a holder at FULL level exists". `ItemStack.getEnchantments()` is
+NeoForge-deprecated in favour of `getTagEnchantments()` or `getAllEnchantments()`; the ranged enchantments
+still read it for their own levels.
+
+**Custom line geometry (the path line, verified 2026-09-30).** `OrderedSubmitNodeCollector.submitCustomGeometry(
+PoseStack, RenderType, SubmitNodeCollector.CustomGeometryRenderer)` takes a `render(PoseStack.Pose, VertexConsumer)`
+callback. `SubmitNodeCollection` stores `poseStack.last().copy()` with the callback and runs it later in the frame
+from `CustomFeatureRenderer.buildGroup`, batched by render type, so transform the pose stack before the call, not
+inside the callback. It files the submit under the outline phase if `renderType.isOutline()`, else
+`translucentCustomGeometry` if `hasBlending()`, else `solid` — and `RenderTypes.lines()` blends
+(`BlendFunction.TRANSLUCENT`), so custom lines land in the translucent phase, not `shapeOutlines` where
+`submitShapeOutline(..., afterTerrain false)` goes. `RenderTypes.lines()` is `RenderPipelines.LINES`:
+vertex format `DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH` (Position, Color, Normal, LineWidth),
+`PrimitiveTopology.LINES`, no culling, default depth test, `VIEW_OFFSET_Z_LAYERING`, `ITEM_ENTITY_TARGET`.
+`BufferBuilder.endLastVertex` throws `IllegalStateException("Missing elements in vertex: …")` when any format
+element was not set, and for `LINES` copies each vertex once more, so a line is exactly two vertices —
+separate segments, not a strip. The copies are what `core/rendertype_lines.vsh` (in the game jar, not the
+sources jar) widens: it projects `Position` and `Position + Normal`, takes that screen direction, and pushes the
+two copies (by `gl_VertexID` parity) to either side of it by `LineWidth / ScreenSize` — so the normal is the
+line's direction, a zero normal is a NaN direction, and the width is in pixels. `setNormal` packs each component
+into a signed byte clamped to ±1, so the normal must be a unit vector; `ShapeOutlineFeatureRenderer.buildGroup` writes
+each edge as `addVertex(pose, x, y, z).setColor(argb).setNormal(pose, direction).setLineWidth(width)` for both
+ends, with the edge's normalised direction as the normal. `VertexConsumer.addVertex(PoseStack.Pose, float, float,
+float)` and `setNormal(PoseStack.Pose, float, float, float)` are defaults that transform through `pose.pose()` and
+`pose.transformNormal`; `setLineWidth(float)` is abstract. `VoxelShape.clip(from, to, pos)` returns null for a ray
+whose squared length is under `1.0E-7`, and when `from + 0.001 * (to - from)` lies in a full voxel it returns a hit
+*there*, not at `from`.
+
+**Phase order of custom lines against shape outlines (verified 2026-09-30, for the dashed marker).**
+`FeatureRenderDispatcher.renderAllFeatures` runs `executeSolid`, `executeTranslucent`,
+`executeTranslucentAfterTerrain`, `executeAlwaysOnTop`. `executeTranslucent` walks every order's
+`SubmitNodeCollection` running `shadows`, `translucentModels`, `seeThroughNameTags`, `nameTags`, `texts` and then
+`translucentCustomGeometry`; then walks them all again for `shapeOutlines` and `gizmos`; then again for
+`translucentBlocksAndItems`, `breakingOverlay` and `waterMask`. So lines moved from `submitShapeOutline(...,
+afterTerrain false)` to `submitCustomGeometry(..., RenderTypes.lines(), ...)` still draw in the same pass, just before
+the shape outlines rather than among them. `ShapeOutlineFeatureRenderer` has no dash or gap support: it writes every
+edge `VoxelShape.forAllEdges` yields, whole.
+
+**Multishot volleys, verified 2026-09-30.**
+- *Angles.* `ProjectileWeaponItem.shoot` sets `maxAngle = processProjectileSpread(...)`,
+  `angleStep = n == 1 ? 0 : 2 * maxAngle / (n - 1)` and `angleOffset = (n - 1) % 2 * angleStep / 2`. Projectile i
+  gets `angleOffset + direction * ((i + 1) / 2) * angleStep`, with `direction` starting at +1 and flipped after
+  every fired projectile. For vanilla Multishot the volley is 0°, −10°, +10°, in spawn order.
+- *Crossbow.* `CrossbowItem.shootProjectile` with no target turns `getViewVector(1)` about `getUpVector(1)`, the
+  shooter's own up vector, which tilts with the pitch, using a JOML `Quaternionf.setAngleAxis`, then calls `shoot`.
+  Aimed up or down, that is not a world-yaw turn: at 25° up and 3.5 blocks, a yaw turn misses by 0.07 blocks.
+- *Bow.* `BowItem.shootProjectile` adds the angle to the yaw in `shootFromRotation`.
+- *Client access.* `processProjectileCount` and `processProjectileSpread` take a `ServerLevel` only to build each
+  effect's requirements context. The enchantment registry is synchronised to clients as
+  `RegistryDataLoader.RegistryData(ENCHANTMENT, Enchantment.DIRECT_CODEC)`, whose codec includes `effects`, so the
+  client can run an unconditioned `EnchantmentValueEffect.process(level, random, value)` itself.
+- *Gametests.* `BowItem.releaseUsing` hard-codes an uncertainty of 1.0. A zero-spread bow volley needs the protected
+  `shoot` through an `@Invoker` (`ProjectileWeaponShootInvoker`). `CrossbowItem.performShooting` is public and takes
+  the uncertainty.
+
+# Bow slow fall (Suspend)
+
+Verified against the Minecraft 26.2 sources and the NeoForge 26.2.0.63 sources jar, then exercised by
+`SuspendTests` on a mock player ticked whole.
+
+**The travel path.** `Player.travel(Vec3)` overrides `LivingEntity.travel`, and every branch (passenger,
+swimming, creative flight, ordinary) ends in `super.travel`. That dispatches to `travelInFluid` when
+`shouldTravelInFluid` (water, lava or a NeoForge fluid type), `travelFallFlying` when gliding, and otherwise
+the private `travelInAir`. `travelInAir` calls `handleRelativeFrictionAndCalculateMovement` —
+`moveRelative(getFrictionInfluencedSpeed(friction), input)`, `handleOnClimbable`, then
+`move(MoverType.SELF, getDeltaMovement())` — and only afterwards subtracts `getEffectiveGravity()` (0.08 for a
+player) or applies levitation, then drags by 0.91 horizontally and 0.98 vertically. So the velocity stored after
+an air tick is (moved - gravity) x 0.98: a cap applied only to the move leaves the stored velocity growing
+underneath, and a cap applied only afterwards lets the first capped tick move at the old speed. Suspend caps the
+velocity at `Player.travel` head and again at its returns.
+
+**Air speed.** `getFrictionInfluencedSpeed` returns `getFlyingSpeed()` whenever `!onGround()`, and nothing else
+calls it. `Player.getFlyingSpeed()` is `0.02F` (`0.025999999F` sprinting), or the abilities' flying speed while
+creative-flying and not a passenger. `moveRelative` adds that speed times the input (normalised only when its
+length exceeds 1), so one airborne tick from a standstill moves exactly `speed x input`.
+
+**The bow's movement cut is client-side input scaling.** `LocalPlayer.modifyInput` scales the move vector by
+0.98, then by `DataComponents.USE_EFFECTS` `speedMultiplier` while `isUsingItem()` and not a passenger.
+`UseEffects.DEFAULT` is `(canSprint false, interactVibrations true, speedMultiplier 0.2F)` and the bow item sets
+no explicit component. It never reaches `getFlyingSpeed`, so a multiplier there stacks with it; a server-side mock
+player's input goes to `travel` unscaled.
+
+**Tick order and sides.** `LivingEntity.tick` runs `updatingUsingItem()` (the use counter decrements) before
+`aiStep()`, and `aiStep` calls `travel` only when `canSimulateMovement() && isEffectiveAi()`: for a `Player`, on
+the server always, and on the client for the local player only. `ServerPlayer.doTick` runs that simulation and the
+connection then `absSnapTo`s the player back to the last accepted packet position, so a real player's position is
+the client's. `LocalPlayer.isUsingItem()` returns its own `startedUsingItem`; `getTicksUsingItem()` works on both
+sides. `aiStep` resets fall distance before `travel` while Slow Falling or Levitation is active, and
+`Player.aiStep` while creative-flying. `GameTestHelper.makeMockPlayer` is never added to the level; calling its
+`tick()` runs the whole of this, `baseTick`'s fluid refresh included, and NeoForge's player tick events.
+
+**Fall distance.** `Entity.move` calls `checkFallDamage(movement.y, onGround, …)` only when
+`isLocalInstanceAuthoritative()`; `Entity.checkFallDamage` adds `-ya` when not in water and on landing calls
+`Block.fallOn`, which calls `causeFallDamage`. On a real server the distance comes from
+`ServerGamePacketListenerImpl.handleMovePlayer` → `doCheckFallDamage(clientDelta…)`, reset only when the packet
+moved upward. `checkFallDistanceAccumulation` (distance cut to 1 while vertical velocity is above -0.5) runs only
+from `updateFallFlying`. A slow descent therefore accumulates its full height unless something resets it.
+
+**Floating kick.** `handleMovePlayer` sets `clientIsFloating = oyDist >= -0.03125 && !playerStandsOnSomething &&
+!spectator && !server.allowFlight() && !mayFly() && !LEVITATION && !isFallFlying && !autoSpinAttack &&
+noBlocksAround(player)`, where `noBlocksAround` tests the box inflated by 0.0625 and extended 0.55 down.
+The private `tickPlayer` kicks after more than `getMaximumFlyingTicks` consecutive floating ticks. A descent of 0.125 per
+packet is four times the threshold and never counts as floating.
+
+**Attachments with neither serializer nor sync.** `AttachmentType.builder(Supplier).build()` with no `serialize`
+and no `sync` is transient: never saved, and `AttachmentSync.syncEntityUpdate` returns at `type.syncHandler ==
+null` before any connection, so `setData` is safe even on a mock `ServerPlayer`. `IAttachmentHolder.removeData`
+drops it again. `CommonHooks.canContinueUsing(from, to)` is false when either stack is empty, so emptying the used
+hand ends the use on the next `updatingUsingItem`. `CrossbowItem.getUseDuration` is 72000 at 26.2; its charge
+length is `getChargeDuration`.

@@ -1,0 +1,21 @@
+{
+  "anvil_cost": 4,
+  "description": {
+    "translate": "enchantment.aetherial.pearlshot"
+  },
+  "max_cost": {
+    "base": 74,
+    "per_level_above_first": 20
+  },
+  "max_level": 1,
+  "min_cost": {
+    "base": 24,
+    "per_level_above_first": 20
+  },
+  "primary_items": "#aetherial:enchantable/pearlshot",
+  "slots": [
+    "mainhand"
+  ],
+  "supported_items": "#aetherial:enchantable/pearlshot",
+  "weight": 2
+}

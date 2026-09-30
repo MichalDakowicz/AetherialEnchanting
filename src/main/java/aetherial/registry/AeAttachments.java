@@ -19,6 +19,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.RecallState;
+import aetherial.enchant.RicochetState;
+import aetherial.enchant.SuspendRules;
 
 /**
  * State attached to entities rather than to items or blocks.
@@ -126,6 +129,49 @@ public final class AeAttachments {
             .sync((holder, to) -> holder instanceof AbstractArrow arrow && arrow.getOwner() == to,
                 AIM_ASSIST_LOCK_STREAM_CODEC)
             .build());
+
+    /** Fired weapon is server-only, so every viewer needs this saved flag for matching water flight and bubbles. */
+    public static final Supplier<AttachmentType<Boolean>> BUBBLESTREAM_ARROW = ATTACHMENTS.register(
+        "bubblestream_arrow", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("enabled"))
+            .sync(ByteBufCodecs.BOOL)
+            .build());
+
+    private static final MapCodec<RecallState> RECALL_STATE_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(
+            ExtraCodecs.POSITIVE_INT.fieldOf("level").forGetter(RecallState::level),
+            Codec.BOOL.fieldOf("hit_living").forGetter(RecallState::hitLiving),
+            Codec.BOOL.fieldOf("attempted").forGetter(RecallState::attempted)
+        ).apply(i, RecallState::new));
+
+    public static final Supplier<AttachmentType<RecallState>> RECALL_STATE = ATTACHMENTS.register(
+        "recall_state", () -> AttachmentType.builder(() -> new RecallState(1, false, false))
+            .serialize(RECALL_STATE_CODEC)
+            .build());
+
+    private static final MapCodec<RicochetState> RICOCHET_STATE_CODEC = RecordCodecBuilder.mapCodec(
+        i -> i.group(
+            ExtraCodecs.POSITIVE_INT.fieldOf("level").forGetter(RicochetState::level),
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("remaining").forGetter(RicochetState::remaining)
+        ).apply(i, RicochetState::new));
+
+    public static final Supplier<AttachmentType<RicochetState>> RICOCHET_STATE = ATTACHMENTS.register(
+        "ricochet_state", () -> AttachmentType.builder(() -> new RicochetState(1, 0))
+            .serialize(RICOCHET_STATE_CODEC)
+            .build());
+
+    /**
+     * Suspend's memory between one movement tick and the next: whether a level II draw was holding the cap, and
+     * how much of the grace after it is left.
+     *
+     * <p><b>Transient on purpose</b> — no serializer and no sync. It lives at most a second past a draw, so there
+     * is nothing worth saving across a reload, and each side derives it from its own use-item state and its own
+     * view of the body every tick; a synced copy would be the server's opinion of a fall the client is
+     * simulating. Being unsynced also keeps it safe on a gametest mock {@code ServerPlayer}, whose null connection
+     * a synced write would reach. Removed again once idle, so an ordinary player carries none.
+     */
+    public static final Supplier<AttachmentType<SuspendRules.State>> SUSPEND = ATTACHMENTS.register(
+        "suspend", () -> AttachmentType.builder(() -> SuspendRules.State.IDLE).build());
 
     private AeAttachments() {}
 

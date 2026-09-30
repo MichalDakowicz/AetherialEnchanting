@@ -14,6 +14,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.integrity.Integrity;
+import aetherial.enchant.AutoLoaderState;
 
 /**
  * The mod's item data components.
@@ -151,6 +152,32 @@ public final class AeDataComponents {
         DATA_COMPONENTS.registerComponentType("locked_curses", builder -> builder
             .persistent(Codec.STRING.listOf())
             .networkSynchronized(ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list())));
+
+    private static final Codec<AutoLoaderState> AUTOLOADER_STATE_CODEC = RecordCodecBuilder.create(
+        i -> i.group(
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("ticks_remaining").forGetter(AutoLoaderState::ticksRemaining),
+            ExtraCodecs.POSITIVE_INT.fieldOf("stage").forGetter(AutoLoaderState::stage)
+        ).apply(i, AutoLoaderState::new));
+
+    /**
+     * State follows the exact crossbow stack through inventory moves and world saves.
+     *
+     * <p><b>Flagged {@code ignoreSwapAnimation}, because the countdown rewrites it every server tick.</b> A component
+     * with no stream codec of its own is still sent to the client: the builder falls back to one derived from the
+     * codec. The hand renderer keeps a held item in place only while the new stack matches the old one ignoring
+     * components that carry this flag, and NeoForge's default re-equip test is plain stack identity, so without it
+     * the held crossbow would drop out of view on every tick of a passive reload — worst while the player was
+     * charging it by hand. That symptom is read from the client code, not seen. Vanilla flags {@code damage} for
+     * the same reason.
+     *
+     * <p>Storing a deadline instead of a per-tick countdown would stop the writes altogether, and lost for being the
+     * larger change: level I's countdown pauses while the crossbow is not held and level II's counts only while it
+     * is in the player's inventory, and a deadline in game time keeps running through both.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AutoLoaderState>> AUTOLOADER_STATE =
+        DATA_COMPONENTS.registerComponentType("autoloader_state", builder -> builder
+            .persistent(AUTOLOADER_STATE_CODEC)
+            .ignoreSwapAnimation());
 
     private AeDataComponents() {}
 }

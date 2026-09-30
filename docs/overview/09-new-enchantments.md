@@ -149,6 +149,87 @@ no post-fire outline. An arrow that disappears or a target that dies also
 ends the outline. Multiple arrows can keep their own targets outlined at once. This is a client visual;
 server gametests cover the lock and its release, but the outline itself still needs a live client check.
 
+**Bubblestream** is a single-level bow and crossbow enchantment (Cellar `502d00d8`, settled
+2026-09-29). Its arrows use normal air drag (`0.99` per tick) throughout underwater flight instead of
+vanilla's water drag (`0.6`), including when fired underwater. Vanilla's bubble particles already trace
+underwater arrows, so no separate particle effect is needed. It is altar-only and has no backlash or
+over-cap ceiling. Crossbow fireworks are unchanged.
+
+**Autoloader** is a two-level crossbow enchantment (Cellar `405f13c3`). After a fired shot, level I
+automatically loads one arrow while the crossbow stays held. Its reload takes 150% of manual charge
+time. Level II loads up to two successive extra arrows, each at 125% of manual charge time, and
+continues while the crossbow sits in inventory. Quick Charge affects the underlying manual duration.
+Each automatic load consumes normal arrow ammunition; firing a manually loaded shot starts a new
+chain. It is altar-only, with no backlash or over-cap ceiling.
+
+**Recall** is a three-level bow and crossbow enchantment (Cellar `4966bf56`). An arrow that misses
+has a 25%, 50%, or 75% chance to return at levels I, II, or III. A miss is a block impact or arrow
+despawn; each arrow rolls once, even when it later despawns after hitting a block. An arrow that struck
+a living target does not qualify. Only ammunition actually consumed can return, so Infinity and extra
+Multishot arrows cannot create ammunition. The return goes to the shooter's inventory or drops at
+the shooter when inventory is full. It is altar-only, with no backlash or over-cap ceiling.
+
+**Pearlshot** is a single-level bow and crossbow enchantment (Cellar `42e7481f`). While crouching
+with an ender pearl in the offhand, a bow needs an available arrow but fires the pearl instead;
+the arrow stays unconsumed. Creative counts as having an arrow, as it does for vanilla bows. An armed
+Pearlshot bow with no arrow does nothing when used, rather than letting the click throw the offhand
+pearl by hand. A charged crossbow fires its loaded arrow and an offhand pearl together.
+The pearl uses the weapon's arrow shot speed, including bow draw strength. The pearl is consumed
+unless the shooter has infinite materials. It is altar-only, with no backlash or over-cap ceiling.
+Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview shows
+the pearl's path; on a crossbow, beside its arrows'.
+
+**Ricochet** is a three-level bow and crossbow enchantment (Cellar `70ab8ecd`). An arrow that hits
+a block or living target redirects toward the nearest visible living target within 12 blocks.
+Level I allows one redirect, level II two, and level III three. Each successor arrow keeps the
+original shot's base damage and impact speed; no target leaves the ordinary impact behavior.
+The same arrow ammunition is carried through the chain, so the bounces cannot duplicate pickups.
+It is altar-only, with no backlash or over-cap ceiling.
+
+**Landmark** is a single-level bow and crossbow enchantment (Cellar `b2c25abf`). It is an aiming
+preview: while a bow is drawn far enough to fire (from its third tick of draw), or a crossbow is
+charging or holding a charged load, every projectile the shot would launch gets a dashed white line
+along its predicted flight and a small dashed white box on the first block or entity it would strike.
+A Multishot volley shows each of its arrows, fanned exactly as vanilla fans them: a crossbow turns its
+view about the shooter's own up vector, a bow turns its yaw, and the count and spread are read from the
+enchantments' own effect data. A Pearlshot bow shows its pearl alone, since its arrow is not fired; a
+Pearlshot crossbow shows its arrows and its pearl. The drawing follows ProjectilesTrajectoryPreview,
+which the user pointed at (2026-09-30), except for the dashes. Dash and gap are measured by the
+angle they span at the camera (provisionally 1.2 degrees on and 3 off), so they look the same size on
+screen near and far; every pattern measured in blocks, PTP's half-a-tick included, closed up into
+specks where the shot falls away into the distance. A shot whose first strike is an entity rather
+than a block draws its line and its marker in red instead of white, per projectile. In first person the line starts at the
+drawn bow or crossbow rather than under the eye, and eases into the true path by the impact; the
+sideways start also lets the arc's fall show on screen, which a line from the eye cannot, because it
+lies in a plane through the eye. In third person the line starts at the real launch point. The hand
+offsets are provisional. The marker is a half-block cube whose twelve edges are each three dashes with
+two gaps, so every corner stays solid. The lines and markers follow the crosshair, move as the bow draws
+and through Pullback's overdraw, and disappear as soon as the shot is fired; nothing marks where a shot
+actually landed. Each path follows its projectile until impact or until it falls below the bottom of
+the world, with no fixed range, including shots that arc above the build limit. Underwater arrows take
+vanilla's water drag, and Bubblestream arrows keep air drag. A projectile whose flight finds no impact
+— it falls out of the world, reaches chunks the client has not loaded, or outlasts the per-frame cost
+guard — shows neither line nor marker, while the rest of its volley still shows; firework entries in a
+crossbow's load are never previewed. The preview ignores the random spread, Aim Assist homing and
+Ricochet bounces. Only the shooter sees it; nothing is sent to other players. It hides with the HUD and
+while a screen is open. It is altar-only, with no backlash or over-cap ceiling. Gametests check each
+predicted path, tick by tick, and each impact against real arrows and pearls, Multishot volleys aimed
+upward included; the rendered lines and markers need a live-client check.
+
+**Suspend** is a two-level bow enchantment (Cellar `d67fda06`). While the holder is airborne with a
+fully drawn Suspend bow (20 ticks of draw, Pullback's overdraw included), their downward speed is capped at
+0.125 blocks per tick; upward motion is untouched. It is a slow fall only, **not** fall-damage protection:
+the fall distance keeps counting through the slow descent, so a long drift still hurts on landing exactly
+as the same drop would at full speed. Level II adds three things: the cap starts at half draw (10 ticks);
+it lingers for 1 second (20 ticks) after the draw ends, whether the bow is released, the draw cancelled or
+the bow swapped away, but only if Suspend was active at that moment; and while fully drawn, horizontal air
+acceleration is 50% stronger. That boost applies on top of vanilla's bow-draw movement cut rather than lifting
+it, for about 30% of normal air control. The linger gives no air control, and landing ends it, as does
+anything else that switches Suspend off. Suspend does nothing on the ground, while creative or spectator
+flying, gliding, riding, in water, lava or another fluid, on a climbable block, or under Levitation. A bow
+drawn in either hand counts; a crossbow never does. Levels above II act as II. It is altar-only, with no
+backlash or over-cap ceiling.
+
 **Cinderline** is a single-level fishing rod enchantment (Cellar `94e3493e`, settled 2026-09-27).
 Its bobber survives and fishes in lava in any dimension, using the ordinary bite timing and a separate
 `aetherial:gameplay/lava_fishing` loot table. That table holds Nether quartz, gold nuggets, Nether wart,

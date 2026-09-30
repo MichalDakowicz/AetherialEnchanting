@@ -116,6 +116,8 @@ public final class AeGameTests {
         ClimberTests.register(event);
         PullbackTests.register(event);
         AimAssistTests.register(event);
+        BubblestreamTests.register(event);
+        AutoLoaderTests.register(event);
         CinderlineTests.register(event);
         WranglerTests.register(event);
         DoubleHookTests.register(event);
@@ -147,5 +149,10 @@ public final class AeGameTests {
         RitualStagingTests.register(event);
         SealStripTests.register(event);
         EnchantingTabTests.register(event);
+        RecallTests.register(event);
+        PearlshotTests.register(event);
+        RicochetTests.register(event);
+        LandmarkTests.register(event);
+        SuspendTests.register(event);
     }
 }

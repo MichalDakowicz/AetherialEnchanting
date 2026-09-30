@@ -923,3 +923,364 @@ gametests cover bow and crossbow launch, turning, Power on both weapons, cover, 
 terrain release, ballistic handoff and save/load, and base backlash at every Aim Assist level on bows
 and crossbows without affecting fireworks. Client
 appearance and multiplayer visibility still need a live-client check.
+
+## Bubblestream (2026-09-29)
+
+Cellar `502d00d8`: a single-level bow and crossbow arrow enchantment. Fired arrows carry a synced,
+saved attachment because vanilla does not sync their firing weapon to clients. Its water inertia uses
+the ordinary `0.99` air factor rather than `0.6`; vanilla already emits underwater bubble particles.
+No backlash, ceiling or enchanting-table tag is registered. A gametest exercises bow and crossbow
+launch, water drag, a plain-arrow comparison and save/load. Client particle appearance still needs a
+live-client check.
+
+## Autoloader (2026-09-29)
+
+Cellar `405f13c3`: a crossbow stack component stores automatic reload stage and remaining ticks.
+`CrossbowItem.performShooting` queues a reload after a charged shot; successful manual loading clears
+the chain. A server player tick advances it, with level I limited to a held crossbow and level II
+continuing in inventory. The reload uses vanilla `ProjectileWeaponItem.draw`, so arrow consumption,
+creative mode, and Multishot follow the normal crossbow rules. The component persists across saves.
+Seven gametests cover stage timing, ammo use, held-only level I, inventory level II, chains whose extra
+shots wait in the hand, a manual charge racing the countdown in both orders, and the held stack across a
+countdown tick.
+
+**Endless chains (fixed 2026-09-30).** The player tick cleared the state from any charged crossbow,
+including on the tick straight after its own automatic load. The stage was gone before the shot, so
+`afterShot` took every automatic shot for a fresh one and queued stage one again: at both levels each
+extra shot queued another for as long as arrows lasted. The first gametests fired on the tick of the
+load and so never let a player tick run over the loaded crossbow. The state now survives an automatic
+load (countdown at zero) until the shot. A charged crossbow with time still on its countdown was loaded
+some other way and still has the state cleared. Both rules, and the stage step a shot takes, live in the
+game-free `AutoLoaderState` with unit tests. Known limit: a load by a command or another mod while
+the countdown waits at zero for arrows is taken for the chain's own load.
+
+**Manual charge during a countdown.** Whichever load finishes first is the only one. An automatic load
+that lands under a manual charge makes vanilla's `onUseTick` skip its own load, because it loads only an
+uncharged crossbow; the shot then counts as the chain's extra shot. A manual charge that finishes first
+loads through `tryLoadProjectiles`, whose hook ends the chain, with the player tick's mid-countdown clear
+as a second guard behind it. The gametests step the use through a `Player` subclass that calls the
+protected `LivingEntity.updateUsingItem`, since the private `updatingUsingItem` is out of reach and a
+mock player is never ticked.
+
+**Held crossbow re-equipping every tick (fixed 2026-09-30; the cause is read from client code, not
+seen).** The countdown rewrites `autoloader_state` on the stack every server tick. The component had no
+stream codec of its own but is synced anyway, through the builder's fallback to one derived from the
+codec, so the client received a changed held stack every tick. The hand renderer keeps a held item in
+place only when the stacks match ignoring `ignoreSwapAnimation` components, and NeoForge's default
+re-equip test is stack identity, so the crossbow would sit lowered out of view for the whole passive
+reload: the likely glitch in "autoloader glitches when player is also trying to charge the crossbow".
+The use itself carries on, because `canContinueUsing` defaults to `isSameItem`. The component now carries
+`ignoreSwapAnimation()`. A gametest asserts the renderer's own predicate across a countdown tick at both
+levels; the dip, and its absence, still need a client. The automatic load and the shot still change
+`charged_projectiles`, as vanilla's own load and shot do, so by reading they may still swap once each.
+
+Storing a deadline instead of a per-tick countdown would stop the writes altogether, and lost as the
+larger change: it would have to rebuild level I's pause while the crossbow is not held and level II's
+count only while it is in the player's inventory, both of which a game-time deadline runs straight
+through.
+
+## Recall (2026-09-29)
+
+Cellar `4966bf56`: launch stores enchantment level and one-roll state as a saved arrow attachment
+only when vanilla pickup mode is `ALLOWED`, which excludes Infinity and free Multishot projectiles.
+Living-entity collision marks a hit before vanilla may discard the arrow. Block impact or discard
+rolls once at 25% per level. The original pickup item preserves tipped and spectral arrow types;
+leftover ammo drops at the shooter if inventory insertion fails. Two gametests cover both weapons,
+unconsumed arrows, saved state, one-roll behavior and full-inventory drops.
+
+## Pearlshot (2026-09-29)
+
+Cellar `42e7481f`: a bow draw wrapper keeps the required arrow unconsumed, while the normal
+`ProjectileWeaponItem.shoot` path creates a thrown pearl instead of an arrow. Vanilla bow velocity,
+durability, sound and shot event still run. A charged crossbow shoots its normal projectiles and adds
+one pearl at the same power. Two gametests check bow and crossbow behavior, ammo use and launch speed.
+Landmark's future preview must use the pearl trajectory for this combination.
+
+**Fix, 2026-09-29: no pearl from the bow, and the pearl thrown by hand instead.** The user reported that
+a Pearlshot bow did not fire the pearl, and that crouching with the pearl in the offhand threw it instead
+of drawing the bow. Two causes, read from the 26.2 sources. First, `AePearlshot.hasArrow` scanned only
+the inventory for `#minecraft:arrows`, so a creative player with no arrows was refused, though every
+vanilla bow draws in creative (`BowItem.use` skips its `FAIL` when `hasInfiniteMaterials()`, and
+`Player.getProjectile` returns `getDefaultCreativeAmmo` when `abilities.instabuild`). Second, the refusal
+answered `FAIL`, and `Minecraft.startUseItem` tries the main hand then the offhand, stopping only on a
+`Success`: the refused click passed to the offhand and `EnderpearlItem.use` threw the pearl. Both halves of
+the report fit a creative test with no arrows; in survival the second half happens whenever the player is
+out of arrows. That is an inference from the sources, not a reproduction in a client.
+
+The fix: `hasArrow` returns true for infinite materials, which the click guard, the release guard and
+`LandmarkPreview.bowSpeed` all read, so Landmark's marker still agrees with what the bow fires. An armed bow
+with no arrow now answers `CONSUME`, a `Success` with `SwingSource.NONE` that starts no draw, so the client's
+hand loop stops at the bow and the pearl stays in the offhand. Known cost, read from the sources and not
+seen in a client: every `Success` makes `startUseItem` call `itemInHandRenderer.itemUsed`, so the bow does
+its re-equip dip on that click, and every four ticks while use is held. On the server,
+`ServerPlayerGameMode.useItem` resends the inventory menu because the player is not using an item.
+
+The first build's gametest had asserted that a creative player with no arrows could *not* fire, and that
+assertion never tested anything: `GameTestHelper.makeMockPlayer(GameType.CREATIVE)` only overrides
+`gameMode()` and never runs `updatePlayerAbilities`, so the mock had no `instabuild`, no creative ammo from
+`getProjectile`, and vanilla refused the release before the mixin was reached. `PearlshotTests.shooter` now
+sets the abilities for its game type. Two gametests were added, both calling the bow's `use` for the first
+time. `pearlshot_creative_bow_fires_pearl_without_arrows`: a creative player with no arrows draws, a full
+draw launches one pearl at speed 3.0 and no arrow, and the pearl is kept. It failed when the creative branch
+was removed (the click answered `CONSUME` without drawing), when the release guard alone went back to an
+inventory-only check (nothing fired), when `AePearlshot.create` always spent the pearl, and when the
+abilities setup was removed (its own precondition check). `pearlshot_bow_without_arrow_keeps_click_from_offhand_pearl`
+runs `startUseItem`'s hand loop by hand over `ItemStack.use` on a survival player with no arrows: the bow
+must answer a `Success` without drawing, with both pearls still in hand and none thrown; then, given an arrow,
+the same click must draw without spending anything. With `FAIL` restored it failed with "bow answered
+Fail[], drawing false, pearls in hand 1, pearls thrown 1", which is the reported symptom; with the guard
+firing even when an arrow is present, its second half failed. The loop is a model of client code, so
+whether a real client's click now stays with the bow, and how the dip looks, still needs a live-client check.
+
+## Ricochet (2026-09-29)
+
+Cellar `70ab8ecd`: launch stores a saved bounce budget on each arrow. Impact hooks capture velocity
+before vanilla changes it, then spawn a successor arrow toward the nearest visible living target
+within 12 blocks. The successor copies ammo type, pickup mode, critical flag and base damage;
+the bounce budget decrements and persists across the chain. Recall state transfers to the successor
+without rolling at the intermediate block impact. Four gametests cover bow and crossbow launch,
+damage and speed, budget exhaustion, and real block and mob collisions.
+
+## Landmark (2026-09-29)
+
+Cellar `b2c25abf`: `LandmarkPreview` predicts the impact in `ExtractLevelRenderStateEvent` and draws a
+half-block marker in `SubmitCustomGeometryEvent`. The point lives only in that frame's render state,
+which the game clears every frame, so the marker follows the crosshair and the draw and is gone on the
+frame after the shot; nothing is stored or sent. The bow marker appears once the draw would fire (power
+0.1, the third tick) and uses the whole held ticks with Pullback's multiplier, pearls included. A
+crossbow is previewed while charging (with the ammo `getProjectile` would load) and while charged; a load
+with no arrow shows nothing, and a firework in the load uses the 1.6 volley speed.
+
+The path line (2026-09-30, the user's "add a line going with the arrows path not just the hit place"):
+`LandmarkPrediction.predict` returns a `Trajectory(LandmarkPath path, Vec3 impact)` from the one flight — the
+spawn point, the position after every tick flown clear, then the impact — so the preview still predicts once
+per frame. `LandmarkPath` is game-free flat doubles; `beyond(distance)` trims its start at a straight-line
+distance from the launch point, clipping the crossing segment rather than dropping it, keeping everything after
+the first crossing (a lob falling back past its archer keeps its descent), and returning null when nothing
+drawable is left. The preview trims at `PATH_START_DISTANCE` = 2 blocks, because the shot leaves from 0.1 under
+the eye along the crosshair and its first stretch would otherwise sweep up from the bottom of the screen into
+the crosshair; a shot striking inside 2 blocks shows the marker alone. The trimmed path rides on the render
+state under its own `ContextKey`, set only when there is an impact, so everything that hides the marker (no
+impact, unloaded chunks, the cost guard, fireworks, F1, a screen) hides the line too. It is drawn with
+`submitCustomGeometry(pose, RenderTypes.lines(), …)`, written vertex for vertex as `ShapeOutlineFeatureRenderer`
+writes an outline — two vertices a segment, each with the colour, the segment's unit direction as its normal
+and the block outline's width — in the marker's violet at first (see below for white and dashes); a zero-length
+segment is skipped.
+
+White dashes (2026-09-30, the user's "make the line and landing point white and dashed so it looks more curved
+right now it appears like a straight line"): in first person the arc lies in a vertical plane that passes almost
+through the eye — the shot leaves 0.1 under it along the crosshair — and a curve in a plane through the eye always
+projects to a straight line on screen, so the solid line could never look curved from there. Dashes of a constant
+length *in world space* supply the missing depth cue — near dashes long on screen, far ones short, the gaps closing
+with distance — so the line reads as receding and falling. Screen-constant dashes would carry no depth and were never
+an option. The game-free `LandmarkDashes.along(path, dash, gap, sink)` cuts the trimmed path by arc length: dash `k`
+covers `[k(dash + gap), k(dash + gap) + dash]` (bounds from the index, so rounding does not accumulate), the phase is
+anchored at the trimmed line's first point (the 2-block start) so the near dashes hold still while aiming instead of
+crawling, a dash crossing a tick boundary is handed over as one piece per segment meeting exactly on the point, and a
+dash still running at the end is cut exactly on the impact. A path ending inside a gap ends with the dash before it,
+up to one gap (1.5) short of the impact — a consequence of anchoring at the start, which was preferred to anchoring
+at the impact because the whole pattern would then crawl along the line with every twitch of the aim. Zero-length
+segments are passed over without breaking the pattern and no piece of no length is handed over; the renderer keeps
+its zero-length guard for slivers that round to one point once camera-relative. The pieces are streamed into a sink
+from inside the `submitCustomGeometry` callback and written straight into the vertex buffer, so nothing is allocated
+per dash or per vertex. The dash and gap — `PATH_DASH` 0.5 and `PATH_GAP` 1.5 blocks — are provisional tuning.
+
+Wider gaps (2026-09-30, the user's "bigger gap, a lot bigger gap"): the first gap, 0.3, read as nearly solid in a
+live client — in the user's screenshot the dashed path looked almost like a solid dotted line. `PATH_GAP` went from
+0.3 to 1.5, three times the dash; `PATH_DASH` stays 0.5 and the marker's dashes are unchanged. The likely reason the
+short gap failed is the depth cue itself: recession narrows every gap on screen, so a gap barely open two blocks out
+has closed a few blocks on, and only a generous one keeps the pattern visible down the line. The tail was left as
+built even though it can now stop up to 1.5 short of the marker. With every gap a uniform 1.5, the space before the
+marker reads as one more gap in the pattern rather than as the line falling short. Re-anchoring on the impact to close
+it would bring back the crawl along the whole line that anchoring at the start was chosen to avoid. How the new gaps
+read in a client is not yet checked.
+
+The marker is now twelve dashed edges drawn as custom `RenderTypes.lines()` geometry in the same translated pose,
+replacing `submitShapeOutline` (which draws a shape's edges whole and cannot leave gaps). `LandmarkDashes.cubeEdges(
+half, dashesPerEdge, sink)` divides each edge into `2n - 1` equal parts and draws every other one, so each edge starts
+and ends on a dash and every corner is solid by construction; `MARKER_HALF_SIZE` 0.25 with `MARKER_DASHES_PER_EDGE` 3
+gives three dashes of 0.1 with two gaps of 0.1 (provisional). Cutting the edges with the path's own dash and gap was
+rejected: a 0.5 dash would draw a 0.5 edge whole, and a dash and gap that do not divide the edge leave a corner open.
+Both line and marker are opaque white (`0xFFFFFFFF`, a preview-local constant rather than an `AeColours` entry, since
+white is not the mod's palette) at the block outline's width. Moving the marker from `shapeOutlines` to
+`translucentCustomGeometry` changes only its order against other outlines and gizmos, not against terrain: both
+phases run in the same `executeTranslucent` pass, custom geometry immediately first.
+
+`LandmarkPrediction` builds the launch as vanilla does — spawn at eye less `0.1F`, bows through
+`shootFromRotation` with the shooter's known movement, crossbows and the crossbow pearl along
+`getViewVector` — and flies the game-free `LandmarkBallistics` through the world with vanilla's own
+calls: `clipIncludingBorder` with a position collision context, the projectile-sized entity search box,
+the tick-count margin, and each projectile's first-hit rule. The entity filter mirrors `canHitEntity`:
+`canBeHitByProjectile`, the shooter's vehicle stack skipped, and for arrows the friendly-fire test. The
+flight ends only on a hit, below the world, at a chunk the client does not have, or after 1200 ticks as a
+per-frame cost guard.
+
+The uncommitted draft this replaced had four errors, all fixed: arrow water drag applied before the step
+(vanilla steps with the undragged velocity and drags afterwards); water read from the start block on the
+first tick, where vanilla's lagging `isInWater()` flag is always false; a loop that ended at the build
+limit; and `isPickable` instead of `canBeHitByProjectile`, with no friendly-fire or vehicle test.
+Measured against a real arrow, the draft's water model landed an underwater shot 2.14 blocks short.
+
+Known limits, not modelled: random spread, Multishot side arrows, Aim Assist, Ricochet, Piercing,
+water currents and bubble columns. The shooter and its mount are never marked, although a real
+projectile that has cleared them can come back down on them. Read from the sources, not measured: the
+bow marker uses the client's current rotation, while the server fires from the rotation of the last
+movement packet, so during a fast turn the bow marker can lead the arrow by up to a tick; crossbows read
+head yaw, which lags the mouse by up to a tick on both sides, so their marker should not lead.
+
+`LandmarkBallisticsTest` pins the arrow and pearl orders, the first-tick air rule, Bubblestream, the
+entity margin, the absent ceiling and the cost guard. Six gametests in `LandmarkTests` fire real arrows
+and pearls with no spread from the same mock pose, tick them by hand as the server would, and require the
+prediction within 0.02 blocks (every case agrees exactly): a bow into a floor and a crossbow into a wall;
+an underwater arrow and an underwater Bubblestream arrow; bow and crossbow Pearlshot pearls; a NoAI golem
+in front of a wall; and a lob over the build limit. Each was falsified: pre-step drag (1.07 blocks off),
+a first-tick water flag (1.06), no Bubblestream (2.72), arrow physics for either pearl (0.64 / 0.76), no
+entity hits (marked the wall), the draft's build-limit exit (no marker) and a launch from the bare eye
+height (0.09–0.14 in four cases).
+
+Since the path line, every one of the six cases also holds the whole predicted path to the real projectile's
+spawn point and per-tick positions: the same number of points, each within 0.02, and the last point exactly the
+impact. All six agree. Falsified 2026-09-30: dropping the point after tick 1 (all six fail on the point count),
+shifting it up 0.05 (all six fail at tick 1, 0.050 apart), and ending the path 0.001 off the impact, inside the
+tolerance (all six fail the exact-end check alone). `LandmarkPathTest` pins the trim — the clipped first segment,
+a slanted crossing on a later segment, dropped short ticks, a crossing exactly on a point, no line inside 2
+blocks, the kept descent of a lob and growth past 1200 points; replacing the clip with dropping the crossing
+segment fails four of its eight cases.
+
+`LandmarkDashesTest` (12 cases) pins the dashes: a straight line starting with a dash and repeating dash and gap; a
+dash bending round a corner as two pieces sharing the corner exactly, positioned by length along the path; a dash
+cut exactly on the last point of a world-coordinate path; a path ending in a gap; the total drawn on a 60-tick arc
+matching the pattern along its length, with no empty or over-long piece; a zero-length segment passed over; a dash
+ending exactly on a point adding nothing to the next segment; empty, single-point and all-coincident paths; no gap
+drawing the path whole; rejected dash and gap lengths; the marker's 36 dashes (three an edge, on the edges,
+axis-aligned, 3.6 in total) with exactly three dashes meeting on each of the eight corners; and one dash an edge
+drawing the edges whole. Falsified 2026-09-30: interpolating the last piece's end instead of taking the point fails
+the exact-end case alone (its coordinates were chosen because interpolation misses there by an ulp in z; the first
+set tried happened to round exactly and did not catch it); starting the pattern with a gap fails seven cases;
+restarting the pattern at every tick fails five; cutting each cube edge as dash-then-gap pairs, leaving the far
+corner open, fails both cube cases; and handing over pieces of no length fails the dash-ending-on-a-point case. The
+Landmark gametests are unchanged and pass, since the path data is unchanged. The rendered marker and line —
+colour, size, line width, how the dashes read and whether the arc now looks curved, where the line starts in first
+and third person, how it reads underwater, and that both vanish on release — still need a live-client check.
+
+**Hand start, tick dashes, one line per projectile (2026-09-30).** The world-length dashes did not survive the
+client: at 0.5 on and 0.3 off the path read as a solid dotted line, at 0.5 on and 1.5 off the far gaps were still
+"tiny", and a pattern sized by view angle was half-built when the user pointed at ProjectilesTrajectoryPreview
+(`maDU59/ProjectilesTrajectoryPreview`, read, not copied) and asked for its look. Three things changed.
+
+- *Dashes.* `LandmarkDashes.tickHalves` draws the first half of every tick of the flight, the final partial tick
+  into the impact included, and skips ticks of no length. The dash is as long as the shot is fast, so the pattern
+  is open where the arrow is quick and tightens as it slows. It cannot crawl along the line either: each dash stands
+  on its own tick. The arc-length dashing and its constants went with it; the cube-edge dashing stayed.
+- *Hand start.* `LandmarkPath.startFrom` sets the first point where the weapon is drawn and eases the offset out by
+  the same share every tick, so the last point, the impact, is never touched. The start is taken from the camera,
+  along the camera's own axes, because the view and the weapon drawn in it are at this frame's interpolated position,
+  not the tick position the prediction flies from. Offsets from the eye are PTP's (bow 0.2 right, 0.06 down, 0.2
+  forward; crossbow 0.06 down, 0.03 forward), mirrored for the offhand and for a left main arm, and zero with a
+  detached camera. They are provisional: nobody has looked at them against our rendered weapon. The 2-block start
+  cut is gone; the line begins at the weapon. The sideways start is also what lets the curve show in first person:
+  a line from under the eye lies in a plane through the eye and projects straight whatever it does.
+- *One line and marker per projectile.* `LandmarkVolley` lists what the weapon would launch, in spawn order, as
+  `LandmarkPrediction.Shot`s. `LandmarkSpread.angle` is `ProjectileWeaponItem.shoot`'s angle loop, float for float.
+  A crossbow turns its view about the shooter's *up vector* (`CrossbowItem.shootProjectile`, through JOML floats); a
+  bow adds the angle to its *yaw*. PTP approximates both with a world-vertical turn of ten degrees, which is only
+  right when aiming level. Count and spread are read from the enchantments' own `projectile_count` and
+  `projectile_spread` effects, with effects that carry requirements skipped, because the client cannot build their
+  loot context. A charged crossbow's count is its load. A Pearlshot bow shows only its pearl, a Pearlshot crossbow
+  its arrows and its pearl (unturned, along the crosshair), and fireworks in a load are never previewed.
+
+Tests. Unit: `LandmarkDashesTest` rewritten for tick halves (half of each tick, the partial last tick, halves
+shrinking with a slowing 60-tick arc, a zero-length tick skipped, nothing from an empty path), keeping the cube
+cases; `LandmarkPathTest` rewritten for `startFrom` (start set exactly, impact untouched to the bit, linear easing,
+two-point and degenerate paths); new `LandmarkSpreadTest` against a copy of the vanilla loop for counts 1–7 and four
+spreads. Gametests: three new volley cases fire from the structure column, aimed 25 degrees up at a wall four blocks
+ahead: a charged Multishot crossbow through `performShooting`, the same with Pearlshot (three arrows and a pearl),
+and a Multishot bow through vanilla's own `shoot` via `ProjectileWeaponShootInvoker`, with no spread. Every real
+projectile is paired with the prediction of its kind whose first step points most nearly its way, then held tick by
+tick, and must land on the wall. They are aimed up because, aimed level, the up-vector and yaw turns are the same.
+Falsified 2026-09-30: a world-vertical turn for crossbows fails both crossbow volleys (0.069 blocks at the −10°
+arrow) and not the bow's; halving the spread fails all three; leaving out the Pearlshot crossbow's pearl fails the
+Pearlshot volley on its count; fanning a bow the crossbow way fails the bow volley (0.069); a whole tick instead of
+its half fails four `LandmarkDashesTest` cases; easing the offset the wrong way fails the easing case. 482 unit and
+234 gametests pass. Not verified: everything rendered, above all whether the hand offsets line up with the drawn
+bow and crossbow, and how the tick dashes read.
+
+**Dashes by view angle (2026-09-30).** PTP's tick halves failed the same way as the world lengths. The next
+screenshot showed the far, falling end of a shot as a string of specks and the first tick out of the bow as one long
+stroke, and the user asked for larger gaps. Every pattern measured in blocks shrinks on screen with distance and with
+the path's slant away from the eye, and a shot slants away for most of its flight. `LandmarkDashes.byViewAngle` now
+measures dash and gap by the angle they span at the camera: 1.2 degrees on, 3 off, provisional. Each dash's end is
+placed by the law of sines, because a straight segment's angle does not grow in step with its length. Dash n is
+indexed from the line's start, so no rounding builds up and no leftover sliver stalls the walk. A dash crossing a tick
+splits into pieces that meet exactly on the tick's point, and the last one ends exactly on the impact. Segments of no
+length, with an end on the eye, or running through it, have no angle and are passed over. Scaling a world length by
+distance lost: it fixes distance and not slant. `tickHalves` is gone. Tests: seven new `LandmarkDashesTest` cases
+(side-on cuts at `tan` of each angle, a receding segment with equal angles and growing lengths, a dash bending exactly
+on a point, the angle drawn on an off-axis arc equal to the pattern's share of the angle swept with an exact end,
+skipped degenerate segments, empty paths, rejected angles). Falsified 2026-09-30: placing dash ends by a straight
+fraction of the segment fails five of the nine dash cases. 484 unit and 234 gametests pass. Not seen in a client.
+
+**Red on a hit (2026-09-30).** At the user's request ("mark line and box red when would hit"),
+`LandmarkPrediction.Trajectory` records whether the first strike is an entity. A shot that would hit one draws its
+line and marker in `0xFFFF3B3B` instead of white, per projectile, so a Multishot arrow on a mob turns red while its
+neighbours into the ground stay white. Any entity the prediction stops on counts: those are what the shot really
+strikes, and players an arrow would pass through are already left out of the flight. The golem gametest requires
+the flag, and the floor shot requires its absence. Falsified 2026-09-30: never flagging an entity fails the golem
+case. 484 unit and 234 gametests pass. Not seen in a client.
+
+## Suspend (2026-09-29)
+
+Cellar `d67fda06`: a two-level, bow-only, altar-only enchantment with no backlash and no ceiling. The rules
+are in the game-free `SuspendRules`: the draw threshold is `PullbackPower.FULL_DRAW_TICKS` (20) at level I and
+half of it (10) at level II, with no upper bound so Pullback's overdraw stays fully drawn; the cap is 0.125
+blocks per tick on downward speed only; level II's air-control multiplier is 1.5, from full draw only; levels
+above II act as II. `SuspendRules.step` is the per-tick transition, and holds the one piece of memory: a level
+II draw that was suspending on the last tick is `armed`, and the first tick it is no longer drawn (released,
+cancelled or swapped away) starts a 20-tick grace. A draw that ends while Suspend is off (on the ground, in
+water, ...) arms nothing. Anything that switches Suspend off also ends the grace, for good; the user named
+landing, and the other interruptions were taken the same way rather than pausing the second and resuming it.
+A short re-draw below its threshold neither extends nor ends a running grace. The grace gives no air control.
+
+`PlayerSuspendMixin` injects at the head and the returns of `Player.travel`, and scales the return of
+`Player.getFlyingSpeed`. `travel` rather than the private `travelInAir`, because the grace must see every tick:
+a draw ending in water takes `travelInFluid`, and an air-only hook would leave the grace armed until the player
+left the water. The head of `travel` asks `AeSuspend.beforeTravel` for this tick's decision and caps the velocity
+before the move, so a draw completing mid-fall takes hold that tick; the returns cap the stored velocity again,
+because `travelInAir` subtracts gravity after the move and would otherwise leave -0.2 behind a player moving
+0.125, which a loosed arrow and Landmark both read as the shooter's movement. Both ends read the one decision
+stored on the transient `AeAttachments.SUSPEND` attachment (no serializer, no sync, removed when idle), as does
+the air-speed hook, which vanilla calls only from `getFrictionInfluencedSpeed` while airborne. The hook is common
+code: a real player's movement is simulated by their `LocalPlayer`, the server simulates its `ServerPlayer` and a
+gametest mock, and each side works from its own use-item state. Suspend is off on the ground, while
+creative-flying, gliding, riding, in any fluid (`isInFluidType` as well as water and lava), on a climbable, or
+under Levitation; the drawn level is read from `getUseItem()` when it is a `BowItem`, so either hand counts and a
+command-enchanted crossbow never does. Fall distance is never touched: the capped descent accumulates through
+`checkFallDamage` like any other, and a real server takes it from the client's packets regardless. The bow's
+input cut (0.2) is `LocalPlayer.modifyInput`'s, client-side and untouched, so level II's 1.5 stacks on it.
+
+One tick of lag, read from the sources and seen in the tests: the tick a player leaves the ground starts with
+`onGround()` still true, so Suspend first applies on the second airborne tick. The first moves only by the
+ground's -0.078 anyway, and leaves -0.155 behind for the cap to take from on the next.
+
+`SuspendRulesTest` (12 cases) pins the thresholds and their boundaries, overdraw and over-cap levels, the cap's
+direction, a 20-tick grace to the tick, landing, a draw ended while not suspending, a short re-draw, and the
+state invariants. Seven gametests in `SuspendTests` tick a mock player whole, drawn on a platform and dropped
+when it is removed: (a) level I at full draw is held at 0.125 over a drop an unenchanted bow falls faster, and an
+upward launch is unchanged; (b) level I from 11 to 19 ticks falls exactly as vanilla; (c) level II from half draw
+is capped; (d) level II keeps the cap for exactly 20 ticks after a release and after swapping the bow away, level
+I for none, and landing ends the grace; (e) a capped ten-block drop deals the same 7 damage as the unenchanted
+drop; (f) level II at full draw gives 1.5x the air acceleration of an unenchanted bow for the same input, and
+level I, level II at half draw and level II's grace give 1.0x; (g) gliding, a plunge into water and a charging
+Suspend II crossbow each match the unenchanted result exactly. Each was falsified with the change it guards:
+no cap (a, c, d, e failed), a cap that also clamps upward speed (the upward case of a), level I from half draw
+(b), level II from full draw (c), a 19-tick grace, no grace, a grace for level I and a grace that survives
+landing (each failed its part of d), fall distance reset while capped (e: 0 damage against 7), no multiplier,
+air control from half draw and air control during the grace (each failed its part of f), and dropping the
+gliding, fluid or `BowItem` test (each failed its part of g); capping only before the move or only after it
+failed a, c and d. The grace case of (f) first passed the air-control-during-grace break: it released the bow
+straight after the drop's grounded tick, so no grace ever started. It now releases after a suspending tick and
+asserts the grace is holding the cap.
+
+Not tested, needing a live client: whether 0.125 reads as the right drift, how the level II air control feels
+under the 0.2 input cut, and that a real server accepts the client's slowed descent without rubber-banding.
+From the sources, the floating kick needs a packet descent under 0.03125 and the capped fall is four times that.
