@@ -273,7 +273,7 @@
   "enchantment.aetherial.curse_of_volatility": "Curse of Volatility",
   "enchantment.aetherial.curse_of_volatility.desc": "When durability breaks this item, it explodes with power 1, hurting you and nearby entities. Blocks remain intact and no fire starts.",
   "enchantment.aetherial.curse_of_burden": "Curse of Burden",
-  "enchantment.aetherial.curse_of_burden.desc": "Holding a cursed item in either hand gradually slows you, reaching 30% after 60 seconds. Swapping cursed items keeps the buildup. Put both away to reset. Worn armor alone has no effect.",
+  "enchantment.aetherial.curse_of_burden.desc": "Holding a cursed item in either hand ramps to 60% slower movement and 50% lower jumps over 30 seconds. Swapping cursed items keeps the buildup. Put both away to reset. Worn armor alone has no effect.",
   "enchantment.aetherial.curse_of_overreach": "Curse of Overreach",
   "enchantment.aetherial.curse_of_overreach.desc": "Mining has a 10% chance to break one block behind your target, inward from the clicked face. Normal drops, tool wear and protection apply. Sneaking does not prevent it.",
   "enchantment.aetherial.curse_of_dusk": "Curse of Dusk",

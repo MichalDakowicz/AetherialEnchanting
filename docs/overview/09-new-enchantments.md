@@ -32,9 +32,12 @@ Unbreaking-prevented wear, unbreakable items and the elytra's nonbreaking exhaus
 stack is consumed before explosion damage is applied, avoiding a recursive break of the same equipped armor.
 
 **Curse of Burden** (Cellar `faad6c73`) fits any durability item. Holding one in either hand ramps a movement
-speed penalty linearly to 30% over 60 seconds, then caps it. Swapping cursed stacks or hands keeps the buildup;
+speed penalty linearly to 60% and jump-height penalty to 50% over 30 seconds, then caps both. Jump height
+uses vanilla's discrete ascent, including block factors and Jump Boost, rather than halving launch velocity.
+Swapping cursed stacks or hands keeps the buildup;
 holding two does not double it. Neither hand holding Burden resets the counter and penalty immediately.
 Worn armor alone has no effect. The counter is transient player state and the speed modifier is not saved.
+The synced speed modifier also drives jump prediction on the client.
 
 **Curse of Overreach** (Cellar `476606f3`) fits pickaxes, shovels, axes and hoes. A successful player cut has a 10%
 chance to mine one block immediately behind it, inward from the initially clicked face. The extra block uses

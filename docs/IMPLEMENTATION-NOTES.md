@@ -1544,3 +1544,11 @@ Overreach now supports pickaxes, shovels, axes and hoes. The runtime checks the 
 so support cannot diverge between applying the curse and mining. Actual axe/log, shovel/dirt and hoe/hay
 cuts each remove one extra block with two ordinary drops and two wear, leaving the third block intact.
 Restoring the old runtime tool gate fails the axe regression. Build and all 319 required gametests pass.
+
+Burden now ramps over 600 ticks to 60% slower movement and 50% lower jump height. The jump hook reads the
+existing synced movement modifier on both sides and applies after vanilla's block factors and Jump Boost.
+Game-free math inverts vanilla's discrete gravity/drag ascent; neither halving velocity nor simply changing
+the jump-strength attribute would deliver the requested height. Actual jump travel measures 75% height
+halfway through the ramp, 50% at the cap, 50% with Jump Boost, and normal height after putting the curse away.
+Disabling the jump hook fails that regression. Build and all 320 required gametests pass; rendered client
+prediction and movement feel still need a player check.

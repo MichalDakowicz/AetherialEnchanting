@@ -1426,3 +1426,14 @@ a test's denied break avoids trying to send through a mock player's absent conne
 `Level.isBrightOutside()` depends on sky darkening and weather, so Dusk uses clock time for its day/night rule.
 An invoker for `ItemStack.applyDamage(int, LivingEntity, Consumer<Item>)` applies exactly one clock wear while
 preserving normal break callbacks and Volatility, without rolling Unbreaking again.
+
+## Burden jump height and shared prediction
+
+`LivingEntity.getJumpPower(float)` is protected and returns `JUMP_STRENGTH * multiplier * blockJumpFactor`
+plus `getJumpBoostPower()`. `jumpFromGround()` is public and calls it through the no-argument overload.
+Its return can be modified on both logical sides after potion/block factors. `getEffectiveGravity()` is
+protected double and `getAirDrag()` protected float; the latter derives vertical drag from the air-drag
+attribute. Air travel moves using the current velocity, then subtracts effective gravity and multiplies
+vertical velocity by drag. Burden inverts that discrete ascent to target height instead of velocity.
+Its transient `MOVEMENT_SPEED` modifier syncs with the ordinary player attributes, so the common jump hook
+can read the same buildup on the server and controlling client without syncing the held-time attachment.
