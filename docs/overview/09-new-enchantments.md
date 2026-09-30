@@ -24,11 +24,13 @@ thrust use the same scaled velocity units. Unbound or exhausted wings gain nothi
 **Airborn** (Cellar `4f53eead`) is altar-only for chestplates and elytra. Level I removes only the
 airborne mining penalty; underwater penalties remain. Its ceiling is IV. Over-cap levels II / III / IV
 allow a fresh crouch press in midair to brake into a lightly steerable hover for 2 / 4 / 6 seconds.
-Crouch must stay held. Landing recharges one activation; releasing crouch, swapping gear, entering
-fluids or climbing cannot recharge it in midair. Hover stops gliding and leaves fall damage intact.
+Crouch must stay held. Hover recharges five seconds after it ends, including expiry, releasing crouch,
+landing, gear removal, fluids or climbing. It can be activated again in midair with a fresh crouch press
+after that cooldown; landing cannot bypass the wait. Hover stops gliding and leaves fall damage intact.
 Creative flight, riding, fluids, climbables and levitation exclude it. Activation rolls ordinary
 over-cap backlash against the chest item: a failure consumes the activation and integrity, and falling
-continues. Level I's mining benefit never rolls this backlash.
+continues. A failed activation starts the same five-second cooldown immediately. Level I's mining benefit
+never rolls this backlash. This timed recharge replaces the original once-per-landing rule.
 
 The following groups are registered normally as this mod's own entries.
 

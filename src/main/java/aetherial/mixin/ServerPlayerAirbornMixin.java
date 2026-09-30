@@ -19,6 +19,7 @@ public abstract class ServerPlayerAirbornMixin {
     // clears this flag; movement checks and fall-damage accounting in the packet handler still run.
     @Inject(method = "handleMovePlayer", at = @At("RETURN"))
     private void aetherial$authorizedHover(ServerboundMovePlayerPacket packet, CallbackInfo callback) {
+        AeAirborn.afterTravel(this.player);
         if (AeAirborn.hovering(this.player)) this.clientIsFloating = false;
     }
 }

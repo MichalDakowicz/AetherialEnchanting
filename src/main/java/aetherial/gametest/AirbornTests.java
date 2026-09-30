@@ -3,6 +3,9 @@ package aetherial.gametest;
 import aetherial.enchant.AeAirborn;
 import aetherial.enchant.AeBacklashDice;
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AePhantomMantle;
+import aetherial.enchant.AeRocketeer;
+import aetherial.enchant.AirbornRules;
 import aetherial.integrity.AeIntegrity;
 import aetherial.registry.AeAttachments;
 import net.minecraft.core.BlockPos;
@@ -14,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
@@ -24,6 +28,8 @@ public final class AirbornTests {
         AeGameTest.register(event, "airborn_removes_only_airborne_mining_penalty", AirbornTests::mining);
         AeGameTest.register(event, "airborn_brakes_into_hover_with_steering_and_keeps_fall_distance", AirbornTests::hover);
         AeGameTest.register(event, "airborn_backlash_denies_hover_and_spends_integrity", AirbornTests::backlash);
+        AeGameTest.register(event, "airborn_hover_recharges_in_midair_after_five_seconds", AirbornTests::recharge);
+        AeGameTest.register(event, "airborn_hover_works_after_landing_and_immediate_takeoff_when_recharged", AirbornTests::landing);
     }
 
     private static Player wearer(GameTestHelper helper, int level) {
@@ -70,7 +76,8 @@ public final class AirbornTests {
         check(helper, !AeAirborn.hovering(player), "Releasing crouch recharged an airborne hover");
         player.setOnGround(true);
         AeAirborn.beforeTravel(player);
-        check(helper, !player.getData(AeAttachments.AIRBORN).used(), "Landing did not recharge hover");
+        check(helper, player.getData(AeAttachments.AIRBORN).readyAt() > player.level().getGameTime(),
+            "Landing bypassed the hover cooldown");
         helper.succeed();
     }
 
@@ -82,11 +89,78 @@ public final class AirbornTests {
             player.setShiftKeyDown(true);
             player.travel(Vec3.ZERO);
             ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-            check(helper, !AeAirborn.hovering(player) && player.getData(AeAttachments.AIRBORN).used()
+            check(helper, !AeAirborn.hovering(player)
+                && player.getData(AeAttachments.AIRBORN).readyAt() == player.level().getGameTime() + AirbornRules.COOLDOWN_TICKS
                 && AeIntegrity.on(chest).orElseThrow().current() < AeIntegrity.on(chest).orElseThrow().max(),
                 "Backlash did not spend integrity and consume the failed hover");
         } finally {
             AeBacklashDice.hold(previous);
+        }
+        helper.succeed();
+    }
+
+    private static void recharge(GameTestHelper helper) {
+        Player player = wearer(helper, 4);
+        ServerLevelData data = (ServerLevelData) helper.getLevel().getLevelData();
+        long previousTime = helper.getLevel().getGameTime();
+        try {
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, AeAirborn.hovering(player), "First hover did not activate");
+            data.setGameTime(previousTime + 120);
+            player.travel(Vec3.ZERO);
+            check(helper, !AeAirborn.hovering(player), "Hover outlived its six-second duration");
+            player.setShiftKeyDown(false);
+            player.travel(Vec3.ZERO);
+            data.setGameTime(previousTime + 219);
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, !AeAirborn.hovering(player), "Hover recharged before five seconds elapsed");
+            player.setShiftKeyDown(false);
+            player.travel(Vec3.ZERO);
+            data.setGameTime(previousTime + 220);
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, AeAirborn.hovering(player) && !player.onGround(), "Hover did not recharge in midair");
+        } finally {
+            data.setGameTime(previousTime);
+        }
+        helper.succeed();
+    }
+
+    private static void landing(GameTestHelper helper) {
+        Player player = wearer(helper, 4);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        chest.enchant(registry.getOrThrow(AeEnchantments.ROCKETEER), 1);
+        chest.enchant(registry.getOrThrow(AeEnchantments.PHANTOM_MANTLE), 1);
+        AePhantomMantle.bind(chest, 0);
+        player.getInventory().setItem(20, new ItemStack(Items.FIREWORK_ROCKET, 2));
+        ServerLevelData data = (ServerLevelData) helper.getLevel().getLevelData();
+        long previousTime = helper.getLevel().getGameTime();
+        BlockPos floor = player.blockPosition().below();
+        helper.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        try {
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, AeAirborn.hovering(player), "Initial hover never activated");
+            // Land while hover is still active. No subsequent grounded travel tick can rescue its state.
+            player.setPos(player.getX(), floor.getY() + 1.05, player.getZ());
+            player.setDeltaMovement(0, -0.2, 0);
+            player.travel(Vec3.ZERO);
+            check(helper, player.onGround() && player.getData(AeAttachments.AIRBORN).until() == 0,
+                "Collision landing did not end hover and start its cooldown");
+            player.setShiftKeyDown(false);
+            player.travel(Vec3.ZERO);
+            data.setGameTime(previousTime + 100);
+            check(helper, AeRocketeer.onInput(player, false, true) && !player.onGround(),
+                "Immediate takeoff did not leave the ground");
+            player.setShiftKeyDown(true);
+            player.travel(Vec3.ZERO);
+            check(helper, AeAirborn.hovering(player), "Hover did not recharge after landing and immediate takeoff");
+        } finally {
+            data.setGameTime(previousTime);
+            helper.getLevel().removeBlock(floor, false);
         }
         helper.succeed();
     }

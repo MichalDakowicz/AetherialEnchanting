@@ -27,12 +27,12 @@ public final class AeAirborn {
         long now = player.level().getGameTime();
         AirbornRules.State next = AirbornRules.step(previous, level, now, player.onGround(),
             eligible(player), player.isShiftKeyDown());
-        if (!previous.used() && next.used() && player.level() instanceof ServerLevel world) {
+        if (!previous.hovering(now) && next.hovering(now) && player.level() instanceof ServerLevel world) {
             var outcome = AeBacklashRoll.roll(world.registryAccess(), player.getItemBySlot(EquipmentSlot.CHEST),
                 BacklashAction.HOVER, AeBacklashDice.of(world),
                 enchantment -> enchantment.is(AeEnchantments.AIRBORN)
                     || enchantment.is(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING));
-            if (outcome.has(BacklashFlavour.HOVER_LOST)) next = new AirbornRules.State(0, true, true);
+            if (outcome.has(BacklashFlavour.HOVER_LOST)) next = AirbornRules.denied(now, true);
         }
         // A timestamp needs syncing only on transitions. A tick counter would send twenty packets a second
         // and could still disagree with prediction; the server's failed activation must reach the client.
@@ -49,6 +49,15 @@ public final class AeAirborn {
         AirbornRules.State state = player.getExistingDataOrNull(AeAttachments.AIRBORN);
         return state != null && state.hovering(player.level().getGameTime())
             && player.isShiftKeyDown() && eligible(player) && level(player) > 1;
+    }
+
+    /** Collision or an accepted landing packet can end hover before the next movement tick. */
+    public static void afterTravel(Player player) {
+        AirbornRules.State state = player.getExistingDataOrNull(AeAttachments.AIRBORN);
+        if (state == null || state.until() == 0) return;
+        AirbornRules.State next = AirbornRules.step(state, level(player), player.level().getGameTime(),
+            player.onGround(), eligible(player), player.isShiftKeyDown());
+        if (!next.equals(state)) player.setData(AeAttachments.AIRBORN, next);
     }
 
     private static boolean eligible(Player player) {

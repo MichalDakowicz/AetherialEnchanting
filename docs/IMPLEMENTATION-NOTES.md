@@ -1624,3 +1624,21 @@ The original hover expiry is retained, so rockets do not refill its timer. Rocke
 vanilla entity effects remain intact. Repeated fresh presses can lift again; held jump cannot.
 All 336 gametests passed. Both new cases were falsified by disabling hover activation; separate
 controls caught missing ceiling cleanup and vanilla glide-start suppression. Client retest remains.
+
+## Airborn timed recharge (2026-09-30)
+
+The user replaced the once-per-landing rule with a five-second cooldown after hover ends. Expiry,
+release, landing, loss of eligibility and backlash denial all start that cooldown. A fresh crouch
+press after recharge can activate another hover in midair; landing and gear changes cannot skip
+the wait. Expiry counts from its original deadline even when the next movement simulation is late.
+The transient owner-synced attachment now carries hover and recharge deadlines instead of a used flag.
+
+Landing had also been missed when Rocketeer cleared onGround before the next travel call. Common
+travel now observes the collision result, and accepted server move packets observe actual landing,
+so both paths end an active hover without requiring a subsequent grounded movement tick.
+
+Validation: build, 544 unit tests and all 338 required gametests passed. New regressions cover the
+five-second midair boundary and actual landing followed by immediate Rocketeer takeoff after recharge.
+Restoring a permanent activation lockout failed both; removing collision cleanup failed the landing
+case; shortening the cooldown to four seconds failed the midair case. All mutations were restored.
+Live-client prediction, input feel and multiplayer movement still require the player's retest.

@@ -1496,3 +1496,11 @@ to the existing server input handler and lets the client predict vertical lift i
 `FireworkRocketEntity.tick()` supplies thrust only while its holder is fall-flying, so an attached
 rocket alone cannot lift a hovering player. A bounded vertical velocity through Player.travel
 retains collision handling; public `Entity.verticalCollision` identifies a ceiling-stopped pulse.
+
+## Hover landing and recharge deadlines
+
+`Player.travel(Vec3)` updates `onGround()` from collision before returning. Ground launch can clear
+that flag before the next travel call, so a HEAD-only landing reset misses a real landing. Observe
+travel's RETURN and accepted `ServerGamePacketListenerImpl.handleMovePlayer` results instead.
+`ServerLevelData.setGameTime(long)` permits deterministic duration/cooldown boundaries in synchronous
+gametests; restore the original game time in `finally` so other cases retain their own clock.

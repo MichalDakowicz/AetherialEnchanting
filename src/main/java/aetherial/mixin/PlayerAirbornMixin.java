@@ -26,6 +26,13 @@ public abstract class PlayerAirbornMixin {
         AeAirborn.beforeTravel((Player) (Object) this);
     }
 
+    // The old landing reset ran only at travel's head. Rocketeer can clear onGround before the next travel,
+    // so a real landing was missed. Observe the collision result while starting the timed recharge instead.
+    @Inject(method = "travel(Lnet/minecraft/world/phys/Vec3;)V", at = @At("RETURN"))
+    private void aetherial$hoverEnd(Vec3 input, CallbackInfo callback) {
+        AeAirborn.afterTravel((Player) (Object) this);
+    }
+
     @ModifyReturnValue(method = "getFlyingSpeed()F", at = @At("RETURN"))
     private float aetherial$hoverSteering(float speed) {
         return AeAirborn.hovering((Player) (Object) this) ? speed * 0.3F : speed;

@@ -4,7 +4,7 @@
   "enchantment.aetherial.windbreaker": "Windbreaker",
   "enchantment.aetherial.windbreaker.desc": "While gliding with usable elytra or Phantom Mantle wings, levels I / II / III raise glide and firework flight speeds by 20% / 40% / 60%. Steering and drag remain vanilla. Exhausted or unbound wings gain nothing. No backlash.",
   "enchantment.aetherial.airborn": "Airborn",
-  "enchantment.aetherial.airborn.desc": "Removes the airborne mining penalty while worn on a chestplate or elytra. Over-cap levels II–IV let a fresh crouch press in midair brake into a lightly steerable hover for 2 / 4 / 6 seconds. Hold crouch to keep hovering. Landing recharges it; fall damage remains. Backlash denies the hover.",
+  "enchantment.aetherial.airborn.desc": "Removes the airborne mining penalty while worn on a chestplate or elytra. Over-cap levels II–IV let a fresh crouch press in midair brake into a lightly steerable hover for 2 / 4 / 6 seconds. Hold crouch to keep hovering. It recharges five seconds after hover ends and can be used again in midair. Landing does not skip the cooldown. Fall damage remains. Backlash denies hover and starts the same cooldown.",
   "gui.aetherial.lookup.action.hover": "Starting a hover",
   "gui.aetherial.lookup.consequence.hover_lost": "Backlash: the hover fails and you keep falling.",
   "itemGroup.aetherial": "Aetherial Enchanting",

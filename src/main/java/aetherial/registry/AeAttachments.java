@@ -58,7 +58,7 @@ public final class AeAttachments {
         "airborn", () -> AttachmentType.builder(() -> AirbornRules.State.IDLE)
             .sync((holder, to) -> holder == to && to.connection != null, StreamCodec.composite(
                 ByteBufCodecs.VAR_LONG, AirbornRules.State::until,
-                ByteBufCodecs.BOOL, AirbornRules.State::used,
+                ByteBufCodecs.VAR_LONG, AirbornRules.State::readyAt,
                 ByteBufCodecs.BOOL, AirbornRules.State::crouched,
                 AirbornRules.State::new))
             .build());
