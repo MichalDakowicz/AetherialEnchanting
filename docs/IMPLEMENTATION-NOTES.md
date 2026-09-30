@@ -959,6 +959,42 @@ durability, sound and shot event still run. A charged crossbow shoots its normal
 one pearl at the same power. Two gametests check bow and crossbow behavior, ammo use and launch speed.
 Landmark's future preview must use the pearl trajectory for this combination.
 
+**Fix, 2026-09-29: no pearl from the bow, and the pearl thrown by hand instead.** The user reported that
+a Pearlshot bow did not fire the pearl, and that crouching with the pearl in the offhand threw it instead
+of drawing the bow. Two causes, read from the 26.2 sources. First, `AePearlshot.hasArrow` scanned only
+the inventory for `#minecraft:arrows`, so a creative player with no arrows was refused, though every
+vanilla bow draws in creative (`BowItem.use` skips its `FAIL` when `hasInfiniteMaterials()`, and
+`Player.getProjectile` returns `getDefaultCreativeAmmo` when `abilities.instabuild`). Second, the refusal
+answered `FAIL`, and `Minecraft.startUseItem` tries the main hand then the offhand, stopping only on a
+`Success`: the refused click passed to the offhand and `EnderpearlItem.use` threw the pearl. Both halves of
+the report fit a creative test with no arrows; in survival the second half happens whenever the player is
+out of arrows. That is an inference from the sources, not a reproduction in a client.
+
+The fix: `hasArrow` returns true for infinite materials, which the click guard, the release guard and
+`LandmarkPreview.bowSpeed` all read, so Landmark's marker still agrees with what the bow fires. An armed bow
+with no arrow now answers `CONSUME`, a `Success` with `SwingSource.NONE` that starts no draw, so the client's
+hand loop stops at the bow and the pearl stays in the offhand. Known cost, read from the sources and not
+seen in a client: every `Success` makes `startUseItem` call `itemInHandRenderer.itemUsed`, so the bow does
+its re-equip dip on that click, and every four ticks while use is held. On the server,
+`ServerPlayerGameMode.useItem` resends the inventory menu because the player is not using an item.
+
+The first build's gametest had asserted that a creative player with no arrows could *not* fire, and that
+assertion never tested anything: `GameTestHelper.makeMockPlayer(GameType.CREATIVE)` only overrides
+`gameMode()` and never runs `updatePlayerAbilities`, so the mock had no `instabuild`, no creative ammo from
+`getProjectile`, and vanilla refused the release before the mixin was reached. `PearlshotTests.shooter` now
+sets the abilities for its game type. Two gametests were added, both calling the bow's `use` for the first
+time. `pearlshot_creative_bow_fires_pearl_without_arrows`: a creative player with no arrows draws, a full
+draw launches one pearl at speed 3.0 and no arrow, and the pearl is kept. It failed when the creative branch
+was removed (the click answered `CONSUME` without drawing), when the release guard alone went back to an
+inventory-only check (nothing fired), when `AePearlshot.create` always spent the pearl, and when the
+abilities setup was removed (its own precondition check). `pearlshot_bow_without_arrow_keeps_click_from_offhand_pearl`
+runs `startUseItem`'s hand loop by hand over `ItemStack.use` on a survival player with no arrows: the bow
+must answer a `Success` without drawing, with both pearls still in hand and none thrown; then, given an arrow,
+the same click must draw without spending anything. With `FAIL` restored it failed with "bow answered
+Fail[], drawing false, pearls in hand 1, pearls thrown 1", which is the reported symptom; with the guard
+firing even when an arrow is present, its second half failed. The loop is a model of client code, so
+whether a real client's click now stays with the bow, and how the dip looks, still needs a live-client check.
+
 ## Ricochet (2026-09-29)
 
 Cellar `70ab8ecd`: launch stores a saved bounce budget on each arrow. Impact hooks capture velocity

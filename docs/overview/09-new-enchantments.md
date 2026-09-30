@@ -171,7 +171,9 @@ the shooter when inventory is full. It is altar-only, with no backlash or over-c
 
 **Pearlshot** is a single-level bow and crossbow enchantment (Cellar `42e7481f`). While crouching
 with an ender pearl in the offhand, a bow needs an available arrow but fires the pearl instead;
-the arrow stays unconsumed. A charged crossbow fires its loaded arrow and an offhand pearl together.
+the arrow stays unconsumed. Creative counts as having an arrow, as it does for vanilla bows. An armed
+Pearlshot bow with no arrow does nothing when used, rather than letting the click throw the offhand
+pearl by hand. A charged crossbow fires its loaded arrow and an offhand pearl together.
 The pearl uses the weapon's arrow shot speed, including bow draw strength. The pearl is consumed
 unless the shooter has infinite materials. It is altar-only, with no backlash or over-cap ceiling.
 Firework-only crossbow shots remain ordinary fireworks. With Landmark, the aiming preview follows

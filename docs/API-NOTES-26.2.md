@@ -981,6 +981,43 @@ arrow while returning a nonempty shot list. `ProjectileWeaponItem.shoot` invokes
 calls inherited `shoot` only after a successful arrow-loose event and nonempty charged projectiles,
 making that call the safe place to append a matching-speed pearl.
 
+# Item-use hand order, creative ammo and the mock player's abilities (Pearlshot)
+
+Verified against Minecraft 26.2 sources, then by the Pearlshot gametests.
+
+**The client's hand loop.** `Minecraft.startUseItem` iterates `InteractionHand.values()`, main hand first.
+For each hand, after any entity or block interaction, it calls `MultiPlayerGameMode.useItem(player, hand)`,
+which runs `ItemStack.use` locally and sends a `ServerboundUseItemPacket` for that hand. It stops at the first
+`InteractionResult.Success`; **`FAIL` and `PASS` from `useItem` both fall through to the other hand**, so a
+main-hand item that refuses a click hands it to whatever is in the offhand (a refused bow draw throws an
+offhand ender pearl). Short of a `Success`, the loop ends early only on a block interaction's `Fail`, a
+cancelled `ClientHooks.onClickInput` event, a feature-disabled held item or a targeted entity outside the world
+border. The server hears about exactly the hands the client tried.
+
+Every `Success` from `useItem` calls `gameRenderer.itemInHandRenderer.itemUsed(hand)`, which sets that hand's
+height to 0 — the re-equip dip — whatever the swing source. The client swings only for `SwingSource.CLIENT`;
+`ServerGamePacketListenerImpl.handleUseItem` swings only for `SwingSource.SERVER`; `InteractionResult.CONSUME`
+is `Success(NONE, DEFAULT)` and swings on neither. A held use key reruns `startUseItem` whenever
+`rightClickDelay` (set to 4 by each run) reaches 0 and the player is not using an item.
+`ServerPlayerGameMode.useItem` returns a `Fail` straight back when the item has a use duration and the player
+is not using it; for such an item any other result with no use started ends in
+`inventoryMenu.sendAllDataToRemote()`.
+
+**Creative ammo.** `BowItem.use` returns `FAIL` only when `!player.hasInfiniteMaterials() && !foundProjectile`,
+then calls `startUsingItem` and returns `CONSUME`. `Player.getProjectile` checks held projectiles (offhand first,
+through `getSupportedHeldProjectiles`; `ARROW_ONLY` for a bow), then the inventory through
+`getAllSupportedProjectiles`, then returns `getDefaultCreativeAmmo` (a plain arrow) when `abilities.instabuild`,
+each result passed through `CommonHooks.getProjectile` (`LivingGetProjectileEvent`). `hasInfiniteMaterials()` is
+`abilities.instabuild`.
+
+**Mock players do not get their game mode's abilities.** `GameTestHelper.makeMockPlayer(GameType)` returns an
+anonymous `Player` that overrides `gameMode()` only; `makeMockServerPlayer` also calls
+`gameType.updatePlayerAbilities(player.getAbilities())`, and the plain mock does not. So a `CREATIVE` mock answers
+`isCreative()` but has `instabuild` false: `hasInfiniteMaterials()` is false, `getProjectile` gives it no creative
+ammo, and it spends items. Call `GameType.updatePlayerAbilities(player.getAbilities())` (public) on the mock when a
+case needs creative's infinite materials. `LivingEntity.startUsingItem` sets the using flag that `isUsingItem()`
+reads only on the server side, which a gametest level is.
+
 # Arrow impact replacement (Ricochet)
 
 Verified against Minecraft 26.2 sources: `AbstractArrow.onHitBlock` zeroes movement and marks the
