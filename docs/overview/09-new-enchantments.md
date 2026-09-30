@@ -270,6 +270,21 @@ the air-above rule behave as they do by hand, and other mods' placement protecti
 tills one block.** Furrow is altar-only and has no backlash or over-cap ceiling. It replaced an earlier
 3x3 / 5x5 / 9x9 line on the Cellar entry once the per-block wear made 81 durability for a click untenable.
 
+**Replanter** is a single-level hoe enchantment (Cellar `39e23b12`, settled 2026-09-30). Breaking a **fully
+grown** crop with the hoe plants it again at its youngest age, on the spot it grew. The seed is paid for: one
+is taken from the crop's own drops, and only if those hold none, one from the player's inventory; with neither,
+nothing is planted. An unripe crop is never replanted, so a field can still be cleared with the hoe that farms it,
+and **sneaking breaks a crop without replanting it**. It reads a crop's maturity as the top of its `age`
+property and its seed as the item that places it, so it needs no table: wheat, carrots, potatoes, beetroots,
+nether wart, cocoa (which returns on the same log face) and sweet berries ship in `aetherial:farm_crops`, and
+a datapack adds another mod's crop there. Replanter is altar-only, with no backlash or over-cap ceiling.
+
+**Replanter's tree half is not built.** The user tied it to Timber (Cellar `26f83fce`, itself not built):
+felling a tree with an axe carrying both would plant a sapling at the base. The sapling is to be found by what the
+tree's leaves drop, with mangrove the exception, since its propagule grows on the leaves instead of dropping
+from them. Until then Replanter supports hoes only; adding axes is one line in
+`aetherial:enchantable/replanter`.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.

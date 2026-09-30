@@ -60,6 +60,18 @@ public final class AeBlockTags {
      */
     public static final TagKey<Block> LUSH_ESSENCE = BlockTags.create(AetherialEnchanting.id("lush_essence"));
 
+    /**
+     * The crops the hoe enchantments treat as a field: a block that grows through an {@code age} property, can be
+     * harvested when the age is at its top, and is planted again from the item it is a block form of.
+     *
+     * <p><b>A list of its own rather than {@code #minecraft:crops}.</b> Vanilla's tag also holds the melon and
+     * pumpkin stems, and breaking a stem destroys the plant that the fruit is grown from; it holds the
+     * torchflower and pitcher crops, which turn into a different block when they mature rather than sitting at
+     * a top age. Nether wart, cocoa and sweet berries are farmed with a hoe by every player and are in no vanilla
+     * crop tag at all. A datapack adds another mod's crop here, and only needs it to have an {@code age}.
+     */
+    public static final TagKey<Block> FARM_CROPS = BlockTags.create(AetherialEnchanting.id("farm_crops"));
+
     private AeBlockTags() {}
 
     /** The tag naming every block that fills this role. */

@@ -153,6 +153,7 @@ public final class AeGameTests {
         EnchantingTabTests.register(event);
         RecallTests.register(event);
         FurrowTests.register(event);
+        ReplanterTests.register(event);
         PearlshotTests.register(event);
         RicochetTests.register(event);
         LandmarkTests.register(event);

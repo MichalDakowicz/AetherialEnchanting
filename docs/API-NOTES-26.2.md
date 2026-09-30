@@ -1317,3 +1317,16 @@ a success it plays the sound and, server side, changes the block and calls `hurt
 last point goes. `Entity.mayInteract(ServerLevel, BlockPos)` is overridden by `ServerPlayer` to add spawn
 protection and the world border through `ServerLevel.mayInteract`. `ItemTags.HOES` exists. A plain
 `makeMockPlayer` has `mayBuild` true, so `ItemStack.useOn` on it takes the ordinary path.
+
+# Crop drops and replanting (Replanter)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `BlockDropsEvent` documents no promise about
+the block: it "will either have already been removed from the world, or will be removed after the event
+terminates". `ServerPlayerGameMode.destroyBlock` calls `removeBlock` (through `onDestroyedByPlayer`) before
+`Block.playerDestroy`, which is what fires the event, so a player breaking a block sees it already gone.
+`getDrops()` is a mutable `List<ItemEntity>`; an entity's stack can be replaced with `ItemEntity.setItem`.
+`Block.asItem()` is the item that places a crop (wheat seeds, carrot, potato, beetroot seeds, nether wart, cocoa
+beans, sweet berries). Crops keep an `age` property: 0-7 for wheat, carrots and potatoes, 0-3 for beetroots,
+nether wart and sweet berries, 0-2 for cocoa; `CropBlock.isMaxAge` covers only `CropBlock` subclasses. Cocoa's
+`canSurvive` reads the block at `pos.relative(FACING)` and needs a jungle log there. `Inventory.INVENTORY_SIZE`
+is the 36 main slots and `Inventory.SLOT_OFFHAND` the offhand index.

@@ -1368,3 +1368,28 @@ Not tested, needing a live client: the feel of the lean under a real crosshair, 
 expectation, from reading `HoeItem`, is that the acting player hears one sound for the clicked block, because
 vanilla's server-side `playSound` excludes them and only their own client predicts it, while other players hear
 one per block; that is inferred from the source, not heard.
+
+## Replanter (2026-09-30)
+
+Cellar `39e23b12`. `AeReplanter` listens to `BlockDropsEvent` for a player breaking a mature `aetherial:farm_crops`
+block with a Replanter hoe. It requires the position to be air already, because `ServerPlayerGameMode.destroyBlock`
+removes the block (`removeBlock`) before `playerDestroy` drops anything, and planting into a block that is about to
+be removed would be undone. It takes the seed from the drops list in place, then from the main inventory and
+offhand, and plants `FarmCrops.seedling(broken)`: the broken state with only its age reset. Keeping the other
+properties is what returns cocoa to the log face it grew on; a default state faced the wrong way and popped off.
+`Block.canSurvive` is checked before the seed is spent.
+
+`FarmCrops` is the shared definition of crop and mature, for Harvester too: mature is the top of the `age`
+property, read from the property, so `CropBlock.isMaxAge` (which misses cocoa, nether wart and sweet berries) is
+not used. The seed is `Block.asItem()`. `aetherial:farm_crops` is its own list because `#minecraft:crops` holds
+stems and the torchflower and pitcher crops, which are not harvested at a top age.
+
+Ten gametests in `ReplanterTests` post `BlockDropsEvent` directly with a drops list they build, because wheat's
+seeds are random and a real break could not say which source it reached: drops first, a spent one-item drop
+removed, inventory fallback, no seed, unripe, sneaking, no enchantment, an axe, a still-standing block, cocoa's
+face, nether wart. Falsified by dropping the maturity check and the drops-first branch: five of them failed
+(drops-first, spent drop, unripe, cocoa, nether wart — the last two because their seed came only from the drops).
+
+Not built: the tree half, waiting on Timber `26f83fce`. Not tested, needing a live client or a real swing: a
+real `playerDestroy` through a real player, since a gametest mock player cannot drive one (see
+`UtilityPowerTests`), so the block-already-removed order rests on the vanilla source rather than on a test.

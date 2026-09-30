@@ -19,6 +19,7 @@ import aetherial.enchant.AePhantomMantleWorkstations;
 import aetherial.enchant.AeGrindstoneHandler;
 import aetherial.enchant.AeAutoLoader;
 import aetherial.enchant.AeFurrow;
+import aetherial.enchant.AeReplanter;
 import aetherial.integrity.AeIntegrityHandler;
 import aetherial.essence.AeEssenceCommand;
 import aetherial.essence.AeCaveEssence;
@@ -79,6 +80,7 @@ public class AetherialEnchanting {
         // The farming enchantments act on a hoe's own use, which no backlash or native power listens to, so
         // their order against the handlers above does not matter.
         AeFurrow.register(NeoForge.EVENT_BUS);
+        AeReplanter.register(NeoForge.EVENT_BUS);
 
         // Section 10's economy rather than section 9's enchantments, which is why it is its own line: this
         // listens to something no enchantment is involved in at all. Order does not matter here -- it neither
