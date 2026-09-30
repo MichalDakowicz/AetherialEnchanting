@@ -21,6 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import aetherial.enchant.AeEnchantments;
+import aetherial.registry.AeAttachments;
 
 public final class DuskTests {
     private DuskTests() {}
@@ -29,6 +30,7 @@ public final class DuskTests {
         AeGameTest.register(event, "dusk_day_night_cadence_equipment_and_fragility", DuskTests::cycle);
         AeGameTest.register(event, "dusk_night_break_triggers_volatility", DuskTests::breaks);
         AeGameTest.register(event, "dusk_offhand_and_fixed_dimensions", DuskTests::dimensions);
+        AeGameTest.register(event, "dusk_equipping_independent_timers_and_reset", DuskTests::equipping);
     }
 
     private static ItemStack cursed(GameTestHelper helper, Item item, int damage) {
@@ -58,24 +60,27 @@ public final class DuskTests {
             player.getInventory().setItem(9, spare);
             level.getServer().clockManager().setTotalTicks(clock, 6000);
             data.setGameTime(399);
-            tick(player);
+            tick(player, 19);
             check(helper, hand.getDamageValue() == 10 && armor.getDamageValue() == 10, "Dusk ticked early");
             data.setGameTime(400);
             tick(player);
             check(helper, hand.getDamageValue() == 9 && armor.getDamageValue() == 9 && spare.getDamageValue() == 10,
                 "Day repair scope or amount wrong");
+            tick(player, 20);
+            check(helper, hand.getDamageValue() == 8 && armor.getDamageValue() == 8 && spare.getDamageValue() == 10,
+                "Dusk did not repeat after one second");
             hand.enchant(registry.getOrThrow(Enchantments.UNBREAKING), 3);
             level.getServer().clockManager().setTotalTicks(clock, 18000);
             data.setGameTime(800);
-            tick(player);
-            check(helper, hand.getDamageValue() == 10 && armor.getDamageValue() == 10 && spare.getDamageValue() == 10,
+            tick(player, 20);
+            check(helper, hand.getDamageValue() == 9 && armor.getDamageValue() == 9 && spare.getDamageValue() == 10,
                 "Night wear scope or exact amount wrong");
             hand.enchant(registry.getOrThrow(AeEnchantments.FRAGILITY), 1);
             armor.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
             level.getServer().clockManager().setTotalTicks(clock, 6000);
             data.setGameTime(1200);
-            tick(player);
-            check(helper, hand.getDamageValue() == 10 && armor.getDamageValue() == 10,
+            tick(player, 20);
+            check(helper, hand.getDamageValue() == 9 && armor.getDamageValue() == 9,
                 "Fragility or unbreakable gear repaired");
         } finally {
             data.setGameTime(previousGame);
@@ -101,6 +106,8 @@ public final class DuskTests {
             float health = neighbour.getHealth();
             level.getServer().clockManager().setTotalTicks(clock, 18000);
             data.setGameTime(400);
+            tick(player, 19);
+            check(helper, !stack.isEmpty() && neighbour.getHealth() == health, "Night break happened before one second");
             tick(player);
             check(helper, stack.isEmpty() && neighbour.getHealth() < health, "Night break failed to trigger Volatility");
         } finally {
@@ -112,6 +119,44 @@ public final class DuskTests {
 
     private static void tick(Player player) {
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+    }
+
+    private static void tick(Player player, int ticks) {
+        for (int i = 0; i < ticks; i++) tick(player);
+    }
+
+    private static void equipping(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var clock = level.dimensionType().defaultClock().orElseThrow();
+        long previousClock = level.getDefaultClockTime();
+        try {
+            level.getServer().clockManager().setTotalTicks(clock, 6000);
+            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            ItemStack first = cursed(helper, Items.DIAMOND_PICKAXE, 10);
+            ItemStack second = cursed(helper, Items.SHIELD, 10);
+            player.setItemInHand(InteractionHand.MAIN_HAND, first);
+            tick(player, 10);
+            player.setItemInHand(InteractionHand.OFF_HAND, second);
+            tick(player, 9);
+            check(helper, first.getDamageValue() == 10 && second.getDamageValue() == 10, "New equipment ticked early");
+            tick(player);
+            check(helper, first.getDamageValue() == 9 && second.getDamageValue() == 10,
+                "New equipment inherited another item's partial second");
+            tick(player, 10);
+            check(helper, first.getDamageValue() == 9 && second.getDamageValue() == 9, "Independent timer missed repair");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            tick(player);
+            check(helper, !player.hasData(AeAttachments.DUSK_TIMING), "Unequipped timer remained attached");
+            player.setItemInHand(InteractionHand.MAIN_HAND, first);
+            tick(player, 19);
+            check(helper, first.getDamageValue() == 9, "Re-equipping inherited an old countdown");
+            tick(player);
+            check(helper, first.getDamageValue() == 8, "Re-equipped item did not start after one second");
+        } finally {
+            level.getServer().clockManager().setTotalTicks(clock, previousClock);
+        }
+        helper.succeed();
     }
 
     private static void dimensions(GameTestHelper helper) {
@@ -126,10 +171,10 @@ public final class DuskTests {
             player.setItemInHand(InteractionHand.OFF_HAND, stack);
             data.setGameTime(400);
             level.getServer().clockManager().setTotalTicks(clock, 18000);
-            tick(player);
+            tick(player, 20);
             check(helper, stack.getDamageValue() == 11, "Offhand shield missed night wear");
             stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
-            tick(player);
+            tick(player, 40);
             check(helper, stack.getDamageValue() == 11, "Unbreakable shield took night wear");
             stack.remove(DataComponents.UNBREAKABLE);
             var setLevel = net.minecraft.world.entity.Entity.class.getDeclaredMethod("setLevel",
@@ -139,8 +184,9 @@ public final class DuskTests {
                 var other = level.getServer().getLevel(dimension);
                 check(helper, other != null, "Test dimension absent");
                 setLevel.invoke(player, other);
-                tick(player);
+                tick(player, 40);
                 check(helper, stack.getDamageValue() == 11, "Dusk ticked in fixed-time dimension " + dimension);
+                check(helper, !player.hasData(AeAttachments.DUSK_TIMING), "Fixed-time dimension kept countdown");
             }
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException(error);

@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import aetherial.mixin.ItemStackDuskDamageInvoker;
+import aetherial.registry.AeAttachments;
 
 public final class AeDusk {
     private AeDusk() {}
@@ -19,15 +20,21 @@ public final class AeDusk {
 
     private static void onTick(PlayerTickEvent.Post event) {
         var player = event.getEntity();
-        if (!(player.level() instanceof ServerLevel level) || !player.isAlive() || player.isSpectator()
-                || !DuskCycle.due(level.getGameTime()) || level.dimensionType().hasFixedTime()
-                || !level.dimensionType().hasSkyLight() || level.dimensionType().defaultClock().isEmpty()) return;
+        if (!(player.level() instanceof ServerLevel level)) return;
+        if (!player.isAlive() || player.isSpectator() || level.dimensionType().hasFixedTime()
+                || !level.dimensionType().hasSkyLight() || level.dimensionType().defaultClock().isEmpty()) {
+            player.removeData(AeAttachments.DUSK_TIMING);
+            return;
+        }
         boolean day = DuskCycle.day(level.getDefaultClockTime());
         Set<ItemStack> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+        DuskCycle.Equipped timing = null;
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = player.getItemBySlot(slot);
-            if (!visited.add(stack) || !stack.isDamageableItem()
-                    || AeEnchantmentLevels.of(level, stack, AeEnchantments.DUSK) <= 0) continue;
+            if (!stack.isDamageableItem() || AeEnchantmentLevels.of(level, stack, AeEnchantments.DUSK) <= 0
+                    || !visited.add(stack)) continue;
+            if (timing == null) timing = player.getData(AeAttachments.DUSK_TIMING);
+            if (!timing.tick(stack)) continue;
             if (day) {
                 if (stack.getDamageValue() > 0) stack.setDamageValue(stack.getDamageValue() - 1);
             } else {
@@ -37,5 +44,7 @@ public final class AeDusk {
                     player, item -> player.onEquippedItemBroken(item, slot));
             }
         }
+        if (timing == null) player.removeData(AeAttachments.DUSK_TIMING);
+        else timing.retain(visited);
     }
 }

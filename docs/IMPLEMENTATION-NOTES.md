@@ -1552,3 +1552,15 @@ the jump-strength attribute would deliver the requested height. Actual jump trav
 halfway through the ramp, 50% at the cap, 50% with Jump Boost, and normal height after putting the curse away.
 Disabling the jump hook fails that regression. Build and all 320 required gametests pass; rendered client
 prediction and movement feel still need a player check.
+
+Dusk now changes one durability point every 20 equipped ticks, beginning after the first equipped second.
+Each stack owns a transient identity-based countdown within the player attachment; unequipping or leaving
+normal day/night dimensions removes its old timing. World age no longer delays startup, newly equipped gear
+cannot borrow another stack's partial second, and held/worn items repeat without affecting inventory gear.
+Restoring the old 400-tick interval fails the cadence and equipping regressions. Exact night wear still
+bypasses Unbreaking, respects unbreakable gear, and triggers Volatility on an actual break.
+
+Final tuning validation: `build` and all **540 unit tests and 321 required gametests pass**. Four tuning
+regressions were falsified by restoring the old chance/tool gate/interval or disabling the jump hook, then
+restored before the final passing build. These checks cover server behavior; live-client feel, visuals,
+prediction and third-party mod-pack compatibility remain untested.

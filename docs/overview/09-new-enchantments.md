@@ -46,7 +46,10 @@ If the original cut breaks the tool, there is no surviving cursed tool to take t
 not suppress this curse. Cuts without a player click cannot invent a direction.
 
 **Curse of Dusk** (Cellar `c8a1b020`) fits any durability item. Held or worn gear repairs one durability
-point by day and loses one by night, every 20 seconds of game time. Unequipped inventory gear is unaffected.
+point by day and loses one by night, every second (20 ticks), first changing after one second equipped.
+Each stack has its own transient equipped-time counter; newly equipped gear cannot borrow another item's
+partial second, and unequipping resets that stack's countdown. Cadence does not depend on world age.
+Unequipped inventory gear is unaffected.
 It follows the dimension's default clock: 0–11999 is day, 12000–23999 night; weather does not change it.
 Fixed-time dimensions or dimensions without skylight/default clock are excluded. Unbreakable gear is safe.
 Night wear is exactly one point, unaffected by Unbreaking, and can break gear and trigger Volatility.

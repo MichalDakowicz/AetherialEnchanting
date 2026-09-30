@@ -277,7 +277,7 @@
   "enchantment.aetherial.curse_of_overreach": "Curse of Overreach",
   "enchantment.aetherial.curse_of_overreach.desc": "Mining has a 10% chance to break one block behind your target, inward from the clicked face. Normal drops, tool wear and protection apply. Sneaking does not prevent it.",
   "enchantment.aetherial.curse_of_dusk": "Curse of Dusk",
-  "enchantment.aetherial.curse_of_dusk.desc": "Held or worn gear repairs 1 durability every 20 seconds by day and loses 1 by night. Works only in dimensions with a normal day/night cycle. Night wear can break gear. Incompatible with Curse of Fragility.",
+  "enchantment.aetherial.curse_of_dusk.desc": "Held or worn gear repairs 1 durability per second by day and loses 1 per second by night, starting 1 second after equipping. Works only in dimensions with a normal day/night cycle. Night wear can break gear. Incompatible with Curse of Fragility.",
   "enchantment.aetherial.harvester": "Harvester",
   "key.aetherial.lookup": "Enchantment lookup",
   "gui.aetherial.lookup.title": "Enchantment lookup",
