@@ -116,3 +116,29 @@ both portions inline; no parallel edits or builds remain.
   resources. Artifact: `build/libs/aetherial-0.1.0.jar`.
 - Client packet delivery, rendered drawer orientation/scale/text, in-game animation, lighting, held items
   and inventory model appearance remain unverified. The previews illustrate assets and layout, not client output.
+
+## Item-sprite correction after `0a2dfd7`
+
+- Goal: preserve the original Tome and make the guide read as a stone notebook rather than loose rocks.
+- Decisions: restore the bronze-edged Tome sprite from before this texture work (`b321538`) exactly, including
+  its existing artwork. Give the guide a continuous dressed-calcite cover, distinct basalt edge, visible page
+  block and two-pixel amethyst binding. Keep new guide motifs on the even grid at native 16×16 resolution.
+- Scope: item drawing functions in `tools/generate_block_art.py` and legacy Tome-entry comments, Tome/guide PNGs, both generated previews,
+  a focused item-sprite preview, art README, guide spec and implementation notes. Work inline.
+- Validation: compare the Tome with its original Git blob; inspect guide silhouette and page/cover separation
+  at native and enlarged sizes; check 16×16 RGBA and even guide masks, repeat generation and legacy entry point,
+  then build and verify packaged sprites. No Java, model, inventory or ritual behavior changes; no new tests
+  or repeated gametests needed. Build only after checking this repository's dev client is closed.
+- Branch: continue `feat/distinct-placeholder-art` from `0a2dfd7`.
+- Intended commit: `fix: restore original tome and refine stone guide sprite`.
+
+### Item correction verification
+
+- Original Tome PNG matches the `b321538` Git blob byte-for-byte.
+- Refined guide and original Tome inspected at native and enlarged sizes in the focused preview; guide has
+  a continuous low-contrast stone cover, two engraved bands, crystal binding and visible page block.
+- Two full generator reruns and the older Tome entry point preserved all assets byte-for-byte. Native 16×16
+  RGBA and binary alpha validated; the guide's even-cell masks pass the generator checks. All block PNGs remain
+  identical to `0a2dfd7`.
+- `build` passed all 487 unit tests. Packaged guide/Tome PNGs match source. No behavior changed, so the existing
+  233-gametest result was not rerun. Minecraft client rendering remains unverified.

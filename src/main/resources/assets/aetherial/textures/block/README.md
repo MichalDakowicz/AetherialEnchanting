@@ -28,8 +28,11 @@ row. Inventory still accepts the current lapis, amethyst, diamond and Tome categ
 Layout has no four-field limit, ready for a future recipe roster. Reserved offerings remain counted until
 they land, because they remain physically stored until then. Automation commits also synchronize the display.
 
-The guidebook is a transparent stone-notebook sprite with a two-pixel amethyst side binding and engraved page
-lines. It and the Tome have full item silhouettes; item pictures are not baked into tiny block-texture symbols.
+The guidebook is a transparent stone-notebook sprite with a continuous dressed-calcite cover, engraved lines,
+distinct pale page block, basalt edge and two-pixel amethyst binding. Its cover grain is subdued to preserve
+the book shape at inventory size. The Tome retains its original bronze-edged artwork exactly at the user's
+request; the even-grid rule applies to the new geode art. Both have full item silhouettes; item pictures are
+not baked into tiny block-texture symbols.
 
 From the repository root, with Python and Pillow installed and the pinned Minecraft artifact available:
 
@@ -42,7 +45,8 @@ python tools/generate_block_art.py
 Never run datagen or rebuild while a dev client is open. On a fresh checkout, first run
 `.\gradlew.bat createMinecraftArtifacts` to provide the vanilla texture bases. The generator creates all block PNGs
 and main-resource model JSONs, validates texture references, UVs and matching Java collision boxes, and updates
-`docs/placeholder-art-preview.png` and `docs/placeholder-textures-preview.png`. It also creates Tome,
+`docs/placeholder-art-preview.png`, `docs/placeholder-textures-preview.png` and a focused
+`docs/placeholder-item-sprites-preview.png`. It also creates Tome,
 essence-bottle and guidebook sprites;
 the existing UI remains unchanged. The Tome and storage generator entry points share these drawing functions
 so they cannot restore the previous textures accidentally. Generated assets are committed; Python and the

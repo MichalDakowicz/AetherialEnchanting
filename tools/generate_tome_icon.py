@@ -1,8 +1,8 @@
-"""Regenerate vanilla-style geode item sprites, including the Inscription Tome."""
+"""Regenerate item sprites, preserving the original Inscription Tome artwork."""
 
 from generate_block_art import items
 
 
 if __name__ == "__main__":
-    # One drawing source keeps this older entry point from restoring the superseded ornate Tome.
+    # Share the drawing source so this entry point preserves the restored original Tome too.
     items()
