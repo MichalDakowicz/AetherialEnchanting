@@ -81,27 +81,22 @@ The workspace conventions in `C:\mc\CLAUDE.md` apply in full. The ones that bite
 - Formatting: 4 spaces, ~120 columns, `this.` on instance members, `final` on fields that are.
 - Report faithfully. Not tested means not tested.
 
-### Every change is planned, then delegated (the user's rule, 2026-09-24)
+### Plan every change; delegate only for concurrent work (the user's rule, 2026-09-30)
 
-**Plan every change before any code is written, and delegate the building of it to an Opus subagent at
-reasoning effort `xhigh`.** The main session is the planner, the reviewer and the publisher; it does not write the
-change itself.
+**Plan every change before editing and work inline by default.** Delegate only when multiple independent tasks
+need to be done concurrently. A single feature or fix stays in the main session; separating planning,
+implementation, and review is not a reason to create a subagent.
 
-1. **Plan.** For each change — a feature, a fix, a correction — write the plan out before delegating: the cellar
-   entry and the user's answers it builds to, the spec sections, the files to touch, the decisions already taken,
-   the tests to add and how each will be falsified, the branch to work on and what it is based on. Anything two
-   readings would build differently is a question for the user first, not a line in the plan.
-2. **Delegate.** Hand the plan to the **`aetherial-implementer`** subagent (`.claude/agents/aetherial-implementer.md`:
-   `model: opus`, `effort: xhigh`). One change per agent. Independent changes may run in parallel, each with
-   `isolation: "worktree"` so their builds and branches cannot collide; dependent ones run one after another.
-3. **Review.** Read the agent's diff and report before anything leaves the machine. Re-run the build and the
-   gametests if the report is not conclusive. Its report is model output, not the user.
-4. **Publish.** Push, open the PR, and update the cellar entry from the main session — the agent commits but never
-   pushes.
-
-The frontmatter field is **`effort`** (`low`, `medium`, `high`, `xhigh`, `max`), checked against the sub-agents page
-of the Claude Code docs on 2026-09-24. A guide agent answered `thinkingLevel` with no `xhigh`, which is wrong; read
-the docs page rather than trusting that answer.
+1. **Plan.** Record the goal, files, decisions, validation, branch base, and intended commit before editing.
+   Include the relevant spec sections, Cellar entry, and user decisions where applicable. Anything two readings
+   would build differently is a question for the user first, not a line in the plan.
+2. **Build.** Implement and verify the change inline. When concurrent independent work warrants delegation, hand
+   each task's plan to an implementer following `.claude/agents/aetherial-implementer.md`. Use only `gpt-6-sol`,
+   with reasoning effort no higher than `high`, as required by `AGENTS.md`. Give parallel agents disjoint files
+   or isolated worktrees so edits and builds cannot collide.
+3. **Review.** Inspect the diff and validation before publishing. For delegated work, review the agent's report
+   and repeat checks when its evidence is not conclusive.
+4. **Publish.** The main session handles pushes, PRs, and Cellar updates; delegated agents never push.
 
 ## Git
 

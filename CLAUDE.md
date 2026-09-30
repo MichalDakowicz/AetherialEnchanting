@@ -41,12 +41,14 @@ treating an old status note as current. Treat values marked provisional as tunin
 - [Development guide](docs/DEVELOPMENT.md) — API pointers, build and test commands, workflow, and Git conventions.
 - [Shared 26.2 API notebook](../VanillaStorage/docs/API-NOTES-26.2.md) — read before writing 26.2 code; never guess signatures.
 - [Project API notes](docs/API-NOTES-26.2.md) — record facts verified while working in this repository.
-- [Implementer instructions](.claude/agents/aetherial-implementer.md) — delegated implementation role and constraints.
+- [Implementer instructions](.claude/agents/aetherial-implementer.md) — optional parallel implementation role and constraints.
 
 ## Before changing code
 
 - Read the relevant spec pages and the matching Cellar work item. The spec holds decisions; the Cellar entry tracks the subsystem work.
 - Plan the goal, files, decisions, validation, branch base, and intended commit before editing. Ask when two readings would lead to different behavior.
+- Work inline by default. Delegate only when multiple independent tasks need concurrent work; use `gpt-6-sol`
+  with reasoning effort no higher than `high`, as required by `AGENTS.md`.
 - Keep game-free rules and arithmetic outside `net.minecraft` classes where practical. Comments explain why a decision won, not what the code does.
 - Report verification accurately. A unit test does not prove rendered UI; use gametests for live behavior and leave visual checks for a client.
 
