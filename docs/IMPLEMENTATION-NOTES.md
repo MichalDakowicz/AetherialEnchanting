@@ -1220,6 +1220,14 @@ on a point, the angle drawn on an off-axis arc equal to the pattern's share of t
 skipped degenerate segments, empty paths, rejected angles). Falsified 2026-09-30: placing dash ends by a straight
 fraction of the segment fails five of the nine dash cases. 484 unit and 234 gametests pass. Not seen in a client.
 
+**Red on a hit (2026-09-30).** At the user's request ("mark line and box red when would hit"),
+`LandmarkPrediction.Trajectory` records whether the first strike is an entity. A shot that would hit one draws its
+line and marker in `0xFFFF3B3B` instead of white, per projectile, so a Multishot arrow on a mob turns red while its
+neighbours into the ground stay white. Any entity the prediction stops on counts: those are what the shot really
+strikes, and players an arrow would pass through are already left out of the flight. The golem gametest requires
+the flag, and the floor shot requires its absence. Falsified 2026-09-30: never flagging an entity fails the golem
+case. 484 unit and 234 gametests pass. Not seen in a client.
+
 ## Suspend (2026-09-29)
 
 Cellar `d67fda06`: a two-level, bow-only, altar-only enchantment with no backlash and no ceiling. The rules

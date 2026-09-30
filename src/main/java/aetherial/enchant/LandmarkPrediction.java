@@ -95,10 +95,13 @@ public final class LandmarkPrediction {
      * answers out of it would double the preview's cost for nothing. The impact is also the path's last point; it is
      * kept apart because the marker and the gametests' landing checks want exactly that point, as a {@code Vec3}.
      *
-     * @param path   where the projectile stands at launch and at the end of each tick it flies clear, then the impact
-     * @param impact the point where it first strikes a block or an entity
+     * @param path       where the projectile stands at launch and at the end of each tick it flies clear, then the
+     *                   impact
+     * @param impact     the point where it first strikes a block or an entity
+     * @param hitsEntity whether what it strikes first is an entity rather than a block, which the preview draws in
+     *                   red: the user asked (2026-09-30) for the line and box to say when a shot would hit
      */
-    public record Trajectory(LandmarkPath path, Vec3 impact) {}
+    public record Trajectory(LandmarkPath path, Vec3 impact, boolean hitsEntity) {}
 
     /**
      * The path a shot fired this instant would fly and the first block or entity it would strike, or {@code null}
@@ -149,10 +152,10 @@ public final class LandmarkPrediction {
                 ? pearlEntityHit(level, shooter, from, block.getLocation(), search, hittable, flight)
                 : arrowEntityHit(level, shooter, from, block.getLocation(), search, hittable, flight);
             if (entity != null) {
-                return strike(path, entity);
+                return strike(path, entity, true);
             }
             if (block.getType() != HitResult.Type.MISS) {
-                return strike(path, block.getLocation());
+                return strike(path, block.getLocation(), false);
             }
             flight.endTick();
             path.add(flight.x(), flight.y(), flight.z());
@@ -164,9 +167,9 @@ public final class LandmarkPrediction {
      * Ends the path at the impact. The impact, not the whole step: the projectile is moved to the point it struck,
      * where the marker sits, so the line ends inside the marker rather than running on past it through the wall.
      */
-    private static Trajectory strike(LandmarkPath path, Vec3 impact) {
+    private static Trajectory strike(LandmarkPath path, Vec3 impact, boolean hitsEntity) {
         path.add(impact.x, impact.y, impact.z);
-        return new Trajectory(path, impact);
+        return new Trajectory(path, impact, hitsEntity);
     }
 
     /**

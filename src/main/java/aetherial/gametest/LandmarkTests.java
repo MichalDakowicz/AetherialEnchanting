@@ -137,6 +137,9 @@ public final class LandmarkTests {
         Landing real = land(helper, "full-draw bow", bowArrow(helper, archer, bow, 3.0F));
         agree(helper, "full-draw bow", predicted, real);
         onFloor(helper, "full-draw bow", real.point(), -2);
+        if (predicted != null && predicted.hitsEntity()) {
+            helper.fail(Component.literal("a shot into the floor is marked as hitting an entity, so it would draw red"));
+        }
 
         Player crossbowman = shooter(helper, new BlockPos(-3, 2, -4), 0.0F, 0.0F);
         ItemStack crossbow = enchanted(helper, Items.CROSSBOW, AeEnchantments.LANDMARK);
@@ -249,6 +252,10 @@ public final class LandmarkTests {
         if (predicted == null || !golem.getBoundingBox().inflate(0.31).contains(predicted.impact())) {
             helper.fail(Component.literal("Landmark marked " + relative(helper,
                 predicted == null ? null : predicted.impact()) + " instead of the golem standing in the path"));
+        }
+        if (predicted != null && !predicted.hitsEntity()) {
+            helper.fail(Component.literal("a shot on the golem is not marked as hitting an entity, so it would not"
+                + " draw red"));
         }
 
         float health = golem.getHealth();

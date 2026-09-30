@@ -123,6 +123,16 @@ public final class LandmarkPreview {
     private static final int COLOUR = 0xFFFFFFFF;
 
     /**
+     * The colour of a shot that would strike an entity rather than a block, for its line and its marker alike: the
+     * user asked (2026-09-30) for both to turn red when the shot would hit, as ProjectilesTrajectoryPreview colours a
+     * shot on target. Per projectile, so a Multishot arrow on a mob turns red while its neighbours into the ground
+     * stay white. Any entity the prediction stops on counts, because those are the ones the shot really strikes;
+     * friendly players the arrow would pass through are already left out of the flight. A clear red rather than the
+     * pure one, which reads darker than the white beside it against the sky.
+     */
+    private static final int HIT_COLOUR = 0xFFFF3B3B;
+
+    /**
      * Each dash, and each gap, spans this angle at the eye: about 13 and 32 pixels on a 1080-line screen at the
      * default field of view. Provisional. The gap is the larger because the user's two complaints were both that the
      * gaps closed up ("bigger gap, a lot bigger gap", then "larger gaps needed").
@@ -217,7 +227,7 @@ public final class LandmarkPreview {
         double cameraY = camera.y;
         double cameraZ = camera.z;
         for (Trajectory shot : shots) {
-            int colour = COLOUR;
+            int colour = shot.hitsEntity() ? HIT_COLOUR : COLOUR;
             // Measured from the camera, where the view is taken, not from the player: in third person the camera
             // stands back from the player, and it is what the angle on screen is measured at.
             LandmarkDashes.byViewAngle(shot.path(), cameraX, cameraY, cameraZ, DASH_ANGLE, GAP_ANGLE,

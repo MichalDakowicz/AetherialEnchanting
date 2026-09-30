@@ -197,7 +197,8 @@ Pearlshot crossbow shows its arrows and its pearl. The drawing follows Projectil
 which the user pointed at (2026-09-30), except for the dashes. Dash and gap are measured by the
 angle they span at the camera (provisionally 1.2 degrees on and 3 off), so they look the same size on
 screen near and far; every pattern measured in blocks, PTP's half-a-tick included, closed up into
-specks where the shot falls away into the distance. In first person the line starts at the
+specks where the shot falls away into the distance. A shot whose first strike is an entity rather
+than a block draws its line and its marker in red instead of white, per projectile. In first person the line starts at the
 drawn bow or crossbow rather than under the eye, and eases into the true path by the impact; the
 sideways start also lets the arc's fall show on screen, which a line from the eye cannot, because it
 lies in a plane through the eye. In third person the line starts at the real launch point. The hand
