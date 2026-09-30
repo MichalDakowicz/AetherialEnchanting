@@ -174,6 +174,10 @@ public final class AeEnchantments {
     /** Right-click with the hoe harvests every ripe crop in a square, at no cost to the hoe's durability. */
     public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
 
+    public static final ResourceKey<Enchantment> FRAGILITY = key("curse_of_fragility");
+    public static final TagKey<Enchantment> FRAGILITY_EXCLUSIVE =
+        TagKey.create(Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/fragility"));
+
     // Hoes only until Timber exists; the axe's half is a line in this tag rather than a change to the definition.
     public static final TagKey<Item> REPLANTER_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/replanter"));
@@ -253,6 +257,12 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(FRAGILITY, Enchantment.enchantment(Enchantment.definition(
+                items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+                Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.ANY))
+            .exclusiveWith(context.lookup(Registries.ENCHANTMENT).getOrThrow(FRAGILITY_EXCLUSIVE))
+            .build(FRAGILITY.identifier()));
 
         // Melee only, and mainhand only. All three weapon powers read the blow that was just struck, so an
         // offhand or worn copy would have nothing to measure -- and slots is one of the two things the game

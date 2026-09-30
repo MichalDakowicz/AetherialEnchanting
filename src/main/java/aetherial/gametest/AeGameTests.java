@@ -114,6 +114,7 @@ public final class AeGameTests {
         VisionTests.register(event);
         LongreachTests.register(event);
         ClimberTests.register(event);
+        FragilityTests.register(event);
         PullbackTests.register(event);
         AimAssistTests.register(event);
         BubblestreamTests.register(event);

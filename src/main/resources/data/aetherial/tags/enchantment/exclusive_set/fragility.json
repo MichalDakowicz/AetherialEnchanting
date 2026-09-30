@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:mending",
+    {"id": "aetherial:curse_of_dusk", "required": false}
+  ]
+}

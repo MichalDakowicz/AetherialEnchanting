@@ -20,6 +20,7 @@ import aetherial.enchant.AePhantomMantleWorkstations;
 import aetherial.enchant.AeGrindstoneHandler;
 import aetherial.enchant.AeAutoLoader;
 import aetherial.enchant.AeFurrow;
+import aetherial.enchant.AeFragility;
 import aetherial.enchant.AeHarvester;
 import aetherial.enchant.AeReplanter;
 import aetherial.integrity.AeIntegrityHandler;
@@ -77,6 +78,7 @@ public class AetherialEnchanting {
         // anything already here.
         AeRenewalHandler.register(NeoForge.EVENT_BUS);
         AePhantomMantleWorkstations.register(NeoForge.EVENT_BUS);
+        AeFragility.register(NeoForge.EVENT_BUS);
         AeGrindstoneHandler.register(NeoForge.EVENT_BUS);
         AeAutoLoader.register(NeoForge.EVENT_BUS);
         AeIntegrityHandler.register(NeoForge.EVENT_BUS);

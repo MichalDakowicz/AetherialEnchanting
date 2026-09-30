@@ -4,6 +4,18 @@
 
 Four groups, all registered normally as this mod's own entries.
 
+### Curses (settled 2026-09-30)
+
+The seven new curses are single-level, altar-only enchantments, with no over-cap ceiling or instability
+backlash. They join `#minecraft:curse`, so the grindstone preserves them and the altar's curse ritual can
+remove or transfer them.
+
+**Curse of Fragility** (Cellar `9019d2d6`) fits any durability item and prevents all durability repair:
+anvil materials and combining, crafting repair, grindstone combining, Mending, and Dusk. It is incompatible
+with Mending and Dusk. Renaming, single-input grindstone disenchantment, and integrity repair remain allowed.
+Forced Mending does not consume experience trying to repair it. Bound Phantom Mantle wings cannot be repaired
+either. Removing the curse restores repair.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.

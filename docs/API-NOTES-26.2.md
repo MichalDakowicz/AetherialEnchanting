@@ -1381,3 +1381,12 @@ not every possible branch of an arbitrary custom table. Mangrove leaves have no 
 `GameTestHelper.makeMockPlayer(GameType)` overrides `gameMode()` but does not update abilities;
 `makeMockServerPlayer(GameType)` does both. Use the latter for creative tests. Equipping a main-hand axe
 replaces the selected inventory slot, so test saplings must be placed in other slots first.
+# Curse repair hooks
+
+Verified from the 26.2 merged sources while implementing Fragility:
+`ItemStack.setDamageValue(int)` delegates to the item's setter. `RepairItemRecipe.canCombine(ItemStack,
+ItemStack)` is private static and gates both matches and assembly; assembly repairs a fresh stack before
+copying curses. `GrindstoneMenu.mergeItems(ItemStack, ItemStack)` also repairs before copying the second
+input's curses. Both need input guards. `AnvilUpdateEvent` receives the vanilla output after computation;
+cancel repair inputs rather than charging for an unchanged result. `ExperienceOrb.repairPlayerItems`
+is private and returns unused XP; the existing Phantom Mantle Mending mixin owns this selection.
