@@ -4,6 +4,8 @@
   "package": "aetherial.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "LivingEntityWindbreakerMixin",
+    "FireworkWindbreakerMixin",
     "PlayerAirbornMixin",
     "LivingEntityAirbornMixin",
     "ServerPlayerAirbornMixin",

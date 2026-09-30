@@ -1453,3 +1453,16 @@ validation only during an authorized timed hover prevents the 80-tick floating k
 `AttachmentType.Builder.sync(predicate, StreamCodec)` sends only to matching recipients; predicate
 can exclude mock players with a null `connection`. A transient owner-only timestamp attachment
 lets clients predict movement while the server publishes a failed activation without per-tick packets.
+
+## Windbreaker glide and rocket speed
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`LivingEntity.updateFallFlyingMovement(Vec3)` is a private velocity map; it uses effective gravity,
+lift, pitch-driven momentum exchange and steering, then multiplies by `(0.99F, 0.98F, 0.99F)`.
+There is no hard flight-speed cap. Evaluating `s * F(v / s)` preserves that map in scaled units and
+raises terminal speeds without compounding a multiplier each tick.
+`FireworkRocketEntity.tick()` applies `v + look * 0.1 + (look * 1.5 - v) * 0.5` on each axis
+while its private nullable `attachedToEntity` is fall-flying. Scaling both thrust constants by the
+same `s` makes the rocket and glide maps agree; unattached fireworks retain their original constants.
+`LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` is public static and checks usable glider gear;
+Phantom Mantle?s existing override checks its separate wing pool.

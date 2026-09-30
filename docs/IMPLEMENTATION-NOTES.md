@@ -1578,3 +1578,15 @@ Build, both datagen runs and all 324 gametests passed. All three new gametests w
 disabling the Airborn level lookup: mining, hover physics/fall distance, and backlash each failed.
 Live-client checks remain: braking feel, steering, owner prediction and a full six-second hover on
 a multiplayer server without a floating kick.
+
+## Windbreaker (2026-09-30)
+
+Cellar `cd927f4f`, approved levels I?III: altar-only, no ceiling/backlash, 20/40/60 percent faster
+glide and rocket flight. Only worn, usable elytra or a usable Phantom Mantle chestplate counts.
+Glide physics evaluates vanilla?s velocity map in scaled units rather than multiplying the final
+velocity each frame, preventing runaway speed. Rocket target and constant thrust both scale.
+Build, both datagen runs and all 327 gametests passed. The two speed cases were falsified by disabling
+the multiplier, and the exhaustion/unbound-gear case by removing the eligibility gate.
+Mock players? yaw must be fixed for paired flight comparisons; the helper randomizes their starting yaw.
+After datagen, build/gametests need a separate Gradle invocation to refresh copied resources.
+Live-client checks remain: flight feel, normal rockets and Mantle/elytra transitions.

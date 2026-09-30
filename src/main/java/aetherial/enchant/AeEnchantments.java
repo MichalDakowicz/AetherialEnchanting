@@ -83,6 +83,7 @@ import aetherial.AetherialEnchanting;
  */
 public final class AeEnchantments {
     public static final ResourceKey<Enchantment> AIRBORN = key("airborn");
+    public static final ResourceKey<Enchantment> WINDBREAKER = key("windbreaker");
     public static final TagKey<Item> FLIGHT_CHEST_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/flight_chest"));
     /** Hits heal the wielder for a fraction. Inverted: the heal reverses onto the wielder. */
@@ -270,6 +271,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(WINDBREAKER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.CHEST))
+            .build(WINDBREAKER.identifier()));
 
         context.register(AIRBORN, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,

@@ -4,6 +4,11 @@
 
 ### Flight enchantments (settled 2026-09-30)
 
+**Windbreaker** (Cellar `cd927f4f`) is altar-only, levels I–III with no over-cap ceiling or backlash.
+While wearing usable elytra or a usable Phantom Mantle chestplate, glide and firework flight speeds
+increase by 20% / 40% / 60%. Vanilla steering and drag remain; both glide physics and attached rocket
+thrust use the same scaled velocity units. Unbound or exhausted wings gain nothing.
+
 **Airborn** (Cellar `4f53eead`) is altar-only for chestplates and elytra. Level I removes only the
 airborne mining penalty; underwater penalties remain. Its ceiling is IV. Over-cap levels II / III / IV
 allow a fresh crouch press in midair to brake into a lightly steerable hover for 2 / 4 / 6 seconds.

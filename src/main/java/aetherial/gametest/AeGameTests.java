@@ -115,6 +115,7 @@ public final class AeGameTests {
         LongreachTests.register(event);
         ClimberTests.register(event);
         AirbornTests.register(event);
+        WindbreakerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
         RisenTests.register(event);
