@@ -1564,3 +1564,17 @@ Final tuning validation: `build` and all **540 unit tests and 321 required gamet
 regressions were falsified by restoring the old chance/tool gate/interval or disabling the jump hook, then
 restored before the final passing build. These checks cover server behavior; live-client feel, visuals,
 prediction and third-party mod-pack compatibility remain untested.
+
+## Airborn (2026-09-30)
+
+Cellar `4f53eead`, approved flight rules: chestplate/elytra, altar-only, base I and ceiling IV.
+I removes airborne mining slowdown; II?IV grant a crouch-held hover for 2/4/6 seconds, once per landing.
+Common movement prediction brakes vertical and horizontal motion with light air steering; gravity
+is suppressed without clearing fall distance. Fluids, mounts, climbables, levitation and creative
+flight exclude hover. Releasing crouch or swapping gear cannot recharge the used activation.
+Server activation rolls Airborn?s `HOVER` backlash, spends integrity and syncs denial to its owner.
+Movement packet validation still runs; authorized hover alone clears the floating-kick flag.
+Build, both datagen runs and all 324 gametests passed. All three new gametests were falsified by
+disabling the Airborn level lookup: mining, hover physics/fall distance, and backlash each failed.
+Live-client checks remain: braking feel, steering, owner prediction and a full six-second hover on
+a multiplayer server without a floating kick.

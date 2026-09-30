@@ -3,7 +3,7 @@ package aetherial.enchant;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -21,7 +21,7 @@ public final class AeEnchantmentLevels {
     private AeEnchantmentLevels() {}
 
     /** The level on this stack, or zero when it is empty, unenchanted, or the enchantment is not registered. */
-    public static int of(ServerLevel level, ItemStack stack, ResourceKey<Enchantment> enchantment) {
+    public static int of(Level level, ItemStack stack, ResourceKey<Enchantment> enchantment) {
         if (stack.isEmpty()) {
             return 0;
         }

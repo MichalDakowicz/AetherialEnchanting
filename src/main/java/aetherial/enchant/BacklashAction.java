@@ -52,5 +52,8 @@ public enum BacklashAction {
      * item still comes back, and it comes back <i>spent</i> — see {@link BacklashFlavour#RETURNED_SPENT}.
      * Destroying it would make the enchantment worse than not having it, which no other row in the table does.
      */
-    ON_DEATH
+    ON_DEATH,
+
+    /** Starting an over-cap Airborn hover, rather than every airborne tick or ordinary mining. */
+    HOVER
 }

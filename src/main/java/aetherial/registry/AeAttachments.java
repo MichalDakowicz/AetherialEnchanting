@@ -19,6 +19,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
+import aetherial.enchant.AirbornRules;
 import aetherial.enchant.DuskCycle;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
@@ -34,6 +35,17 @@ import aetherial.enchant.SuspendRules;
 public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
+
+    // Transient, owner-only authority for predicted movement. A mock player's null connection must never
+    // receive a packet; production players receive transitions, including failed backlash activations.
+    public static final Supplier<AttachmentType<AirbornRules.State>> AIRBORN = ATTACHMENTS.register(
+        "airborn", () -> AttachmentType.builder(() -> AirbornRules.State.IDLE)
+            .sync((holder, to) -> holder == to && to.connection != null, StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, AirbornRules.State::until,
+                ByteBufCodecs.BOOL, AirbornRules.State::used,
+                ByteBufCodecs.BOOL, AirbornRules.State::crouched,
+                AirbornRules.State::new))
+            .build());
 
     /**
      * <b>26.2 note:</b> {@code AttachmentType.Builder.serialize} takes a {@link MapCodec}, not a {@code Codec}.

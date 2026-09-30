@@ -1,4 +1,8 @@
 {
+  "enchantment.aetherial.airborn": "Airborn",
+  "enchantment.aetherial.airborn.desc": "Removes the airborne mining penalty while worn on a chestplate or elytra. Over-cap levels II–IV let a fresh crouch press in midair brake into a lightly steerable hover for 2 / 4 / 6 seconds. Hold crouch to keep hovering. Landing recharges it; fall damage remains. Backlash denies the hover.",
+  "gui.aetherial.lookup.action.hover": "Starting a hover",
+  "gui.aetherial.lookup.consequence.hover_lost": "Backlash: the hover fails and you keep falling.",
   "itemGroup.aetherial": "Aetherial Enchanting",
   "tooltip.aetherial.integrity": "Integrity %s / %s",
   "tooltip.aetherial.integrity.depleted": "Integrity spent — this item will often fail in use",

@@ -2,6 +2,17 @@
 
 ## 9. New enchantments
 
+### Flight enchantments (settled 2026-09-30)
+
+**Airborn** (Cellar `4f53eead`) is altar-only for chestplates and elytra. Level I removes only the
+airborne mining penalty; underwater penalties remain. Its ceiling is IV. Over-cap levels II / III / IV
+allow a fresh crouch press in midair to brake into a lightly steerable hover for 2 / 4 / 6 seconds.
+Crouch must stay held. Landing recharges one activation; releasing crouch, swapping gear, entering
+fluids or climbing cannot recharge it in midair. Hover stops gliding and leaves fall damage intact.
+Creative flight, riding, fluids, climbables and levitation exclude it. Activation rolls ordinary
+over-cap backlash against the chest item: a failure consumes the activation and integrity, and falling
+continues. Level I's mining benefit never rolls this backlash.
+
 The following groups are registered normally as this mod's own entries.
 
 ### Curses (settled 2026-09-30)

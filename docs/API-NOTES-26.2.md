@@ -1437,3 +1437,19 @@ attribute. Air travel moves using the current velocity, then subtracts effective
 vertical velocity by drag. Burden inverts that discrete ascent to target height instead of velocity.
 Its transient `MOVEMENT_SPEED` modifier syncs with the ordinary player attributes, so the common jump hook
 can read the same buildup on the server and controlling client without syncing the held-time attachment.
+
+## Airborn movement and airborne mining
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`Player.getDestroySpeed(BlockState, @Nullable BlockPos)` divides speed by five when `!onGround()`,
+after the independent submerged-mining multiplier and before `EventHooks.getBreakSpeed`. Modifying
+that one gate preserves water penalties and other mods? final speed decisions.
+`LivingEntity.getEffectiveGravity()` is a protected double; `Player.travel(Vec3)` and
+`Player.getFlyingSpeed()` are common-side movement hooks, as recorded under Suspend.
+`LocalPlayer.isShiftKeyDown()` reads current input; the server receives secondary-action state.
+`ServerGamePacketListenerImpl.handleMovePlayer(ServerboundMovePlayerPacket)` sets private
+`clientIsFloating` for nearly stationary unsupported movement. Clearing it after ordinary packet
+validation only during an authorized timed hover prevents the 80-tick floating kick at level IV.
+`AttachmentType.Builder.sync(predicate, StreamCodec)` sends only to matching recipients; predicate
+can exclude mock players with a null `connection`. A transient owner-only timestamp attachment
+lets clients predict movement while the server publishes a failed activation without per-tick packets.
