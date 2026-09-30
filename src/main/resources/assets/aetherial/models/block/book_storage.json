@@ -5,7 +5,7 @@
     "top": "aetherial:block/book_storage_top",
     "particle": "aetherial:block/book_storage",
     "front": "aetherial:block/book_storage",
-    "bottom": "minecraft:block/smooth_basalt"
+    "bottom": "aetherial:block/book_storage_top"
   },
   "elements": [
     {

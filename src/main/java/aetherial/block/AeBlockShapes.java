@@ -13,11 +13,28 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class AeBlockShapes {
     public static final VoxelShape ALTAR = Shapes.or(
-            Block.box(2, 0, 2, 14, 2, 14),
-            Block.box(4, 2, 4, 12, 4, 12),
-            Block.box(5, 4, 5, 11, 11, 11),
-            Block.box(3, 11, 3, 13, 12, 13),
-            Block.box(0, 12, 0, 16, 16, 16));
+            Block.box(1, 0, 2, 5, 2, 14),
+            Block.box(11, 0, 2, 15, 2, 14),
+            Block.box(2, 2, 3, 4, 10, 13),
+            Block.box(12, 2, 3, 14, 10, 13),
+            Block.box(4, 4, 6, 12, 6, 10),
+            Block.box(0, 10, 0, 16, 12, 16),
+            Block.box(1, 12, 1, 15, 14, 15),
+            Block.box(0, 12, 0, 2, 16, 2),
+            Block.box(0, 12, 14, 2, 16, 16),
+            Block.box(14, 12, 0, 16, 16, 2),
+            Block.box(14, 12, 14, 16, 16, 16));
+
+    public static final VoxelShape RITUAL_STORAGE = Shapes.or(
+            Block.box(1, 0, 1, 15, 2, 15),
+            Block.box(1, 2, 1, 15, 14, 3),
+            Block.box(1, 2, 13, 15, 14, 15),
+            Block.box(1, 2, 3, 3, 14, 13),
+            Block.box(13, 2, 3, 15, 14, 13),
+            Block.box(0, 14, 0, 2, 16, 16),
+            Block.box(14, 14, 0, 16, 16, 16),
+            Block.box(2, 14, 0, 14, 16, 2),
+            Block.box(2, 14, 14, 14, 16, 16));
 
     public static final VoxelShape UNBINDING_STONE = Shapes.or(
             Block.box(2, 0, 2, 14, 2, 14),

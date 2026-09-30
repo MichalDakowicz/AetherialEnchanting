@@ -34,8 +34,8 @@ import aetherial.structure.ComponentRole;
  * section 14 already asks for in the cheap tier: a datapack can make another block count as a Brazier without
  * this mod knowing it exists.
  *
- * <p>The code-generated art remains provisional. Five blocks have simple custom silhouettes; shelves and
- * stores keep cube geometry with distinct faces. See {@code assets/aetherial/textures/block/README.md} for
+ * <p>The code-generated art remains provisional. Six blocks have custom silhouettes; shelves and
+ * book cabinets keep cube geometry with distinct faces. See {@code assets/aetherial/textures/block/README.md} for
  * regeneration and visual checks. Non-cube blocks cannot occlude their neighbors as full cubes.
  */
 public final class AeBlocks {
@@ -97,7 +97,7 @@ public final class AeBlocks {
     public static final DeferredBlock<RitualStorageBlock> RITUAL_STORAGE = registerWithItem(
             "ritual_storage", RitualStorageBlock::new,
             properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(2.5F)
-                .sound(SoundType.AMETHYST).requiresCorrectToolForDrops());
+                .sound(SoundType.AMETHYST).noOcclusion().requiresCorrectToolForDrops());
 
     /** Over-cap depth and integrity refill. The room's power reads from the doorway by counting these. */
     public static final DeferredBlock<Block> BRAZIER = componentWith(

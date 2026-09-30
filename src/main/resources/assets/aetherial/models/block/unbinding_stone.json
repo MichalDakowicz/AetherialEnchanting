@@ -4,7 +4,7 @@
     "side": "aetherial:block/unbinding_stone",
     "top": "aetherial:block/unbinding_stone_top",
     "particle": "aetherial:block/unbinding_stone",
-    "stone": "minecraft:block/smooth_basalt"
+    "stone": "aetherial:block/unbinding_stone"
   },
   "elements": [
     {

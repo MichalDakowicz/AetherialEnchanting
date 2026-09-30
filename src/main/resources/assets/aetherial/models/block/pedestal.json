@@ -4,7 +4,7 @@
     "side": "aetherial:block/pedestal",
     "top": "aetherial:block/pedestal_top",
     "particle": "aetherial:block/pedestal",
-    "stone": "minecraft:block/calcite"
+    "stone": "aetherial:block/pedestal"
   },
   "elements": [
     {

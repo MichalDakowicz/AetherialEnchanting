@@ -2,12 +2,12 @@
   "parent": "minecraft:block/block",
   "textures": {
     "side": "aetherial:block/brazier",
-    "top": "minecraft:block/calcite",
+    "top": "aetherial:block/brazier_rim",
     "particle": "aetherial:block/brazier",
-    "rim": "minecraft:block/calcite",
-    "coals": "minecraft:block/amethyst_block",
+    "rim": "aetherial:block/brazier_rim",
+    "coals": "aetherial:block/brazier_fuel",
     "flame": "minecraft:block/fire_0",
-    "stone": "minecraft:block/smooth_basalt"
+    "stone": "aetherial:block/brazier"
   },
   "elements": [
     {

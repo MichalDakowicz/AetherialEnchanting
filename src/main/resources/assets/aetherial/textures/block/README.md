@@ -1,24 +1,35 @@
 # Provisional block art
 
-Code-generated pixel textures and vanilla cuboid models make the existing roster readable while final art is
-still open. Block textures are native 16×16 RGBA, based on Minecraft's calcite, smooth basalt and amethyst.
-Unmodified surfaces reference vanilla sprites directly; small custom inclusions preserve their existing grain.
+Code-generated pixel textures and cuboid models make the existing roster readable while final art is still
+open. Textures are native 16×16 RGBA. Original channels, reliefs and seams use an 8×8 design grid expanded into
+2×2 pixel cells, centered between pixels 7 and 8. No added one-pixel ornaments or diamond motifs. Minecraft's
+calcite, smooth basalt and amethyst provide native material grain; wooden furniture also uses spruce and oak.
 There are no image-generation assets.
 
 | Block | Material and visual cue | Model |
 | --- | --- | --- |
-| `aetherial_altar` | calcite ritual surface with amethyst inlay, basalt base | raised table and stepped base |
-| `unbinding_stone` | basalt casing, calcite tablet and amethyst fault | low extraction tablet |
-| `pedestal` | calcite, small recessed amethyst offering pad | plinth, narrow column and offering tray |
-| `shelf` | calcite case, basalt cap, vanilla colored book spines | cube with separate front, side and top |
-| `brazier` | basalt bowl, calcite rim, amethyst fuel and vanilla fire | four legs, open bowl and two cutout flame planes |
-| `warding_obelisk` | basalt, calcite seams and amethyst core | narrow stepped ward |
-| `book_storage` | calcite cabinet, basalt recess and cream page edges | cube with separate front, side and top |
-| `ritual_storage` | calcite/basalt case with four vanilla reagent symbols | cube with separate front, side and top |
+| `aetherial_altar` | square crystal channel, carved supports and corner caps | broad table, two separated feet, crossbar and four corner posts |
+| `unbinding_stone` | basalt casing, dressed calcite and paired amethyst fault | low extraction tablet |
+| `pedestal` | calcite bands and recessed square amethyst offering pad | plinth, narrow column and offering tray |
+| `shelf` | wooden case, colored spines and amethyst repairs | cube with separate front, side and top |
+| `brazier` | carved basalt/calcite bowl, netherrack fuel patch and vanilla fire | four legs, open bowl and two cutout flame planes |
+| `warding_obelisk` | basalt relief, calcite seams and amethyst core | narrow stepped ward |
+| `book_storage` | wooden cabinet, cream page stacks and amethyst repairs | cube with separate front, side and top |
+| `ritual_storage` | calcite/basalt bin with crystal rim and live adaptive drawers | open center, floor, four walls and rim strips |
 
-The library and both stores show their fronts on north and south; they have no facing property. Five shaped
-blocks use matching stone/metal selection and collision boxes from `AeBlockShapes`. Flame planes are decorative
-and noncolliding. The altar and pedestal still reach one block high beneath their existing floating items.
+The shelf and book cabinet show their fronts on north and south. Ritual storage has a horizontal facing
+property and places its drawer toward the player. Six shaped blocks use matching selection and collision boxes
+from `AeBlockShapes`; fire planes are decorative and noncolliding. Offerings rise from inside the storage cavity
+and follow the existing arc toward pedestals. The altar and pedestal reach one block high beneath floating items.
+
+The drawer renderer resolves actual item models and prints the total across each category's physical slots.
+Empty categories occupy no field; the layout grows with occupied categories and centers an incomplete last
+row. Inventory still accepts the current lapis, amethyst, diamond and Tome categories, with four slots each.
+Layout has no four-field limit, ready for a future recipe roster. Reserved offerings remain counted until
+they land, because they remain physically stored until then. Automation commits also synchronize the display.
+
+The guidebook is a transparent stone-notebook sprite with a two-pixel amethyst side binding and engraved page
+lines. It and the Tome have full item silhouettes; item pictures are not baked into tiny block-texture symbols.
 
 From the repository root, with Python and Pillow installed and the pinned Minecraft artifact available:
 
@@ -31,7 +42,8 @@ python tools/generate_block_art.py
 Never run datagen or rebuild while a dev client is open. On a fresh checkout, first run
 `.\gradlew.bat createMinecraftArtifacts` to provide the vanilla texture bases. The generator creates all block PNGs
 and main-resource model JSONs, validates texture references, UVs and matching Java collision boxes, and updates
-`docs/placeholder-art-preview.png`. It also creates vanilla-style Tome, essence-bottle and guidebook sprites;
+`docs/placeholder-art-preview.png` and `docs/placeholder-textures-preview.png`. It also creates Tome,
+essence-bottle and guidebook sprites;
 the existing UI remains unchanged. The Tome and storage generator entry points share these drawing functions
 so they cannot restore the previous textures accidentally. Generated assets are committed; Python and the
 local Minecraft artifact are not runtime dependencies.
@@ -41,7 +53,9 @@ Minecraft 26.2 selects cutout rendering from alpha; models carry no `render_type
 inside 0–16. Side UVs preserve vanilla texel density on narrower geometry. Future geometry edits must update
 `AeBlockShapes` together with the model definitions.
 
-The preview is an offline orthographic pixel projection, not a Minecraft screenshot. Client checks still needed:
-place blocks beside full blocks and each other, inspect fire from all sides, check selection/collision against
-the visible shapes, and confirm the floating altar/pedestal items clear their surfaces. Inspect inventory models
-and held items too. Final materials, geometry, animation and client lighting remain provisional.
+Previews are offline illustrations, not Minecraft screenshots. Client checks still needed: place blocks beside
+full blocks and each other, inspect fire and the storage cavity, check selection/collision against visible
+shapes, and confirm floating items clear the altar/pedestal surfaces. Insert one through four reagent types,
+remove types again, and check drawer direction, sprite size, totals and automation updates. Trigger a transfer
+to watch offerings emerge through the hole. Inspect inventory models and held guidebook/Tome sprites too.
+Final materials, geometry, animation and client lighting remain provisional.

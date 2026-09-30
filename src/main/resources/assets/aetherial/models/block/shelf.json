@@ -5,7 +5,7 @@
     "top": "aetherial:block/shelf_top",
     "particle": "aetherial:block/shelf",
     "front": "aetherial:block/shelf",
-    "bottom": "minecraft:block/smooth_basalt"
+    "bottom": "aetherial:block/shelf_top"
   },
   "elements": [
     {

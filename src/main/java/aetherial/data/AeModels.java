@@ -3,6 +3,8 @@ package aetherial.data;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.model.ModelLocationUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.data.PackOutput;
 import aetherial.AetherialEnchanting;
@@ -24,7 +26,9 @@ public class AeModels extends ModelProvider {
     @Override
     protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
         blockModels.createNonTemplateModelBlock(AeBlocks.ALTAR.get());
-        blockModels.createNonTemplateModelBlock(AeBlocks.RITUAL_STORAGE.get());
+        blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(AeBlocks.RITUAL_STORAGE.get(),
+                BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(AeBlocks.RITUAL_STORAGE.get())))
+            .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         AeBlocks.BY_ROLE.values().forEach(block -> blockModels.createNonTemplateModelBlock(block.get()));
         blockModels.createNonTemplateModelBlock(AeBlocks.BOOK_STORAGE.get());
         itemModels.generateFlatItem(AeItems.AETHERIAL_TOME.get(), ModelTemplates.FLAT_ITEM);

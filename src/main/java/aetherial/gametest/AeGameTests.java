@@ -141,6 +141,7 @@ public final class AeGameTests {
         EnchantmentInspectionTests.register(event);
         InscriptionTests.register(event);
         RitualStorageTests.register(event);
+        RitualBlockVisualTests.register(event);
         BookStorageTests.register(event);
         RitualStorageInventoryTests.register(event);
         StorageMenuTests.register(event);

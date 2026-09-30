@@ -28,6 +28,36 @@ Verified against `minecraft-patched-26.2.0.63-sources.jar` while adding provisio
 - When migrating generated cube models to main resources, remove the obsolete generated JSON copies before
   the first datagen run: `processResources` runs before datagen and rejects duplicate resource paths.
 
+## Adaptive block-entity drawer rendering and facing
+
+Verified against the pinned patched sources and vanilla item model JSONs while redesigning Ritual Storage:
+
+- `BlockEntityRendererProvider.Context.font()` supplies the `Font`, used by vanilla's `AbstractSignRenderer`.
+  `OrderedSubmitNodeCollector.submitText(PoseStack, float x, float y, FormattedCharSequence, boolean dropShadow,
+  Font.DisplayMode, int lightCoords, int color, int backgroundColor, int outlineColor)` submits world text.
+  A negative Y pose scale converts the font's downward pixel coordinates to upward block coordinates.
+- `submitCustomGeometry(PoseStack, RenderType, SubmitNodeCollector.CustomGeometryRenderer)` captures the pose
+  for a later callback receiving `PoseStack.Pose` and `VertexConsumer`. `RenderTypes.entityCutout(Identifier)`
+  accepts a standalone texture PNG. Its quad vertices need position, color, UV, overlay, packed light and normal;
+  `addVertex(PoseStack.Pose, float, float, float)` and `setNormal(PoseStack.Pose, float, float, float)` transform
+  through the captured pose. This is a render submission, not a write into the block texture atlas.
+- `ItemModelResolver.updateForTopItem(ItemStackRenderState, ItemStack, ItemDisplayContext, Level, LivingEntity,
+  int)` resolves a live item model; `ItemStackRenderState.submit(PoseStack, SubmitNodeCollector, int light,
+  int overlay, int outlineColor)` draws it later. Vanilla `item/generated` has `fixed` rotation `[0,180,0]`
+  and scale `[1,1,1]`; vanilla item frames use `ItemDisplayContext.FIXED` and an outer scale to size the sprite.
+- `BlockStateProperties.HORIZONTAL_FACING` is `EnumProperty<Direction>`. Override protected
+  `createBlockStateDefinition(StateDefinition.Builder<Block, BlockState>)`, public
+  `getStateForPlacement(BlockPlaceContext)`, and protected `rotate(BlockState, Rotation)` /
+  `mirror(BlockState, Mirror)`. `BlockPlaceContext.getHorizontalDirection().getOpposite()` faces the player.
+- `MultiVariantGenerator.dispatch(Block, Variant)` with
+  `BlockModelGenerators.plainVariant(ModelLocationUtils.getModelLocation(block))` and
+  `.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING)` emits the four rotated blockstate variants while
+  retaining the committed custom model. `BlockState.canOcclude()` reads the registered occlusion property.
+
+Ritual Storage's NeoForge container wrapper marks `setChanged()` on committed automation transfers. Its
+display update therefore belongs in the block entity's override, not only in private insertion helpers.
+Snapshot gametests verify the stored totals and reservations; they do not prove client packet delivery or pixels.
+
 ## Client lookup screens and key bindings
 
 For grouped lookup rows, verified against Minecraft 26.2 patched sources and FancyModLoader

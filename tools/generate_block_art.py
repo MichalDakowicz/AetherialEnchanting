@@ -1,7 +1,7 @@
-"""Generate vanilla-scale geode block art, cuboid models, and an offline preview.
+"""Generate original 16px geode/wood pixel art, block models, and offline previews.
 
-Python + Pillow are development tools only. Minecraft's local patched artifact supplies the actual geode
-texture bases; models reference untouched vanilla materials directly instead of packaging replacement art.
+Vanilla materials supply grain and palette, not the final designs. All added shapes use an 8x8 design grid
+expanded to even 2x2 pixel cells, so square channels and paired seams center between pixels 7 and 8.
 """
 
 import io
@@ -23,6 +23,14 @@ BLOCKS = (
     "aetherial_altar", "unbinding_stone", "pedestal", "shelf",
     "brazier", "warding_obelisk", "book_storage", "ritual_storage",
 )
+PATTERNS = []
+MATERIALS = {
+    "b": ("smooth_basalt", 1.0), "d": ("smooth_basalt", 0.65),
+    "c": ("calcite", 1.0), "C": ("calcite", 1.07), "g": ("calcite", 0.72),
+    "a": ("amethyst_block", 1.0), "A": ("amethyst_block", 1.12),
+    "w": ("spruce_planks", 1.0), "W": ("oak_planks", 1.0),
+    "k": ("spruce_planks", 0.58), "p": ("calcite", 0.92),
+}
 
 
 @lru_cache(maxsize=None)
@@ -32,7 +40,6 @@ def vanilla(name, folder="block"):
     with zipfile.ZipFile(MINECRAFT) as archive:
         image = Image.open(io.BytesIO(archive.read(f"assets/minecraft/textures/{folder}/{name}.png")))
         image = image.convert("RGBA")
-    # The game uses the full animated sprite; the offline preview shows one frame.
     return image.crop((0, 0, image.width, image.width))
 
 
@@ -42,121 +49,104 @@ def save(image, name, folder="block"):
     image.save(target, optimize=False)
 
 
-def stone(name, material="calcite"):
-    image = vanilla(material).copy()
-    return image, ImageDraw.Draw(image)
-
-
-def patch(image, material, bounds):
-    image.paste(vanilla(material).crop(bounds), bounds[:2])
-
-
-def inlay(image, pixels, material="amethyst_block"):
-    base = vanilla(material)
-    for x, y in pixels:
-        image.putpixel((x, y), base.getpixel((x, y)))
+def pattern(name, rows, base="calcite", symmetric=False, folder="block"):
+    assert len(rows) == 8 and all(len(row) == 8 for row in rows), name
+    if symmetric:
+        assert all(row == row[::-1] for row in rows), "off-center motif: " + name
+    image = vanilla(base).copy() if base else Image.new("RGBA", (16, 16))
+    masks = {}
+    for cy, row in enumerate(rows):
+        for cx, material in enumerate(row):
+            if material == ".":
+                continue
+            source, light = MATERIALS[material]
+            source = vanilla(source)
+            mask = masks.setdefault(material, Image.new("1", (16, 16)))
+            for y in range(cy * 2, cy * 2 + 2):
+                for x in range(cx * 2, cx * 2 + 2):
+                    color = source.getpixel((x, y))
+                    image.putpixel((x, y), tuple(min(255, round(c * light)) for c in color[:3]) + (255,))
+                    mask.putpixel((x, y), 1)
+    PATTERNS.append((name, masks))
+    save(image, name, folder)
+    return image
 
 
 def altar():
-    image, d = stone("aetherial_altar")
-    # Small mineral inclusions keep calcite recognizable; broad frames obscured the material in the first pass.
-    inlay(image, [(7, 6), (8, 7), (7, 8), (8, 9)])
-    save(image, "aetherial_altar")
-    image, d = stone("altar_top")
-    fault = [(x, y) for y in range(4, 12) for x in range(4, 12) if abs(x - 7) + abs(y - 7) <= 3]
-    inlay(image, [(x, y) for y in range(3, 13) for x in range(3, 13)
-                  if abs(x - 7) + abs(y - 7) == 4], "smooth_basalt")
-    inlay(image, fault)
-    save(image, "aetherial_altar_top")
+    pattern("aetherial_altar", ["cccccccc", "gggggggg", "baabbaab", "baaccaab",
+                              "baaccaab", "baabbaab", "gggggggg", "cccccccc"], "smooth_basalt", True)
+    pattern("aetherial_altar_top", ["cccccccc", "cbbbbbbc", "cbaaaabc", "cbaccabc",
+                                  "cbaccabc", "cbaaaabc", "cbbbbbbc", "cccccccc"], "calcite", True)
+    pattern("altar_support", ["bbbbbbbb", "ccbbbbcc", "ccbaabcc", "ccbaabcc",
+                             "ccbaabcc", "ccbaabcc", "ccbbbbcc", "bbbbbbbb"], "smooth_basalt", True)
+    pattern("altar_corner", ["cccccccc", "ccaaaacc", "ccaaaacc", "bbbbbbbb",
+                            "bbbbbbbb", "ccaaaacc", "ccaaaacc", "cccccccc"], "calcite", True)
 
 
 def extraction():
-    image, d = stone("unbinding_stone", "smooth_basalt")
-    inlay(image, [(7, 4), (8, 5), (7, 6), (7, 7), (8, 8), (8, 9), (7, 10), (7, 11)], "calcite")
-    save(image, "unbinding_stone")
-    image, d = stone("unbinding_top", "smooth_basalt")
-    patch(image, "calcite", (2, 2, 14, 14))
-    inlay(image, [(8, 1), (7, 2), (7, 3), (8, 4), (8, 5), (7, 6), (7, 7), (8, 8),
-                  (9, 9), (8, 10), (8, 11), (7, 12), (7, 13), (8, 14)])
-    save(image, "unbinding_stone_top")
+    pattern("unbinding_stone", ["bbbbbbbb", "gggggggg", "bccaaccb", "bcbaabcb",
+                               "bcbaabcb", "bccaaccb", "dddddddd", "bbbbbbbb"], "smooth_basalt", True)
+    pattern("unbinding_stone_top", ["bbbbbbbb", "bcccaccb", "bcbbabcb", "bcb.a.cc",
+                                   "cc.a.bcb", "bcbabbcb", "bccacccb", "bbbbbbbb"], "calcite")
 
 
 def pedestal():
-    image, d = stone("pedestal")
-    inlay(image, [(7, 7), (8, 7), (7, 8), (8, 8)])
-    save(image, "pedestal")
-    image, d = stone("pedestal_top")
-    patch(image, "smooth_basalt", (5, 5, 11, 11))
-    patch(image, "amethyst_block", (6, 6, 10, 10))
-    save(image, "pedestal_top")
+    pattern("pedestal", ["cccccccc", "gggggggg", "ccbaabcc", "ccbaabcc",
+                        "ccbaabcc", "ccbaabcc", "gggggggg", "cccccccc"], "calcite", True)
+    pattern("pedestal_top", ["cccccccc", "cggggggc", "cgbbbbgc", "cgbaabgc",
+                            "cgbaabgc", "cgbbbbgc", "cggggggc", "cccccccc"], "calcite", True)
 
 
 def brazier():
-    image, d = stone("brazier", "smooth_basalt")
-    patch(image, "calcite", (0, 0, 16, 2))
-    inlay(image, [(4, 7), (4, 8), (11, 9), (11, 10)])
-    save(image, "brazier")
+    pattern("brazier", ["cccccccc", "gggggggg", "bbcaacbb", "ddcaacdd",
+                       "bbcaacbb", "ddcaacdd", "bbbbbbbb", "cccccccc"], "smooth_basalt", True)
+    pattern("brazier_rim", ["cccccccc", "cgcaacgc", "cgcaacgc", "cccccccc",
+                           "cccccccc", "cgcaacgc", "cgcaacgc", "cccccccc"], "calcite", True)
+    # Netherrack is the central fuel patch beneath vanilla fire; the stone bowl remains a single mod block.
+    image = vanilla("smooth_basalt").copy()
+    source = vanilla("netherrack")
+    image.paste(source.crop((2, 2, 14, 14)), (2, 2))
+    save(image, "brazier_fuel")
 
 
 def ward():
-    image, d = stone("warding_obelisk", "smooth_basalt")
-    patch(image, "calcite", (6, 2, 10, 14))
-    inlay(image, [(7, 3), (8, 4), (7, 5), (8, 6), (7, 7), (8, 8), (7, 9), (8, 10), (7, 11), (8, 12)])
-    save(image, "warding_obelisk")
-    image, d = stone("ward_top", "smooth_basalt")
-    patch(image, "calcite", (2, 2, 14, 14))
-    patch(image, "amethyst_block", (4, 4, 12, 12))
-    save(image, "warding_obelisk_top")
-
-
-def item_mark(image, name, x, y, size=5):
-    sprite = vanilla(name, "item")
-    sprite = sprite.crop(sprite.getbbox()).resize((size, size), Image.Resampling.NEAREST)
-    image.alpha_composite(sprite, (x, y))
+    pattern("warding_obelisk", ["cccccccc", "bbbbbbbb", "bccaaccb", "bccaaccb",
+                              "bcb..bcb", "bccaaccb", "bccaaccb", "bbbbbbbb"], "smooth_basalt", True)
+    pattern("warding_obelisk_top", ["bbbbbbbb", "bccccccb", "bcaaaacb", "bcaaaacb",
+                                  "bcaaaacb", "bcaaaacb", "bccccccb", "bbbbbbbb"], "smooth_basalt", True)
 
 
 def cabinets():
-    for name in ("shelf", "book_storage", "ritual_storage"):
-        image, d = stone(name)
-        if name == "shelf":
-            books = vanilla("bookshelf")
-            # Vanilla book spines remain intact; only the wooden case becomes geode stone.
-            image.paste(books.crop((1, 2, 15, 7)), (1, 2))
-            image.paste(books.crop((1, 10, 15, 15)), (1, 10))
-        elif name == "book_storage":
-            patch(image, "smooth_basalt", (2, 2, 14, 14))
-            for y in (3, 6, 9, 12):
-                for x in (3, 9):
-                    d.line((x, y, x + 3, y), fill="#785d40")
-                    d.line((x, y + 1, x + 3, y + 1), fill="#ded9bd")
-                    d.point((x + 3, y), fill="#b3a58a")
-        else:
-            patch(image, "smooth_basalt", (1, 1, 15, 15))
-            for x, y, item in ((2, 2, "lapis_lazuli"), (9, 2, "amethyst_shard"),
-                               (2, 9, "diamond"), (9, 9, "book")):
-                patch(image, "calcite", (x, y, x + 5, y + 5))
-                item_mark(image, item, x, y, 5)
-        save(image, name)
-        image, d = stone(name + "_side")
-        # Basalt joints echo the geode's outer layer rather than adding decorative brass or wood borders.
-        patch(image, "smooth_basalt", (0, 0, 2, 16))
-        patch(image, "smooth_basalt", (14, 0, 16, 16))
-        if name == "ritual_storage":
-            inlay(image, [(7, 6), (8, 6), (6, 7), (7, 7), (8, 7), (9, 7),
-                          (6, 8), (7, 8), (8, 8), (9, 8), (7, 9), (8, 9)])
-        elif name == "book_storage":
-            item_mark(image, "book", 5, 5, 6)
-        save(image, name + "_side")
-        image, d = stone(name + "_top", "smooth_basalt")
-        if name == "ritual_storage":
-            patch(image, "calcite", (3, 3, 13, 13))
-            patch(image, "amethyst_block", (6, 6, 10, 10))
-        save(image, name + "_top")
+    # Books occupy square-edged compartments; wood grain and amethyst repairs distinguish these from stone.
+    image = pattern("shelf", ["wwaaaaww", "WkkkkkkW", "WkkkkkkW", "WWWWWWWW",
+                            "WWWWWWWW", "WkkkkkkW", "WkkkkkkW", "wwaaaaww"], "spruce_planks", True)
+    d = ImageDraw.Draw(image)
+    for y in (2, 10):
+        for x, color in ((2, "#91533e"), (4, "#5d477e"), (6, "#7c853e"),
+                         (8, "#52718a"), (10, "#aa8c54"), (12, "#694b5c")):
+            d.rectangle((x, y, x + 1, y + 3), fill=color)
+    save(image, "shelf")
+    pattern("book_storage", ["wwaaaaww", "WkkkkkkW", "WppkkppW", "WwwkkwwW",
+                           "WppkkppW", "WwwkkwwW", "WkkkkkkW", "wwaaaaww"], "spruce_planks", True)
+    for name in ("shelf", "book_storage"):
+        pattern(name + "_side", ["wwWWWWww", "wWkkkkWw", "wWwwwwWw", "aawwwwaa",
+                                "aawwwwaa", "wWwwwwWw", "wWkkkkWw", "wwWWWWww"], "spruce_planks", True)
+        pattern(name + "_top", ["wwWWWWww", "wWwwwwWw", "WwwwwwwW", "WwwaawwW",
+                               "WwwaawwW", "WwwwwwwW", "wWwwwwWw", "wwWWWWww"], "spruce_planks", True)
+    pattern("ritual_storage", ["ccaaaacc", "cbbbbbbc", "cbddddbc", "cbddddbc",
+                             "cbddddbc", "cbddddbc", "cbbbbbbc", "cccccccc"], "smooth_basalt", True)
+    pattern("ritual_storage_side", ["cccccccc", "bccccccb", "bcbaabcb", "bcbaabcb",
+                                  "bcbaabcb", "bcbaabcb", "bccccccb", "bbbbbbbb"], "smooth_basalt", True)
+    pattern("ritual_storage_top", ["aaccccaa", "aaccccaa", "ccbbbbcc", "ccbaabcc",
+                                 "ccbaabcc", "ccbbbbcc", "aaccccaa", "aaccccaa"], "calcite", True)
+    pattern("ritual_storage_inner", ["bbbbbbbb", "bddddddb", "bdbaabdb", "bdbaabdb",
+                                   "bdbaabdb", "bdbaabdb", "bddddddb", "bbbbbbbb"], "smooth_basalt", True)
+    pattern("ritual_drawer_panel", ["gggggggg", "cbbbbbbc", "cbddddbc", "cbddddbc",
+                                  "cbddddbc", "cbddddbc", "cbbbbbbc", "gggggggg"], "smooth_basalt", True)
 
 
 def items():
     image = vanilla("experience_bottle", "item").copy()
-    # Retain vanilla glass/cork shading; purple liquid separates essence from green experience at a glance.
     for y in range(16):
         for x in range(16):
             r, g, b, a = image.getpixel((x, y))
@@ -164,21 +154,11 @@ def items():
                 light = max(r, g, b)
                 image.putpixel((x, y), (round(light * 0.78), round(light * 0.55), light, a))
     save(image, "essence_bottle", "item")
-    image = vanilla("book", "item").copy()
-    d = ImageDraw.Draw(image)
-    d.line((8, 3, 8, 7), fill="#9273b9")
-    d.point((8, 3), fill="#c6a0eb")
-    save(image, "guidebook", "item")
-    image = vanilla("enchanted_book", "item").copy()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, a = image.getpixel((x, y))
-            if a and r > g * 1.25 and r > b * 1.05:
-                image.putpixel((x, y), (round(r * 0.78), round(r * 0.55), r, a))
-    d = ImageDraw.Draw(image)
-    d.line((8, 5, 10, 7, 8, 9, 6, 7, 8, 5), fill="#ad85d4")
-    d.point((8, 7), fill="#e5caf6")
-    save(image, "aetherial_tome", "item")
+    # Transparent 12px stone notebook silhouette, 2px amethyst binding, paired engraved page lines.
+    pattern("guidebook", ["..cccc..", ".accccb.", ".accccb.", ".acggcb.",
+                         ".accccb.", ".acggcb.", ".agggcb.", "..bbbb.."], None, folder="item")
+    pattern("aetherial_tome", ["..wwww..", ".waaaaw.", ".wabbaw.", ".waccaw.",
+                              ".waccaw.", ".wabbaw.", ".wppppw.", "..wwww.."], None, folder="item")
 
 
 def texture(reference):
@@ -203,11 +183,27 @@ def box(start, end, side, top=None, bottom=None, full_top=False):
 def models():
     definitions = {}
     definitions["aetherial_altar"] = [
-        box([2, 0, 2], [14, 2, 14], "stone"), box([4, 2, 4], [12, 4, 12], "stone"),
-        box([5, 4, 5], [11, 11, 11], "side", full_top=True),
-        box([3, 11, 3], [13, 12, 13], "stone"),
-        box([0, 12, 0], [16, 16, 16], "side", "top", "stone", full_top=True),
+        box([1, 0, 2], [5, 2, 14], "stone"), box([11, 0, 2], [15, 2, 14], "stone"),
+        box([2, 2, 3], [4, 10, 13], "stone"), box([12, 2, 3], [14, 10, 13], "stone"),
+        box([4, 4, 6], [12, 6, 10], "stone"), box([0, 10, 0], [16, 12, 16], "side"),
+        box([1, 12, 1], [15, 14, 15], "side", "top", full_top=True),
+    ] + [box([x, 12, z], [x + 2, 16, z + 2], "corner") for x in (0, 14) for z in (0, 14)]
+    definitions["ritual_storage"] = [
+        box([1, 0, 1], [15, 2, 15], "stone", "inside"),
+        box([1, 2, 1], [15, 14, 3], "side", "rim"),
+        box([1, 2, 13], [15, 14, 15], "side", "rim"),
+        box([1, 2, 3], [3, 14, 13], "side", "rim"),
+        box([13, 2, 3], [15, 14, 13], "side", "rim"),
+        box([0, 14, 0], [2, 16, 16], "stone", "rim"),
+        box([14, 14, 0], [16, 16, 16], "stone", "rim"),
+        box([2, 14, 0], [14, 16, 2], "stone", "rim"),
+        box([2, 14, 14], [14, 16, 16], "stone", "rim"),
     ]
+    definitions["ritual_storage"][1]["faces"]["north"] = {"texture": "#front", "uv": [0, 0, 16, 16]}
+    definitions["ritual_storage"][1]["faces"]["south"]["texture"] = "#inside"
+    definitions["ritual_storage"][2]["faces"]["north"]["texture"] = "#inside"
+    definitions["ritual_storage"][3]["faces"]["east"]["texture"] = "#inside"
+    definitions["ritual_storage"][4]["faces"]["west"]["texture"] = "#inside"
     definitions["unbinding_stone"] = [
         box([2, 0, 2], [14, 2, 14], "stone"),
         box([3, 2, 3], [13, 8, 13], "side", full_top=True),
@@ -238,19 +234,24 @@ def models():
         box([6, 12, 6], [10, 14, 10], "stone"), box([7, 14, 7], [9, 16, 9], "stone", "top", full_top=True),
     ]
     materials = {
-        "aetherial_altar": "smooth_basalt", "unbinding_stone": "smooth_basalt",
-        "pedestal": "calcite", "brazier": "smooth_basalt", "warding_obelisk": "smooth_basalt",
+        "aetherial_altar": "altar_support", "unbinding_stone": "unbinding_stone",
+        "pedestal": "pedestal", "brazier": "brazier", "warding_obelisk": "warding_obelisk",
+        "ritual_storage": "ritual_storage_side",
     }
     for name in BLOCKS:
         textures = {"side": name, "top": name + "_top", "particle": name}
         if name == "brazier":
-            textures.update(top="minecraft:block/calcite", rim="minecraft:block/calcite",
-                            coals="minecraft:block/amethyst_block", flame="minecraft:block/fire_0")
+            textures.update(top="brazier_rim", rim="brazier_rim", coals="brazier_fuel",
+                            flame="minecraft:block/fire_0")
+        if name == "aetherial_altar":
+            textures["corner"] = "altar_corner"
+        if name == "ritual_storage":
+            textures.update(front=name, side=name + "_side", inside="ritual_storage_inner", rim=name + "_top")
         if name in definitions:
-            textures["stone"] = "minecraft:block/" + materials[name]
+            textures["stone"] = materials[name]
             elements = definitions[name]
         else:
-            textures.update(front=name, side=name + "_side", bottom="minecraft:block/smooth_basalt")
+            textures.update(front=name, side=name + "_side", bottom=name + "_top")
             elements = [box([0, 0, 0], [16, 16, 16], "side", "top", "bottom", full_top=True)]
             for face in ("north", "south"):
                 elements[0]["faces"][face]["texture"] = "#front"
@@ -278,6 +279,11 @@ def default_uv(element, face):
 
 
 def validate():
+    for name, masks in PATTERNS:
+        for mask in masks.values():
+            for y in range(0, 16, 2):
+                for x in range(0, 16, 2):
+                    assert len({mask.getpixel((x + dx, y + dy)) for dx in (0, 1) for dy in (0, 1)}) == 1, name
     for path in (ASSETS / "textures/block").glob("*.png"):
         with Image.open(path) as image:
             assert image.mode == "RGBA" and image.size == (16, 16), path
@@ -295,7 +301,7 @@ def validate():
     # an invisible collision box behind. Decorative zero-thickness flame planes intentionally have no box.
     java = (ROOT / "src/main/java/aetherial/block/AeBlockShapes.java").read_text(encoding="utf-8")
     names = {"aetherial_altar": "ALTAR", "unbinding_stone": "UNBINDING_STONE", "pedestal": "PEDESTAL",
-             "brazier": "BRAZIER", "warding_obelisk": "WARDING_OBELISK"}
+             "brazier": "BRAZIER", "warding_obelisk": "WARDING_OBELISK", "ritual_storage": "RITUAL_STORAGE"}
     for name, field in names.items():
         section = re.search(r"VoxelShape " + field + r" = Shapes\.or\((.*?)\);", java, re.S).group(1)
         collision = [tuple(float(v.strip()) for v in values.split(","))
@@ -312,6 +318,14 @@ def validate():
 def model_preview(name):
     # Orthographic pixel projection previews silhouettes/UVs without claiming to reproduce Minecraft lighting.
     model = json.loads((ASSETS / "models/block" / (name + ".json")).read_text())
+    if name == "ritual_storage":
+        # Face the north drawer toward this preview camera; game placement uses its real facing state.
+        for element in model["elements"]:
+            x0, y0, z0 = element["from"]
+            x1, y1, z1 = element["to"]
+            element["from"], element["to"] = [16 - x1, y0, 16 - z1], [16 - x0, y1, 16 - z0]
+            swapped = {"north": "south", "south": "north", "east": "west", "west": "east"}
+            element["faces"] = {swapped.get(face, face): data for face, data in element["faces"].items()}
     image = Image.new("RGBA", (192, 192))
     d = ImageDraw.Draw(image)
     d.ellipse((35, 144, 161, 175), fill=(0, 0, 0, 65))
@@ -366,7 +380,7 @@ def preview():
     font = ImageFont.load_default(size=16)
     small = ImageFont.load_default(size=13)
     d.text((24, 18), "AETHERIAL / GEODE BLOCK PLACEHOLDERS", font=font, fill="#ddd2e9")
-    d.text((24, 45), "Vanilla 16px calcite, smooth basalt, amethyst. Offline preview; client lighting differs.",
+    d.text((24, 45), "Original 16px textures. Calcite, basalt, amethyst + wood. Offline preview; client lighting differs.",
            font=small, fill="#a49aaa")
     for index, name in enumerate(BLOCKS):
         x, y = 16 + (index % 4) * 246, 82 + (index // 4) * 286
@@ -381,7 +395,7 @@ def preview():
                 with Image.open(path) as texture:
                     texture = texture.resize((48, 48), Image.Resampling.NEAREST)
                     sheet.paste(texture, (x + 12 + i * 60, y + 215), texture)
-        d.text((x + 139, y + 224), "16px\nvanilla", font=small, fill="#a49aaa")
+        d.text((x + 139, y + 224), "16px\neven grid", font=small, fill="#a49aaa")
     d.text((28, 674), "ITEMS", font=small, fill="#cfbddc")
     for index, name in enumerate(("aetherial_tome", "essence_bottle", "guidebook")):
         x = 34 + index * 310
@@ -390,6 +404,60 @@ def preview():
             sheet.paste(item, (x, 703), item)
         d.text((x + 94, 733), name.replace("_", " "), font=font, fill="#ddd2e9")
     sheet.save(ROOT / "docs/placeholder-art-preview.png")
+
+
+def texture_preview():
+    sheet = Image.new("RGB", (1160, 1070), "#191820")
+    d = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(size=15)
+    small = ImageFont.load_default(size=12)
+    d.text((20, 15), "16 x 16 TEXTURES / EVEN 2px DESIGN CELLS / NATIVE MATERIAL GRAIN", font=font, fill="#ddd2e9")
+    for index, name in enumerate(BLOCKS):
+        x, y = 20 + (index % 4) * 286, 54 + (index // 4) * 246
+        d.text((x, y), name.replace("aetherial_", "").replace("_", " ").upper(), font=small, fill="#ddd2e9")
+        candidates = [name, "brazier_fuel" if name == "brazier" else name + "_top"]
+        for i, candidate in enumerate(candidates):
+            path = ASSETS / "textures/block" / (candidate + ".png")
+            if path.is_file():
+                with Image.open(path) as image:
+                    image = image.resize((112, 112), Image.Resampling.NEAREST)
+                    sheet.paste(image, (x + i * 126, y + 25))
+                d.text((x + i * 126, y + 143), "front" if i == 0 else "fuel bed" if name == "brazier" else "top",
+                       font=small, fill="#9e94aa")
+        d.text((x, y + 183), "16px grid: midpoint between 7 / 8", font=small, fill="#9e94aa")
+    d.text((20, 550), "ADAPTIVE DRAWER / REAL ITEM SPRITES + TOTALS / OFFLINE ILLUSTRATION", font=font, fill="#ddd2e9")
+    # These panels use separate item sprites, like the live renderer, instead of shrinking icons into a block PNG.
+    examples = (("amethyst_shard", 128), ("lapis_lazuli", 64), ("aetherial_tome", 3), ("diamond", 32))
+    for count in range(1, 5):
+        x, y = 20 + (count - 1) * 286, 589
+        d.rectangle((x, y, x + 250, y + 220), fill="#24222d", outline="#514b61")
+        columns = math.ceil(math.sqrt(count))
+        rows = math.ceil(count / columns)
+        width, height = 238 / columns, 206 / rows
+        for index in range(count):
+            row = index // columns
+            row_size = min(columns, count - row * columns)
+            cx = x + 125 - row_size * width / 2 + (index % columns + 0.5) * width
+            cy = y + 7 + (row + 0.5) * height
+            panel = texture("aetherial:block/ritual_drawer_panel").resize((round(width - 4), round(height - 4)),
+                                                                         Image.Resampling.NEAREST)
+            sheet.paste(panel, (round(cx - panel.width / 2), round(cy - panel.height / 2)))
+            item, total = examples[index]
+            sprite = texture("aetherial:item/aetherial_tome") if item == "aetherial_tome" else vanilla(item, "item")
+            size = round(min(width * 0.60, height * 0.55))
+            sprite = sprite.resize((size, size), Image.Resampling.NEAREST)
+            sheet.paste(sprite, (round(cx - size / 2), round(cy - height * 0.13 - size / 2)), sprite)
+            label = str(total)
+            label_font = ImageFont.load_default(size=max(12, round(height * 0.15)))
+            d.text((cx, cy + height * 0.23), label, anchor="mt", font=label_font, fill="#e2d8f0")
+        d.text((x + 4, y + 227), f"{count} occupied type" + ("s" if count > 1 else ""), font=small, fill="#ddd2e9")
+    d.text((20, 857), "ITEM SPRITES / TRANSPARENT SILHOUETTES", font=font, fill="#ddd2e9")
+    for index, name in enumerate(("guidebook", "aetherial_tome", "essence_bottle")):
+        x = 25 + index * 350
+        image = texture("aetherial:item/" + name).resize((128, 128), Image.Resampling.NEAREST)
+        sheet.paste(image, (x, 892), image)
+        d.text((x + 142, 937), name.replace("_", " "), font=font, fill="#ddd2e9")
+    sheet.save(ROOT / "docs/placeholder-textures-preview.png")
 
 
 def main():
@@ -403,6 +471,7 @@ def main():
     models()
     validate()
     preview()
+    texture_preview()
     print("Generated 8 block models, 16px geode textures, 3 item sprites, and offline preview; asset checks passed.")
 
 
