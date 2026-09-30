@@ -52,3 +52,6 @@ repo/
 !.claude/agents/
 docs_dev/
 .codex/
+
+# Python art generators may import shared drawing functions; bytecode caches are local build artifacts.
+__pycache__/

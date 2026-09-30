@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,9 +19,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /** A pedestal holds a stack so an ingredient can require more than one of an item without filling the room. */
-public class PedestalBlock extends Block implements EntityBlock {
+public class PedestalBlock extends ShapedComponentBlock implements EntityBlock {
     public PedestalBlock(Properties properties) {
-        super(properties);
+        super(properties, AeBlockShapes.PEDESTAL);
     }
 
     @Override

@@ -366,12 +366,16 @@ not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four op
 and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
 ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
 rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
-populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **The textures are
-placeholders and the models are `cube_all`**: six flat two-tone squares, one hue and one shape each, so the
-roster can be told apart in a dev client while testing the scan. They are deliberately ugly, and
-`textures/block/README.md` says so and says what each shape means. **What these blocks should look like is
-still an unmade design decision**, and a real one: none of them wants to be a full cube. **No recipes either**,
-for the same reason. Datagen has been run
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. The initial art was
+six two-tone `cube_all` placeholders. **Updated 2026-09-30 at the user's request:** deterministic Python/Pillow
+art now gives all eight current blocks distinct native 16px textures derived from vanilla calcite, smooth basalt
+and amethyst, following the user's geode-material direction. The altar, unbinding stone, pedestal,
+brazier and ward have simple cuboid models with matching physical shapes; shelves and both stores retain cubes
+with distinct faces. The Tome, essence bottle and guidebook have their own vanilla-style 16px sprites.
+Final art remains open;
+`textures/block/README.md` records regeneration and the remaining client visual checks, and
+`docs/placeholder-art-preview.png` is an offline preview rather than a client screenshot. The early roster
+shipped no recipes. Datagen was run for that initial roster
 (`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
 shelf, which is axe and needs no tool, matching vanilla's bookshelf.
 

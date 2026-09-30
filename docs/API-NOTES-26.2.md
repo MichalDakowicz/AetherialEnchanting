@@ -9,6 +9,25 @@ was found.
 Everything here was read out of the decompiled sources or the NeoForge sources jar in the shared Gradle cache,
 and then confirmed by compiling against it. None of it is remembered.
 
+## Static custom block models and shapes
+
+Verified against `minecraft-patched-26.2.0.63-sources.jar` while adding provisional component art:
+
+- `BlockModelGenerators.createNonTemplateModelBlock(Block)` emits a simple blockstate reference to
+  `ModelLocationUtils.getModelLocation(block)` without generating the referenced model. This lets committed
+  main-resource JSON models survive datagen. `ModelProvider.ItemInfoCollector.finalizeAndValidate()` supplies
+  missing block-item definitions using that block model; standalone items still need explicit generation.
+- `BlockBehaviour.getShape(BlockState, BlockGetter, BlockPos, CollisionContext)` is a protected `VoxelShape`
+  method. Its default `getCollisionShape` uses `state.getShape(level, pos)` when collision is enabled, so one
+  static shape can define both selection and collision. `Block.box` takes coordinates in 0–16 and scales them
+  to world units. `Shapes.or(VoxelShape, VoxelShape...)` joins and optimizes these boxes. Static shapes can use
+  vanilla's state cache without `dynamicShape()`.
+- `BlockBehaviour.Properties.noOcclusion()` sets `canOcclude = false`. It prevents non-cube components from
+  hiding adjacent cube faces; it does not disable collision. Alpha in the flame sprite chooses cutout rendering
+  as documented under the shared notebook's **There is no `render_type` in a 26.2 block model**.
+- When migrating generated cube models to main resources, remove the obsolete generated JSON copies before
+  the first datagen run: `processResources` runs before datagen and rejects duplicate resource paths.
+
 ## Client lookup screens and key bindings
 
 For grouped lookup rows, verified against Minecraft 26.2 patched sources and FancyModLoader

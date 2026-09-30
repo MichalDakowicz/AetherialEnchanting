@@ -37,9 +37,9 @@ import aetherial.registry.AeBlockEntities;
  * its strength, sound and tool requirement — are declared in {@code AeBlocks} beside the five component blocks,
  * so that the roster reads as one table rather than as one block with opinions and five without.
  */
-public class AltarBlock extends Block implements EntityBlock {
+public class AltarBlock extends ShapedComponentBlock implements EntityBlock {
     public AltarBlock(Properties properties) {
-        super(properties);
+        super(properties, AeBlockShapes.ALTAR);
     }
 
     @Override
