@@ -270,6 +270,19 @@ the air-above rule behave as they do by hand, and other mods' placement protecti
 tills one block.** Furrow is altar-only and has no backlash or over-cap ceiling. It replaced an earlier
 3x3 / 5x5 / 9x9 line on the Cellar entry once the per-block wear made 81 durability for a click untenable.
 
+**Harvester** is a hoe enchantment with levels I–III (Cellar `e2f80c91`, settled 2026-09-30). **Right-click**
+a crop, or the soil under one, with the hoe and every fully grown crop in a square centred on it is broken as
+the player would break it, so Fortune applies: **3x3 / 5x5 / 9x9** at levels I / II / III. The jump from 5x5
+to 9x9 is intended; the user was asked whether it was a slip for 7x7. Breaking a crop by hand stays vanilla.
+**The hoe takes no durability**, however many crops it takes. Unripe crops are left standing, and sneaking
+does nothing. It composes with Replanter without either knowing the other: the crops are dropped through the
+ordinary drops path, so a hoe carrying both plants each one back, each paying its own seed, and the crops
+nearest the click are replanted first when the seeds run short. A creative player gets the removal without the
+drops, as by hand. A ripe sweet berry bush is taken whole rather than picked; without Replanter it is gone.
+Harvester is altar-only and has no backlash or over-cap ceiling. It does not fire the break event, which claim
+mods cancel and the backlash machinery rolls on, so a protection mod that only listens there does not see the
+extra crops; spawn protection, the world border and adventure-mode rules are still respected per column.
+
 **Replanter** is a single-level hoe enchantment (Cellar `39e23b12`, settled 2026-09-30). Breaking a **fully
 grown** crop with the hoe plants it again at its youngest age, on the spot it grew. The seed is paid for: one
 is taken from the crop's own drops, and only if those hold none, one from the player's inventory; with neither,

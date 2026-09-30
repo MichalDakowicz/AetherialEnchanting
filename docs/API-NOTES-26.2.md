@@ -1330,3 +1330,17 @@ beans, sweet berries). Crops keep an `age` property: 0-7 for wheat, carrots and 
 nether wart and sweet berries, 0-2 for cocoa; `CropBlock.isMaxAge` covers only `CropBlock` subclasses. Cocoa's
 `canSurvive` reads the block at `pos.relative(FACING)` and needs a jungle log there. `Inventory.INVENTORY_SIZE`
 is the 36 main slots and `Inventory.SLOT_OFFHAND` the offhand index.
+
+# Right-click order and swing source (Harvester)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `ServerPlayerGameMode.useItemOn` runs the
+item's `onItemUseFirst` (event phase `ITEM_BEFORE_BLOCK`), then the block's `useItemOn` and, on
+`TryEmptyHandInteraction`, its `useWithoutItem`, then the item's `useOn` (event phase `ITEM_AFTER_BLOCK`). Any
+result that `consumesAction()` from an earlier step ends the interaction, so a block that handles the click in
+`useWithoutItem` (a sweet berry bush picking berries) is never seen by the last phase. `InteractionResult.SUCCESS`
+swings from the client's prediction; `SUCCESS_SERVER` has `SwingSource.SERVER` and makes
+`ServerGamePacketListenerImpl` call `player.swing(hand, true)`; `CONSUME` does not swing.
+`ServerPlayerGameMode.destroyBlock` is `playerWillDestroy`, then `removeBlock` (which calls `onDestroyedByPlayer`
+and `Block.destroy`), then `playerDestroy`; `Player.preventsBlockDrops()` (creative's `instabuild`) skips the
+drops. `Player.blockActionRestricted(Level, BlockPos, GameType)` and the nullable abstract `Player.gameMode()`
+carry adventure and spectator rules. `ItemStack.onItemUseFirst(UseOnContext)` is public.

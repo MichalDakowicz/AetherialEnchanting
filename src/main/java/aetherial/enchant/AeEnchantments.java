@@ -165,6 +165,9 @@ public final class AeEnchantments {
     /** Plants a grown crop again where the hoe broke it, paying one seed from its drops or the inventory. */
     public static final ResourceKey<Enchantment> REPLANTER = key("replanter");
 
+    /** Right-click with the hoe harvests every ripe crop in a square, at no cost to the hoe's durability. */
+    public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
+
     // Hoes only until Timber exists; the axe's half is a line in this tag rather than a change to the definition.
     public static final TagKey<Item> REPLANTER_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/replanter"));
@@ -535,6 +538,13 @@ public final class AeEnchantments {
                 WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(REPLANTER.identifier()));
+
+        context.register(HARVESTER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HOES),
+                WEIGHT, HarvestArea.MAX_LEVEL,
+                Enchantment.dynamicCost(22, 20), Enchantment.dynamicCost(72, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(HARVESTER.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

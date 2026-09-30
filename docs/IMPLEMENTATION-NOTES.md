@@ -1393,3 +1393,31 @@ face, nether wart. Falsified by dropping the maturity check and the drops-first 
 Not built: the tree half, waiting on Timber `26f83fce`. Not tested, needing a live client or a real swing: a
 real `playerDestroy` through a real player, since a gametest mock player cannot drive one (see
 `UtilityPowerTests`), so the block-already-removed order rests on the vanilla source rather than on a test.
+
+## Harvester (2026-09-30)
+
+Cellar `e2f80c91`. `AeHarvester` listens to `UseItemOnBlockEvent` at `ITEM_BEFORE_BLOCK`, server side, for a
+sneak-free hoe carrying the enchantment. It centres on the clicked crop, or on the crop above clicked soil, and
+walks `HarvestArea.offsets(level)` on that layer. Each ripe `FarmCrops` column is broken in
+`ServerPlayerGameMode.destroyBlock`'s order without its `mineBlock` step: `playerWillDestroy`, removal,
+`destroy`, then `playerDestroy` with the real tool. That is why there is no wear, why Fortune applies, and why
+`BlockDropsEvent` fires per crop so Replanter plants from it. A creative player takes the removal without drops.
+Each column is skipped when unloaded or refused by `mayInteract` or `blockActionRestricted`. A click that took
+nothing is not cancelled and falls through to vanilla. The result is `SUCCESS_SERVER`, which makes the server
+send the swing (`ServerGamePacketListenerImpl` calls `player.swing(hand, true)` for that source).
+
+The first phase, not Furrow's last, because a ripe sweet berry bush picks itself in the block phase and returns
+success before the last one. The gametest `click` therefore drives the block's own use between the two; moving
+the handler to the last phase left the bush at age 1 and failed that case. I expected the same move to break the
+Furrow-sharing case and it did not, since Furrow's own nested use gives Harvester a turn, so that case guards
+composition but not the phase.
+
+`HarvestAreaTest` (7 cases) pins 1 / 2 / 4, the missing 7x7, the counts, the clamp, and nearest-first. Seventeen
+gametests in `HarvesterTests` cover the three squares, unripe crops, zero wear, drops, Replanter on and off, a
+click on the soil, sneaking, no enchantment, a field with nothing ripe, a click on stone, creative, the berry bush,
+and Furrow on the same hoe over crops and over dirt. Also falsified by dropping the maturity check: the unripe and
+nothing-ripe cases failed.
+
+Not done: the break event is not fired, so claim mods that only listen to it do not see the extra crops (see
+section 9). Not tested, needing a live client: the swing and the particles for a large harvest, and a real
+right-click through `ServerPlayerGameMode`, which the gametest reproduces call by call rather than runs.
