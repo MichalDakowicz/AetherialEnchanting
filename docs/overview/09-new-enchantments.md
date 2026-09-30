@@ -31,6 +31,11 @@ power-1 explosion that hurts the holder and nearby entities, without block destr
 Unbreaking-prevented wear, unbreakable items and the elytra's nonbreaking exhaustion do not explode. The broken
 stack is consumed before explosion damage is applied, avoiding a recursive break of the same equipped armor.
 
+**Curse of Burden** (Cellar `faad6c73`) fits any durability item. Holding one in either hand ramps a movement
+speed penalty linearly to 30% over 60 seconds, then caps it. Swapping cursed stacks or hands keeps the buildup;
+holding two does not double it. Neither hand holding Burden resets the counter and penalty immediately.
+Worn armor alone has no effect. The counter is transient player state and the speed modifier is not saved.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.

@@ -175,6 +175,10 @@ public final class AeAttachments {
 
     private AeAttachments() {}
 
+    /** Transient held-time counter; death and reconnect start a new stretch of holding. */
+    public static final Supplier<AttachmentType<Integer>> BURDEN_TICKS = ATTACHMENTS.register(
+        "burden_ticks", () -> AttachmentType.builder(() -> 0).build());
+
     public static final Supplier<AttachmentType<Boolean>> RISEN_RETURNED = ATTACHMENTS.register(
         "risen_returned", () -> AttachmentType.builder(() -> false)
             .serialize(Codec.BOOL.fieldOf("returned")).build());

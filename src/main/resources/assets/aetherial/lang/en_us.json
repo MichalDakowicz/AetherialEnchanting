@@ -272,6 +272,8 @@
   "enchantment.aetherial.curse_of_the_risen.desc": "Kills have a 10% chance to return villagers, piglins and horses as their zombie counterparts, or zombies as their own kind. Each mob returns once, without copied gear. Bosses are excluded.",
   "enchantment.aetherial.curse_of_volatility": "Curse of Volatility",
   "enchantment.aetherial.curse_of_volatility.desc": "When durability breaks this item, it explodes with power 1, hurting you and nearby entities. Blocks remain intact and no fire starts.",
+  "enchantment.aetherial.curse_of_burden": "Curse of Burden",
+  "enchantment.aetherial.curse_of_burden.desc": "Holding a cursed item in either hand gradually slows you, reaching 30% after 60 seconds. Swapping cursed items keeps the buildup. Put both away to reset. Worn armor alone has no effect.",
   "enchantment.aetherial.harvester": "Harvester",
   "key.aetherial.lookup": "Enchantment lookup",
   "gui.aetherial.lookup.title": "Enchantment lookup",

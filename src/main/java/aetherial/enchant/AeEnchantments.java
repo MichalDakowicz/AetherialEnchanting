@@ -178,6 +178,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> SLIPPERY_HANDS = key("curse_of_slippery_hands");
     public static final ResourceKey<Enchantment> RISEN = key("curse_of_the_risen");
     public static final ResourceKey<Enchantment> VOLATILITY = key("curse_of_volatility");
+    public static final ResourceKey<Enchantment> BURDEN = key("curse_of_burden");
     public static final TagKey<Item> RISEN_ENCHANTABLE =
         TagKey.create(Registries.ITEM, AetherialEnchanting.id("enchantable/risen"));
     public static final TagKey<Enchantment> FRAGILITY_EXCLUSIVE =
@@ -262,6 +263,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(BURDEN, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.HAND))
+            .build(BURDEN.identifier()));
 
         context.register(VOLATILITY, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
