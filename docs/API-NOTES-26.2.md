@@ -1299,3 +1299,21 @@ Verified against `neoforge-26.2.0.63-sources.jar` (`GrindstoneEvent`, `CommonHoo
 - `EnchantmentHelper.getEnchantmentsForCrafting` is the vanilla-consistent read: `getComponentType` picks
   `STORED_ENCHANTMENTS` for `Items.ENCHANTED_BOOK` and `ENCHANTMENTS` otherwise. `ItemStack.enchant` writes through
   the same choice, and `updateEnchantments` returns empty and writes nothing if the item lacks the component.
+
+# Hoe use and the item-use event (Furrow)
+
+Verified against Minecraft 26.2 and the NeoForge 26.2.0.63 sources. `UseItemOnBlockEvent` has three phases,
+`ITEM_BEFORE_BLOCK`, `BLOCK` and `ITEM_AFTER_BLOCK`, and no post phase. It is posted from inside
+`ItemStack.useOn` and `onItemUseFirst` before the item's own code runs, so cancelling with
+`cancelWithResult(result)` replaces the item's use and the result is what the caller sees. On the server
+`ItemStack.useOn` then calls `CommonHooks.onPlaceItemIntoWorld`, which captures block snapshots and posts the
+placement events protection mods cancel, so `Item.useOn` called directly skips them. Calling `ItemStack.useOn`
+from a listener posts the event again and needs a re-entry guard.
+
+`HoeItem.useOn` returns `PASS` with no side effect when `getToolModifiedState(ctx, HOE_TILL, false)` is null; on
+a success it plays the sound and, server side, changes the block and calls `hurtAndBreak(1, player, hand)`.
+`InteractionResult` is sealed (`Success`, `Fail`, `Pass`, `TryEmptyHandInteraction`) and only `Success`
+`consumesAction()`. `ItemStack.hurtAndBreak(int, LivingEntity, InteractionHand)` empties the stack when the
+last point goes. `Entity.mayInteract(ServerLevel, BlockPos)` is overridden by `ServerPlayer` to add spawn
+protection and the world border through `ServerLevel.mayInteract`. `ItemTags.HOES` exists. A plain
+`makeMockPlayer` has `mayBuild` true, so `ItemStack.useOn` on it takes the ordinary path.

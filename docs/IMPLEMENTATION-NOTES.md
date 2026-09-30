@@ -1340,3 +1340,31 @@ expected about 102.5, awarded 41); the curse case is an identity case and passes
 Not tested, needing a live client: that the orbs look right and that the amount feels right — the grindstone
 screen shows no figure, so this is only visible in the experience bar. The payout is unchanged for a bonded
 Phantom Mantle chestplate because `AePhantomMantleWorkstations` cancels the event first.
+
+## Furrow (2026-09-30)
+
+Cellar `18c015e0`. `AeFurrow` listens to `UseItemOnBlockEvent` at `ITEM_AFTER_BLOCK`, server side, for a
+sneak-free hoe carrying the enchantment. It cannot run after vanilla's `useOn` because the event is posted
+before it, so it tills the clicked block itself through `ItemStack.useOn`, widens only if that succeeded, and
+cancels the event with that result so vanilla does not till the clicked block a second time. A refused click
+cancels with the refusal and changes nothing. Every neighbour also goes through `ItemStack.useOn` from the top
+face, which gives it vanilla's tilling rules, the tool-modification event, sound, one point of wear, and
+NeoForge's block-snapshot placement event that protection mods cancel. That call re-posts the event, so a
+static `tilling` guard stops each neighbour from starting a square of its own; it is cleared in a `finally`.
+Neighbours are skipped when unloaded or refused by `Entity.mayInteract` (spawn protection, world border).
+
+`FurrowArea` is the game-free square: side is level plus one, clamped at level III, with the clicked cell first
+and the rest nearest-first (distance, then x, then z). The even squares lean by two booleans read from the hit
+location's sign against the block centre. `FurrowAreaTest` (9 cases) pins the sides, the clamp, each lean, and
+the ordering. Eight gametests in `FurrowTests` drive `ItemStack.useOn` over a 7x7 plate of dirt: 3x3 with nine
+wear, the 2x2 lean, 4x4 sixteen, wear only for blocks tilled, a two-point hoe breaking after the click and its
+nearest neighbour, no enchantment, sneaking, and a refused click. Falsified by disabling the guard: the cases
+overflowed the stack in `AeFurrow.onUseItemOnBlock`.
+
+Altar-only and no backlash, so it ships no `enchantment_backlash` entry and no ceiling. `AeEnchantmentLevels`
+is the new shared level lookup for the farming enchantments; the three older private copies were left alone.
+
+Not tested, needing a live client: the feel of the lean under a real crosshair, and the tilling sound. The
+expectation, from reading `HoeItem`, is that the acting player hears one sound for the clicked block, because
+vanilla's server-side `playSound` excludes them and only their own client predicts it, while other players hear
+one per block; that is inferred from the source, not heard.

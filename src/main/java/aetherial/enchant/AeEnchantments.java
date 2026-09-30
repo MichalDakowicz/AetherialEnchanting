@@ -159,6 +159,9 @@ public final class AeEnchantments {
     /** Gives a successful fishing catch a chance to roll its loot table a second time. */
     public static final ResourceKey<Enchantment> DOUBLE_HOOK = key("double_hook");
 
+    /** Tills a square around the block a hoe is used on, at one point of wear per block tilled. */
+    public static final ResourceKey<Enchantment> FURROW = key("furrow");
+
     // sharp_weapon includes more than swords and axes at 26.2. A dedicated tag keeps Pilfer's narrower
     // promise while allowing modded swords and axes to participate through the ordinary item tags.
     public static final TagKey<Item> PILFER_ENCHANTABLE = ItemTags.create(
@@ -510,6 +513,13 @@ public final class AeEnchantments {
                 WEIGHT, DoubleHookChance.MAX_LEVEL,
                 Enchantment.dynamicCost(24, 20), Enchantment.dynamicCost(74, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(DOUBLE_HOOK.identifier()));
+
+        context.register(FURROW, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.HOES),
+                WEIGHT, FurrowArea.MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(FURROW.identifier()));
     }
 
     private static ResourceKey<Enchantment> key(String path) {

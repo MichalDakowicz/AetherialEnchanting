@@ -259,6 +259,17 @@ entities use vanilla's pull path on each bobber. The chance is fixed when the ro
 altar-only, has no backlash or over-cap ceiling, and coexists with Cinderline, Wrangler, Lure, and Luck of
 the Sea.
 
+**Furrow** is a hoe enchantment with levels I–III (Cellar `18c015e0`, settled 2026-09-30). Tilling a block
+tills a flat square on that block's layer: **2x2 / 3x3 / 4x4** at levels I / II / III. The 3x3 is centred on the
+clicked block. The even squares have no middle, so they lean toward the half of the clicked block the
+crosshair is over: a 2x2 is the clicked block plus the three toward that corner, and a 4x4 has the clicked
+block in its middle four. **Wear is one durability per block actually tilled**, so a neighbour vanilla
+refuses (stone, a block over the dirt) costs nothing, and a hoe with little life left tills the blocks nearest
+the click before it breaks. Each block is tilled by the hoe's own use, so coarse dirt, rooted dirt, paths and
+the air-above rule behave as they do by hand, and other mods' placement protection still applies. **Sneaking
+tills one block.** Furrow is altar-only and has no backlash or over-cap ceiling. It replaced an earlier
+3x3 / 5x5 / 9x9 line on the Cellar entry once the per-block wear made 81 durability for a click untenable.
+
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
 punished for it. It also makes the new-enchantment half load-bearing rather than decorative.
