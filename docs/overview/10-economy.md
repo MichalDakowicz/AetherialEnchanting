@@ -109,3 +109,17 @@ would make PvP an essence farm and put a currency on killing people, which is no
 The fraction is paid as a **chance rather than floored**, which is vanilla's own idiom and matters more than it
 looks: at a quarter-point each, a chicken is worth less than one whole point, and integer arithmetic would floor
 that to nothing forever for every small mob in the game.
+
+## The grindstone pays more (2026-09-30)
+
+Vanilla's grindstone returns a fraction of what a piece cost to enchant, which makes it a way to clear a slot and
+nothing more. It now pays **2.5×** vanilla's amount for ordinary enchantments, and **more again** for the two kinds
+this mod is about: every level past an enchantment's vanilla cap, and the whole of an enchantment this mod added.
+
+The higher rate is applied **by piece, not by level**. A Sharpness VII pays its first five levels' cost at the
+ordinary rate and only the two borrowed levels' cost at the higher one, so there is no cliff at the cap where VI
+suddenly pays several times what V does. Curses still pay nothing — vanilla leaves them on the item and section 6
+owns taking them off — and a bonded Phantom Mantle chestplate is still refused outright.
+
+The multipliers are provisional and live only in `GrindstoneXp`. The ordinary 2.5 was given; the higher one was
+asked for as "even more" with no figure and is a placeholder (4.0). See still-open 32 for the loop this creates.

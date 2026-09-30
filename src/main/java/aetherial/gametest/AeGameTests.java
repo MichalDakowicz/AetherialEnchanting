@@ -135,6 +135,7 @@ public final class AeGameTests {
         ExtractionTests.register(event);
         OverCapRitualTests.register(event);
         CurseRemovalTests.register(event);
+        GrindstoneXpTests.register(event);
         EnchantCommandTests.register(event);
         UnenchantCommandTests.register(event);
         IntegrityGrantTests.register(event);
