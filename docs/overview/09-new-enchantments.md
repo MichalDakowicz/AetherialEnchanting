@@ -42,6 +42,13 @@ normal loot, wear and protection checks; air, unbreakable blocks and denied cuts
 If the original cut breaks the tool, there is no surviving cursed tool to take the extra block. Sneaking does
 not suppress this curse. Cuts without a player click cannot invent a direction.
 
+**Curse of Dusk** (Cellar `c8a1b020`) fits any durability item. Held or worn gear repairs one durability
+point by day and loses one by night, every 20 seconds of game time. Unequipped inventory gear is unaffected.
+It follows the dimension's default clock: 0–11999 is day, 12000–23999 night; weather does not change it.
+Fixed-time dimensions or dimensions without skylight/default clock are excluded. Unbreakable gear is safe.
+Night wear is exactly one point, unaffected by Unbreaking, and can break gear and trigger Volatility.
+Fragility is incompatible with Dusk and prevents repair if a command forces both onto one stack.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.

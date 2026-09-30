@@ -1417,3 +1417,12 @@ through delayed mining. `ServerPlayerGameMode.destroyBlock(BlockPos)` returns tr
 removal. It runs after original tool wear and before `playerDestroy` uses a saved tool copy. Extra cuts through
 `destroyBlock` post `BreakBlockEvent`, including third-party protection. `setNotifyClient(false)` on
 a test's denied break avoids trying to send through a mock player's absent connection.
+
+## Day/night clocks and exact clock wear
+
+26.2 uses `Level.getDefaultClockTime()` and `DimensionType.defaultClock()` rather than day-time setters.
+`ServerClockManager.setTotalTicks(Holder<WorldClock>, long)` changes a clock; tests restore it alongside
+`ServerLevelData.setGameTime(long)`. `hasFixedTime()` and `hasSkyLight()` gate normal day/night dimensions.
+`Level.isBrightOutside()` depends on sky darkening and weather, so Dusk uses clock time for its day/night rule.
+An invoker for `ItemStack.applyDamage(int, LivingEntity, Consumer<Item>)` applies exactly one clock wear while
+preserving normal break callbacks and Volatility, without rolling Unbreaking again.
