@@ -1078,12 +1078,22 @@ covers `[k(dash + gap), k(dash + gap) + dash]` (bounds from the index, so roundi
 anchored at the trimmed line's first point (the 2-block start) so the near dashes hold still while aiming instead of
 crawling, a dash crossing a tick boundary is handed over as one piece per segment meeting exactly on the point, and a
 dash still running at the end is cut exactly on the impact. A path ending inside a gap ends with the dash before it,
-up to one gap (0.3) short of the impact — a consequence of anchoring at the start, which was preferred to anchoring
+up to one gap (1.5) short of the impact — a consequence of anchoring at the start, which was preferred to anchoring
 at the impact because the whole pattern would then crawl along the line with every twitch of the aim. Zero-length
 segments are passed over without breaking the pattern and no piece of no length is handed over; the renderer keeps
 its zero-length guard for slivers that round to one point once camera-relative. The pieces are streamed into a sink
 from inside the `submitCustomGeometry` callback and written straight into the vertex buffer, so nothing is allocated
-per dash or per vertex. The dash and gap — `PATH_DASH` 0.5 and `PATH_GAP` 0.3 blocks — are provisional tuning.
+per dash or per vertex. The dash and gap — `PATH_DASH` 0.5 and `PATH_GAP` 1.5 blocks — are provisional tuning.
+
+Wider gaps (2026-09-30, the user's "bigger gap, a lot bigger gap"): the first gap, 0.3, read as nearly solid in a
+live client — in the user's screenshot the dashed path looked almost like a solid dotted line. `PATH_GAP` went from
+0.3 to 1.5, three times the dash; `PATH_DASH` stays 0.5 and the marker's dashes are unchanged. The likely reason the
+short gap failed is the depth cue itself: recession narrows every gap on screen, so a gap barely open two blocks out
+has closed a few blocks on, and only a generous one keeps the pattern visible down the line. The tail was left as
+built even though it can now stop up to 1.5 short of the marker. With every gap a uniform 1.5, the space before the
+marker reads as one more gap in the pattern rather than as the line falling short. Re-anchoring on the impact to close
+it would bring back the crawl along the whole line that anchoring at the start was chosen to avoid. How the new gaps
+read in a client is not yet checked.
 
 The marker is now twelve dashed edges drawn as custom `RenderTypes.lines()` geometry in the same translated pose,
 replacing `submitShapeOutline` (which draws a shape's edges whole and cannot leave gaps). `LandmarkDashes.cubeEdges(

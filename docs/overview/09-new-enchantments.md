@@ -193,7 +193,7 @@ shot would strike, and a dashed white line in the block outline's width runs alo
 flight path — the projectile's position at each tick, joined — to the marker. The line is dashed
 because in first person the arc lies in a vertical plane through the eye, so on screen it always
 projects to a straight line; dashes of a fixed length in the world (provisionally 0.5 blocks with
-0.3-block gaps, measured along the path) shrink and close up with distance, which gives the line
+1.5-block gaps, measured along the path) shrink and close up with distance, which gives the line
 its depth back and lets it read as curving away. The pattern starts with a dash where the line
 starts, so the near dashes hold still while aiming; a dash crossing a tick boundary bends with the
 path, a dash still running at the impact is cut there, and a path ending in a gap stops at the dash

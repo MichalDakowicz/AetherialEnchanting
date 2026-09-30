@@ -73,17 +73,21 @@ public final class LandmarkPreview {
     private static final double PATH_START_DISTANCE = 2.0;
 
     /**
-     * The path's dash and the gap after it, in blocks along the path. Provisional tuning, chosen before anyone has
-     * looked at them in a client (2026-09-30).
+     * The path's dash and the gap after it, in blocks along the path. Still provisional tuning.
      *
-     * <p>The intent, unchecked until someone looks: a dash long enough that the nearest ones, two blocks out, read as
-     * dashes and not as a dotted line, and a gap short enough against it that the whole still reads as one line and not
-     * as scattered marks. Farther out, distance and the path's recession from the eye shrink both on screen until the
-     * pattern closes up, and that shrinking is the depth cue the dashes exist for. Measured in the world because a
-     * screen-constant pattern would carry no depth at all.
+     * <p>The gap was first 0.3, chosen before anyone had looked, on the idea that a gap short against the dash would
+     * keep the whole reading as one line rather than as scattered marks. In a live client it read as nearly solid:
+     * in the user's screenshot (2026-09-30) the path looked almost like a solid dotted line, and they asked for "bigger
+     * gap, a lot bigger gap". So the gap is now three times the dash. The likely reason the short gap failed is the
+     * very shrinking the dashes exist for: distance and the path's recession from the eye narrow every gap on screen,
+     * so a gap that is merely visible two blocks out has closed a few blocks farther on, and only a generous one
+     * survives far enough down the line to show the pattern at all. The dash keeps its half block, long enough that
+     * the nearest ones read as dashes and not as dots.
+     *
+     * <p>Measured in the world because a screen-constant pattern would carry no depth at all.
      */
     private static final double PATH_DASH = 0.5;
-    private static final double PATH_GAP = 0.3;
+    private static final double PATH_GAP = 1.5;
 
     /**
      * Half the side of the marker, a half-block cube centred on the impact point. Centred rather than resting on the
