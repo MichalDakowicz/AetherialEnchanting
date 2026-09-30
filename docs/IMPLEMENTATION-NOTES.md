@@ -1539,3 +1539,8 @@ The user approved stronger Slippery Hands: 25% independently per cursed hand on 
 Overreach retain their separate 10% rate. A roll immediately below 25% now drops the hand, while exactly
 25% misses; restoring the old 10% runtime rate fails the real damage/drop regression. Build and all 318
 required gametests pass after restoring the tuned hook.
+
+Overreach now supports pickaxes, shovels, axes and hoes. The runtime checks the same item tag as inscription,
+so support cannot diverge between applying the curse and mining. Actual axe/log, shovel/dirt and hoe/hay
+cuts each remove one extra block with two ordinary drops and two wear, leaving the third block intact.
+Restoring the old runtime tool gate fails the axe regression. Build and all 319 required gametests pass.

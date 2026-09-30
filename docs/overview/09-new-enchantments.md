@@ -36,7 +36,7 @@ speed penalty linearly to 30% over 60 seconds, then caps it. Swapping cursed sta
 holding two does not double it. Neither hand holding Burden resets the counter and penalty immediately.
 Worn armor alone has no effect. The counter is transient player state and the speed modifier is not saved.
 
-**Curse of Overreach** (Cellar `476606f3`) fits pickaxes and shovels. A successful player cut has a 10%
+**Curse of Overreach** (Cellar `476606f3`) fits pickaxes, shovels, axes and hoes. A successful player cut has a 10%
 chance to mine one block immediately behind it, inward from the initially clicked face. The extra block uses
 normal loot, wear and protection checks; air, unbreakable blocks and denied cuts are skipped. It cannot recurse.
 If the original cut breaks the tool, there is no surviving cursed tool to take the extra block. Sneaking does

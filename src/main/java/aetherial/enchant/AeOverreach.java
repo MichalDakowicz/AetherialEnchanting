@@ -5,7 +5,6 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -36,7 +35,7 @@ public final class AeOverreach {
         if (!succeeded || click == null || !click.pos().equals(origin)) return;
         var level = player.level();
         var stack = player.getMainHandItem();
-        if (!(stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS))
+        if (!stack.is(AeEnchantments.OVERREACH_ENCHANTABLE)
                 || AeEnchantmentLevels.of(level, stack, AeEnchantments.OVERREACH) <= 0
                 || !AeCurseDice.triggers(level)) return;
         BlockPos behind = origin.relative(click.face().getOpposite());

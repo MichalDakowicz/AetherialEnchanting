@@ -44,7 +44,9 @@ public final class CurseDefinitionTests {
             "Risen supported items drift");
         check(helper, new ItemStack(Items.DIAMOND_PICKAXE).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH))
             && new ItemStack(Items.DIAMOND_SHOVEL).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH))
-            && !new ItemStack(Items.DIAMOND_AXE).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH)),
+            && new ItemStack(Items.DIAMOND_AXE).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH))
+            && new ItemStack(Items.DIAMOND_HOE).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH))
+            && !new ItemStack(Items.DIAMOND_SWORD).supportsEnchantment(registry.getOrThrow(AeEnchantments.OVERREACH)),
             "Overreach supported items drift");
         helper.succeed();
     }

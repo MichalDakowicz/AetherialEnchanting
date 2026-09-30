@@ -2,6 +2,7 @@ package aetherial.gametest;
 
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -11,9 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -28,11 +31,16 @@ public final class OverreachTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "overreach_clicked_face_one_extra_with_loot_and_wear", OverreachTests::cuts);
         AeGameTest.register(event, "overreach_miss_protection_and_unbreakable_scope", OverreachTests::scope);
+        AeGameTest.register(event, "overreach_axe_shovel_hoe_loot_and_wear", OverreachTests::tools);
     }
 
     private static ServerPlayer player(GameTestHelper helper) {
+        return player(helper, Items.DIAMOND_PICKAXE);
+    }
+
+    private static ServerPlayer player(GameTestHelper helper, Item tool) {
         ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
-        ItemStack stack = new ItemStack(Items.DIAMOND_PICKAXE);
+        ItemStack stack = new ItemStack(tool);
         stack.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
             .getOrThrow(AeEnchantments.OVERREACH), 1);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
@@ -103,6 +111,37 @@ public final class OverreachTests {
                     && player.getMainHandItem().getDamageValue() == 1, "Protected extra block was mined or charged wear");
             } finally {
                 NeoForge.EVENT_BUS.unregister(deny);
+            }
+        } finally {
+            AeCurseDice.hold(before);
+        }
+        helper.succeed();
+    }
+
+    private record CutCase(Item tool, Block block, Item loot) {}
+
+    private static void tools(GameTestHelper helper) {
+        DoubleSupplier before = AeCurseDice.hold(() -> 0.0);
+        try {
+            for (CutCase cut : List.of(new CutCase(Items.DIAMOND_AXE, Blocks.OAK_LOG, Items.OAK_LOG),
+                    new CutCase(Items.DIAMOND_SHOVEL, Blocks.DIRT, Items.DIRT),
+                    new CutCase(Items.DIAMOND_HOE, Blocks.HAY_BLOCK, Items.HAY_BLOCK))) {
+                ServerPlayer player = player(helper, cut.tool());
+                BlockPos behind = ORIGIN.south();
+                helper.setBlock(ORIGIN, cut.block());
+                helper.setBlock(behind, cut.block());
+                helper.setBlock(behind.south(), cut.block());
+                cut(helper, player, Direction.NORTH);
+                check(helper, helper.getBlockState(ORIGIN).isAir() && helper.getBlockState(behind).isAir()
+                    && helper.getBlockState(behind.south()).is(cut.block()), "Wrong extra cut: " + cut.tool());
+                check(helper, player.getMainHandItem().getDamageValue() == 2, "Wrong tool wear: " + cut.tool());
+                var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(helper.absolutePos(ORIGIN)).inflate(3));
+                int loot = drops.stream().filter(item -> item.getItem().is(cut.loot()))
+                    .mapToInt(item -> item.getItem().getCount()).sum();
+                check(helper, loot == 2, "Wrong tool loot: " + cut.tool());
+                drops.forEach(ItemEntity::discard);
+                helper.setBlock(behind.south(), Blocks.AIR);
             }
         } finally {
             AeCurseDice.hold(before);
