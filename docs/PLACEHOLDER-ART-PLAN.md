@@ -142,3 +142,16 @@ both portions inline; no parallel edits or builds remain.
   identical to `0a2dfd7`.
 - `build` passed all 487 unit tests. Packaged guide/Tome PNGs match source. No behavior changed, so the existing
   233-gametest result was not rerun. Minecraft client rendering remains unverified.
+
+## Purple Tome clarification after `ba69ba4`
+
+- Goal: restore the purple Minecraft-style book the user meant, from `cdfddee`, rather than the earlier
+  bronze-edged sprite. Preserve the refined guide and all block art.
+- Scope: Tome drawing function and legacy generator comments, Tome PNG, three generated previews, current
+  art README/implementation notes, and this plan. Work inline on `feat/distinct-placeholder-art`.
+- Validation: exact byte comparison with the `cdfddee` Tome blob, repeat generation/legacy entry point,
+  unchanged guide/block PNG checks, visual preview, build and packaged-sprite comparison. No behavior changes.
+- Intended commit: `fix: restore purple Minecraft-style tome sprite`.
+- Result: selected Tome matches `cdfddee` byte-for-byte in source and built jar. Refined guide, essence bottle
+  and all block PNGs unchanged; regeneration and legacy entry point preserve assets. Focused preview inspected.
+  Build and all 487 unit tests passed. No Java or behavior changed; gametests were not rerun.

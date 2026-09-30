@@ -30,9 +30,9 @@ they land, because they remain physically stored until then. Automation commits 
 
 The guidebook is a transparent stone-notebook sprite with a continuous dressed-calcite cover, engraved lines,
 distinct pale page block, basalt edge and two-pixel amethyst binding. Its cover grain is subdued to preserve
-the book shape at inventory size. The Tome retains its original bronze-edged artwork exactly at the user's
-request; the even-grid rule applies to the new geode art. Both have full item silhouettes; item pictures are
-not baked into tiny block-texture symbols.
+the book shape at inventory size. The Tome retains the earlier purple Minecraft-style enchanted-book artwork
+exactly at the user's request; the even-grid rule applies to the new geode art. Both have full item silhouettes;
+item pictures are not baked into tiny block-texture symbols.
 
 From the repository root, with Python and Pillow installed and the pinned Minecraft artifact available:
 

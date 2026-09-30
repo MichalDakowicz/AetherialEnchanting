@@ -373,9 +373,10 @@ calcite, smooth basalt and amethyst grain. Shelves and Book Storage are wooden w
 Brazier burns above a netherrack patch; the altar is a broad two-support table with corner posts. Those two,
 the unbinding stone, pedestal, ward and Ritual Storage have cuboid models with matching physical shapes;
 shelves and Book Storage retain cubes. The Tome, essence bottle and stone-notebook guide have standalone
-16px sprites. The user's follow-up restored the Tome's original bronze-edged PNG byte-for-byte and refined
-the guide into a continuous calcite cover, engraved lines, amethyst spine and separate page block; quieting
-the calcite grain fixes its former loose-rock appearance. A focused item preview accompanies the block sheets.
+16px sprites. The user's clarification selected the earlier purple Minecraft-style Tome PNG (`cdfddee`),
+restored byte-for-byte. The guide has a continuous calcite cover, engraved lines, amethyst spine and separate
+page block; quieting the calcite grain fixes its former loose-rock appearance. A focused item preview accompanies
+the block sheets.
 Ritual Storage has a real open cavity and a front facing property; its renderer resolves actual
 items, one adaptive field per occupied category, and prints summed physical stock including reserved flights.
 The game-free layout supports future category counts beyond four; accepted items and physical slots remain

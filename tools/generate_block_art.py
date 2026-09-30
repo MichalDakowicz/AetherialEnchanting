@@ -169,19 +169,17 @@ def guidebook():
     save(image, "guidebook", "item")
 
 
-def original_tome():
-    # Preserve the pre-redesign sprite the user asked to keep, including its original small sigil details.
-    image = Image.new("RGBA", (16, 16))
+def minecraft_style_tome():
+    # The selected version is the earlier purple vanilla-style book, not the bronze-edged original.
+    image = vanilla("enchanted_book", "item").copy()
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = image.getpixel((x, y))
+            if a and r > g * 1.25 and r > b * 1.05:
+                image.putpixel((x, y), (round(r * 0.78), round(r * 0.55), r, a))
     d = ImageDraw.Draw(image)
-    d.polygon([(2, 3), (4, 1), (13, 2), (14, 4), (13, 14), (4, 14), (2, 12)], fill="#241b32")
-    d.line([(3, 3), (4, 2), (12, 3), (13, 4), (12, 13), (4, 13), (3, 12), (3, 3)], fill="#c69b62")
-    d.rectangle((4, 4, 11, 11), fill="#45305e")
-    d.line([(5, 12), (12, 12)], fill="#e9ddc6")
-    d.line([(4, 13), (12, 13)], fill="#a89378")
-    d.line([(6, 2), (6, 12)], fill="#7b537f")
-    d.polygon([(9, 5), (11, 8), (9, 11), (7, 8)], fill="#d6b5ff")
-    d.point((9, 8), fill="#ffffff")
-    d.point((12, 5), fill="#ffdfa1")
+    d.line((8, 5, 10, 7, 8, 9, 6, 7, 8, 5), fill="#ad85d4")
+    d.point((8, 7), fill="#e5caf6")
     save(image, "aetherial_tome", "item")
 
 
@@ -195,7 +193,7 @@ def items():
                 image.putpixel((x, y), (round(light * 0.78), round(light * 0.55), light, a))
     save(image, "essence_bottle", "item")
     guidebook()
-    original_tome()
+    minecraft_style_tome()
 
 
 def texture(reference):
@@ -502,7 +500,7 @@ def item_preview():
     d = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=14)
     d.text((20, 16), "ITEM SPRITES / 16 x 16 / CODE-GENERATED PIXEL ART", font=font, fill="#ddd2e9")
-    for index, (name, title) in enumerate((("guidebook", "STONE NOTEBOOK"), ("aetherial_tome", "ORIGINAL TOME"))):
+    for index, (name, title) in enumerate((("guidebook", "STONE NOTEBOOK"), ("aetherial_tome", "PURPLE TOME"))):
         x = 35 + index * 320
         sprite = texture("aetherial:item/" + name)
         image = sprite.resize((160, 160), Image.Resampling.NEAREST)
