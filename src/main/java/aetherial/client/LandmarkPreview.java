@@ -57,8 +57,9 @@ import aetherial.enchant.PullbackPower;
  * is out of view in the model's hands, so there is no hand offset, and the line starts at the launch point where the
  * model is drawn this frame.
  *
- * <p><b>Dashed a tick at a time.</b> {@link LandmarkDashes#tickHalves} has the reasoning, and the history of the two
- * fixed-length patterns before it.
+ * <p><b>Dashed by view angle</b>, so dashes and gaps are the same size on screen near and far;
+ * {@link LandmarkDashes#byViewAngle} has the reasoning, and the history of the three patterns measured in the world
+ * before it.
  *
  * <p><b>Worked out again every frame, and stored nowhere.</b> The prediction runs in the level's render-state
  * extraction and lives only in that frame's state, which the game wipes before the next one. So the lines and the
@@ -120,6 +121,14 @@ public final class LandmarkPreview {
      * lines render type blends by it, and a colour written without one would be drawn fully transparent.
      */
     private static final int COLOUR = 0xFFFFFFFF;
+
+    /**
+     * Each dash, and each gap, spans this angle at the eye: about 13 and 32 pixels on a 1080-line screen at the
+     * default field of view. Provisional. The gap is the larger because the user's two complaints were both that the
+     * gaps closed up ("bigger gap, a lot bigger gap", then "larger gaps needed").
+     */
+    private static final double DASH_ANGLE = Math.toRadians(1.2);
+    private static final double GAP_ANGLE = Math.toRadians(3.0);
 
     /** {@code BowItem.releaseUsing} fires nothing below this power, which a draw reaches on its third tick. */
     private static final float MINIMUM_BOW_POWER = 0.1F;
@@ -208,15 +217,18 @@ public final class LandmarkPreview {
         double cameraY = camera.y;
         double cameraZ = camera.z;
         for (Trajectory shot : shots) {
-            LandmarkDashes.tickHalves(shot.path(), (fromX, fromY, fromZ, toX, toY, toZ) ->
-                line(pose, buffer, fromX - cameraX, fromY - cameraY, fromZ - cameraZ, toX - cameraX, toY - cameraY,
-                    toZ - cameraZ, width));
+            int colour = COLOUR;
+            // Measured from the camera, where the view is taken, not from the player: in third person the camera
+            // stands back from the player, and it is what the angle on screen is measured at.
+            LandmarkDashes.byViewAngle(shot.path(), cameraX, cameraY, cameraZ, DASH_ANGLE, GAP_ANGLE,
+                (fromX, fromY, fromZ, toX, toY, toZ) -> line(pose, buffer, fromX - cameraX, fromY - cameraY,
+                    fromZ - cameraZ, toX - cameraX, toY - cameraY, toZ - cameraZ, width, colour));
             double impactX = shot.impact().x - cameraX;
             double impactY = shot.impact().y - cameraY;
             double impactZ = shot.impact().z - cameraZ;
             LandmarkDashes.cubeEdges(MARKER_HALF_SIZE, MARKER_DASHES_PER_EDGE, (fromX, fromY, fromZ, toX, toY, toZ) ->
                 line(pose, buffer, fromX + impactX, fromY + impactY, fromZ + impactZ, toX + impactX, toY + impactY,
-                    toZ + impactZ, width));
+                    toZ + impactZ, width, colour));
         }
     }
 
@@ -234,7 +246,7 @@ public final class LandmarkPreview {
      * single position once made camera-relative and narrowed to floats, and the guard is one comparison.
      */
     private static void line(PoseStack.Pose pose, VertexConsumer buffer, double fromX, double fromY, double fromZ,
-                             double toX, double toY, double toZ, float width) {
+                             double toX, double toY, double toZ, float width, int colour) {
         double stepX = toX - fromX;
         double stepY = toY - fromY;
         double stepZ = toZ - fromZ;
@@ -246,9 +258,9 @@ public final class LandmarkPreview {
         float normalY = (float)(stepY / length);
         float normalZ = (float)(stepZ / length);
         buffer.addVertex(pose, (float)fromX, (float)fromY, (float)fromZ)
-            .setColor(COLOUR).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
+            .setColor(colour).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
         buffer.addVertex(pose, (float)toX, (float)toY, (float)toZ)
-            .setColor(COLOUR).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
+            .setColor(colour).setNormal(pose, normalX, normalY, normalZ).setLineWidth(width);
     }
 
     /**

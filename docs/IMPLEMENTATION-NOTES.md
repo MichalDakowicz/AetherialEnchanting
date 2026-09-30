@@ -1205,6 +1205,21 @@ its half fails four `LandmarkDashesTest` cases; easing the offset the wrong way 
 234 gametests pass. Not verified: everything rendered, above all whether the hand offsets line up with the drawn
 bow and crossbow, and how the tick dashes read.
 
+**Dashes by view angle (2026-09-30).** PTP's tick halves failed the same way as the world lengths. The next
+screenshot showed the far, falling end of a shot as a string of specks and the first tick out of the bow as one long
+stroke, and the user asked for larger gaps. Every pattern measured in blocks shrinks on screen with distance and with
+the path's slant away from the eye, and a shot slants away for most of its flight. `LandmarkDashes.byViewAngle` now
+measures dash and gap by the angle they span at the camera: 1.2 degrees on, 3 off, provisional. Each dash's end is
+placed by the law of sines, because a straight segment's angle does not grow in step with its length. Dash n is
+indexed from the line's start, so no rounding builds up and no leftover sliver stalls the walk. A dash crossing a tick
+splits into pieces that meet exactly on the tick's point, and the last one ends exactly on the impact. Segments of no
+length, with an end on the eye, or running through it, have no angle and are passed over. Scaling a world length by
+distance lost: it fixes distance and not slant. `tickHalves` is gone. Tests: seven new `LandmarkDashesTest` cases
+(side-on cuts at `tan` of each angle, a receding segment with equal angles and growing lengths, a dash bending exactly
+on a point, the angle drawn on an off-axis arc equal to the pattern's share of the angle swept with an exact end,
+skipped degenerate segments, empty paths, rejected angles). Falsified 2026-09-30: placing dash ends by a straight
+fraction of the segment fails five of the nine dash cases. 484 unit and 234 gametests pass. Not seen in a client.
+
 ## Suspend (2026-09-29)
 
 Cellar `d67fda06`: a two-level, bow-only, altar-only enchantment with no backlash and no ceiling. The rules

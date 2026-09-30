@@ -194,9 +194,10 @@ A Multishot volley shows each of its arrows, fanned exactly as vanilla fans them
 view about the shooter's own up vector, a bow turns its yaw, and the count and spread are read from the
 enchantments' own effect data. A Pearlshot bow shows its pearl alone, since its arrow is not fired; a
 Pearlshot crossbow shows its arrows and its pearl. The drawing follows ProjectilesTrajectoryPreview,
-which the user pointed at (2026-09-30). The line is dashed a tick at a time: each tick of the flight is
-drawn for its first half and left open for its second, so the dashes are long where the shot is fast
-(about a block and a half at full draw) and tighten as it slows. In first person the line starts at the
+which the user pointed at (2026-09-30), except for the dashes. Dash and gap are measured by the
+angle they span at the camera (provisionally 1.2 degrees on and 3 off), so they look the same size on
+screen near and far; every pattern measured in blocks, PTP's half-a-tick included, closed up into
+specks where the shot falls away into the distance. In first person the line starts at the
 drawn bow or crossbow rather than under the eye, and eases into the true path by the impact; the
 sideways start also lets the arc's fall show on screen, which a line from the eye cannot, because it
 lies in a plane through the eye. In third person the line starts at the real launch point. The hand
