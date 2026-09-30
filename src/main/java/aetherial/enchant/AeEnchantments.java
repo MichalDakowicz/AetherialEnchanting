@@ -175,6 +175,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
 
     public static final ResourceKey<Enchantment> FRAGILITY = key("curse_of_fragility");
+    public static final ResourceKey<Enchantment> SLIPPERY_HANDS = key("curse_of_slippery_hands");
     public static final TagKey<Enchantment> FRAGILITY_EXCLUSIVE =
         TagKey.create(Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/fragility"));
 
@@ -257,6 +258,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(SLIPPERY_HANDS, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(50), 8, EquipmentSlotGroup.HAND))
+            .build(SLIPPERY_HANDS.identifier()));
 
         context.register(FRAGILITY, Enchantment.enchantment(Enchantment.definition(
                 items.getOrThrow(ItemTags.DURABILITY_ENCHANTABLE), 1, SINGLE_LEVEL,

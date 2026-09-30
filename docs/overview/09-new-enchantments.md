@@ -16,6 +16,10 @@ with Mending and Dusk. Renaming, single-input grindstone disenchantment, and int
 Forced Mending does not consume experience trying to repair it. Bound Phantom Mantle wings cannot be repaired
 either. Removing the curse restores repair.
 
+**Curse of Slippery Hands** (Cellar `874af33b`) fits durability items. After damage reduces the player's
+health, each cursed hand independently has a 10% chance to drop its entire stack with normal pickup delay.
+Absorbed, blocked, cancelled or rejected damage gives no roll; armor and inventory items cannot slip.
+
 **Where each one comes from is declared per enchantment**, exactly as its over-cap ceiling is (section 7).
 There is no single rule: some aetherial enchantments can be rolled by the vanilla enchanting table at high
 power, others exist only through the altar, and which is which is a data field rather than a global policy.
