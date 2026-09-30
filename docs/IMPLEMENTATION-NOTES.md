@@ -1610,3 +1610,17 @@ activation, removed Airborn gate, removed press/collision/cancellation rules, an
 stationary effective gravity. Each control produced exactly the expected failed tests.
 Live-client checks remain: remapped jump, inventory/offhand rockets, high-latency multiplayer
 takeoff, wing visuals, and all three flight enchantments together.
+
+## Rocketeer during Airborn hover (2026-09-30)
+
+The client report exposed a missing mode: hover stops fall-flying and brakes vertical velocity,
+while a vanilla attached firework provides thrust only to a fall-flying holder. The approved
+correction is a two-block vertical lift followed by the same hover, not a transition to gliding.
+Fresh jump now spends one inventory rocket and predicts a bounded lift target on both sides.
+Hover movement uses 0.25 blocks/tick upward until that target; ordinary collision stops it at
+a ceiling. The target and expiry sync only to the owner, with null mock connections excluded.
+Vanilla tryToStartFallFlying is suppressed during hover so the client's jump cannot interrupt it.
+The original hover expiry is retained, so rockets do not refill its timer. Rocket components and
+vanilla entity effects remain intact. Repeated fresh presses can lift again; held jump cannot.
+All 336 gametests passed. Both new cases were falsified by disabling hover activation; separate
+controls caught missing ceiling cleanup and vanilla glide-start suppression. Client retest remains.

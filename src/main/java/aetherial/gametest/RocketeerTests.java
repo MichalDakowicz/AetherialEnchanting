@@ -1,6 +1,7 @@
 package aetherial.gametest;
 
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeAirborn;
 import aetherial.enchant.AePhantomMantle;
 import aetherial.enchant.AeRocketeer;
 import aetherial.registry.AeAttachments;
@@ -33,6 +34,8 @@ public final class RocketeerTests {
         AeGameTest.register(event, "rocketeer_takeoff_respects_ceiling_collision", RocketeerTests::ceiling);
         AeGameTest.register(event, "rocketeer_cancels_takeoff_when_wings_are_removed", RocketeerTests::removed);
         AeGameTest.register(event, "rocketeer_slow_falling_does_not_shorten_takeoff", RocketeerTests::slowFalling);
+        AeGameTest.register(event, "rocketeer_hover_rocket_lifts_two_blocks_and_resumes_hover", RocketeerTests::hoverLift);
+        AeGameTest.register(event, "rocketeer_hover_lift_respects_ceiling_collision", RocketeerTests::hoverCeiling);
     }
 
     private static Player wearer(GameTestHelper helper, boolean mantle, boolean airborn) {
@@ -178,6 +181,56 @@ public final class RocketeerTests {
         }
         check(helper, Math.abs(peak - initial - 2) < 0.00001 && player.isFallFlying(),
             "Stationary Slow Falling gravity shortened the ascent: " + (peak - initial));
+        helper.succeed();
+    }
+
+    private static Player hoverer(GameTestHelper helper) {
+        Player player = wearer(helper, true, true);
+        player.getItemBySlot(EquipmentSlot.CHEST).enchant(helper.getLevel().registryAccess()
+            .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(AeEnchantments.AIRBORN), 4);
+        player.setOnGround(false);
+        player.setShiftKeyDown(true);
+        player.travel(Vec3.ZERO);
+        check(helper, AeAirborn.hovering(player), "The rocket case never entered hover");
+        return player;
+    }
+
+    private static void hoverLift(GameTestHelper helper) {
+        Player player = hoverer(helper);
+        ItemStack source = ammo(player, 20);
+        double initial = player.getY();
+        long until = player.getData(AeAttachments.AIRBORN).until();
+        check(helper, !player.tryToStartFallFlying() && !player.isFallFlying(), "Jump escaped hover into glide");
+        check(helper, AeRocketeer.onInput(player, false, true) && source.getCount() == 3,
+            "Hover rocket did not spend one firework");
+        check(helper, !AeRocketeer.onInput(player, true, true), "Held jump spent another hover rocket");
+        for (int i = 0; i < 12; i++) player.travel(Vec3.ZERO);
+        check(helper, Math.abs(player.getY() - initial - 2) < 0.00001 && AeAirborn.hovering(player)
+            && !player.isFallFlying() && Math.abs(player.getDeltaMovement().y) < 0.00001
+            && player.getData(AeAttachments.AIRBORN).until() == until && source.getCount() == 3,
+            "Rocket failed to rise two blocks and resume the same hover: " + (player.getY() - initial));
+        double second = player.getY();
+        check(helper, AeRocketeer.onInput(player, false, true), "Second fresh hover rocket refused");
+        for (int i = 0; i < 12; i++) player.travel(Vec3.ZERO);
+        check(helper, Math.abs(player.getY() - second - 2) < 0.00001 && source.getCount() == 2,
+            "Second hover rocket did not lift another two blocks");
+        helper.succeed();
+    }
+
+    private static void hoverCeiling(GameTestHelper helper) {
+        Player player = hoverer(helper);
+        ammo(player, 20);
+        BlockPos roof = player.blockPosition().above(2);
+        helper.getLevel().setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+        try {
+            check(helper, AeRocketeer.onInput(player, false, true), "Hover lift did not arm");
+            for (int i = 0; i < 12; i++) player.travel(Vec3.ZERO);
+            check(helper, player.getBoundingBox().maxY <= roof.getY() + 0.00001 && AeAirborn.hovering(player)
+                && player.getExistingDataOrNull(AeAttachments.ROCKETEER_HOVER_LIFT) == null,
+                "Hover lift crossed a ceiling or kept pushing against it");
+        } finally {
+            helper.getLevel().removeBlock(roof, false);
+        }
         helper.succeed();
     }
 

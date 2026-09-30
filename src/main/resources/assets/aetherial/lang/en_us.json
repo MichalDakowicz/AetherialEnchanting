@@ -1,6 +1,6 @@
 {
   "enchantment.aetherial.rocketeer": "Rocketeer",
-  "enchantment.aetherial.rocketeer.desc": "Press jump while gliding to use one firework from any player inventory slot. With Airborn on the same usable elytra or Phantom Mantle chestplate, a fresh ground jump launches you two blocks, then starts gliding and uses the rocket with its normal duration and explosion effects. Holding jump does not keep spending rockets. Creative mode uses normal infinite-material rules. No backlash.",
+  "enchantment.aetherial.rocketeer.desc": "Press jump while gliding to use one firework from any player inventory slot. With Airborn on the same usable elytra or Phantom Mantle chestplate, a fresh ground jump launches you two blocks, then starts gliding. During hover, jump spends one rocket to rise two blocks and resume the same hover without refilling its timer. Ceilings stop the lift. Holding jump does not keep spending rockets. Creative mode uses normal infinite-material rules. No backlash.",
   "enchantment.aetherial.windbreaker": "Windbreaker",
   "enchantment.aetherial.windbreaker.desc": "While gliding with usable elytra or Phantom Mantle wings, levels I / II / III raise glide and firework flight speeds by 20% / 40% / 60%. Steering and drag remain vanilla. Exhausted or unbound wings gain nothing. No backlash.",
   "enchantment.aetherial.airborn": "Airborn",

@@ -1487,3 +1487,12 @@ two-block ascent through normal `Player.travel(Vec3)` collision handling.
 attaches to its wearer. `getItem()` exposes that copy. Reserving it until the apex preserves full
 flight duration and vanilla explosion behavior. `ItemStack.consume(int, LivingEntity)` honors
 infinite materials; inventory `getContainerSize()`/`getItem(int)` includes the offhand slot.
+
+## Rocket jumps during hover
+
+`LocalPlayer.aiStep()` invokes `Player.tryToStartFallFlying()` on a fresh airborne jump before
+sending changed input. Suppressing that common method while hovering leaves the jump available
+to the existing server input handler and lets the client predict vertical lift instead.
+`FireworkRocketEntity.tick()` supplies thrust only while its holder is fall-flying, so an attached
+rocket alone cannot lift a hovering player. A bounded vertical velocity through Player.travel
+retains collision handling; public `Entity.verticalCollision` identifies a ceiling-stopped pulse.

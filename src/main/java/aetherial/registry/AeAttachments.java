@@ -43,6 +43,15 @@ public final class AeAttachments {
         ATTACHMENTS.register("rocketeer_takeoff", () -> AttachmentType.builder(() ->
             new AeRocketeer.Takeoff(0, 0, 0, ItemStack.EMPTY)).build());
 
+    /** Owner prediction follows one bounded lift target; mock players do not have a packet connection. */
+    public static final Supplier<AttachmentType<AeRocketeer.HoverLift>> ROCKETEER_HOVER_LIFT =
+        ATTACHMENTS.register("rocketeer_hover_lift", () -> AttachmentType.builder(() ->
+            new AeRocketeer.HoverLift(0, 0))
+            .sync((holder, to) -> holder == to && to.connection != null, StreamCodec.composite(
+                ByteBufCodecs.DOUBLE, AeRocketeer.HoverLift::targetY,
+                ByteBufCodecs.VAR_LONG, AeRocketeer.HoverLift::expiresAt, AeRocketeer.HoverLift::new))
+            .build());
+
     // Transient, owner-only authority for predicted movement. A mock player's null connection must never
     // receive a packet; production players receive transitions, including failed backlash activations.
     public static final Supplier<AttachmentType<AirbornRules.State>> AIRBORN = ATTACHMENTS.register(

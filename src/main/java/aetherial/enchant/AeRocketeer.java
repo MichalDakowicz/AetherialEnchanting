@@ -14,6 +14,9 @@ import net.minecraft.world.phys.Vec3;
 /** Rocket consumption stays on the server; takeoff motion uses the same collision physics on both sides. */
 public final class AeRocketeer {
     public record Takeoff(double originY, long startedAt, long expiresAt, ItemStack rocket) {}
+    public record HoverLift(double targetY, long expiresAt) {}
+
+    private static final double HOVER_LIFT_SPEED = 0.25;
 
     private AeRocketeer() {}
 
@@ -41,10 +44,28 @@ public final class AeRocketeer {
             && !ammunition(player).isEmpty();
     }
 
+    public static boolean canHoverLift(Player player) {
+        return eligible(player) && usableWings(player) && AeAirborn.hovering(player) && !ammunition(player).isEmpty();
+    }
+
+    /** Prediction never spends inventory. The ordinary changed-input packet authorizes the same lift server-side. */
+    public static void predictHoverLift(Player player) {
+        if (player.level().isClientSide() && player instanceof RocketeerJumpInput input
+                && input.aetherial$freshRocketeerJump() && canHoverLift(player)) {
+            prepareHoverLift(player);
+        }
+    }
+
+    private static void prepareHoverLift(Player player) {
+        player.setData(AeAttachments.ROCKETEER_HOVER_LIFT,
+            new HoverLift(player.getY() + RocketeerLaunch.HEIGHT, player.level().getGameTime() + 20));
+    }
+
     public static boolean use(Player player) {
         if (!(player.level() instanceof ServerLevel world) || !eligible(player) || !usableWings(player)) return false;
         boolean takeoff = player.onGround() && AeAirborn.level(player) > 0;
-        if (!takeoff && !player.isFallFlying()) return false;
+        boolean hoverLift = AeAirborn.hovering(player);
+        if (!takeoff && !hoverLift && !player.isFallFlying()) return false;
         ItemStack source = ammunition(player);
         if (source.isEmpty()) return false;
         ItemStack rocket = source.copyWithCount(1);
@@ -56,6 +77,7 @@ public final class AeRocketeer {
         } else if (!world.addFreshEntity(new FireworkRocketEntity(world, rocket, player))) {
             return false;
         }
+        if (hoverLift) prepareHoverLift(player);
         source.consume(1, player);
         player.getInventory().setChanged();
         return true;
@@ -102,6 +124,33 @@ public final class AeRocketeer {
             if (player.level() instanceof ServerLevel world && !takeoff.rocket().isEmpty()) {
                 world.addFreshEntity(new FireworkRocketEntity(world, takeoff.rocket(), player));
             }
+        }
+    }
+
+    /** Hover's ordinary braking would erase rocket lift. Use a bounded ascent while its timed pulse is active. */
+    public static double hoverVertical(Player player, double ordinary) {
+        HoverLift lift = player.getExistingDataOrNull(AeAttachments.ROCKETEER_HOVER_LIFT);
+        if (lift == null) return ordinary;
+        double remaining = lift.targetY() - player.getY();
+        if (remaining <= 0.00001 || player.level().getGameTime() >= lift.expiresAt()) {
+            player.removeData(AeAttachments.ROCKETEER_HOVER_LIFT);
+            return 0;
+        }
+        return Math.min(HOVER_LIFT_SPEED, remaining);
+    }
+
+    public static void afterTravel(Player player) {
+        HoverLift lift = player.getExistingDataOrNull(AeAttachments.ROCKETEER_HOVER_LIFT);
+        if (lift == null) return;
+        if (!AeAirborn.hovering(player) || !usableWings(player)
+                || player.level().getGameTime() >= lift.expiresAt()) {
+            player.removeData(AeAttachments.ROCKETEER_HOVER_LIFT);
+        } else if (player.getY() >= lift.targetY() - 0.00001 || player.verticalCollision) {
+            // Movement, not a position edit, decides the ascent. Reaching the target or hitting a ceiling
+            // ends the pulse and clears upward momentum so normal hover resumes without an extra drift.
+            player.removeData(AeAttachments.ROCKETEER_HOVER_LIFT);
+            Vec3 motion = player.getDeltaMovement();
+            player.setDeltaMovement(motion.x, 0, motion.z);
         }
     }
 

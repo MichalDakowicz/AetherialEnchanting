@@ -40,7 +40,8 @@ public final class AeAirborn {
         if (next.hovering(now)) {
             player.stopFallFlying();
             Vec3 motion = player.getDeltaMovement();
-            player.setDeltaMovement(motion.x * 0.75, AirbornRules.brake(motion.y), motion.z * 0.75);
+            double vertical = AeRocketeer.hoverVertical(player, AirbornRules.brake(motion.y));
+            player.setDeltaMovement(motion.x * 0.75, vertical, motion.z * 0.75);
         }
     }
 

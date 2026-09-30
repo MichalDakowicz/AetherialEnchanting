@@ -12,6 +12,9 @@ the reserved rocket at the apex, preserving its full normal duration and explosi
 or changing another input key cannot spend another rocket. Missing fireworks, unbound/exhausted wings,
 fluids, mounts, climbables, levitation or creative flight refuse the use. Ordinary jumps remain when
 takeoff is unavailable; creative material consumption follows vanilla. Burden still lowers launch height.
+While Airborn hover is active, a fresh jump press instead spends one rocket on a collision-aware two-block
+vertical lift, then resumes the same hover. It does not start gliding, refill the hover timer, or spend
+additional rockets while jump stays held. A ceiling stops the lift and resumes hover at the reachable height.
 
 **Windbreaker** (Cellar `cd927f4f`) is altar-only, levels I–III with no over-cap ceiling or backlash.
 While wearing usable elytra or a usable Phantom Mantle chestplate, glide and firework flight speeds
