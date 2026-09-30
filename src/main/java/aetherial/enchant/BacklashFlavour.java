@@ -160,6 +160,9 @@ public enum BacklashFlavour {
         // kept, and it is the reason section 9 says the backlash is what earns these two their place.
         Map.entry("aetherial:vein_mining", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
         Map.entry("aetherial:auto_smelt", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
+        // Timber's level V, the only level past its cap. The same slip again: the log stays, the swing is lost,
+        // and so no tree falls -- which is what "the fell is consumed" comes to once a backlash fizzles the break.
+        Map.entry("aetherial:timber", new Effect(CONSUME_DROP, Set.of(BacklashAction.BLOCK_BREAK))),
         // The only row on ON_DEATH, and the only utility power whose backlash is a thing done rather than a
         // thing withheld. See the flavour: the item comes back, and it comes back spent.
         Map.entry("aetherial:soulbound", new Effect(RETURNED_SPENT, Set.of(BacklashAction.ON_DEATH))),

@@ -155,6 +155,7 @@ public final class AeGameTests {
         FurrowTests.register(event);
         ReplanterTests.register(event);
         HarvesterTests.register(event);
+        TimberTests.register(event);
         PearlshotTests.register(event);
         RicochetTests.register(event);
         LandmarkTests.register(event);

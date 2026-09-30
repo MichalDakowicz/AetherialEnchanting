@@ -1390,7 +1390,7 @@ removed, inventory fallback, no seed, unripe, sneaking, no enchantment, an axe, 
 face, nether wart. Falsified by dropping the maturity check and the drops-first branch: five of them failed
 (drops-first, spent drop, unripe, cocoa, nether wart — the last two because their seed came only from the drops).
 
-Not built: the tree half, waiting on Timber `26f83fce`. Not tested, needing a live client or a real swing: a
+The tree half was added with Timber below. Not tested, needing a live client or a real swing: a
 real `playerDestroy` through a real player, since a gametest mock player cannot drive one (see
 `UtilityPowerTests`), so the block-already-removed order rests on the vanilla source rather than on a test.
 
@@ -1439,3 +1439,52 @@ click: both arrive as the same start-of-break packet. The rejected alternatives 
 refused, another player is not, and the planter is allowed again after the window; and a grown crop is never
 shielded. Falsified by turning the cancel off, which failed the first. Not tested, needing a live client: how the
 flicker of a refused break looks while the button is held.
+
+## Timber and Replanter's axe half (2026-09-30)
+
+Cellar `26f83fce` and `121ae857`. Completed the unfinished Timber draft on `feat/timber`, based on
+`feat/hoe-enchantments` at `68e050b`. Scope: Timber's chance and tree walks, break and decay handlers,
+Replanter's sapling hook, the shared extra-block break, enchantment data and lookup text, specs and tests.
+Intended commit: `feat: add Timber tree felling and axe replanting`. User decisions: 20/40/60/80% at I–IV,
+100% at over-cap V, one normal durability use per broken log, three natural leaves touching the logs, and
+V's backlash is the ordinary mining slip. Earlier decisions also require fast leaf decay and no Silk Touch
+on leaves; Replanter finds the species through leaf drops, with mangrove using its propagule.
+
+`TimberChance` holds the odds and cap. `TimberTree` walks connected same-kind logs through 26 neighbours,
+requires three distinct face-touching natural leaves, and refuses the draft's 256-log bound whole instead
+of trimming a large cluster. That bound is provisional, not another user-selected tuning value. The origin
+must itself be a log. This is a heuristic: a small build touching enough natural foliage can still qualify.
+`AeTimber` listens after backlash, so a cancelled slip cuts nothing. Sneaking skips felling. Extra logs use
+`AeUtilityHandler.breakExtra`, now shared package-locally, with loaded-chunk and player/game-mode checks,
+creative's no-wear/no-drops branch, and vanilla's post-removal `destroy` callback.
+
+The draft exhausted a nearly broken axe inside the event, before vanilla reread its main hand for the
+original cut. That would give one final log without axe wear or the axe's drop enchantments. Timber now
+reserves the last durability point for vanilla's cut. Unbreaking still governs normal wear, and unbreakable
+axes and creative cuts need no reserve. The tree's natural canopy is visited every three ticks for at most
+30 passes, 64 leaves per pass and 1500 collected leaves. Scheduled vanilla distance updates decide support;
+only leaves already decaying receive an early random tick, so neighbouring trees and persistent decorations
+survive and Silk Touch never supplies leaf blocks.
+
+Timber with Replanter queues one sapling at the lowest log for the next tick. `AeTreeSapling` samples the
+actual leaf loot with a lowest-value random source and the actual leaf position, then finds a tagged sapling;
+it tries other touching leaves if one supplies none. This covers ordinary sapling chance branches, not every
+possible conditional custom loot table. Mangrove is explicit. `AeReplanter.plantSapling` spends a matching
+main-inventory or offhand item only for an empty base with suitable soil, and shares the planter's brief
+shield. Replanter's support tag now includes axes. One planted sapling does not complete a two-by-two group.
+
+Fourteen unit tests cover odds, roll boundaries, the natural-leaf threshold, connectivity, the log bound,
+ordering, empty origins and foliage reach. Twenty-three Timber gametests cover wear and drops including the
+original cut, nearly broken axes, misses, certainty, the three-leaf threshold, creative, tool gating, houses,
+placed leaves, other log kinds, sneak/no enchantment, V's slip and integrity drain, IV's safety, fast decay
+with Silk Touch, neighbouring support, replanting costs and shield, offhand/soil/base rules, and all nine
+vanilla leaf/sapling mappings including pale oak and mangrove. Three initial failures were test setup:
+equipping the axe overwrote saplings placed in selected slot zero; saplings now occupy separate slots and
+the shield test requires its sapling to exist first.
+
+Validation: `runData runServerData build runGameTestServer` passed, 533 unit tests and 302 required
+gametests. Falsification disabled the leaf threshold, durability reserve and sapling shield together;
+six corresponding gametests failed. Restoring those rules returned the full suite to green.
+Not tested in a live client: actual swing feel, fast-decay visuals and the sapling shield's prediction
+flicker. The gametests drive the break event and reproduce vanilla's post-event original cut, not a real
+client swing. Extra cuts do not post separate break events, retaining Vein Mining's claim-mod limitation.

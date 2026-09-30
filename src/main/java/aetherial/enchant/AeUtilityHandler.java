@@ -19,6 +19,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
@@ -140,11 +141,24 @@ public final class AeUtilityHandler {
      * <p>{@code destroyedWith} is a copy taken before {@code mineBlock}, matching vanilla: the drops are
      * decided by the tool as it was when it struck, not by what is left of it afterwards.
      */
-    private static void breakExtra(ServerLevel level, Player player, BlockPos pos, ItemStack tool) {
+    static void breakExtra(ServerLevel level, Player player, BlockPos pos, ItemStack tool) {
+        GameType mode = player.gameMode();
+        if (!level.isLoaded(pos) || !player.mayInteract(level, pos) || mode == null
+                || player.blockActionRestricted(level, pos, mode)) {
+            return;
+        }
         BlockState state = level.getBlockState(pos);
         BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
 
         BlockState adjusted = state.getBlock().playerWillDestroy(level, pos, state, player);
+        // Creative's original cut bypasses both wear and drops. Extras must take that same branch, rather
+        // than turning a creative fell into a source of survival loot.
+        if (player.preventsBlockDrops()) {
+            if (adjusted.onDestroyedByPlayer(level, pos, player, tool.copy(), false, level.getFluidState(pos))) {
+                adjusted.getBlock().destroy(level, pos, adjusted);
+            }
+            return;
+        }
         boolean canHarvest = adjusted.canHarvestBlock(level, pos, player);
 
         ItemStack destroyedWith = tool.copy();
@@ -152,8 +166,13 @@ public final class AeUtilityHandler {
 
         boolean removed = adjusted.onDestroyedByPlayer(
             level, pos, player, destroyedWith, canHarvest, level.getFluidState(pos));
-        if (removed && canHarvest) {
-            adjusted.getBlock().playerDestroy(level, player, pos, adjusted, blockEntity, destroyedWith);
+        if (removed) {
+            // Vanilla calls destroy after removal even when the tool cannot harvest drops; skipping it used
+            // to omit the block's removal callback for every vein and, now, for Timber's extra logs.
+            adjusted.getBlock().destroy(level, pos, adjusted);
+            if (canHarvest) {
+                adjusted.getBlock().playerDestroy(level, player, pos, adjusted, blockEntity, destroyedWith);
+            }
         }
     }
 

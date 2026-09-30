@@ -162,8 +162,14 @@ public final class AeEnchantments {
     /** Tills a square around the block a hoe is used on, at one point of wear per block tilled. */
     public static final ResourceKey<Enchantment> FURROW = key("furrow");
 
-    /** Plants a grown crop again where the hoe broke it, paying one seed from its drops or the inventory. */
+    /** Replants a grown crop with a hoe or a Timber-felled tree with an axe, paying one seed or sapling. */
     public static final ResourceKey<Enchantment> REPLANTER = key("replanter");
+
+    /**
+     * Breaking a log has a chance to fell the whole tree, one point of wear per log. Levels I-IV are the base
+     * range; V is the aetherial level and the only certain one, so it is the only one that can backlash.
+     */
+    public static final ResourceKey<Enchantment> TIMBER = key("timber");
 
     /** Right-click with the hoe harvests every ripe crop in a square, at no cost to the hoe's durability. */
     public static final ResourceKey<Enchantment> HARVESTER = key("harvester");
@@ -538,6 +544,13 @@ public final class AeEnchantments {
                 WEIGHT, SINGLE_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(REPLANTER.identifier()));
+
+        context.register(TIMBER, Enchantment.enchantment(
+            Enchantment.definition(
+                items.getOrThrow(ItemTags.AXES),
+                WEIGHT, TimberChance.BASE_MAX_LEVEL,
+                Enchantment.dynamicCost(20, 20), Enchantment.dynamicCost(70, 20),
+                4, EquipmentSlotGroup.MAINHAND)).build(TIMBER.identifier()));
 
         context.register(HARVESTER, Enchantment.enchantment(
             Enchantment.definition(

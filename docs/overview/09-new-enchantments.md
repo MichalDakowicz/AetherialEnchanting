@@ -283,7 +283,23 @@ Harvester is altar-only and has no backlash or over-cap ceiling. It does not fir
 mods cancel and the backlash machinery rolls on, so a protection mod that only listens there does not see the
 extra crops; spawn protection, the world border and adventure-mode rules are still respected per column.
 
-**Replanter** is a single-level hoe enchantment (Cellar `39e23b12`, settled 2026-09-30). Breaking a **fully
+**Timber** is an axe enchantment (Cellar `26f83fce`, settled 2026-09-30). Breaking one log has a
+**20% / 40% / 60% / 80%** chance to fell its tree at levels **I–IV**; **V is over-cap and has a 100% fell
+chance**, subject to its backlash. Logs of the struck kind connect through faces, edges and corners; at least
+**three distinct natural leaves must touch a log face**. Player-placed persistent leaves do not count. The draft's
+additional safety bound refuses clusters of 256 logs or more whole; 255 is the largest accepted cluster.
+This is a heuristic, not saved log provenance: a small log build touching enough natural foliage can qualify.
+
+Every broken log costs **one normal durability use**, with Unbreaking and unbreakable tools working normally.
+Extra cuts stop with one durability point reserved for vanilla's original cut, so a failing axe cannot finish
+that cut for free. Leaves lose their support and decay quickly through vanilla's own no-tool random tick;
+**Silk Touch on the axe never carries to leaves**, and foliage still supported by another tree stays standing.
+**Sneaking cuts one log.** Timber is altar-only. Only V can backlash: the original log and tree survive,
+integrity is spent, and the ordinary mining slip applies, including hidden mining fatigue and the non-breaking
+durability chip. The extra cuts respect loaded chunks, spawn protection, world borders and game-mode
+restrictions; like Vein Mining, they do not post separate break events for claim-mod protection.
+
+**Replanter** is a single-level hoe and axe enchantment (Cellar `39e23b12`, settled 2026-09-30). Breaking a **fully
 grown** crop with the hoe plants it again at its youngest age, on the spot it grew. The seed is paid for: one
 is taken from the crop's own drops, and only if those hold none, one from the player's inventory; with neither,
 nothing is planted. An unripe crop is never replanted, so a field can still be cleared with the hoe that farms it,
@@ -294,11 +310,12 @@ property and its seed as the item that places it, so it needs no table: wheat, c
 nether wart, cocoa (which returns on the same log face) and sweet berries ship in `aetherial:farm_crops`, and
 a datapack adds another mod's crop there. Replanter is altar-only, with no backlash or over-cap ceiling.
 
-**Replanter's tree half is not built.** The user tied it to Timber (Cellar `26f83fce`, itself not built):
-felling a tree with an axe carrying both would plant a sapling at the base. The sapling is to be found by what the
-tree's leaves drop, with mangrove the exception, since its propagule grows on the leaves instead of dropping
-from them. Until then Replanter supports hoes only; adding axes is one line in
-`aetherial:enchantable/replanter`.
+**Replanter's tree half is built** (Cellar `121ae857`). Felling a tree with an axe carrying Timber and Replanter
+plants **one sapling at its lowest log**, one tick after the cut. The species comes from the tree's leaf loot,
+with mangrove using its propagule. One matching sapling is spent from the main inventory or offhand; with none,
+nothing is planted. Leaf decay drops occur later and are not collected to pay for planting. Unsuitable soil or
+an occupied base consumes nothing. The sapling shares the planter's one-second break shield. Replanter alone on
+an axe does nothing, and its supported-item tag now includes `#minecraft:axes` as well as hoes.
 
 **The stabiliser, and it is built: `aetherial:grounding`, shown as Grounding.** It competes for the same item
 slots as everything else, creating the mod's central build tension: spend a slot on power, or on not being
