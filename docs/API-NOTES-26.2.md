@@ -1466,3 +1466,24 @@ while its private nullable `attachedToEntity` is fall-flying. Scaling both thrus
 same `s` makes the rocket and glide maps agree; unattached fireworks retain their original constants.
 `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` is public static and checks usable glider gear;
 Phantom Mantle?s existing override checks its separate wing pool.
+
+## Rocketeer input, inventory fireworks and takeoff
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources.
+`LocalPlayer.aiStep()` updates `ClientInput.keyPresses` with `input.tick()`, then invokes
+`ClientHooks.onMovementInputUpdate(Player, ClientInput)`. Reading the jump edge after that hook
+respects remaps and mod input changes. `LocalPlayer.tick()` sends changed
+`ServerboundPlayerInputPacket(Input)` before position packets.
+`ServerGamePacketListenerImpl.handlePlayerInput(ServerboundPlayerInputPacket)` checks its thread,
+then calls `ServerPlayer.setLastClientInput(Input)`. Injecting before that call retains the previous
+jump bit; `getLastClientInput().jump()` exposes it. Public `hasClientLoaded()` gates active play.
+`LivingEntity.jumpFromGround()` is public, with normal motion, `needsSync = true` and
+`CommonHooks.onLivingJump(this)`; `ServerPlayer` adds jump statistics and exhaustion afterwards.
+Protected `getAirDrag()` and public final `getGravity()` provide ascent physics. Effective gravity
+uses Slow Falling's 0.01 while stationary, so it must not set a takeoff impulse meant for normal ascent.
+`Player.startFallFlying()` sets the shared gliding flag; beginning at the apex preserves a fixed
+two-block ascent through normal `Player.travel(Vec3)` collision handling.
+`FireworkRocketEntity(Level, ItemStack, LivingEntity)` copies the source rocket's components and
+attaches to its wearer. `getItem()` exposes that copy. Reserving it until the apex preserves full
+flight duration and vanilla explosion behavior. `ItemStack.consume(int, LivingEntity)` honors
+infinite materials; inventory `getContainerSize()`/`getItem(int)` includes the offhand slot.

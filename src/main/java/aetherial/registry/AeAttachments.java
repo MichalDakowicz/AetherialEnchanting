@@ -20,6 +20,8 @@ import aetherial.AetherialEnchanting;
 import aetherial.essence.Essence;
 import aetherial.enchant.AimAssistLock;
 import aetherial.enchant.AirbornRules;
+import aetherial.enchant.AeRocketeer;
+import net.minecraft.world.item.ItemStack;
 import aetherial.enchant.DuskCycle;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
@@ -35,6 +37,11 @@ import aetherial.enchant.SuspendRules;
 public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
+
+    /** Both sides predict takeoff; only the server retains the reserved physical rocket. Never saved or synced. */
+    public static final Supplier<AttachmentType<AeRocketeer.Takeoff>> ROCKETEER_TAKEOFF =
+        ATTACHMENTS.register("rocketeer_takeoff", () -> AttachmentType.builder(() ->
+            new AeRocketeer.Takeoff(0, 0, 0, ItemStack.EMPTY)).build());
 
     // Transient, owner-only authority for predicted movement. A mock player's null connection must never
     // receive a packet; production players receive transitions, including failed backlash activations.

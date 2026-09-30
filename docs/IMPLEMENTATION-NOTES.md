@@ -1590,3 +1590,23 @@ the multiplier, and the exhaustion/unbound-gear case by removing the eligibility
 Mock players? yaw must be fixed for paired flight comparisons; the helper randomizes their starting yaw.
 After datagen, build/gametests need a separate Gradle invocation to refresh copied resources.
 Live-client checks remain: flight feel, normal rockets and Mantle/elytra transitions.
+
+## Rocketeer (2026-09-30)
+
+Cellar `fd85265b`: single-level, altar-only inventory rockets for usable elytra/Phantom Mantle.
+A fresh jump press while gliding consumes one inventory rocket and creates its vanilla attached
+entity. Holding jump, releasing it, or changing another key cannot pay again. Vanilla creative
+infinite-material rules apply. The original rocket's duration and explosion components survive.
+With Airborn on the same chest item, a fresh ground jump reserves one rocket and predicts a
+two-block ascent. The impulse inverts discrete gravity/drag physics; collision still controls
+movement. At the apex, takeoff starts gliding and fires the reserved rocket at full duration.
+Wing removal/exhaustion, Airborn removal, hover, landing, fluids, mounts, climbables, levitation
+or timeout cancels the pending handoff. Cancellation does not refund the already launched rocket.
+Burden lowers the launch; Slow Falling does not shorten the ascent.
+No bespoke input packet: the server consumes the fresh jump edge before vanilla replaces its
+last input; a client-only mixin reads the same edge after the NeoForge input update for prediction.
+Build, both datagen runs and all 334 gametests passed. Seven new cases were falsified with disabled
+activation, removed Airborn gate, removed press/collision/cancellation rules, and restored incorrect
+stationary effective gravity. Each control produced exactly the expected failed tests.
+Live-client checks remain: remapped jump, inventory/offhand rockets, high-latency multiplayer
+takeoff, wing visuals, and all three flight enchantments together.

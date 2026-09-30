@@ -4,6 +4,15 @@
 
 ### Flight enchantments (settled 2026-09-30)
 
+**Rocketeer** (Cellar `fd85265b`) is single-level, altar-only, without backlash or an over-cap ceiling.
+A fresh jump press while gliding uses one firework from any player inventory slot, including offhand.
+It requires usable elytra or usable Phantom Mantle wings. With Airborn on that same chest item, a fresh
+ground jump launches two blocks through normal movement/collision physics, then starts gliding and fires
+the reserved rocket at the apex, preserving its full normal duration and explosion effects. Holding jump
+or changing another input key cannot spend another rocket. Missing fireworks, unbound/exhausted wings,
+fluids, mounts, climbables, levitation or creative flight refuse the use. Ordinary jumps remain when
+takeoff is unavailable; creative material consumption follows vanilla. Burden still lowers launch height.
+
 **Windbreaker** (Cellar `cd927f4f`) is altar-only, levels I–III with no over-cap ceiling or backlash.
 While wearing usable elytra or a usable Phantom Mantle chestplate, glide and firework flight speeds
 increase by 20% / 40% / 60%. Vanilla steering and drag remain; both glide physics and attached rocket
