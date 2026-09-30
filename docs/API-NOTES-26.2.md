@@ -1276,3 +1276,26 @@ null` before any connection, so `setData` is safe even on a mock `ServerPlayer`.
 drops it again. `CommonHooks.canContinueUsing(from, to)` is false when either stack is empty, so emptying the used
 hand ends the use on the next `updatingUsingItem`. `CrossbowItem.getUseDuration` is 72000 at 26.2; its charge
 length is `getChargeDuration`.
+
+## Grindstone payout hook
+
+Verified against `neoforge-26.2.0.63-sources.jar` (`GrindstoneEvent`, `CommonHooks`) and
+`minecraft-patched-26.2.0.63-sources.jar` (`GrindstoneMenu`):
+
+- `GrindstoneMenu`'s result slot `onTake` calls `CommonHooks.onGrindstoneTake` and **returns whenever it is
+  called**, so the menu's own award code below it never runs. The hook computes vanilla's amount first
+  (`xpFunction.apply(level)`: the `xp` field if it is above -1, else `ceil(cost / 2) + nextInt(ceil(cost / 2))` over
+  both inputs' non-curse `getMinCost`), posts `GrindstoneEvent.OnTakeItem` carrying it, and awards `e.getXp()` with
+  `ExperienceOrb.award` after the listeners. `GrindstoneEvent`'s javadoc says the amount is -1 unless set; that is
+  true for `OnPlaceItem` and **not** for `OnTakeItem`, whose `getXp()` is vanilla's roll. `setXp` there changes the
+  award; cancelling keeps both inputs and awards nothing.
+- `OnPlaceItem` runs on every input change (`createResult`) and stores its return in the menu's `xp` field;
+  `Integer.MIN_VALUE` means "no handler output, use vanilla".
+- `ExperienceOrb.award` merges orbs by incrementing a **private `count`** with no getter, so summing `getValue()`
+  over the orbs in a room under-reads a merged award. A test that wants the payout should read it from the event
+  (a `HIGHEST` probe for the roll, a `LOWEST` probe for the award) rather than count orbs.
+- `NeoForge.EVENT_BUS.addListener(EventPriority, Consumer)` and `unregister(consumer)` work for a test probe; a
+  probe must be removed in a `finally` because it is a static registration.
+- `EnchantmentHelper.getEnchantmentsForCrafting` is the vanilla-consistent read: `getComponentType` picks
+  `STORED_ENCHANTMENTS` for `Items.ENCHANTED_BOOK` and `ENCHANTMENTS` otherwise. `ItemStack.enchant` writes through
+  the same choice, and `updateEnchantments` returns empty and writes nothing if the item lacks the component.

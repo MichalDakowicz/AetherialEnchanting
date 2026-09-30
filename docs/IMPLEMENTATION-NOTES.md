@@ -1315,3 +1315,28 @@ asserts the grace is holding the cap.
 Not tested, needing a live client: whether 0.125 reads as the right drift, how the level II air control feels
 under the 0.2 input cut, and that a real server accepts the client's slowed descent without rubber-banding.
 From the sources, the floating kick needs a packet descent under 0.03125 and the capped fall is four times that.
+
+## Grindstone payout (2026-09-30)
+
+Cellar `f765d7e6`, "increase grinding xp return", read as the **grindstone** (asked; the mob-XP reading was the
+alternative). Ordinary enchantments pay 2.5× vanilla's amount; levels past the vanilla cap and this mod's own
+enchantments pay a higher rate. See section 10 for the rule and still-open 32 for the number that is a guess.
+
+`GrindstoneXp` is the game-free arithmetic and the only home of the two multipliers. `AeGrindstoneHandler` is the
+listener: on `GrindstoneEvent.OnTakeItem` it sums `getMinCost` over both inputs' non-curse enchantments twice —
+once as vanilla counts it, once weighted by `GrindstoneXp.weightedCost` — and rescales **vanilla's own rolled
+amount** by the ratio. It does not recompute the payout: vanilla's `ceil(cost / 2) + random(ceil(cost / 2))` is
+kept whole, so the spread survives and there is no second copy of the formula to drift. Weighting is by piece:
+`cost(min(level, vanillaMax))` at the ordinary rate, the rest at the higher one, so a level past the cap adds its
+own step and the payout is continuous across the cap. Our own enchantments are the higher rate from level one.
+Books are read through `getEnchantmentsForCrafting`, as vanilla does; the plain component would miss them.
+
+`GrindstoneXpTest` (16 cases) pins the split, the absence of a cliff, the divide-by-nothing cases and saturation.
+Five gametests in `GrindstoneXpTests` drive a real `GrindstoneMenu` and read the payout off the event: base rate,
+past-cap split (Sharpness VII), our own (Siphon), an enchanted book, and a curse-only input paying nothing.
+Falsified by disabling the registration: the first four failed with the vanilla roll awarded unchanged (rolled 41,
+expected about 102.5, awarded 41); the curse case is an identity case and passes either way.
+
+Not tested, needing a live client: that the orbs look right and that the amount feels right — the grindstone
+screen shows no figure, so this is only visible in the experience bar. The payout is unchanged for a bonded
+Phantom Mantle chestplate because `AePhantomMantleWorkstations` cancels the event first.

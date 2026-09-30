@@ -198,3 +198,10 @@ answers because each leaves a smaller question behind)*
     four Pedestals grants the curated coexistence pairs from section 7.
 31. ~~Whether a combined pair costs more than an ordinary application.~~ **Decided:** the convergence room
     requirement is the extra gate; its price is otherwise the ordinary inscription price.
+32. The grindstone's aetherial multiplier, as a number, and whether an inscribe-then-grind loop is acceptable.
+    *(Provisional at **4.0** against the ordinary **2.5**, in `GrindstoneXp` and nowhere else; the 2.5 was
+    given, the 4.0 was not. Inscribing one of this mod's own enchantments at level I costs `4 × rarity`
+    experience plus essence and lapis, and grinding it returns about `0.75 × getMinCost(1) × 4` — 36 to 102
+    experience for the current ones, well above the price. Essence, lapis and the altar are what gate the loop,
+    and none of them is a hard cap. Options: leave it and let those costs be the brake; lower the aetherial
+    rate; or price inscription's experience against the grindstone's return. Not measured in play.)*
