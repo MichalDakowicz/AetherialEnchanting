@@ -1421,3 +1421,21 @@ nothing-ripe cases failed.
 Not done: the break event is not fired, so claim mods that only listen to it do not see the extra crops (see
 section 9). Not tested, needing a live client: the swing and the particles for a large harvest, and a real
 right-click through `ServerPlayerGameMode`, which the gametest reproduces call by call rather than runs.
+
+## Replanter shield (2026-09-30)
+
+A held attack button broke the seedling Replanter had just planted: crops have no hardness, vanilla retries a held
+break about every six ticks, and the seed was spent for nothing. `AeReplanter` now records a `Shield` (planter's
+UUID, game time to end) per `Spot` (dimension and block) when it plants, and a `BreakBlockEvent` listener cancels
+that player's break of a still-young crop there until `GRACE_TICKS` (20, provisional) has passed. It cancels with
+`setNotifyClient(true)` because the event fires on both sides and the client has no shield, so without the
+notification it would show the crop broken while the server still had it. Entries are pruned each time one is
+added and the map is cleared on `ServerStoppedEvent`, so a world reloaded in the same session cannot inherit a
+shield timed against the old clock.
+
+The window is time, not "until the button is released", because the server cannot tell a held button from a fresh
+click: both arrive as the same start-of-break packet. The rejected alternatives were shielding until the crop grows
+(the hoe that farms a field could no longer clear it) and shielding from every player. Two gametests: the planter is
+refused, another player is not, and the planter is allowed again after the window; and a grown crop is never
+shielded. Falsified by turning the cancel off, which failed the first. Not tested, needing a live client: how the
+flicker of a refused break looks while the button is held.

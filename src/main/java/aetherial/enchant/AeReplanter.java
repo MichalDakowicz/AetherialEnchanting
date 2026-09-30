@@ -1,9 +1,13 @@
 package aetherial.enchant;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -11,10 +15,13 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * Replanter: a hoe that puts a grown crop back where it broke it.
@@ -49,16 +56,53 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
  * carries both replants everything it harvests, each crop paying its own seed, without either class knowing the
  * other exists.
  *
+ * <h2>The seedling is shielded from the player who planted it, briefly</h2>
+ *
+ * <p>A crop has no hardness, so a player holding the attack button breaks the seedling this class just planted:
+ * vanilla waits five ticks between breaks and then breaks whatever is under the crosshair, and the seed is spent
+ * for nothing. For {@link #GRACE_TICKS} after planting, <i>that player's</i> attempts to break that block are
+ * cancelled; anyone else, and any other block, is unaffected. The alternatives that lost were shielding the seedling
+ * until it grows, which would make the hoe that farms a field unable to clear it, and shielding it from every
+ * player, which protects against nobody who was ever the problem.
+ *
+ * <p>The window is a tick count rather than "until the button is released" because the server cannot see a release:
+ * a held button and a fresh click both arrive as the same start-of-break packet. The cost is that a player who keeps
+ * holding still through the whole window breaks the seedling once it ends, which is the same as any other seedling.
+ *
  * <p>Immature crops are left alone and sneaking skips it, both the user's answers: without the first, a field
  * could never be cleared with the hoe that farms it, since an unripe crop would drop its seed and take it straight
  * back; the second is the same escape hatch vein mining and Furrow have.
  */
 public final class AeReplanter {
+    /**
+     * How long the player who planted a seedling cannot break it: one second.
+     *
+     * <p><b>Provisional.</b> Vanilla retries a held break every six ticks or so, so this covers three retries and
+     * leaves time to let go of the button. It is the only number in this class and lives here so a tuning pass is
+     * one line.
+     */
+    public static final int GRACE_TICKS = 20;
+
+    /** Which block, in which dimension. A position alone would shield the same coordinates in the Nether. */
+    private record Spot(ResourceKey<Level> dimension, long pos) {}
+
+    /** Who may not break it, and the game time the shield ends. */
+    private record Shield(UUID player, long until) {}
+
+    /**
+     * The seedlings currently shielded. Static because the listeners are, and small because entries end after a
+     * second and are pruned each time one is added. Cleared when the server stops so a world reloaded in the same
+     * game session cannot inherit a shield timed against the old world's clock.
+     */
+    private static final Map<Spot, Shield> SHIELDS = new HashMap<>();
+
     private AeReplanter() {}
 
     /** Adds the listener to the game bus. Called once, from the mod constructor. */
     public static void register(IEventBus gameBus) {
         gameBus.addListener(AeReplanter::onBlockDrops);
+        gameBus.addListener(AeReplanter::onBreakBlock);
+        gameBus.addListener(ServerStoppedEvent.class, event -> SHIELDS.clear());
     }
 
     private static void onBlockDrops(BlockDropsEvent event) {
@@ -88,6 +132,45 @@ public final class AeReplanter {
         }
 
         level.setBlock(pos, seedling, Block.UPDATE_ALL);
+        shield(level, pos, player);
+    }
+
+    private static void shield(ServerLevel level, BlockPos pos, Player player) {
+        long now = level.getGameTime();
+        SHIELDS.values().removeIf(shield -> shield.until() <= now);
+        SHIELDS.put(new Spot(level.dimension(), pos.asLong()), new Shield(player.getUUID(), now + GRACE_TICKS));
+    }
+
+    /**
+     * Refuses the planting player's break of their own seedling while the shield lasts.
+     *
+     * <p>The client is told, because this cancels on the server only: the client predicted the break and would
+     * otherwise show a missing crop that is still there. It also means a held button flickers the seedling for a
+     * moment rather than being silently ignored, which is the honest picture of what is happening.
+     */
+    private static void onBreakBlock(BreakBlockEvent event) {
+        if (SHIELDS.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+
+        Spot spot = new Spot(level.dimension(), event.getPos().asLong());
+        Shield shield = SHIELDS.get(spot);
+        if (shield == null) {
+            return;
+        }
+        if (level.getGameTime() >= shield.until()) {
+            SHIELDS.remove(spot);
+            return;
+        }
+
+        // The block must still be the young crop that was planted: if something else stands there now the
+        // shield is stale and the break is nothing to do with it.
+        BlockState state = event.getState();
+        if (shield.player().equals(event.getPlayer().getUUID()) && FarmCrops.isCrop(state)
+                && !FarmCrops.isMature(state)) {
+            event.setCanceled(true);
+            event.setNotifyClient(true);
+        }
     }
 
     /**

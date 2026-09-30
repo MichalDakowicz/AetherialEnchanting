@@ -21,8 +21,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeReplanter;
 
 /**
  * Does Replanter plant the crop back, from the right place, and only when it should?
@@ -55,6 +57,8 @@ public final class ReplanterTests {
             ReplanterTests::standingBlockIsUntouched);
         AeGameTest.register(event, "replanter_keeps_cocoa_on_its_log", ReplanterTests::cocoaKeepsItsFace);
         AeGameTest.register(event, "replanter_replants_nether_wart", ReplanterTests::netherWart);
+        AeGameTest.register(event, "replanter_shields_the_seedling_from_its_planter", ReplanterTests::shieldsTheSeedling);
+        AeGameTest.register(event, "replanter_never_shields_a_grown_crop", ReplanterTests::matureIsNeverShielded);
     }
 
     /** The crop's own seed is used, and the player's stock is not touched. */
@@ -229,6 +233,56 @@ public final class ReplanterTests {
             helper.fail(Component.literal("nether wart should be replanted at age 0, but it is " + planted));
         }
         helper.succeed();
+    }
+
+    /**
+     * The player who planted a seedling cannot break it for the grace window, and can afterwards.
+     *
+     * <p>A different player is not shielded, and neither is a mature crop, so the shield never keeps a field from
+     * being cleared. The break is posted as {@code BreakBlockEvent}, the seam the shield listens to and what a
+     * held attack button reaches every few ticks.
+     */
+    private static void shieldsTheSeedling(GameTestHelper helper) {
+        farmland(helper);
+        Player planter = player(helper);
+        Player other = player(helper);
+        if (planter.getUUID().equals(other.getUUID())) {
+            helper.fail(Component.literal("the two mock players share a UUID, so this test cannot tell them apart"));
+        }
+        fire(helper, planter, hoe(helper, true), grown(Blocks.CARROTS), drops(helper, new ItemStack(Items.CARROT, 3)));
+        expectPlanted(helper, Blocks.CARROTS);
+
+        if (!breakAttempt(helper, planter).isCanceled()) {
+            helper.fail(Component.literal("the planter broke the seedling straight after planting it"));
+        }
+        if (breakAttempt(helper, other).isCanceled()) {
+            helper.fail(Component.literal("a different player was shielded from breaking the seedling"));
+        }
+
+        helper.runAfterDelay(AeReplanter.GRACE_TICKS + 2, () -> {
+            if (breakAttempt(helper, planter).isCanceled()) {
+                helper.fail(Component.literal("the shield outlasted its " + AeReplanter.GRACE_TICKS + " ticks"));
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A grown crop is never shielded, even inside the window. */
+    private static void matureIsNeverShielded(GameTestHelper helper) {
+        farmland(helper);
+        Player planter = player(helper);
+        fire(helper, planter, hoe(helper, true), grown(Blocks.CARROTS), drops(helper, new ItemStack(Items.CARROT, 3)));
+        helper.setBlock(CROP, grown(Blocks.CARROTS));
+
+        if (breakAttempt(helper, planter).isCanceled()) {
+            helper.fail(Component.literal("a fully grown crop was shielded from the player who planted its neighbour"));
+        }
+        helper.succeed();
+    }
+
+    private static BreakBlockEvent breakAttempt(GameTestHelper helper, Player player) {
+        return NeoForge.EVENT_BUS.post(new BreakBlockEvent(
+            helper.getLevel(), helper.absolutePos(CROP), helper.getBlockState(CROP), player));
     }
 
     private static void farmland(GameTestHelper helper) {

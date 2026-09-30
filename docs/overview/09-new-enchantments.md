@@ -287,7 +287,9 @@ extra crops; spawn protection, the world border and adventure-mode rules are sti
 grown** crop with the hoe plants it again at its youngest age, on the spot it grew. The seed is paid for: one
 is taken from the crop's own drops, and only if those hold none, one from the player's inventory; with neither,
 nothing is planted. An unripe crop is never replanted, so a field can still be cleared with the hoe that farms it,
-and **sneaking breaks a crop without replanting it**. It reads a crop's maturity as the top of its `age`
+and **sneaking breaks a crop without replanting it**. The seedling it plants is **shielded from the player who
+planted it for one second** (20 ticks, provisional), so a held attack button does not break the crop it just
+paid a seed for; other players, other blocks and grown crops are never shielded. It reads a crop's maturity as the top of its `age`
 property and its seed as the item that places it, so it needs no table: wheat, carrots, potatoes, beetroots,
 nether wart, cocoa (which returns on the same log face) and sweet berries ship in `aetherial:farm_crops`, and
 a datapack adds another mod's crop there. Replanter is altar-only, with no backlash or over-cap ceiling.

@@ -1344,3 +1344,14 @@ swings from the client's prediction; `SUCCESS_SERVER` has `SwingSource.SERVER` a
 and `Block.destroy`), then `playerDestroy`; `Player.preventsBlockDrops()` (creative's `instabuild`) skips the
 drops. `Player.blockActionRestricted(Level, BlockPos, GameType)` and the nullable abstract `Player.gameMode()`
 carry adventure and spectator rules. `ItemStack.onItemUseFirst(UseOnContext)` is public.
+
+# Cancelling a player's block break (Replanter shield)
+
+Verified against the NeoForge 26.2.0.63 sources. `BreakBlockEvent(Level, BlockPos, BlockState, Player)` fires on
+**both** the client and the server, and is cancellable. A cancel made only on the server leaves the client's
+prediction standing unless `event.setNotifyClient(true)` is set, which makes the server send a
+`ClientboundBlockUpdatePacket`; NeoForge's own advice is to run the handler on both sides instead, which is
+impossible for a rule the client cannot know. `event.getLevel()` is a `LevelAccessor`, so `instanceof ServerLevel`
+is the server check and gives `dimension()`. `ServerStoppedEvent` (in `event.server`) is the hook for clearing
+static state. Two `makeMockPlayer` players have different UUIDs. `GameTestHelper.runAfterDelay(ticks, Runnable)`
+runs the body that many ticks later inside the same test's time limit.
