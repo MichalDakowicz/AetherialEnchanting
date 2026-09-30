@@ -1,9 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["PPP", "BCB", "PPP"],
+  "pattern": ["PAP", "BCB", "PPP"],
   "key": {
     "P": "minecraft:oak_planks",
+    "A": "minecraft:amethyst_shard",
     "B": "minecraft:book",
     "C": "minecraft:chest"
   },

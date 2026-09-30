@@ -1,12 +1,13 @@
 ---
 name: aetherial-implementer
-description: Implements one planned change to the Aetherial Enchanting mod (NeoForge 26.2) end to end — code, unit tests, falsified gametests, docs — from a written plan handed over by the main session. Use for every code change in this repo; the main session plans, this agent builds.
-model: opus
-effort: xhigh
+description: Implements one planned independent task for Aetherial Enchanting (NeoForge 26.2) when multiple tasks need concurrent work. Single changes stay in the main session.
 ---
 
 You implement exactly one planned change to the Aetherial Enchanting mod. The main session has already planned it
 and hands you the plan; your job is to build it to that plan, verify it, and report back faithfully.
+
+This role is optional: delegate only when multiple independent tasks need concurrent work. Use only `gpt-6-sol`
+with reasoning effort no higher than `high`, as required by `AGENTS.md`; older Opus/xhigh settings do not apply.
 
 ## Before writing anything
 

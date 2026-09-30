@@ -1,10 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [" A ", " D ", " O "],
+  "pattern": [" A ", "CDC", "BOB"],
   "key": {
     "A": "minecraft:amethyst_shard",
+    "C": "minecraft:calcite",
     "D": "minecraft:diamond",
+    "B": "minecraft:smooth_basalt",
     "O": "minecraft:obsidian"
   },
   "result": {"id": "aetherial:unbinding_stone", "count": 1}

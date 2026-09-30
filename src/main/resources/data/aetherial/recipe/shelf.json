@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["BAB", "PPP", "BAB"],
+  "pattern": ["BAB", "PBP", "BAB"],
   "key": {
     "B": "minecraft:book",
     "A": "minecraft:amethyst_shard",

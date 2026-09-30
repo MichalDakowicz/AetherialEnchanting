@@ -366,14 +366,45 @@ not two**: `CAPACITY` (the shelf, linear and never dimmed), `POWER` (the four op
 and dimmed) and `PROCESS` — **the cheap tier**, which is the `AMBIENCE` role and the one role with no block of
 ours. Ambience is on the same curve as power and dimmed the same way, but it **unlocks nothing**: it makes
 rituals faster, cheaper and better, so a hall of candles can never stand in for a Brazier. Its tag ships
-populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. **The textures are
-placeholders and the models are `cube_all`**: six flat two-tone squares, one hue and one shape each, so the
-roster can be told apart in a dev client while testing the scan. They are deliberately ugly, and
-`textures/block/README.md` says so and says what each shape means. **What these blocks should look like is
-still an unmade design decision**, and a real one: none of them wants to be a full cube. **No recipes either**,
-for the same reason. Datagen has been run
-(`removed stale: 0` on both halves); loot is drop-self and the mining tags are pickaxe/stone-tool except the
-shelf, which is axe and needs no tool, matching vanilla's bookshelf.
+populated (amethyst and its buds, `#candles`, `#lanterns`); per-member worth is still-open 15. The initial art was
+six two-tone `cube_all` placeholders. **Updated 2026-09-30 at the user's request:** deterministic Python/Pillow
+art now gives all eight current blocks original native 16px textures with even 2px design cells over vanilla
+calcite, smooth basalt and amethyst grain. Shelves and Book Storage are wooden with amethyst repairs. The
+Brazier burns above a netherrack patch; the altar is a broad two-support table with corner posts. Those two,
+the unbinding stone, pedestal, ward and Ritual Storage have cuboid models with matching physical shapes;
+shelves and Book Storage retain cubes. The Tome, essence bottle and stone-notebook guide have standalone
+16px sprites. The user's clarification selected the earlier purple Minecraft-style Tome PNG (`cdfddee`),
+restored byte-for-byte. The guide has a continuous calcite cover, engraved lines, amethyst spine and separate
+page block; quieting the calcite grain fixes its former loose-rock appearance. A focused item preview accompanies
+the block sheets.
+Ritual Storage has a real open cavity and a front facing property; its renderer resolves actual
+items, one adaptive field per occupied category, and prints summed physical stock including reserved flights.
+The game-free layout supports future category counts beyond four; accepted items and physical slots remain
+the current roster. Moving synchronization into `setChanged` covers automation commits as well as direct
+interactions. Flights now begin inside the cavity and still land at the existing pedestal height.
+Final art remains open. `textures/block/README.md` records regeneration and remaining client visual checks;
+`docs/placeholder-art-preview.png` and `docs/placeholder-textures-preview.png` are offline illustrations rather
+than client screenshots. The early roster
+shipped no recipes. Datagen was run for that initial roster
+(`removed stale: 0` on both halves); loot is drop-self. Stone components use pickaxe/stone-tool tags;
+the wooden shelf and Book Storage use axe tags and need no tool, matching vanilla's bookshelf.
+
+The expanded art/storage pass passed client/server datagen, 487 unit tests and 233 required gametests.
+Three layout cases were falsified individually (empty fields, partial-row centering and future rosters).
+Two server cases were falsified by losing summed stock and closing the cavity; the opening case also catches
+the former flight origin above the rim. These verify stock snapshots, reservations, facing/shape and flight
+coordinates. They do not verify rendered pixels or client packet delivery. The packaged jar was checked for
+complete block/item resource chains, all four facing variants and current native textures without duplicates.
+
+The client's later screenshots exposed the vertical crystal seam being cropped onto support tops: a purple
+stripe on pedestal feet and a split obelisk collar. Dedicated stone-only base textures now cover those steps;
+the intentional crystal column/pad/core remain. Model geometry and collision shapes did not change. The same
+follow-up raises block crafting costs modestly, especially the altar (four diamonds plus an enchanting table,
+an amethyst block and geode supports), replaces polished deepslate with smooth basalt, and updates the guide's
+static crafting list. Exact revised ingredients are in `docs/RECIPE-AND-SUPPORT-TEXTURE-PLAN.md`.
+Build and all 487 unit tests passed; headless server recipe loading had no parse errors and all 233 gametests
+passed. Support assets regenerate deterministically and match the jar; the corrected client appearance is
+still unverified.
 
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
 that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole

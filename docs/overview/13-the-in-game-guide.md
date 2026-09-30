@@ -27,6 +27,12 @@ tab covering the mod's blocks, items, recipes and rituals, with a searchable cat
 and Aetherial enchantments. Both entry points use the same translated chapters. This is a reference for rules and
 ingredients; the in-world hologram above remains the intended way to teach room placement and dimming by sight.
 
+**Item appearance, 2026-09-30:** the guidebook is a standalone 16×16 stone-tablet notebook sprite, with an
+amethyst seam along one side, a continuous dressed-calcite cover with engraved lines, and a visible pale page
+block. The cover uses restrained grain so it reads as one notebook rather than a pile of rocks. Its transparent
+silhouette reads as an item rather than a square block-texture swatch. This changes its art, not its guide
+content or interactions.
+
 The in-world hologram launches when the player **sneak-uses the altar while holding the guidebook**. That gesture
 launches the hologram only; it is not also assigned to toggle or advance it. The reference guide and the hologram
 share the guide's translated content, while how a player advances or dismisses an active hologram remains open.

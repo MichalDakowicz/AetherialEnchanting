@@ -99,6 +99,15 @@ public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
         return count;
     }
 
+    /** Physical stock totals, including flights that have not landed; empty categories have no drawer field. */
+    public int[] displayStockCounts() {
+        int[] counts = new int[CATEGORY_COUNT];
+        for (int category = 0; category < counts.length; category++) {
+            counts[category] = this.storedCount(category);
+        }
+        return counts;
+    }
+
     public int available(int slot) {
         this.checkCategory(slot);
         int available = 0;
@@ -309,7 +318,8 @@ public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
         double t = Math.clamp((time - flight.startsAt()) / FLIGHT_TICKS, 0.0, 1.0);
         double x = source.getX() + 0.5 + (flight.destination().getX() - source.getX()) * t;
         double z = source.getZ() + 0.5 + (flight.destination().getZ() - source.getZ()) * t;
-        double y = source.getY() + 1.15 + (flight.destination().getY() - source.getY() - 0.1) * t
+        // Start inside the cavity so offerings emerge through the opening instead of popping above the rim.
+        double y = source.getY() + 0.65 + (flight.destination().getY() - source.getY() + 0.4) * t
             + Math.sin(Math.PI * t) * 1.2;
         return new Vec3(x, y, z);
     }
@@ -359,6 +369,15 @@ public class RitualStorageBlockEntity extends BaseContainerBlockEntity {
 
     private void changed() {
         this.setChanged();
+    }
+
+    /**
+     * Automation commits call setChanged directly, bypassing the ordinary insert/withdraw helpers. Sending
+     * the update here keeps the front's sprites and counts current for hoppers as well as menu interactions.
+     */
+    @Override
+    public void setChanged() {
+        super.setChanged();
         if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
         }

@@ -1,11 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": ["AAA", "SCS", "SSS"],
+  "pattern": ["AAA", "SCS", "ISI"],
   "key": {
     "A": "minecraft:amethyst_shard",
-    "S": "minecraft:polished_deepslate",
-    "C": "minecraft:chest"
+    "S": "minecraft:smooth_basalt",
+    "C": "minecraft:chest",
+    "I": "minecraft:iron_ingot"
   },
   "result": {"id": "aetherial:ritual_storage", "count": 1}
 }

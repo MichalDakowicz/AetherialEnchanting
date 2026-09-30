@@ -39,6 +39,32 @@ Storage screens open without an altar. A shelf's screen opens only while an alta
 8-block component range; the altar's library search indexes the connected shelves, and filing directly
 through a shelf targets that shelf. The 16 shelf slots are also provisional (still-open 13).
 
+### Physical presentation — 2026-09-30
+
+The user's material direction is Minecraft geodes: calcite, smooth basalt and amethyst, with original native
+16×16 textures. Added motifs use even pixel dimensions and the midpoint between pixels 7 and 8; no single-pixel
+ornaments or diamonds. The shelf and Book Storage are wooden furniture with amethyst patches. The Brazier has
+a netherrack patch beneath its fire. The altar is a broad table with separated supports rather than another
+pillar.
+
+Ritual Storage is an open-topped bin. Offerings rise through the opening when sent to pedestals. Its front
+faces the player on placement and displays one adaptive drawer field per occupied reagent type, each with
+the real item sprite and total stored count. Empty types disappear; additional types add fields. Counts include
+reserved offerings until they leave the physical inventory on landing. The current four reagent categories
+remain accepted for now; future recipe changes will expand that roster, and the display layout must support
+more than four types without a fixed field limit.
+
+These graphics remain provisional; their code generator and offline previews live in the repository.
+
+### Block crafting costs — revised 2026-09-30
+
+Block recipes use smooth basalt instead of polished deepslate. The altar carries the largest increase: four
+diamonds alongside an enchanting table, one amethyst block, two smooth basalt and one calcite. Other blocks
+gain smaller material costs; the wooden shelf uses five books and the Brazier includes its netherrack fire bed.
+Pedestals still craft in pairs. Current per-craft ingredients are recorded in
+[the recipe/support plan](../RECIPE-AND-SUPPORT-TEXTURE-PLAN.md), with exact crafting patterns in the recipe JSONs.
+The guide's Crafting chapter follows these costs. Balance remains provisional.
+
 ### Conditional component — the Magician's Desk
 
 | Block | Qualification | Contribution |

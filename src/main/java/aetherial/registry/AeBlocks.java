@@ -11,19 +11,20 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import aetherial.AetherialEnchanting;
 import aetherial.block.AltarBlock;
+import aetherial.block.AeBlockShapes;
 import aetherial.block.BookStorageBlock;
 import aetherial.block.PedestalBlock;
 import aetherial.block.ShelfBlock;
 import aetherial.block.RitualStorageBlock;
+import aetherial.block.ShapedComponentBlock;
 import aetherial.structure.ComponentRole;
 
 /**
  * Block registry — the altar, section 14's five operation components and the optional reagent store.
  *
- * <p><b>Three of the five components are plain {@code Block}s and stay that way.</b> Nothing scans them and they
- * scan nothing — such a component's whole job is to exist somewhere and be found by the altar's survey — so
- * giving them classes of their own would be empty subclasses and a migration when they turn out to want
- * different bases.
+ * <p>Unbinding stones, braziers and wards share a static shaped block: their job is to be found by the room
+ * survey, so separate behavior classes would add nothing. Their cuboid silhouettes do need real collision
+ * shapes rather than invisible full cubes around the new models.
  *
  * <p>The altar caches its room survey, shelves store the library, pedestals hold reagent stacks and storage
  * keeps stock and visible flights. Those blocks preserve state; the others only need to be counted by the room scan.
@@ -33,11 +34,9 @@ import aetherial.structure.ComponentRole;
  * section 14 already asks for in the cheap tier: a datapack can make another block count as a Brazier without
  * this mod knowing it exists.
  *
- * <p><b>The textures are placeholders and the models are {@code cube_all}.</b> One hue and one shape each, so
- * the roster can be told apart in a dev client while the structure scan is being tested — see
- * {@code assets/aetherial/textures/block/README.md}, which says what each shape means and that none of it is a
- * decision. <b>The shapes these blocks actually want are not full cubes</b>, and that is a design decision that
- * has not been made.
+ * <p>The code-generated art remains provisional. Six blocks have custom silhouettes; shelves and
+ * book cabinets keep cube geometry with distinct faces. See {@code assets/aetherial/textures/block/README.md} for
+ * regeneration and visual checks. Non-cube blocks cannot occlude their neighbors as full cubes.
  */
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
@@ -55,15 +54,18 @@ public final class AeBlocks {
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(4.0F, 1200.0F)
                     .sound(SoundType.DEEPSLATE_BRICKS)
+                    .noOcclusion()
                     .requiresCorrectToolForDrops());
 
     /** Extraction. Section 14 — the item's glyphs unravel and stream away to the altar. */
-    public static final DeferredBlock<Block> UNBINDING_STONE = component(
+    public static final DeferredBlock<Block> UNBINDING_STONE = componentWith(
             ComponentRole.UNBINDING_STONE,
+            properties -> new ShapedComponentBlock(properties, AeBlockShapes.UNBINDING_STONE),
             properties -> properties
                     .mapColor(MapColor.DEEPSLATE)
                     .strength(3.0F)
-                    .sound(SoundType.DEEPSLATE));
+                    .sound(SoundType.DEEPSLATE)
+                    .noOcclusion());
 
     /** Application. Holds a visible stack of ingredients for an inscription. */
     public static final DeferredBlock<Block> PEDESTAL = componentWith(
@@ -72,7 +74,8 @@ public final class AeBlocks {
             properties -> properties
                     .mapColor(MapColor.QUARTZ)
                     .strength(3.0F)
-                    .sound(SoundType.CALCITE));
+                    .sound(SoundType.CALCITE)
+                    .noOcclusion());
 
     /**
      * The library. The one component on the capacity curve rather than the power one, and <b>the block the
@@ -94,27 +97,31 @@ public final class AeBlocks {
     public static final DeferredBlock<RitualStorageBlock> RITUAL_STORAGE = registerWithItem(
             "ritual_storage", RitualStorageBlock::new,
             properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(2.5F)
-                .sound(SoundType.AMETHYST).requiresCorrectToolForDrops());
+                .sound(SoundType.AMETHYST).noOcclusion().requiresCorrectToolForDrops());
 
     /** Over-cap depth and integrity refill. The room's power reads from the doorway by counting these. */
-    public static final DeferredBlock<Block> BRAZIER = component(
+    public static final DeferredBlock<Block> BRAZIER = componentWith(
             ComponentRole.BRAZIER,
+            properties -> new ShapedComponentBlock(properties, AeBlockShapes.BRAZIER),
             properties -> properties
                     .mapColor(MapColor.METAL)
                     .strength(3.5F)
                     .sound(SoundType.COPPER)
+                    .noOcclusion()
                     // Lit because it is a fire, and it is the block that tells a player from across the room
                     // how deep they can push. The level is vanilla's own torch value rather than a full block's
                     // -- a hall of these should glow, not read as daylight.
                     .lightLevel(state -> 14));
 
     /** Curse purging. Count cuts the chance of locking a curse on permanently. */
-    public static final DeferredBlock<Block> WARDING_OBELISK = component(
+    public static final DeferredBlock<Block> WARDING_OBELISK = componentWith(
             ComponentRole.WARDING_OBELISK,
+            properties -> new ShapedComponentBlock(properties, AeBlockShapes.WARDING_OBELISK),
             properties -> properties
                     .mapColor(MapColor.COLOR_LIGHT_BLUE)
                     .strength(3.5F)
-                    .sound(SoundType.AMETHYST));
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion());
 
     /** Blank-book supply for extraction. It is auxiliary storage, not another power contribution. */
     public static final DeferredBlock<BookStorageBlock> BOOK_STORAGE = registerWithItem(
@@ -156,12 +163,6 @@ public final class AeBlocks {
             }
         }
         return blocks;
-    }
-
-    /** A component block, named by its role so the block, its tag and the enum constant cannot drift apart. */
-    private static DeferredBlock<Block> component(ComponentRole role,
-                                                  UnaryOperator<BlockBehaviour.Properties> properties) {
-        return componentWith(role, Block::new, properties);
     }
 
     /**

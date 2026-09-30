@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=east": {
+      "model": "aetherial:block/ritual_storage",
+      "y": 90
+    },
+    "facing=north": {
       "model": "aetherial:block/ritual_storage"
+    },
+    "facing=south": {
+      "model": "aetherial:block/ritual_storage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "aetherial:block/ritual_storage",
+      "y": 270
     }
   }
 }

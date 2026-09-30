@@ -4,6 +4,9 @@ Read `CLAUDE.md` and the workspace instructions in `C:\mc\CLAUDE.md` before chan
 
 ## Subagents
 
+Work inline by default. Delegate only when multiple independent tasks need to be done concurrently.
+Do not delegate a single change merely to separate planning, implementation, and review.
+
 Use only `gpt-6-sol` for subagents, with reasoning effort no higher than `high`. This overrides any older conflicting model or effort instructions.
 
 ## Change workflow
