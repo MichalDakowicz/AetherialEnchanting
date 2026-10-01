@@ -135,6 +135,14 @@
       "opaque_pixels": 116
     }
   ],
+  "materials": [
+    {
+      "name": "calcite",
+      "path": "assets/minecraft/textures/block/calcite.png",
+      "colors": 6,
+      "opaque_pixels": 256
+    }
+  ],
   "palettes": {
     "stone": [
       "#1b2632",
@@ -143,6 +151,14 @@
       "#696969",
       "#8f8f8f",
       "#b3b3b3"
+    ],
+    "calcite": [
+      "#b3b3b3",
+      "#c9c9c4",
+      "#d9dbd7",
+      "#edece6",
+      "#f0f5f4",
+      "#ffffff"
     ],
     "amethyst": [
       "#54398a",

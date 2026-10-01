@@ -1,17 +1,17 @@
 {
-  "version": 4,
+  "version": 5,
   "generator": "tools/generate_artifact_sprites.py",
   "date": "2026-10-01",
   "default_native_size": 16,
   "native_size_exceptions": {
     "R00": 32
   },
-  "generation": "deterministic pixel maps; coarse doubled rune frame",
+  "generation": "deterministic pixel maps; coarse doubled calcite rune tablet and amethyst vein",
   "rune_glyph_box": [
-    9,
-    9,
-    22,
-    20
+    8,
+    8,
+    23,
+    21
   ],
   "drawing_sources": [
     "tools/generate_artifact_sprites.py",
@@ -255,7 +255,7 @@
       "name": "Rune Base",
       "item_id": "aetherial:rune_base",
       "renderer": "rune_base",
-      "design": "Coarse hexagonal stone frame with a larger recessed glyph well",
+      "design": "Angled calcite tablet with a shaded side, embedded diagonal amethyst vein, and broad glyph face",
       "native_size": 32,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"

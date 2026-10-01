@@ -375,12 +375,12 @@
       32
     ],
     "mode": "RGBA",
-    "opaque_colors": 5,
+    "opaque_colors": 13,
     "opaque_pixels": 608,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "6e13ea642027e5d98fe44b5ca827c87a24c46a86918da3916e0120a607067d11"
+    "sha256": "93622599f39fda129376f71aa4bcbf390e198e523effb3bb91f9d7ec62135b9f"
   }
 ]

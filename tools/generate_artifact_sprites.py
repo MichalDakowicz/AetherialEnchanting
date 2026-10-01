@@ -1,4 +1,4 @@
-"""Draw original vanilla-style artifact sprites directly at native 16x16 resolution.
+"""Draw native 16x16 artifacts and the coarse-grid 32x32 rune exception.
 
 All shapes and shading are integer-coordinate code. Material colors were studied
 in the project's pinned Minecraft 26.2 textures; no generated image is read.
@@ -23,13 +23,14 @@ TEXTURES = ROOT / "src/main/resources/assets/aetherial/textures/item"
 MINECRAFT = ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.jar"
 SIZE = 16
 RUNE_SIZE = 32
-RUNE_GLYPH_BOX = (9, 9, 22, 20)
+RUNE_GLYPH_BOX = (8, 8, 23, 21)
 
 # Use measured vanilla colors rather than a fantasy palette. The original attempts
 # used dense highlights and neon cyan; these smaller ramps keep material and shape
 # readable beside the actual vanilla items instead of competing with them.
 RAMPS = {
     "stone": ("#1b2632", "#32333d", "#4f4b4f", "#696969", "#8f8f8f", "#b3b3b3"),
+    "calcite": ("#b3b3b3", "#c9c9c4", "#d9dbd7", "#edece6", "#f0f5f4", "#ffffff"),
     "amethyst": ("#54398a", "#6f4fab", "#8d6acc", "#b38ef3", "#cfa0f3", "#fecbe6", "#fffdd5"),
     "sea": ("#082054", "#0b3a4d", "#0f5875", "#2180a1", "#1f96b1", "#1dc2d1"),
     "wind": ("#8494af", "#abb1bb", "#d3dbff", "#ebefff"),
@@ -48,6 +49,9 @@ RAMPS = {
 PALETTE = {
     f"{family}{index}": ImageColor.getrgb(value) + (255,)
     for family, values in RAMPS.items() for index, value in enumerate(values)
+}
+RUNE_FACE_COLORS = {PALETTE[f"calcite{index}"] for index in (2, 3, 4, 5)} | {
+    PALETTE[f"amethyst{index}"] for index in range(4)
 }
 
 
@@ -228,7 +232,7 @@ ASSETS = (
     Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
     Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
     Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Coarse hexagonal stone frame with a larger recessed glyph well", RUNE_SIZE),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Angled calcite tablet with a shaded side, embedded diagonal amethyst vein, and broad glyph face", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -286,32 +290,40 @@ def sheet(entries, images, path, title, columns=5):
 def rune_example(base, kind):
     glyphs = {
         "feather": (
-            ".........ss", "........slhs", ".......slhms", "......slhms",
-            ".....slhhms", "....slhmss", "...slhhm.s", "..slhhms",
-            "..slhhms", ".slhms", "..slms", ".sss",
+            "...........ss", "..........slhs", ".........slhhs", "........slhhms",
+            ".......slhhhms", "......slhhmms", ".....slhhmmss", "....slhhmms",
+            "...slhhhmss", "...slhhmss", "..slhhms", ".slhmss",
+            "..slms", "..sms",
         ),
         "target": (
-            "......gg", "....gg..gg", "..gg......gg", ".g....aa....g",
-            ".g...ahha...g", "gg..ahhhha..gg", "gg..ahhhha..gg", ".g...ahha...g",
-            ".g....aa....g", "..gg......gg", "....gg..gg", "......gg",
+            ".....gggggg.....", "...gg......gg...", "..g..........g..", ".g.....aa.....g.",
+            ".g....ahha....g.", "g....ahhhha....g", "g...ahhhhhha...g", "g...ahhhhhha...g",
+            "g....ahhhha....g", ".g....ahha....g.", ".g.....aa.....g.", "..g..........g..",
+            "...gg......gg...", ".....gggggg.....",
         ),
     }
-    colors = {"s": "sea3", "l": "wind1", "m": "wind2", "h": "wind3",
-              "g": "sea4", "a": "sea5"}
+    # Cool dark outlines keep symbols readable on pale calcite and the purple
+    # vein; the former white feather disappeared against the new stone face.
+    colors = {"s": "sea1", "l": "sea4", "m": "sea2", "h": "sea4",
+              "g": "sea1", "a": "sea2"}
     example = base.copy()
     x0, y0, x1, y1 = RUNE_GLYPH_BOX
     rows = glyphs[kind]
+    if kind == "feather":
+        # Cross the seam so the preview shows the glyph and the mineral streak
+        # independently instead of hiding the streak beneath a parallel symbol.
+        rows = tuple(row.ljust(x1 - x0 + 1, ".")[::-1] for row in rows)
     assert len(rows) == y1 - y0 + 1
     ink = set()
     for y, row in enumerate(rows):
         assert len(row) <= x1 - x0 + 1
         for x, key in enumerate(row):
             if key != ".":
-                assert base.getpixel((x0 + x, y0 + y)) == PALETTE["stone2"]
+                assert base.getpixel((x0 + x, y0 + y)) in RUNE_FACE_COLORS
                 example.putpixel((x0 + x, y0 + y), PALETTE[colors[key]])
                 ink.add((x0 + x, y0 + y))
-    # Only the flat well receives finer pixels. The one-pixel clearance around
-    # this box preserves the frame and recessed edge even for a full-width icon.
+    # Symbols may cover the mineral vein on the face, but finer pixels must
+    # never alter the tablet silhouette or its coarse outer bevel.
     assert all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in ink)
     assert all(example.getpixel((x, y)) == base.getpixel((x, y))
                for y in range(RUNE_SIZE) for x in range(RUNE_SIZE)
@@ -322,8 +334,8 @@ def rune_example(base, kind):
 def rune_preview(base):
     image = Image.new("RGBA", (1180, 435), "#191b23")
     d = ImageDraw.Draw(image)
-    d.text((20, 16), "RUNE / coarse stone frame, readable glyph well", font=font(22), fill="#eee9fa")
-    d.text((20, 48), "Only 32px exception / stone uses 2x2 pixels / glyph area 14x12 / examples only",
+    d.text((20, 16), "RUNE / angled calcite tablet with amethyst vein", font=font(22), fill="#eee9fa")
+    d.text((20, 48), "Only 32px exception / stone and vein use 2x2 pixels / glyph area 16x14 / examples only",
            font=font(14), fill="#aeb5cb")
     feather, target = rune_example(base, "feather"), rune_example(base, "target")
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
@@ -333,11 +345,11 @@ def rune_preview(base):
         image.alpha_composite(enlarge_sprite(sprite, 8), (x, 94))
         d.text((x, 368), label, font=font(17), fill="#eee9fa")
         image.alpha_composite(sprite, (x + 220, 363))
-    d.text((896, 104), "Continuous raised rim", font=font(17), fill="#eee9fa")
-    d.text((896, 144), "Recessed flat center", font=font(16), fill="#b5bed1")
-    d.text((896, 184), "14 x 12 glyph pixels", font=font(16), fill="#b5bed1")
-    d.text((896, 224), "Clearance around glyph", font=font(16), fill="#b5bed1")
-    d.text((896, 264), "Chunky stone shading", font=font(16), fill="#b5bed1")
+    d.text((896, 104), "Chalk-white calcite", font=font(17), fill="#eee9fa")
+    d.text((896, 144), "Embedded amethyst vein", font=font(16), fill="#b5bed1")
+    d.text((896, 184), "16 x 14 glyph pixels", font=font(16), fill="#b5bed1")
+    d.text((896, 224), "Tilted face, shaded side", font=font(16), fill="#b5bed1")
+    d.text((896, 264), "Chunky mineral shading", font=font(16), fill="#b5bed1")
     d.text((20, 413), "Examples demonstrate symbol readability; they do not register or assign a rune power.",
            font=font(14), fill="#8590a6")
     image.save(ART / "rune-base-preview.png")
@@ -363,6 +375,13 @@ def study_vanilla():
             tiles.append((name, sprite))
             statistics.append({"name": name, "path": path, "colors": len(colors),
                                "opaque_pixels": sum(colors.values())})
+        path = "assets/minecraft/textures/block/calcite.png"
+        sprite = Image.open(io.BytesIO(archive.read(path))).convert("RGBA")
+        colors = Counter(pixel[:3] for pixel in sprite.getdata() if pixel[3] == 255)
+        assert set(colors) == {ImageColor.getrgb(value) for value in RAMPS["calcite"]}
+        tiles.append(("calcite (block)", sprite))
+        statistics.append({"name": "calcite", "path": path, "colors": len(colors),
+                           "opaque_pixels": sum(colors.values())})
     image = Image.new("RGBA", (1104, 82 + 176 * 4), "#191b23")
     draw = ImageDraw.Draw(image)
     draw.text((20, 15), "VANILLA STUDY / pinned Minecraft 26.2 textures", font=font(22), fill="#eee9fa")
@@ -376,7 +395,8 @@ def study_vanilla():
         draw.text((x + 9, y + 117), name.replace("_", " "), font=font(13), fill="#eee9fa")
         draw.text((x + 9, y + 141), f"{statistics[index]['colors']} colors", font=font(12), fill="#aeb5cb")
     image.save(ART / "vanilla-study.png")
-    return {"jar": str(MINECRAFT.relative_to(ROOT)), "available": True, "items": statistics,
+    return {"jar": str(MINECRAFT.relative_to(ROOT)), "available": True, "items": statistics[:len(REFERENCES)],
+            "materials": statistics[len(REFERENCES):],
             "palettes": RAMPS}
 
 
@@ -413,9 +433,12 @@ def main():
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
     base = images["R00"]
-    # A clear central glyph area is needed without painting over the recessed wall.
+    # The new reference has a broad face rather than a recessed well. Allow its
+    # mineral seam beneath glyphs while keeping the bevel outside the ink box.
     x0, y0, x1, y1 = RUNE_GLYPH_BOX
-    assert all(base.getpixel((x, y)) == PALETTE["stone2"]
+    assert all(base.getpixel((x, y)) in RUNE_FACE_COLORS
+               for x in range(x0, x1 + 1) for y in range(y0, y1 + 1))
+    assert all(base.getpixel((x, y))[3] == 255
                for x in range(x0 - 1, x1 + 2) for y in range(y0 - 1, y1 + 2))
     for y in range(0, RUNE_SIZE, 2):
         for x in range(0, RUNE_SIZE, 2):
@@ -438,7 +461,11 @@ def main():
         occupied = [x for x in range(SIZE) if plume.getpixel((x, y))[3]]
         if occupied:
             assert occupied == list(range(min(occupied), max(occupied) + 1)), "Gap in plume"
-    assert not base.getchannel("A").crop((0, 28, RUNE_SIZE, RUNE_SIZE)).getbbox(), "Rune bottom protrusion"
+    rune_mask = base.getchannel("A")
+    for y in range(RUNE_SIZE):
+        occupied = [x for x in range(RUNE_SIZE) if rune_mask.getpixel((x, y))]
+        if occupied:
+            assert occupied == list(range(min(occupied), max(occupied) + 1)), "Gap in rune tablet"
     for asset in ASSETS:
         (TEXTURES / (asset.filename + ".png")).write_bytes(png_bytes(images[asset.id]))
     sheet([asset for asset in ASSETS if asset.id.startswith("A")], images,
@@ -454,9 +481,9 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 4, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
+    manifest = {"version": 5, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
-                "generation": "deterministic pixel maps; coarse doubled rune frame",
+                "generation": "deterministic pixel maps; coarse doubled calcite rune tablet and amethyst vein",
                 "rune_glyph_box": list(RUNE_GLYPH_BOX),
                 "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],
                 "approved_reference": "Skybound Heart candidate A",

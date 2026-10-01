@@ -4,8 +4,8 @@
 
 This set contains **20 artifact sprites, three special-ingredient sprites, and one reusable rune base**.
 Artifacts and ingredients are drawn through deterministic code at native **16×16** resolution.
-The rune carrier is the sole **32×32** exception authorized by the user: its stone frame uses doubled
-16px pixels, while its larger central well permits finer glyphs.
+The rune carrier is the sole **32×32** exception authorized by the user: its calcite tablet and amethyst
+vein use doubled 16px pixels, while its broad face permits finer glyphs.
 Project artwork must always be code-generated. Image generation tools, hosted image APIs, and their
 generated images are prohibited for this project.
 
@@ -23,7 +23,8 @@ The larger candidate and its source were removed.
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
 - [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
-- [Rune base](rune-base-preview.png): blank base plus preview-only feather and target glyphs in the enlarged well.
+- [Rune base](rune-base-preview.png): angled calcite/amethyst base plus preview-only feather and target glyphs.
+- [Supplied rune reference](reference/rune-tablets.png): the user's tablet and central-symbol direction.
 - [Individual review queue](STYLE.md#next-visual-review): one preview per corrected artifact or ingredient.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
 
@@ -33,7 +34,7 @@ The drawing study uses the project's pinned Minecraft 26.2 artifact, not recolor
 [vanilla-study.json](vanilla-study.json) records the jar, item paths, observed color counts, and material ramps.
 References include amethyst and echo shards, ender pearl, totem, Wind Charge, Breeze Rod, spyglass, compass,
 gold/copper ingots, Blaze Powder, Heart of the Sea, feather, Phantom Membrane, resin-like honeycomb,
-and small natural materials.
+small natural materials, and the calcite block texture for the rune's six-color stone palette.
 
 | Observed vanilla property | Applied drawing choice |
 | --- | --- |
@@ -46,28 +47,40 @@ and small natural materials.
 
 The item designs are original code drawings. Vanilla references supply material colors, shading scale,
 and silhouette guidance; the generator does not paste vanilla item images into the artifact sprites.
-The stone ramp uses colors measured from smooth basalt, stone, and calcite.
+The darker stone ramp uses colors measured from smooth basalt, stone, and calcite.
+The rune's separate calcite ramp contains all six colors from the pinned calcite block texture; its vein
+uses the existing amethyst-shard ramp. Both references appear in the vanilla study. Darker vanilla stone
+colors shade the tablet's exposed side and outline.
 The ocean casing uses prismarine colors. Core materials remain consistent with the mod's stone/amethyst direction.
 
 ## Rune structure
 
-The rune is a thick hexagonal stone slab with a raised outer bevel and a darker, flat central well.
-A dark upper inner wall and a lighter lower inner lip make the center look recessed.
-Visible side thickness sits behind the front face.
+The rune is an **angled calcite tablet** with stepped rounded corners, a shallow bevel, and visible side
+thickness. Its upper edge rises toward the right; a shaded left/lower side gives the stone depth.
+Chalk-white stone and restrained warm-grey grain follow the pinned vanilla calcite palette.
+An **embedded amethyst vein** crosses from upper right to lower left, with purple facets shaded as mineral
+inside the stone. The [new supplied reference](reference/rune-tablets.png) and the user's angle request
+supersede the earlier recessed hexagonal frame.
 
-The base uses a **32×32 canvas** with a stone frame painted in uniform **2×2 blocks** from a 16px drawing.
-The flat well reserves a **14×12 glyph area at x=9–22, y=9–20**, with one fine pixel of clearance on all sides.
-Its continuous rim and inner-wall shading stay visible when a glyph is added.
-The center is deliberately blank in [rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png).
+The base uses a **32×32 canvas**. Both stone and vein are painted as uniform **2×2 blocks** from one 16px map,
+so the uninscribed tablet retains a 16×16 appearance. Its angle is drawn directly with pixel steps;
+the generator does not rotate or resample the source.
+The broad face reserves a **16×14 glyph area at x=8–23, y=8–21**, with one fine pixel of surrounding clearance.
+The mineral vein belongs to the base; a glyph may cover it within this area while leaving the outer stone intact.
+
+[rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png) contains the
+uninscribed calcite/amethyst tablet.
 [The target example](rune-glyph-example.png) and [feather example](rune-glyph-feather.png) demonstrate
-symbol readability only. Neither registers an item nor assigns an enchantment carrier.
+symbol readability on both pale stone and purple mineral. Their dark blue edges and teal fill keep the
+symbols distinct from the base. Only glyphs use the fine pixel grid.
+Neither example registers an item nor assigns an enchantment carrier.
 
 ## Generator and editable sources
 
 [generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) paints and validates native pixels,
 contains the approved Heart drawing and material ramps, and exports sprites and previews.
 [artifact_pixelmaps.py](../../../tools/artifact_pixelmaps.py) contains the remaining 23 editable drawings,
-including the rune's coarse 16px frame before doubling.
+including the rune's coarse 16px tablet and vein before doubling.
 Each map character represents one native pixel; dots and omitted trailing columns are transparent.
 `MATERIAL_KEYS` maps characters to each vanilla material ramp in order.
 Run from the repository root:
@@ -120,21 +133,23 @@ To add a later artifact, add a pixel map, renderer, and Asset entry in strongest
 
 All 23 artifact/ingredient sprites are 16×16 RGBA; the rune base is 32×32 RGBA. Every sprite has opaque
 or transparent pixels, clear corners, a small material palette, and a unique PNG hash.
-The generator verifies the rune's blank glyph area and surrounding clearance, uniform 2×2 stone blocks,
-and unchanged frame pixels outside each example glyph. Corrected silhouettes are checked for horizontal symmetry.
+The generator verifies the rune's opaque glyph face and surrounding clearance, uniform 2×2 stone/vein blocks,
+and unchanged base pixels outside each example glyph. The angled tablet contains no internal transparent gaps.
+Corrected artifact silhouettes are checked for horizontal symmetry.
 A second regeneration must produce identical output bytes. Preview enlargements verify that every square
 display block equals its native source pixel. The rune carrier and its glyph examples are the only 32×32 outputs.
 Offline previews establish asset appearance; appearance in a running Minecraft client remains untested.
 
 The former image-tool export path and its copied source art were removed from the project.
-The supplied geometry reference remains [rune-stone.png](reference/rune-stone.png).
+The current shape reference is [rune-tablets.png](reference/rune-tablets.png).
+[rune-stone.png](reference/rune-stone.png) is retained only as the superseded geometry reference.
 
 ## Change record
 
 | Field | Record |
 | --- | --- |
-| Goal | Correct four flagged artifact silhouettes, redraw all three ingredients, and enlarge the rune's recessed glyph well while preserving coarse stone pixels |
-| Files | Project art rules, generator/pixel maps, eight item PNGs, glyph examples, art references/reports/previews, and artifact reference |
+| Goal | Draw an angled calcite rune with an embedded amethyst vein, visible side thickness, and a broad glyph face |
+| Files | Project art rules, rune pixel map/generator, rune item PNG, glyph examples, supplied reference, art reports/previews, and artifact/index references |
 | Branch | docs/enchantment-design-review |
-| Validation | Exact approved Heart match; unchanged unrelated sprites; four centered silhouettes; 23 native 16px sprites and rune-only 32px; coarse frame and clear glyph bounds; alpha, palettes, preview blocks, reproducibility, links, and build |
-| Intended commit | art: correct sprite shapes and expand rune glyph well |
+| Validation | Pinned calcite/amethyst and stone-shadow colors; 23 unchanged native 16px sprites including the approved Heart; rune-only 32px with uniform 2x2 stone/vein blocks; opaque glyph face; solid tilted silhouette; alpha, preview blocks, reproducibility, links, and build |
+| Intended commit | art: draw angled calcite rune with amethyst vein |

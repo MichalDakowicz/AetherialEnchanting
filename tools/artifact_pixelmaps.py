@@ -6,6 +6,7 @@ Material legends index the measured vanilla ramps in generate_artifact_sprites.p
 
 MATERIAL_KEYS = {
     "stone": "012345",
+    "calcite": "abcdef",
     "amethyst": "uvwxyzW",
     "sea": "ABCDEF",
     "wind": "klmn",
@@ -421,22 +422,22 @@ PIXEL_MAPS = {
 ..pp
 ................
 """),
-    "rune_base": ("stone", """
+    "rune_base": ("calcite amethyst stone", """
 ................
-....01111110
-...0344444430
-...0411111130
-..012222222230
-.04122222222320
-.03122222222320
-0331222222223210
-.03122222222320
-.03122222222320
-..012222222230
-...0333333330
-...0222222210
-....01111110
-................
+........2222....
+....2222fevu2...
+...24fedddxwb2..
+..24fedddxwdeb2.
+..24fedddxvddb2.
+.234edddxwdddb2.
+.234edddxvdddb2.
+.234eddxwddddb2.
+.234ddxvddcdb2..
+..23ddxwdddcb2..
+..23dxvdddcb2...
+...23xwcccba2...
+....233aaab2....
+.....233332.....
 ................
 """),
 }
