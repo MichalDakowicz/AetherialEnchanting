@@ -142,6 +142,6 @@ changed by documenting a design.
 | Goal | Draw vanilla-style artifact/ingredient sprites and a recessed hexagonal rune base through code; record the permanent code-only art rule |
 | Files | AGENTS.md, CLAUDE.md, tools/generate_artifact_sprites.py, 24 item PNGs, art previews/references/reports, and artifact/index links |
 | Base / branch   | main at e70fe27 / docs/enchantment-design-review                                                                                              |
-| Validation | Study pinned vanilla textures; verify native 16x16, binary alpha, 5-9 colors, unique sprites, blank rune well, palette provenance, deterministic regeneration, links, and unchanged gameplay |
+| Validation | Study pinned vanilla textures; verify 23 native 16px sprites, rune-only 32px with coarse stone frame and clear glyph well, binary alpha, bounded palettes, unique sprites, deterministic regeneration, links, and unchanged gameplay |
 | Intended commit | art: draw vanilla-style artifact sprites in code |
 | Delivery state | Design documentation and reproducible sprite assets; gameplay unchanged; Minecraft client appearance untested |

@@ -20,9 +20,11 @@ Use only `gpt-6-sol` for subagents, with reasoning effort no higher than `high`.
 - Study the pinned vanilla Minecraft textures before drawing. Keep original art close to vanilla through native
   pixel dimensions, compact silhouettes, small material palettes, deliberate shading, and hard pixel edges.
 - Keep drawing sources in tools/ so sprites and previews can be regenerated and adjusted locally.
-- Item, artifact, ingredient, and rune sprites must be native 16x16. Never create 32x32 sprites or
-  higher-resolution drawing sources. Large documentation previews may only enlarge native pixels
-  by an integer nearest-neighbor scale. Skybound Heart candidate A is the approved style reference.
+- Item, artifact, and ingredient sprites must be native 16x16. The rune carrier and its glyph examples
+  are the sole authorized 32x32 exception: build the stone frame from doubled 16px pixels, reserving
+  finer pixels for readable glyphs. Do not create other 32x32 sprites or higher-resolution sources.
+  Large documentation previews may only use integer nearest-neighbor enlargement.
+  Skybound Heart candidate A is the approved style reference.
 
 ## Git
 

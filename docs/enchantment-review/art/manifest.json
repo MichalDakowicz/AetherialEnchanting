@@ -1,9 +1,18 @@
 {
-  "version": 3,
+  "version": 4,
   "generator": "tools/generate_artifact_sprites.py",
   "date": "2026-10-01",
-  "size": 16,
-  "generation": "deterministic native 16x16 pixel maps",
+  "default_native_size": 16,
+  "native_size_exceptions": {
+    "R00": 32
+  },
+  "generation": "deterministic pixel maps; coarse doubled rune frame",
+  "rune_glyph_box": [
+    9,
+    9,
+    22,
+    20
+  ],
   "drawing_sources": [
     "tools/generate_artifact_sprites.py",
     "tools/artifact_pixelmaps.py"
@@ -17,6 +26,7 @@
       "item_id": "aetherial:skybound_heart",
       "renderer": "skybound_heart",
       "design": "Approved candidate A: curled pale wings around a faceted amethyst heart",
+      "native_size": 16,
       "visual_status": "approved candidate A",
       "texture": "src/main/resources/assets/aetherial/textures/item/skybound_heart.png"
     },
@@ -26,6 +36,7 @@
       "item_id": "aetherial:still_hourglass",
       "renderer": "still_hourglass",
       "design": "Stone frame, muted sea-blue glass, violet sand",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/still_hourglass.png"
     },
@@ -35,6 +46,7 @@
       "item_id": "aetherial:hunters_prism",
       "renderer": "hunters_prism",
       "design": "Angular amethyst lens around a green eye",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/hunters_prism.png"
     },
@@ -44,6 +56,7 @@
       "item_id": "aetherial:soul_anchor",
       "renderer": "soul_anchor",
       "design": "Compact gold anchor with a restrained echo inset",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/soul_anchor.png"
     },
@@ -53,6 +66,7 @@
       "item_id": "aetherial:rebound_core",
       "renderer": "rebound_core",
       "design": "Open pale wind curl around a blue core",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rebound_core.png"
     },
@@ -62,6 +76,7 @@
       "item_id": "aetherial:essence_vessel",
       "renderer": "essence_vessel",
       "design": "Small sea-blue glass vessel with an amethyst stopper",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/essence_vessel.png"
     },
@@ -71,6 +86,7 @@
       "item_id": "aetherial:nullstone",
       "renderer": "nullstone",
       "design": "Quiet basalt slab with two dark sculk seams",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/nullstone.png"
     },
@@ -80,6 +96,7 @@
       "item_id": "aetherial:deepcore_geode",
       "renderer": "deepcore_geode",
       "design": "Broken stone shell and broad mineral clusters",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/deepcore_geode.png"
     },
@@ -89,6 +106,7 @@
       "item_id": "aetherial:verdant_spindle",
       "renderer": "verdant_spindle",
       "design": "Diagonal spindle with resin bands and vine",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/verdant_spindle.png"
     },
@@ -98,6 +116,7 @@
       "item_id": "aetherial:crimson_chalice",
       "renderer": "crimson_chalice",
       "design": "Plain gold goblet with a dark red bowl",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/crimson_chalice.png"
     },
@@ -107,6 +126,7 @@
       "item_id": "aetherial:forked_stormstone",
       "renderer": "forked_stormstone",
       "design": "Two stone branches with pale wind channels",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/forked_stormstone.png"
     },
@@ -116,6 +136,7 @@
       "item_id": "aetherial:usurpers_coin",
       "renderer": "usurpers_coin",
       "design": "Worn oval coin with mismatched metal halves",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/usurpers_coin.png"
     },
@@ -125,6 +146,7 @@
       "item_id": "aetherial:stormglass",
       "renderer": "stormglass",
       "design": "Small blue bead containing a pale feather",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/stormglass.png"
     },
@@ -134,6 +156,7 @@
       "item_id": "aetherial:rift_pearl",
       "renderer": "rift_pearl",
       "design": "Violet pearl with a dark fracture and blue slit",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rift_pearl.png"
     },
@@ -143,6 +166,7 @@
       "item_id": "aetherial:echo_bell",
       "renderer": "echo_bell",
       "design": "Small bronze bell with an amethyst clapper",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/echo_bell.png"
     },
@@ -152,6 +176,7 @@
       "item_id": "aetherial:horizon_dial",
       "renderer": "horizon_dial",
       "design": "Pocket dial with a dark face and pale needle",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/horizon_dial.png"
     },
@@ -161,6 +186,7 @@
       "item_id": "aetherial:clockwork_scarab",
       "renderer": "clockwork_scarab",
       "design": "Copper beetle with mechanical legs and redstone",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/clockwork_scarab.png"
     },
@@ -170,6 +196,7 @@
       "item_id": "aetherial:emberheart",
       "renderer": "emberheart",
       "design": "Magma core contained in broken dark stone",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/emberheart.png"
     },
@@ -179,6 +206,7 @@
       "item_id": "aetherial:abyssal_iris",
       "renderer": "abyssal_iris",
       "design": "Prismarine eye casing with a blue iris",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/abyssal_iris.png"
     },
@@ -188,6 +216,7 @@
       "item_id": "aetherial:furnace_ember",
       "renderer": "furnace_ember",
       "design": "Narrow Blaze ember in a charred shell",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/furnace_ember.png"
     },
@@ -196,7 +225,8 @@
       "name": "Seeker's Eye",
       "item_id": "aetherial:seekers_eye",
       "renderer": "seekers_eye",
-      "design": "Loose eye in a compact Shulker-colored casing",
+      "design": "Loose eye with pale sclera and a Shulker-colored shell",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/seekers_eye.png"
     },
@@ -205,7 +235,8 @@
       "name": "Heartwood Resin",
       "item_id": "aetherial:heartwood_resin",
       "renderer": "heartwood_resin",
-      "design": "Amber sap lump with a little bark",
+      "design": "Raw amber on a chipped heartwood fragment",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/heartwood_resin.png"
     },
@@ -214,7 +245,8 @@
       "name": "Storm Plume",
       "item_id": "aetherial:storm_plume",
       "renderer": "storm_plume",
-      "design": "Membrane-colored feather with a cool shaft",
+      "design": "Pale storm feather with layered barbs and a cool shaft",
+      "native_size": 16,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/storm_plume.png"
     },
@@ -223,7 +255,8 @@
       "name": "Rune Base",
       "item_id": "aetherial:rune_base",
       "renderer": "rune_base",
-      "design": "Thick hexagonal stone, raised bevel, recessed blank well",
+      "design": "Coarse hexagonal stone frame with a larger recessed glyph well",
+      "native_size": 32,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"
     }

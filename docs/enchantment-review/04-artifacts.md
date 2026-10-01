@@ -581,7 +581,8 @@ an independent review. No gameplay or resource changes are made by this document
 All 20 artifacts and three special ingredients have native 16×16, code-drawn sprites.
 The [sprite reference](art/README.md) links every texture, the actual drawing generator, vanilla study,
 and labeled previews. The [rune base preview](art/rune-base-preview.png) shows the requested hexagonal
-stone with a raised rim and recessed center, ready for an individual glyph.
+stone with a raised rim and recessed center. The rune is the sole user-authorized 32×32 exception:
+its frame uses doubled 16px stone pixels, with a clear 14×12 workspace for an individual glyph.
 
 Artwork is generated only through code for this project. Sprite creation does not implement item
 registration, loot, recipes, Rune mechanics, or any gameplay requirement in this reference.

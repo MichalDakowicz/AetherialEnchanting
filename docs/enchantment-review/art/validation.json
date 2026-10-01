@@ -39,13 +39,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 10,
-    "opaque_pixels": 92,
+    "opaque_colors": 9,
+    "opaque_pixels": 112,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "5ea06968f1d8e33de16930f26bc49ca9baf22c8e8b21ab0857b8aa3a41bdc852"
+    "sha256": "e03d8078fc05dfd2cc56bb7ef138a8661bcad8e29e1b4e0a3e20bd28bc0e13e9"
   },
   {
     "id": "A04",
@@ -56,12 +56,12 @@
     ],
     "mode": "RGBA",
     "opaque_colors": 7,
-    "opaque_pixels": 82,
+    "opaque_pixels": 84,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "b46c60be14ac87a5d8375e08ac05d38db017200d4f72008a479406e96d676511"
+    "sha256": "508a5d63351d009d0b9bf21370c32be485a30f3519ed390a64438bc85b24dbf9"
   },
   {
     "id": "A05",
@@ -248,12 +248,12 @@
     ],
     "mode": "RGBA",
     "opaque_colors": 11,
-    "opaque_pixels": 135,
+    "opaque_pixels": 106,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "2f957d5b7fb5e85de777973d86c04bb483e3a14afaa47a1ed222deb7b3d175d2"
+    "sha256": "753be7a51a9ca9d85e6a07683330d57ee2a31f2fc0f57ac41968ecf2a67af2c8"
   },
   {
     "id": "A18",
@@ -295,13 +295,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 10,
-    "opaque_pixels": 113,
+    "opaque_colors": 9,
+    "opaque_pixels": 84,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "fbd5c4f04e3a315a7832d60c02de725e36972ca815edc7fd8c7e080174af4fed"
+    "sha256": "45ade9118e3a65044c0f55e6fb142cd457d7e6ea1f4fdc9e24574dfa9d44877b"
   },
   {
     "id": "A20",
@@ -327,13 +327,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 11,
-    "opaque_pixels": 105,
+    "opaque_colors": 10,
+    "opaque_pixels": 86,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "41baad5693d829f8bfb24fa339153fdeb22e74e0fb755cae75788992a74ee741"
+    "sha256": "42909fca843050f19675a7f1a18ab9e5b30ffd38ab4aefff0a0dd746280dab3e"
   },
   {
     "id": "M02",
@@ -343,13 +343,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 8,
-    "opaque_pixels": 81,
+    "opaque_colors": 7,
+    "opaque_pixels": 88,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "016c3b51090325cb8b4d84824711eb7f492d8f0a747b811d6a05ba0375620030"
+    "sha256": "d7ac1351555651623109ff952a725077212918d655e9c8737c977fabe8037aab"
   },
   {
     "id": "M03",
@@ -359,28 +359,28 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 74,
+    "opaque_colors": 5,
+    "opaque_pixels": 70,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "999039fef647ff5c28de81d93633751f7bef91f9e8a1909e3cc14d69d2cc4019"
+    "sha256": "741e961054196913dca895f38ba8085f01baded561454fdffc0a5390733198bf"
   },
   {
     "id": "R00",
     "name": "Rune Base",
     "size": [
-      16,
-      16
+      32,
+      32
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 148,
+    "opaque_colors": 5,
+    "opaque_pixels": 608,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "b5db36b7332db6051758aa7f3f22d2b24a3ac6c5fc4d62f1c023924269242f9b"
+    "sha256": "6e13ea642027e5d98fe44b5ca827c87a24c46a86918da3916e0120a607067d11"
   }
 ]

@@ -22,6 +22,8 @@ ART = ROOT / "docs/enchantment-review/art"
 TEXTURES = ROOT / "src/main/resources/assets/aetherial/textures/item"
 MINECRAFT = ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.jar"
 SIZE = 16
+RUNE_SIZE = 32
+RUNE_GLYPH_BOX = (9, 9, 22, 20)
 
 # Use measured vanilla colors rather than a fantasy palette. The original attempts
 # used dense highlights and neon cyan; these smaller ramps keep material and shape
@@ -187,7 +189,9 @@ def storm_plume():
 
 
 def rune_base():
-    return draw_pixel_map("rune_base")
+    # The user allowed a finer rune canvas only to make symbols legible. Its
+    # stone stays on the same coarse grid as every other item in the set.
+    return enlarge_sprite(draw_pixel_map("rune_base"), 2)
 
 
 @dataclass(frozen=True)
@@ -197,6 +201,7 @@ class Asset:
     filename: str
     renderer: object
     design: str
+    native_size: int = SIZE
 
 
 ASSETS = (
@@ -220,10 +225,10 @@ ASSETS = (
     Asset("A11", "Emberheart", "emberheart", emberheart, "Magma core contained in broken dark stone"),
     Asset("A19", "Abyssal Iris", "abyssal_iris", abyssal_iris, "Prismarine eye casing with a blue iris"),
     Asset("A20", "Furnace Ember", "furnace_ember", furnace_ember, "Narrow Blaze ember in a charred shell"),
-    Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye in a compact Shulker-colored casing"),
-    Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Amber sap lump with a little bark"),
-    Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Membrane-colored feather with a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Thick hexagonal stone, raised bevel, recessed blank well"),
+    Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
+    Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
+    Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Coarse hexagonal stone frame with a larger recessed glyph well", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -250,10 +255,11 @@ def checkerboard(image, box, step=8):
 
 
 def enlarge_sprite(sprite, scale):
-    assert sprite.size == (SIZE, SIZE) and type(scale) is int and scale > 0
-    image = sprite.resize((SIZE * scale, SIZE * scale), Image.Resampling.NEAREST)
-    for y in range(SIZE):
-        for x in range(SIZE):
+    assert sprite.width == sprite.height and sprite.width in (SIZE, RUNE_SIZE)
+    assert type(scale) is int and scale > 0
+    image = sprite.resize((sprite.width * scale, sprite.height * scale), Image.Resampling.NEAREST)
+    for y in range(sprite.height):
+        for x in range(sprite.width):
             block = image.crop((x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
             assert set(block.getdata()) == {sprite.getpixel((x, y))}
     return image
@@ -264,9 +270,9 @@ def sheet(entries, images, path, title, columns=5):
     rows = (len(entries) + columns - 1) // columns
     image = Image.new("RGBA", (columns * cell_w, top + rows * cell_h), "#191b23")
     d = ImageDraw.Draw(image)
-    d.text((20, 13), title, font=font(22), fill="#eee9fa")
-    d.text((20, 46), "Code drawn / native 16 x 16 / nearest-neighbor zoom / tiny copy is actual size",
-           font=font(14), fill="#aeb5cb")
+    d.text((20, 13), title, font=font(15 if columns == 1 and len(title) > 18 else 22), fill="#eee9fa")
+    subtitle = "Code drawn / 16 x 16" if columns == 1 else "Code drawn / native 16 x 16 / nearest-neighbor zoom / tiny copy is actual size"
+    d.text((20, 46), subtitle, font=font(14), fill="#aeb5cb")
     for index, asset in enumerate(entries):
         x, y = index % columns * cell_w, top + index // columns * cell_h
         d.text((x + 16, y + 5), asset.id, font=font(12), fill="#a99bbe")
@@ -277,27 +283,62 @@ def sheet(entries, images, path, title, columns=5):
     image.save(path)
 
 
-def rune_preview(base):
-    image = Image.new("RGBA", (1000, 450), "#191b23")
-    d = ImageDraw.Draw(image)
-    d.text((20, 16), "RUNE BASE / raised stone rim, recessed center", font=font(22), fill="#eee9fa")
+def rune_example(base, kind):
+    glyphs = {
+        "feather": (
+            ".........ss", "........slhs", ".......slhms", "......slhms",
+            ".....slhhms", "....slhmss", "...slhhm.s", "..slhhms",
+            "..slhhms", ".slhms", "..slms", ".sss",
+        ),
+        "target": (
+            "......gg", "....gg..gg", "..gg......gg", ".g....aa....g",
+            ".g...ahha...g", "gg..ahhhha..gg", "gg..ahhhha..gg", ".g...ahha...g",
+            ".g....aa....g", "..gg......gg", "....gg..gg", "......gg",
+        ),
+    }
+    colors = {"s": "sea3", "l": "wind1", "m": "wind2", "h": "wind3",
+              "g": "sea4", "a": "sea5"}
     example = base.copy()
-    # Preview-only glyph demonstrates placement, without assigning a new carrier.
-    glyph = ImageDraw.Draw(example)
-    glyph.rectangle((7, 5, 8, 8), fill=PALETTE["sea4"])
-    glyph.rectangle((6, 6, 9, 7), fill=PALETTE["sea4"])
-    ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(example))
-    for x, sprite, label in ((32, base, "Blank reusable base"), (348, example, "Example glyph placement")):
-        checkerboard(image, (x, 76, x + 288, 364), 18)
-        image.alpha_composite(enlarge_sprite(sprite, 18), (x, 76))
-        d.text((x, 378), label, font=font(17), fill="#eee9fa")
-        image.alpha_composite(sprite, (x + 252, 380))
-    d.text((690, 100), "Hexagonal slab", font=font(18), fill="#eee9fa")
-    d.text((690, 146), "Raised outer bevel", font=font(16), fill="#b5bed1")
-    d.text((690, 180), "Dark upper inner wall", font=font(16), fill="#b5bed1")
-    d.text((690, 214), "Light lower inner lip", font=font(16), fill="#b5bed1")
-    d.text((690, 248), "Blank stone center", font=font(16), fill="#b5bed1")
-    d.text((20, 423), "Opaque stone, transparent canvas. Glyph shown only as a layout example.",
+    x0, y0, x1, y1 = RUNE_GLYPH_BOX
+    rows = glyphs[kind]
+    assert len(rows) == y1 - y0 + 1
+    ink = set()
+    for y, row in enumerate(rows):
+        assert len(row) <= x1 - x0 + 1
+        for x, key in enumerate(row):
+            if key != ".":
+                assert base.getpixel((x0 + x, y0 + y)) == PALETTE["stone2"]
+                example.putpixel((x0 + x, y0 + y), PALETTE[colors[key]])
+                ink.add((x0 + x, y0 + y))
+    # Only the flat well receives finer pixels. The one-pixel clearance around
+    # this box preserves the frame and recessed edge even for a full-width icon.
+    assert all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in ink)
+    assert all(example.getpixel((x, y)) == base.getpixel((x, y))
+               for y in range(RUNE_SIZE) for x in range(RUNE_SIZE)
+               if not (x0 <= x <= x1 and y0 <= y <= y1))
+    return example
+
+
+def rune_preview(base):
+    image = Image.new("RGBA", (1180, 435), "#191b23")
+    d = ImageDraw.Draw(image)
+    d.text((20, 16), "RUNE / coarse stone frame, readable glyph well", font=font(22), fill="#eee9fa")
+    d.text((20, 48), "Only 32px exception / stone uses 2x2 pixels / glyph area 14x12 / examples only",
+           font=font(14), fill="#aeb5cb")
+    feather, target = rune_example(base, "feather"), rune_example(base, "target")
+    ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
+    ART.joinpath("rune-glyph-feather.png").write_bytes(png_bytes(feather))
+    for x, sprite, label in ((28, base, "Blank base"), (310, feather, "Feather example"), (592, target, "Target example")):
+        checkerboard(image, (x, 94, x + 256, 350), 16)
+        image.alpha_composite(enlarge_sprite(sprite, 8), (x, 94))
+        d.text((x, 368), label, font=font(17), fill="#eee9fa")
+        image.alpha_composite(sprite, (x + 220, 363))
+    d.text((896, 104), "Continuous raised rim", font=font(17), fill="#eee9fa")
+    d.text((896, 144), "Recessed flat center", font=font(16), fill="#b5bed1")
+    d.text((896, 184), "14 x 12 glyph pixels", font=font(16), fill="#b5bed1")
+    d.text((896, 224), "Clearance around glyph", font=font(16), fill="#b5bed1")
+    d.text((896, 264), "Chunky stone shading", font=font(16), fill="#b5bed1")
+    d.text((20, 413), "Examples demonstrate symbol readability; they do not register or assign a rune power.",
            font=font(14), fill="#8590a6")
     image.save(ART / "rune-base-preview.png")
 
@@ -340,14 +381,16 @@ def study_vanilla():
 
 
 def validate(asset, image):
-    assert image.size == (16, 16) and image.mode == "RGBA", asset.filename
+    expected = RUNE_SIZE if asset.id == "R00" else SIZE
+    assert asset.native_size == expected
+    assert image.size == (expected, expected) and image.mode == "RGBA", asset.filename
     pixels = list(image.getdata())
     assert {pixel[3] for pixel in pixels} == {0, 255}, asset.filename
     colors = {pixel[:3] for pixel in pixels if pixel[3]}
     assert len(colors) <= 16, (asset.filename, len(colors))
-    assert not any(image.getpixel(point)[3] for point in ((0, 0), (15, 0), (0, 15), (15, 15))), asset.filename
+    assert not any(image.getpixel(point)[3] for point in ((0, 0), (expected - 1, 0), (0, expected - 1), (expected - 1, expected - 1))), asset.filename
     assert all(pixel in PALETTE.values() or pixel == (0, 0, 0, 0) for pixel in pixels), asset.filename
-    return {"id": asset.id, "name": asset.name, "size": [16, 16], "mode": image.mode,
+    return {"id": asset.id, "name": asset.name, "size": list(image.size), "mode": image.mode,
             "opaque_colors": len(colors), "opaque_pixels": sum(pixel[3] == 255 for pixel in pixels),
             "alpha_values": [0, 255], "sha256": hashlib.sha256(png_bytes(image)).hexdigest()}
 
@@ -364,13 +407,38 @@ def main():
         texture = TEXTURES / (asset.filename + ".png")
         records.append({"id": asset.id, "name": asset.name, "item_id": "aetherial:" + asset.filename,
                         "renderer": asset.renderer.__name__, "design": asset.design,
+                        "native_size": asset.native_size,
                         "visual_status": "approved candidate A" if asset.id == "A01" else "redrawn; awaiting review",
                         "texture": texture.relative_to(ROOT).as_posix()})
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
     base = images["R00"]
     # A clear central glyph area is needed without painting over the recessed wall.
-    assert all(base.getpixel((x, y)) == PALETTE["stone2"] for x in range(6, 10) for y in range(5, 9))
+    x0, y0, x1, y1 = RUNE_GLYPH_BOX
+    assert all(base.getpixel((x, y)) == PALETTE["stone2"]
+               for x in range(x0 - 1, x1 + 2) for y in range(y0 - 1, y1 + 2))
+    for y in range(0, RUNE_SIZE, 2):
+        for x in range(0, RUNE_SIZE, 2):
+            assert len(set(base.crop((x, y, x + 2, y + 2)).getdata())) == 1
+    for name in ("hunters_prism", "soul_anchor", "horizon_dial", "abyssal_iris"):
+        mask = draw_pixel_map(name).getchannel("A")
+        assert mask.tobytes() == mask.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes(), name
+    eye = Image.new("L", (SIZE, SIZE))
+    green = {PALETTE["green" + str(index)] for index in range(4)}
+    prism = images["A03"]
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if prism.getpixel((x, y)) in green:
+                eye.putpixel((x, y), 255)
+    assert eye.getbbox() == (5, 5, 11, 11), "Prism iris shifted or clipped"
+    assert eye.tobytes() == eye.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes()
+    assert eye.tobytes() == eye.transpose(Image.Transpose.FLIP_TOP_BOTTOM).tobytes()
+    plume = images["M03"]
+    for y in range(SIZE):
+        occupied = [x for x in range(SIZE) if plume.getpixel((x, y))[3]]
+        if occupied:
+            assert occupied == list(range(min(occupied), max(occupied) + 1)), "Gap in plume"
+    assert not base.getchannel("A").crop((0, 28, RUNE_SIZE, RUNE_SIZE)).getbbox(), "Rune bottom protrusion"
     for asset in ASSETS:
         (TEXTURES / (asset.filename + ".png")).write_bytes(png_bytes(images[asset.id]))
     sheet([asset for asset in ASSETS if asset.id.startswith("A")], images,
@@ -379,10 +447,17 @@ def main():
     sheet([asset for asset in ASSETS if asset.id.startswith("M")], images,
           ART / "ingredients-preview.png", "SPECIAL INGREDIENTS", 3)
     rune_preview(base)
+    review = ART / "review"
+    review.mkdir(parents=True, exist_ok=True)
+    for asset in ASSETS:
+        if asset.id in {"A03", "A04", "A17", "A19", "M01", "M02", "M03"}:
+            sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 3, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
-                "size": 16, "generation": "deterministic native 16x16 pixel maps",
+    manifest = {"version": 4, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
+                "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
+                "generation": "deterministic pixel maps; coarse doubled rune frame",
+                "rune_glyph_box": list(RUNE_GLYPH_BOX),
                 "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],
                 "approved_reference": "Skybound Heart candidate A",
                 "palette_reference": "pinned Minecraft 26.2 item and material textures",
@@ -391,7 +466,7 @@ def main():
         (ART / name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"sprites": len(reports), "artifacts": 20, "ingredients": 3, "rune_bases": 1,
                       "colors": {report["id"]: report["opaque_colors"] for report in reports},
-                      "native_size": 16, "generator": manifest["generator"]}, indent=2))
+                      "native_sizes": {"default": SIZE, "rune_only": RUNE_SIZE}, "generator": manifest["generator"]}, indent=2))
 
 
 if __name__ == "__main__":
