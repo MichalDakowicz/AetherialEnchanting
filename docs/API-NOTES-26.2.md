@@ -1,8 +1,8 @@
 # 26.2 API facts verified in this repo
 
-**The workspace notebook is `../VanillaStorage/docs/API-NOTES-26.2.md`, and it stays the place to *read*.**
+**The workspace notebook is `../VanillaStorage/docs/API-NOTES-26.2.md`, and it stays the place to _read_.**
 This file is the other half of the rule in the workspace `CLAUDE.md`: a session works in one repo, so a fact
-verified while building this mod is written down *here* rather than committed into a sibling. Fold anything
+verified while building this mod is written down _here_ rather than committed into a sibling. Fold anything
 below into the shared notebook when you are actually working in VanillaStorage — until then it lives where it
 was found.
 
@@ -34,7 +34,7 @@ Verified against the pinned patched sources and vanilla item model JSONs while r
 
 - `BlockEntityRendererProvider.Context.font()` supplies the `Font`, used by vanilla's `AbstractSignRenderer`.
   `OrderedSubmitNodeCollector.submitText(PoseStack, float x, float y, FormattedCharSequence, boolean dropShadow,
-  Font.DisplayMode, int lightCoords, int color, int backgroundColor, int outlineColor)` submits world text.
+Font.DisplayMode, int lightCoords, int color, int backgroundColor, int outlineColor)` submits world text.
   A negative Y pose scale converts the font's downward pixel coordinates to upward block coordinates.
 - `submitCustomGeometry(PoseStack, RenderType, SubmitNodeCollector.CustomGeometryRenderer)` captures the pose
   for a later callback receiving `PoseStack.Pose` and `VertexConsumer`. `RenderTypes.entityCutout(Identifier)`
@@ -42,8 +42,8 @@ Verified against the pinned patched sources and vanilla item model JSONs while r
   `addVertex(PoseStack.Pose, float, float, float)` and `setNormal(PoseStack.Pose, float, float, float)` transform
   through the captured pose. This is a render submission, not a write into the block texture atlas.
 - `ItemModelResolver.updateForTopItem(ItemStackRenderState, ItemStack, ItemDisplayContext, Level, LivingEntity,
-  int)` resolves a live item model; `ItemStackRenderState.submit(PoseStack, SubmitNodeCollector, int light,
-  int overlay, int outlineColor)` draws it later. Vanilla `item/generated` has `fixed` rotation `[0,180,0]`
+int)` resolves a live item model; `ItemStackRenderState.submit(PoseStack, SubmitNodeCollector, int light,
+int overlay, int outlineColor)` draws it later. Vanilla `item/generated` has `fixed` rotation `[0,180,0]`
   and scale `[1,1,1]`; vanilla item frames use `ItemDisplayContext.FIXED` and an outer scale to size the sprite.
 - `BlockStateProperties.HORIZONTAL_FACING` is `EnumProperty<Direction>`. Override protected
   `createBlockStateDefinition(StateDefinition.Builder<Block, BlockState>)`, public
@@ -125,13 +125,13 @@ public static final DataComponentType<Unit> UNBREAKABLE =
 read.
 
 **The consequence that matters is not the shape but the absence.** `Unit` carries no data at all, so an item
-that is unbreakable gives no answer to *who made it unbreakable*. A mod that writes the component and later
+that is unbreakable gives no answer to _who made it unbreakable_. A mod that writes the component and later
 wants to take it back therefore cannot tell its own work from a datapack's, another mod's, or a creative-mode
 item's — and stripping somebody else's unbreakability is not recoverable.
 
 The fix is a marker component of the mod's own beside it, whose **presence is the signature**. Aetherial
 Enchanting uses `aetherial:sealed_damage`, which doubles as the store for the damage the seal is holding:
-an item that is unbreakable *without* the marker was never sealed by the mod and is never stripped by it.
+an item that is unbreakable _without_ the marker was never sealed by the mod and is never stripped by it.
 
 ---
 
@@ -151,16 +151,16 @@ for the class name, not for `BlockEvent.`.
 
 The others confirmed in the same pass, all of which differ from what a 1.21-era memory supplies:
 
-| What you want | 26.2 signature | Trap |
-| --- | --- | --- |
-| Set an entity alight | `Entity.igniteForTicks(int)` | **There is no `igniteForSeconds`.** |
-| Hurt an entity, server side | `LivingEntity.hurtServer(ServerLevel, DamageSource, float)` | Not `hurt(DamageSource, float)`. |
-| Knock an entity back | `LivingEntity.knockback(double power, double xd, double zd, DamageSource, float damage)` | The three-argument form is gone; a source and an amount are required. |
-| Apply a mob effect | `LivingEntity.addEffect(MobEffectInstance, @Nullable Entity source)` | — |
-| Put an item on cooldown | `Player.getCooldowns().addCooldown(ItemStack, int)` | There is also an `Identifier` overload for cooldown *groups*. |
-| The level's RNG from a listener | `level.getRandom()` | **`Level.random` is `protected`**, so the field that every tutorial uses will not compile outside the class. |
+| What you want                   | 26.2 signature                                                                           | Trap                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Set an entity alight            | `Entity.igniteForTicks(int)`                                                             | **There is no `igniteForSeconds`.**                                                                          |
+| Hurt an entity, server side     | `LivingEntity.hurtServer(ServerLevel, DamageSource, float)`                              | Not `hurt(DamageSource, float)`.                                                                             |
+| Knock an entity back            | `LivingEntity.knockback(double power, double xd, double zd, DamageSource, float damage)` | The three-argument form is gone; a source and an amount are required.                                        |
+| Apply a mob effect              | `LivingEntity.addEffect(MobEffectInstance, @Nullable Entity source)`                     | —                                                                                                            |
+| Put an item on cooldown         | `Player.getCooldowns().addCooldown(ItemStack, int)`                                      | There is also an `Identifier` overload for cooldown _groups_.                                                |
+| The level's RNG from a listener | `level.getRandom()`                                                                      | **`Level.random` is `protected`**, so the field that every tutorial uses will not compile outside the class. |
 
-### Cancelling a hit's *enchantment* reduction without cancelling the hit
+### Cancelling a hit's _enchantment_ reduction without cancelling the hit
 
 `LivingIncomingDamageEvent` can rewrite vanilla's damage reduction in place rather than only setting a final
 amount:
@@ -198,7 +198,7 @@ specific hit needs a mixin plus per-hit state to carry the decision across the g
 
 - `EnchantmentHelper.doPostAttackEffectsWithItemSource` **delegates immediately** to
   `doPostAttackEffectsWithItemSourceOnBreak(ServerLevel, Entity, DamageSource, @Nullable ItemStack,
-  @Nullable Consumer<Item>)`, and it is the latter that iterates the victim's equipment. A mixin on the
+@Nullable Consumer<Item>)`, and it is the latter that iterates the victim's equipment. A mixin on the
   former never sees the victim-side loop it was aimed at.
 - **Nineteen classes** call into these effects by their own route — `LivingEntity`, `Player`, `Mob`,
   `AbstractArrow`, `ThrownTrident`, `EvokerFangs`, the fireballs, the wind charges, `IronGolem`, `Bee` and
@@ -219,7 +219,7 @@ identifies the piece and `forTarget` separates the victim's effects from the att
   `method = "doPostAttack"` matches both and refuses to apply. Give the full descriptor.
 - A descriptor that matches nothing is a **FATAL `InvalidInjectionException` at class load** when the mixin
   config sets `defaultRequire` to 1 — loud, unlike the `compatibilityLevel` trap. Worth deliberately
-  breaking once: it is the only way to know the injection you *think* applied is not silently absent.
+  breaking once: it is the only way to know the injection you _think_ applied is not silently absent.
 
 **Thorns is the only vanilla enchantment whose `post_attack` declares `"enchanted": "victim"`.** Checked by
 reading every `data/minecraft/enchantment/*.json`: five carry a `post_attack` at all — `thorns`, `wind_burst`,
@@ -230,17 +230,17 @@ cancelling `doPostAttack` cancels that enchantment's whole `post_attack`.
 
 **The two identities that make per-hit state possible at all**, both load-bearing and neither obvious:
 
-| Claim | Why it holds |
-| --- | --- |
+| Claim                                                                                                | Why it holds                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EnchantedItemInUse.itemStack()` **is the same `ItemStack` instance** as `owner.getItemBySlot(slot)` | `runIterationOnEquipment` is literally `for (slot : EquipmentSlot.VALUES) runIterationOnItem(owner.getItemBySlot(slot), slot, owner, method)`. This is what lets a suppression compare stacks by `==`, which is the only comparison that tells two identically-enchanted pieces apart. |
-| `holder.value() == this` inside the mixin | One `Enchantment` instance per registry entry, so a `Holder` captured at roll time and the `this` the mixin sees are the same object. |
+| `holder.value() == this` inside the mixin                                                            | One `Enchantment` instance per registry entry, so a `Holder` captured at roll time and the `this` the mixin sees are the same object.                                                                                                                                                  |
 
 Note `EquipmentSlot.VALUES` — the cached array is public at 26.2, and it is what vanilla iterates.
 
 **No `post_attack` effect is handed the damage amount, and that is a design constraint rather than a detail.**
 The signature above is the whole of what a dispatched effect gets: the victim and the `DamageSource`. That is
 enough to set something alight, apply an effect or deal a flat figure, and **not** enough to take a fraction of
-the blow that just landed. An enchantment that needs to know *how hard* the hit was cannot be data-driven at
+the blow that just landed. An enchantment that needs to know _how hard_ the hit was cannot be data-driven at
 this version; it has to live on the game bus instead, against the damage events below. This is the fact that
 decided the architecture of this mod's own enchantments.
 
@@ -251,11 +251,11 @@ decided the architecture of this mod's own enchantments.
 Verified against the patched `LivingEntity.actuallyHurt` and `LivingEntity.hurtServer`. Three events, and
 picking the wrong one produces code that is subtly wrong rather than broken:
 
-| Event | Where | What it can do |
-| --- | --- | --- |
-| `LivingIncomingDamageEvent` | before *any* reduction is computed | cancellable; `setAmount`, `setInvulnerabilityTicks`, `addReductionModifier(...)`. The amount here is **what was aimed**, not what will land. |
-| `LivingDamageEvent.Pre` | **after** armour and magic absorption are computed, **before** absorption hearts and before `setHealth` | `getNewDamage()` / `setNewDamage(float)`. The first point at which *"this hit would be fatal"* is a statement rather than a guess, and the last at which a hit can still be nullified. |
-| `LivingDamageEvent.Post` | after health has moved | **read-only — there is no setter on it.** `getHealthDamage()` is the damage actually taken off health; also `getInflictedDamage()`, `getBlockedDamage()`, `getShieldDamage()`, `getReduction(Reduction)`. |
+| Event                       | Where                                                                                                   | What it can do                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LivingIncomingDamageEvent` | before _any_ reduction is computed                                                                      | cancellable; `setAmount`, `setInvulnerabilityTicks`, `addReductionModifier(...)`. The amount here is **what was aimed**, not what will land.                                                              |
+| `LivingDamageEvent.Pre`     | **after** armour and magic absorption are computed, **before** absorption hearts and before `setHealth` | `getNewDamage()` / `setNewDamage(float)`. The first point at which _"this hit would be fatal"_ is a statement rather than a guess, and the last at which a hit can still be nullified.                    |
+| `LivingDamageEvent.Post`    | after health has moved                                                                                  | **read-only — there is no setter on it.** `getHealthDamage()` is the damage actually taken off health; also `getInflictedDamage()`, `getBlockedDamage()`, `getShieldDamage()`, `getReduction(Reduction)`. |
 
 The ordering inside `actuallyHurt`, in vanilla's own comments: set the `ARMOR` reduction, compute magic
 absorption, **fire `Pre`**, capture the inflicted damage, split off absorption hearts, `setHealth`. `Post` is
@@ -354,10 +354,10 @@ carrying `structure`, `maxTicks`, `padding` and the environment holder. Points t
 
 ### 26.2 entity renames that bite in a test
 
-| 1.21 | 26.2 |
-| --- | --- |
-| `EntityType.ZOMBIE` | **`EntityTypes.ZOMBIE`** — the holder class is `EntityTypes`, plural; `EntityType` is now only the type itself |
-| `net.minecraft.world.entity.monster.Zombie` | **`net.minecraft.world.entity.monster.zombie.Zombie`** |
+| 1.21                                        | 26.2                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `EntityType.ZOMBIE`                         | **`EntityTypes.ZOMBIE`** — the holder class is `EntityTypes`, plural; `EntityType` is now only the type itself |
+| `net.minecraft.world.entity.monster.Zombie` | **`net.minecraft.world.entity.monster.zombie.Zombie`**                                                         |
 
 ### Making a mob attack a player, and the trap in asserting the result
 
@@ -433,7 +433,7 @@ rather than needing a payload or a synced data slot. The client sends one with
 `minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id)`. The server must still rebuild whatever
 the bits index into from its own state and ignore bits outside that range — the id is player input.
 
-`DataSlot`/`ContainerData` remain the tool for state the *server* changes while the screen is open; they are the
+`DataSlot`/`ContainerData` remain the tool for state the _server_ changes while the screen is open; they are the
 wrong tool for a transient selection, which the client owns and only has to send once.
 
 ### `mouseClicked` is `(MouseButtonEvent, boolean)` at 26.2
@@ -456,7 +456,7 @@ public void giveExperienceLevels(int amount) {
 ```
 
 The enchanting table, the anvil and `/xp levels` all go through that, so the field drifts from the truth the
-moment a player touches a vanilla surface. `giveExperiencePoints` *does* keep it in step, and takes a negative
+moment a player touches a vanilla surface. `giveExperiencePoints` _does_ keep it in step, and takes a negative
 argument to charge — clamping `totalExperience` at zero as it goes.
 
 The trustworthy reading is derived from `experienceLevel` and `experienceProgress`, and that needs the size of
@@ -474,7 +474,7 @@ So a mod that wants to charge in **points** has to mirror that curve and sum it.
 AetherialEnchanting does, pinned by a test asserting the three totals every player knows: 0 at level 0, 315 at
 15, 1395 at 30.
 
-**Why it matters beyond correctness:** a price in *levels* is not a fixed quantity. The bar from 29 to 30 is 109
+**Why it matters beyond correctness:** a price in _levels_ is not a fixed quantity. The bar from 29 to 30 is 109
 points and the bar from 0 to 1 is 7, so "five levels" costs a late-game player roughly eight times what it costs
 a new one for the same service. Vanilla accepts that; a mod pricing its own rituals need not.
 
@@ -517,7 +517,7 @@ var extraData = FriendlyByteBufUtil.writeCustomData(buffer -> {
 }, registryAccess());
 ```
 
-That ordering matters whenever the state being sent is *derived* rather than stored. A writer that recomputes it
+That ordering matters whenever the state being sent is _derived_ rather than stored. A writer that recomputes it
 takes a **second, later reading** than the one the server menu is holding — an extra computation per open, and
 two answers whose agreement depends on callback order. **Prefer `IMenuProviderExtension.writeClientSideData`**,
 which is handed the menu, so there is exactly one value and the client is sent the same one the server has. The
@@ -566,7 +566,7 @@ the instant the server writes. That is a materially better deal than riding a me
 section above), which is a snapshot taken once when a screen opens.
 
 **But `getData` is not a pure read, and this note used to say it was.** Verified against
-`AttachmentHolder.getData` at 26.2: on a *miss* it materialises the default and syncs it.
+`AttachmentHolder.getData` at 26.2: on a _miss_ it materialises the default and syncs it.
 
 ```java
 public final <T> T getData(AttachmentType<T> type) {
@@ -607,7 +607,7 @@ compile-time guard, write the arithmetic as a game-free class, and let the gamet
 an attachment set directly on a mock `Player`.
 
 **The trap is wider than it looks, and it cost a gametest to find out.** Because the first `getData` on a
-holder without the attachment materialises the default *and syncs it* (see above), **merely reading a synced
+holder without the attachment materialises the default _and syncs it_ (see above), **merely reading a synced
 attachment on a mock `ServerPlayer` throws the same NPE as writing one** — the read is only safe once
 something has already put a value in the map, which on a freshly made mock nothing has. `RenewalTests` was
 written assuming a refusal path that only reads a balance would be reachable on a mock; it is not, and the
@@ -632,19 +632,19 @@ BlockPos startPos = new BlockPos(random.nextIntBetweenInclusive(-14999992, 14999
 So **nothing about a test's absolute geometry is stable between runs** — including where its corner sits inside
 its chunk. `StructureGridSpawner` then marches structures `getXsize() + 5` apart in x (14 for a 1x1x1 with
 padding 4) and `getZsize() + 6` in z, `DEFAULT_TESTS_PER_ROW = 8` per row. Neither stride is a multiple of 16,
-so `corner % 16` differs per test *and* per run. **Adding a test anywhere shifts every later test's chunk
+so `corner % 16` differs per test _and_ per run. **Adding a test anywhere shifts every later test's chunk
 alignment**, which is how an unrelated commit can make a distant test start failing.
 
-### 2. Only the *structure's* chunks are force-loaded, not the padded test box
+### 2. Only the _structure's_ chunks are force-loaded, not the padded test box
 
 `TestInstanceBlockEntity.forceLoadChunks()` forces `getStructureBoundingBox().intersectingChunks()` — the
 template's own footprint. For `minecraft:empty` that is **one block, one chunk**. The padding is cleared
-(`clearSpaceForStructure` takes the *padded* box) but never forced. `GameTestInfo.tick` then gates the test on
+(`clearSpaceForStructure` takes the _padded_ box) but never forced. `GameTestInfo.tick` then gates the test on
 `getStructureBoundingBox().intersectingChunks().allMatch(level::areEntitiesActuallyLoadedAndTicking)` — the same
 structure-only set. **Nothing waits for the chunks the padding reaches into.**
 
 `TicketType.FORCED` is a single-chunk ticket at `ChunkMap.FORCED_TICKET_LEVEL`; propagation gives the neighbour
-level 32 and the one beyond it 33, both `FULL` or better and therefore accessible — *once they get there*. In
+level 32 and the one beyond it 33, both `FULL` or better and therefore accessible — _once they get there_. In
 freshly generated terrain with dozens of structures loading at once, that is a race.
 
 ### 3. An entity query silently skips chunks that are not accessible
@@ -682,9 +682,9 @@ On `minecraft:empty` with padding, the runner leaves **barriers** in the 3×2×3
 column — relative x and z in `[-1, 1]`, y in `[0, 1]`, everything but (0, y, 0) itself. Verified by probe
 2026-09-24. A barrier is a full solid cube, so to this mod's structure scan it is **a wall**: an altar stood on the
 forced column sees every component through one, at half weight, and an Unbinding Stone two blocks away is dimmed
-below the one step extraction needs. A case that must look for an entity *and* read a room has to put its altar on
+below the one step extraction needs. A case that must look for an entity _and_ read a room has to put its altar on
 the column and clear the ring at the altar's height. Cases that stand their altar at (1, 1, 1) never noticed,
-because that position *is* a barrier and placing the altar replaced it.
+because that position _is_ a barrier and placing the altar replaced it.
 
 ### Experience-orb value is per pickup, not per entity
 
@@ -704,7 +704,7 @@ that compiles and then throws, so they were confirmed by running rather than by 
 read before its spec is loaded throws `IllegalStateException`, and a gametest server is not a world a player
 opened. It is a full `MinecraftServer` all the same, so `ModConfig.Type.SERVER` is loaded before any test
 batch runs. `grounding_at_its_ceiling_cancels` reads the value through `AeBacklashRoll.chanceFor` and passes,
-which is what makes a config-gated branch testable in-world at all. A `CLIENT` config would *not* be loaded
+which is what makes a config-gated branch testable in-world at all. A `CLIENT` config would _not_ be loaded
 there, so gating game logic on one would pass every gametest and fail on a dedicated server.
 
 **`ConfigurationScreen` and `IConfigScreenFactory` are in `net.neoforged.neoforge.client.gui`** — not
@@ -854,7 +854,7 @@ Phantom Mantle:
 
 - `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` accepts `DataComponents.GLIDER` only when the stack's
   `Equippable.slot()` matches and `!stack.nextDamageWillBreak()`. The server's `canGlide(boolean)` reads NeoForge's
-  `GLIDING_FLIGHT` attribute; NeoForge derives that attribute from `GLIDER` with the same *main item damage*
+  `GLIDING_FLIGHT` attribute; NeoForge derives that attribute from `GLIDER` with the same _main item damage_
   check. A bound chestplate therefore needs a separate eligibility override for wing wear, especially when
   chestplate durability is nearly exhausted.
 - `LivingEntity.updateFallFlying()` invokes `ItemStack.onGlideDamage(LivingEntity, EquipmentSlot)` every 20
@@ -872,7 +872,7 @@ Phantom Mantle:
   `GrindstoneEvent.OnPlaceItem` cancellation makes the output empty; `OnTakeItem` cancellation keeps both inputs.
 - `WingsLayer.submit` reads `HumanoidRenderState.chestEquipment`, then looks up WINGS layers through that
   stack's `Equippable.assetId()`. A chestplate's normal equipment asset lacks wings. Substituting an elytra
-  stack for *that layer's read* renders vanilla wings while other layers still render the original armour.
+  stack for _that layer's read_ renders vanilla wings while other layers still render the original armour.
 
 ## Altar repair: 26.2 repair component and item wear
 
@@ -990,6 +990,7 @@ and spawning the volley. `AbstractArrow` copies the firing weapon, so integrity 
 `ArrowLooseEvent.getBow()`, not `AbstractArrow.getWeaponItem()`. `ChargedProjectiles.itemCopies()` exposes
 the still-charged projectile list at that event. `AABB.distanceToSqr(Vec3)` measures from a point to
 the nearest point of a hitbox, used for the six-block ballistic handoff.
+
 # Arrow water drag and launch state (Bubblestream)
 
 Verified against Minecraft 26.2 sources in the shared NeoForm cache: `AbstractArrow.tick()` calls
@@ -1145,7 +1146,7 @@ random head yaw, so a test pose needs `setYHeadRot`. `ServerGamePacketListenerIm
 **Hits.** `ServerLevel.tickNonPassenger` raises `tickCount` before `tick()`, and `ProjectileUtil.computeMargin`
 is `clamp((tickCount - 2) / 20F, 0, 0.3)`, so the first two ticks use no margin. Arrows search with
 `getManyEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin, ClipContext.Block,
-boolean includeFromEntity)` and `stepMoveAndHit` takes the hit whose *entity position* is nearest the start;
+boolean includeFromEntity)` and `stepMoveAndHit` takes the hit whose _entity position_ is nearest the start;
 throwables use `getEntityHitResult(Level, Entity source, from, to, AABB, Predicate, float margin)`, nearest by
 hit point. The search box is the projectile's box `.expandTowards(getDeltaMovement()).inflate(1.0)`, and an
 arrow in water has already been dragged at that point. `Projectile.canHitEntity` requires
@@ -1192,7 +1193,7 @@ ends, with the edge's normalised direction as the normal. `VertexConsumer.addVer
 float)` and `setNormal(PoseStack.Pose, float, float, float)` are defaults that transform through `pose.pose()` and
 `pose.transformNormal`; `setLineWidth(float)` is abstract. `VoxelShape.clip(from, to, pos)` returns null for a ray
 whose squared length is under `1.0E-7`, and when `from + 0.001 * (to - from)` lies in a full voxel it returns a hit
-*there*, not at `from`.
+_there_, not at `from`.
 
 **Phase order of custom lines against shape outlines (verified 2026-09-30, for the dashed marker).**
 `FeatureRenderDispatcher.renderAllFeatures` runs `executeSolid`, `executeTranslucent`,
@@ -1205,19 +1206,20 @@ the shape outlines rather than among them. `ShapeOutlineFeatureRenderer` has no 
 edge `VoxelShape.forAllEdges` yields, whole.
 
 **Multishot volleys, verified 2026-09-30.**
-- *Angles.* `ProjectileWeaponItem.shoot` sets `maxAngle = processProjectileSpread(...)`,
+
+- _Angles._ `ProjectileWeaponItem.shoot` sets `maxAngle = processProjectileSpread(...)`,
   `angleStep = n == 1 ? 0 : 2 * maxAngle / (n - 1)` and `angleOffset = (n - 1) % 2 * angleStep / 2`. Projectile i
   gets `angleOffset + direction * ((i + 1) / 2) * angleStep`, with `direction` starting at +1 and flipped after
   every fired projectile. For vanilla Multishot the volley is 0°, −10°, +10°, in spawn order.
-- *Crossbow.* `CrossbowItem.shootProjectile` with no target turns `getViewVector(1)` about `getUpVector(1)`, the
+- _Crossbow._ `CrossbowItem.shootProjectile` with no target turns `getViewVector(1)` about `getUpVector(1)`, the
   shooter's own up vector, which tilts with the pitch, using a JOML `Quaternionf.setAngleAxis`, then calls `shoot`.
   Aimed up or down, that is not a world-yaw turn: at 25° up and 3.5 blocks, a yaw turn misses by 0.07 blocks.
-- *Bow.* `BowItem.shootProjectile` adds the angle to the yaw in `shootFromRotation`.
-- *Client access.* `processProjectileCount` and `processProjectileSpread` take a `ServerLevel` only to build each
+- _Bow._ `BowItem.shootProjectile` adds the angle to the yaw in `shootFromRotation`.
+- _Client access._ `processProjectileCount` and `processProjectileSpread` take a `ServerLevel` only to build each
   effect's requirements context. The enchantment registry is synchronised to clients as
   `RegistryDataLoader.RegistryData(ENCHANTMENT, Enchantment.DIRECT_CODEC)`, whose codec includes `effects`, so the
   client can run an unconditioned `EnchantmentValueEffect.process(level, random, value)` itself.
-- *Gametests.* `BowItem.releaseUsing` hard-codes an uncertainty of 1.0. A zero-spread bow volley needs the protected
+- _Gametests._ `BowItem.releaseUsing` hard-codes an uncertainty of 1.0. A zero-spread bow volley needs the protected
   `shoot` through an `@Invoker` (`ProjectileWeaponShootInvoker`). `CrossbowItem.performShooting` is public and takes
   the uncertainty.
 
@@ -1381,6 +1383,7 @@ not every possible branch of an arbitrary custom table. Mangrove leaves have no 
 `GameTestHelper.makeMockPlayer(GameType)` overrides `gameMode()` but does not update abilities;
 `makeMockServerPlayer(GameType)` does both. Use the latter for creative tests. Equipping a main-hand axe
 replaces the selected inventory slot, so test saplings must be placed in other slots first.
+
 ## Curse repair hooks
 
 Verified from the 26.2 merged sources while implementing Fragility:

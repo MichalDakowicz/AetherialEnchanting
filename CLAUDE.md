@@ -44,6 +44,17 @@ treating an old status note as current. Treat values marked provisional as tunin
 - [Project API notes](docs/API-NOTES-26.2.md) — record facts verified while working in this repository.
 - [Implementer instructions](.claude/agents/aetherial-implementer.md) — optional parallel implementation role and constraints.
 
+## Artwork
+
+- Generate all project artwork through deterministic code. Never use image_gen, other generative image tools,
+  hosted image-generation APIs, or AI-generated images for this project.
+- Study the pinned vanilla Minecraft textures before drawing. Keep original art close to vanilla through native
+  pixel dimensions, compact silhouettes, small material palettes, deliberate shading, and hard pixel edges.
+- Keep drawing sources in tools/ so sprites and previews can be regenerated and adjusted locally.
+- Item, artifact, ingredient, and rune sprites must be native 16x16. Never create 32x32 sprites or
+  higher-resolution drawing sources. Large documentation previews may only enlarge native pixels
+  by an integer nearest-neighbor scale. Skybound Heart candidate A is the approved style reference.
+
 ## Before changing code
 
 - Read the relevant spec pages and the matching Cellar work item. The spec holds decisions; the Cellar entry tracks the subsystem work.

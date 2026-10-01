@@ -1,0 +1,386 @@
+[
+  {
+    "id": "A01",
+    "name": "Skybound Heart",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 11,
+    "opaque_pixels": 172,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32"
+  },
+  {
+    "id": "A02",
+    "name": "Still Hourglass",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 9,
+    "opaque_pixels": 116,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "5338f7c59c56240233a2978cae45bcf7a9985500583f4417bce0d8f5542a2600"
+  },
+  {
+    "id": "A03",
+    "name": "Hunter's Prism",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 7,
+    "opaque_pixels": 94,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "a2dc465692328c44117df446d42c718e18c171d82e81677d8d4a1eb7d3f9bde2"
+  },
+  {
+    "id": "A04",
+    "name": "Soul Anchor",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 5,
+    "opaque_pixels": 82,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "6cd119d04f6514ae250a421c9abe3b7210bae1aab404d7a4923e9bb0cb0a1117"
+  },
+  {
+    "id": "A05",
+    "name": "Rebound Core",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 5,
+    "opaque_pixels": 108,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "8ba302272b207514d4559301668261215f8cc5ac66142750bfb23347ff77161a"
+  },
+  {
+    "id": "A06",
+    "name": "Essence Vessel",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 9,
+    "opaque_pixels": 112,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "03d45b48bbbfae023e37661e94940a6e49cb0e9adc99e2d0a0ddef6c2864d0a1"
+  },
+  {
+    "id": "A07",
+    "name": "Nullstone",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 5,
+    "opaque_pixels": 107,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "27a766cdb1ded135710c0f8ab9b4a935bd15e6266c282fd44e05b2a3dbb68a23"
+  },
+  {
+    "id": "A08",
+    "name": "Deepcore Geode",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 7,
+    "opaque_pixels": 118,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "9cc129cffc962e08b96861f7cfea17047eb96bdc37d1b5a0cc189e7892e14453"
+  },
+  {
+    "id": "A09",
+    "name": "Verdant Spindle",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 9,
+    "opaque_pixels": 60,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "63d57fd446e47a6ab63fb48c2b87619ff31caeb2cda776644eb749d8d538af9b"
+  },
+  {
+    "id": "A12",
+    "name": "Crimson Chalice",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 84,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "bfa58e8a74874fd268221b98090497c20a574cc81359e26eef488a6f40cfa1e8"
+  },
+  {
+    "id": "A13",
+    "name": "Forked Stormstone",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 71,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "a9e9b4c5f377e5e011f2d4949ec0387bca586d4462e92375714145486504d2ca"
+  },
+  {
+    "id": "A14",
+    "name": "Usurper's Coin",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 93,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "ebf96cb9f6df184bd7633fa580fd721dbe2758c679ac8eff0278f91c5178305b"
+  },
+  {
+    "id": "A10",
+    "name": "Stormglass",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 86,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "eac17c03364085ec06b616712cf4eb2b5caf189df656ff16e8c859e1f83b7f51"
+  },
+  {
+    "id": "A15",
+    "name": "Rift Pearl",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 112,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "ed73fe264c5261e9ad2e14dd6e94a73ff821fd20c31b0f9e9f967a17dc1b2d8c"
+  },
+  {
+    "id": "A16",
+    "name": "Echo Bell",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 76,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "008f84b3a7f5583aee82592a65d1eb9616221147296040899e622ec5959f5f51"
+  },
+  {
+    "id": "A17",
+    "name": "Horizon Dial",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 7,
+    "opaque_pixels": 120,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "d50c8d3a1e5a9d41412dd77cdeae234e727dfd319a646551f50c2c3a94ed2e57"
+  },
+  {
+    "id": "A18",
+    "name": "Clockwork Scarab",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 127,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "7bc587bbce64ffe052b6098fc267c9e4edcb07c2f0f3d8bb8712f8552464cc4b"
+  },
+  {
+    "id": "A11",
+    "name": "Emberheart",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 107,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "8f86b59d78218b13d037b177860203bb0eff0c5315321e4958be9ace489412f3"
+  },
+  {
+    "id": "A19",
+    "name": "Abyssal Iris",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 7,
+    "opaque_pixels": 80,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "14878eeca270a51cbbd55205fa4b1cc50231c5cbb657f48cb182dbc6b7e4447c"
+  },
+  {
+    "id": "A20",
+    "name": "Furnace Ember",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 76,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "9c12eab243677d1282f54ceb7897b6512accd9262c8f4db8e39330347783235f"
+  },
+  {
+    "id": "M01",
+    "name": "Seeker's Eye",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 7,
+    "opaque_pixels": 88,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "821a000fcfe5e60d2d46a8e0092bb9f14d42fc052963b97e431f6eab24f556e2"
+  },
+  {
+    "id": "M02",
+    "name": "Heartwood Resin",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 99,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "a49385d73c41ff45d1e866f083c8d9a2b9cfafbc49cc8749714a7685bac56a58"
+  },
+  {
+    "id": "M03",
+    "name": "Storm Plume",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 5,
+    "opaque_pixels": 81,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "3d94a34202b18d69bd2fc87be38cf263d429260d422023e0e103e8ad24b6e33e"
+  },
+  {
+    "id": "R00",
+    "name": "Rune Base",
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_colors": 6,
+    "opaque_pixels": 134,
+    "alpha_values": [
+      0,
+      255
+    ],
+    "sha256": "ede7d352133b93bcea36b0dfe2f832ecd0262c5443a03b1494284ff1d758210f"
+  }
+]

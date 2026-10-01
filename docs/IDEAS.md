@@ -5,7 +5,7 @@ were good enough to come back to rather than because they were rejected. Nothing
 building anything on this page, it has to graduate: get argued through, get confirmed by the user, and get
 written into the spec and back into Cellar.
 
-Each entry says what the idea is, what it was weighed against, and *why it lost at the time* — because the
+Each entry says what the idea is, what it was weighed against, and _why it lost at the time_ — because the
 reason it lost is usually a constraint that may not hold later.
 
 ---
@@ -19,21 +19,21 @@ The idea: an item carries its own **aetherial tier** (say 0–III), stored on th
 enchantment on it. The tier does not change an enchantment's strength directly; it raises the **ceiling** every
 enchantment on that item is allowed to reach:
 
-| Item tier | Enchantment ceiling |
-| --- | --- |
-| 0 | vanilla `max_level` |
-| I | vanilla `max_level` + 1 |
-| II | vanilla `max_level` + 2 |
-| III | vanilla `max_level` + 3 |
+| Item tier | Enchantment ceiling     |
+| --------- | ----------------------- |
+| 0         | vanilla `max_level`     |
+| I         | vanilla `max_level` + 1 |
+| II        | vanilla `max_level` + 2 |
+| III       | vanilla `max_level` + 3 |
 
 So Sharpness VIII would exist, but only on a tier-III sword. Progression becomes two-step and legible: you tier
-the *item* through some aetherial process, then you enchant it higher through the ordinary one. A new
+the _item_ through some aetherial process, then you enchant it higher through the ordinary one. A new
 enchantment of this mod's own would declare its own base cap and be raised by exactly the same rule, which is
 what made the idea attractive — one number, one meaning, identical behaviour on both halves of the mod.
 
 **Why it was parked.** The user's original thought was literally about levels — "extended enchant levels",
 Sharpness VI — and item tier adds a second number the player has to learn before they see the first one. Two
-axes is a bigger mod than the one being started. The decision taken instead was that **tier simply *is* the
+axes is a bigger mod than the one being started. The decision taken instead was that **tier simply _is_ the
 level**: Sharpness VI is tier VI, and there is no separate per-item axis at all.
 
 **What would bring it back.** If the level-only model turns out to have no natural gate — that is, if there is
