@@ -13,11 +13,13 @@ mechanics remain separate work.
 **Skybound Heart candidate A is approved and now supplies its item texture.**
 The [pixel-art direction](STYLE.md) records the approved reference and permanent native 16×16 rule.
 [Approved Heart preview](style-study/skybound-heart-reference.png).
-The remaining sprites still require rework and visual review. The larger candidate and its source were removed.
+All remaining sprites have been redrawn in that direction and await visual review.
+The larger candidate and its source were removed.
 
 ## Preview sheets
 
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
+- [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
 - [Rune base](rune-base-preview.png): blank base plus a preview-only example of glyph placement.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
@@ -58,8 +60,11 @@ another carrier assignment.
 
 ## Generator and editable sources
 
-[generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) contains the actual drawing code:
-integer-coordinate silhouettes, material ramps, shading, and one renderer per sprite.
+[generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) paints and validates native pixels,
+contains the approved Heart drawing and material ramps, and exports sprites and previews.
+[artifact_pixelmaps.py](../../../tools/artifact_pixelmaps.py) contains the remaining 23 editable drawings.
+Each map character represents one native pixel; dots and omitted trailing columns are transparent.
+`MATERIAL_KEYS` maps characters to each vanilla material ramp in order.
 Run from the repository root:
 
 ```powershell
@@ -71,8 +76,9 @@ report directly from code. It does not read source artwork, contact an image API
 The measured palettes are embedded so sprite regeneration also works without the local Minecraft jar;
 the vanilla comparison sheet is refreshed when that jar is present.
 
-Edit a sprite's renderer to adjust its geometry; edit a material ramp to adjust its shared colors.
-To add a later artifact, add its renderer and Asset entry in strongest-first order while retaining existing IDs.
+Edit a sprite's pixel map to adjust shape and shading; edit a material ramp to adjust its shared colors.
+The approved Heart must retain its exact reference hash unless the user requests a redesign.
+To add a later artifact, add a pixel map, renderer, and Asset entry in strongest-first order while retaining existing IDs.
 [manifest.json](manifest.json) maps stable IDs to renderer names, designs, and output files.
 [validation.json](validation.json) records native size, color count, binary transparency, and PNG hashes.
 
@@ -109,7 +115,8 @@ To add a later artifact, add its renderer and Asset entry in strongest-first ord
 
 Every sprite is 16×16 RGBA with opaque or transparent pixels, clear corners, a small material palette,
 and a unique PNG hash. The generator verifies the rune's blank glyph area.
-A second regeneration must produce identical output bytes.
+A second regeneration must produce identical output bytes. Preview enlargements verify that every square
+display block equals its native source pixel. No 32×32 sprites or drawing sources are permitted.
 Offline previews establish asset appearance; appearance in a running Minecraft client remains untested.
 
 The former image-tool export path and its copied source art were removed from the project.
@@ -119,8 +126,8 @@ The supplied geometry reference remains [rune-stone.png](reference/rune-stone.pn
 
 | Field | Record |
 | --- | --- |
-| Goal | Replace image-tool artwork with original vanilla-style code drawings for all artifacts, ingredients, and rune base |
-| Files | AGENTS.md, CLAUDE.md, drawing generator, item PNGs, art reference/manifest/study/validation/previews, artifact/index links |
+| Goal | Preserve approved Skybound Heart candidate A unchanged and redraw the remaining 23 sprites with deliberate native 16px pixel maps |
+| Files | Generator, editable pixel maps, item PNGs, art reference/manifest/validation/previews, and approved direction reference |
 | Branch | docs/enchantment-design-review |
-| Validation | Compare pinned vanilla textures; check 24 sprites, native size, binary alpha, palette counts, unique output, rune well, links, reproducibility, and no gameplay changes |
-| Intended commit | art: draw vanilla-style artifact sprites in code |
+| Validation | Exact approved Heart match; compare pinned vanilla textures; check 24 sprites, native size, binary alpha, material palettes, integer preview blocks, unique output, rune well, links, reproducibility, and build |
+| Intended commit | art: refine remaining artifact pixel maps |

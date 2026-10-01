@@ -1,0 +1,442 @@
+"""Editable native 16x16 drawings following the approved Skybound Heart style.
+
+Each character is one pixel; dots and omitted trailing columns are transparent.
+Material legends index the measured vanilla ramps in generate_artifact_sprites.py.
+"""
+
+MATERIAL_KEYS = {
+    "stone": "012345",
+    "amethyst": "uvwxyzW",
+    "sea": "ABCDEF",
+    "wind": "klmn",
+    "gold": "abcde",
+    "copper": "OPQRS",
+    "green": "ghij",
+    "fire": "fF!@$",
+    "red": "rt*+",
+    "amber": "KLMN",
+    "bark": "6789",
+    "feather": "GHIJ",
+    "echo": "qXY?",
+    "prismarine": "JKLN",
+    "membrane": "pPjt",
+}
+
+# Deliberate material planes replace the sparse overlays of the first set.
+# Trailing transparent pixels are omitted so the silhouettes remain easy to edit.
+PIXEL_MAPS = {
+    "still_hourglass": ("stone sea wind amethyst", """
+................
+...0124443210
+...0345554310
+...03BnnBBA20
+...03.BnnA.20
+...03..Dy..20
+...03..Dy..20
+...03...z..20
+...03...y..20
+...03..By..20
+...03.BDyy.20
+...03.Bxyx.20
+...03.Avyv.20
+...0123333210
+...0011111100
+................
+"""),
+    "hunters_prism": ("amethyst green", """
+................
+.......uu
+......uxvu
+.....uxyyvu
+....uxzwywvu
+...uxwggggwvu
+..uxwgijhhgwvu
+..uwwhigghhwvu
+..uvwghgghhwvu
+...uvwghhwvu
+....uvwwvu
+.....uvwvu
+......uvvu
+.......uu
+................
+................
+"""),
+    "soul_anchor": ("gold echo", """
+................
+......aaa
+.....abcdba
+.....ad..ca
+.....abcba
+......aba
+......ada
+....aabccbaa
+.....ab?cba
+..ab...aYa...ba
+..adc..aXa..bca
+...adcabbabca
+....adcddcba
+.....abccba
+......aaaa
+................
+"""),
+    "rebound_core": ("stone wind sea", """
+................
+......11111
+....1klmmmn1
+...1kmnnnml1
+..1kmnl11mm1
+..1kmn1..1l1
+.1kmn1.1B1
+.1kml1.AED1
+.1kml1.AFB1.1kk1
+.1kml1..AB11klm1
+..1kml1...1kmnl1
+...1kmlllllmnml1
+....1knnmmmml1
+.....1klllll1
+.......11111
+................
+"""),
+    "essence_vessel": ("stone wind sea amethyst", """
+................
+.....uvwwvu
+.....uxzyvu
+......1mm1
+......1ll1
+.....1AEEB1
+...uuwABBBvuu
+..uABBAnBBDDAvu
+..uABnEDBDDDAvu
+..uAnEDBFDDDAvu
+..uABCDBDDDDAvu
+...uACBDDDDAvu
+....uvCCCCvvu
+....uvwvvwwu
+.....uvvvvu
+................
+"""),
+    "nullstone": ("stone echo", """
+................
+......00
+.....0230
+....024330
+...02432310
+..02433q2210
+..0243qX02110
+..0232qY012110
+..032qX012110
+..032q0021110
+...0221qX110
+....021q0210
+.....021110
+......0110
+.......00
+................
+"""),
+    "deepcore_geode": ("stone sea wind", """
+................
+.......00
+....0002300
+...02432A1230
+..02432ABBD310
+..0432AnEFDB310
+.0242ABDEEDBA310
+.043ABFDDDDAB210
+.032ABFDDFFAB210
+..02ABECDDDB110
+..032ABCCAB2110
+...032ABBA2110
+....032222110
+.....022110
+.......00
+................
+"""),
+    "verdant_spindle": ("gold amber bark green", """
+................
+............aa
+...........adec
+..........aggb
+.........aghb
+........abhia
+........aKMKa
+.......aKNNKa
+......aKLMKahg
+....ghKMMKaghi
+...giiKLMKag
+...gh6MMKaa
+....689aa
+...689a
+..67aa
+................
+"""),
+    "crimson_chalice": ("gold red", """
+................
+................
+...aaabbbaaa
+..abedddcccba
+..act**tttbca
+...bctttttcb
+...bdcbbbccb
+....bdcccba
+....bcdccba
+.....bccba
+......bb
+......cd
+.....acba
+...abcddccba
+..aabbbbbbaaa
+................
+"""),
+    "forked_stormstone": ("stone wind", """
+................
+....00......0
+...0240....0230
+...24l10...23k10
+...23m10...23l10
+....23l10.23m10
+....23m1013k10
+.....23l13m10
+.....023lml10
+......023m10
+.......03l10
+.......03m10
+.......03l10
+.......02110
+........000
+................
+"""),
+    "usurpers_coin": ("stone gold", """
+................
+................
+.....aaabaaa
+....abcdcc110
+...abcddc23410
+..abdecd2334310
+..abdcdb2313310
+..abcbdc2313310
+..abcddb2332310
+...abcdb232110
+...abccbb22110
+....abccbb110
+.....abbb110
+......aaaa0
+................
+................
+"""),
+    "stormglass": ("sea wind", """
+................
+................
+......AAAA
+....ABDDDCA
+...ABDFFDDCA
+..ABDFnDDDDCA
+..ABDnnBDDDDCA
+..ABDnmmBBDDCA
+..ABBkmmmBBCCA
+..ABCklmmmBCCA
+...ABBBklmCCA
+....ABCklBCA
+.....ABCCCA
+......AAAA
+................
+................
+"""),
+    "rift_pearl": ("amethyst echo sea", """
+................
+................
+......uuu
+....uvxyvuu
+...uxzzyvwqu
+..uxzzxyvwqvu
+..uxzzxywqvvu
+..uxyzxwFqvvu
+..uvxxywqwwvu
+..uvwwyFqwwvu
+...uvwwqvvvu
+....uvvqvvu
+.....uvvvu
+......uuu
+................
+................
+"""),
+    "echo_bell": ("gold amethyst", """
+................
+......aaaa
+.....abcba
+.....ad.ba
+......abba
+.....abcba
+....abdccba
+....bdecbbba
+....bdccbbba
+...abdcbbbcba
+..abdccbbbbbba
+.aabcdddccccba
+..aaabvvvbaaa
+......vwvu
+.......uv
+................
+"""),
+    "horizon_dial": ("gold sea wind", """
+................
+......aaaa
+.....abcdba
+....abcccbba
+...abcABBBbcba
+..abcABCDDDAbcba
+..adcABDDDnABbca
+..adcABDDnDABbca
+..abcABDmmDABbca
+..abcABlmcCABbca
+...abcABCABbcba
+....abcBBbcba
+.....abcddba
+......abcba
+.......aaa
+................
+"""),
+    "clockwork_scarab": ("copper red", """
+................
+....O......O
+....OP....PO
+.....OPQQPO
+....OPRSSQPO
+..OOOPQ*tQPOOO
+.OQR.OPQtrQPO.QO
+..O.OPRQQQPO.O
+...OPRSQQQPO
+..OOPRSQQQPOO
+.OQR.PRSQPPPO.QO
+..O.OPRQQPPO.O
+....OPRQQPO
+.....OPQPO
+......OOO
+................
+"""),
+    "emberheart": ("stone fire", """
+................
+.......00
+.....002210
+....02432f10
+...02321fF110
+..0231fF!F0210
+..0321f!@Ff1210
+..0321F@$!F0210
+..0321F!@!F0210
+...021fF!F1210
+...0211fF11210
+....022fF2110
+.....02122110
+......021110
+.......000
+................
+"""),
+    "abyssal_iris": ("prismarine sea wind", """
+................
+........J
+......JJJ
+....JJKNKJJ
+...JKNLLLLLKJ
+..JKNLABBBCBLKJ
+.JKNLABEDDDABLKJ
+.JNLABCnABBABLKJ
+.JKLABCDEABABLKJ
+..JKLABDAABALKJ
+...JKLABBBLKJ
+....JKLLLKJ
+......JKJ
+.......J
+................
+................
+"""),
+    "furnace_ember": ("stone fire", """
+................
+.........00
+.........0f10
+........0fF10
+........0F!f10
+.......0F@!f10
+......0F$!f110
+......0F@Ff210
+.....0F!Ff2210
+....0F!Ff2210
+...02F!f2210
+..023Ff2210
+..023f2210
+...021110
+....000
+................
+"""),
+    "seekers_eye": ("amethyst feather green", """
+................
+................
+.....uvvvu
+....uxzzwvu
+...uxzwwwwvu
+..uxwGJJJJGwvu
+..uvGJijhgJGvu
+..uvGJjgghJGvu
+..uvGJhgggJGvu
+..uvGJihhhJGvu
+...uvGJJGvvu
+....uvwwvvu
+.....uvvvu
+......uuu
+................
+................
+"""),
+    "heartwood_resin": ("amber bark", """
+................
+................
+.......K
+.....KKMLK
+....KLMNNMK
+...KLMNNMLLK
+..6KMNNMLLLLK
+..6KMLMLLLMKK
+..67KLLMLMKK
+...67KLLLKK
+...678KLLK
+....789KKK
+.....89KK
+......KK
+................
+................
+"""),
+    "storm_plume": ("membrane wind", """
+................
+..........pp
+.........pjtp
+........pjtnp
+.......pjttPp
+......pjtjPp
+.....pjtjtPp
+....pjttjPp
+....pjtPjPp
+...pjttjPp
+...pjtkPp
+....jklPp
+...pjkPp
+..pjkpp
+..pp
+................
+"""),
+    "rune_base": ("stone", """
+................
+.....0111110
+....014555410
+...01544333410
+..0154111123310
+..05412222212310
+.054122222221310
+.043122222222310
+..03222222224310
+..0322244444310
+...03243333310
+....032222310
+.....0322210
+.....001110
+......0000
+................
+"""),
+}

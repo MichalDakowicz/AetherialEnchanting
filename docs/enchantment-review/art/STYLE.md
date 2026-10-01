@@ -6,8 +6,8 @@
 
 **Skybound Heart candidate A is approved. All item sprites remain native 16×16.**
 32×32 sprites and higher-resolution drawing sources are prohibited for this project.
-The approved Heart is preserved exactly while the remaining artifacts, ingredients, and rune base
-are reworked with the same deliberate pixel clusters, clear silhouettes, and material depth.
+The approved Heart is preserved exactly. The remaining artifacts, ingredients, and rune base
+have been redrawn with the same deliberate pixel clusters, clear silhouettes, and material depth.
 
 Matching vanilla dimensions and colors alone did not make the first set convincing.
 The Heart's approval establishes drawing direction; other sprites remain subject to visual review.
@@ -43,6 +43,20 @@ The Heart's approval establishes drawing direction; other sprites remain subject
 The discarded larger candidate is removed from both source code and preview outputs.
 No image-generation source pixels are used in any sprite.
 [generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) rebuilds textures and previews.
+[artifact_pixelmaps.py](../../../tools/artifact_pixelmaps.py) holds the other 23 editable drawings.
+
+## Next visual review
+
+[Core preview](core-artifacts-preview.png) shows the approved Heart beside these five revised sprites.
+These entries remain editable design references; their visual approval is pending.
+
+| Artifact | Current drawing direction | Visual status |
+| --- | --- | --- |
+| Still Hourglass | Beveled stone caps and posts; narrow glass; violet sand | Redrawn; review pending |
+| Hunter's Prism | Faceted amethyst lens around a green eye | Redrawn; review pending |
+| Soul Anchor | Shaded gold hook and loop; small echo inset | Redrawn; review pending |
+| Rebound Core | Open pale wind curl around a separate blue core | Redrawn; review pending |
+| Essence Vessel | Faceted blue glass with amethyst stopper and casing | Redrawn; review pending |
 
 ## Change plan
 

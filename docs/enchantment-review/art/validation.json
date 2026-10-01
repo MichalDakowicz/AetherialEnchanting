@@ -23,13 +23,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 9,
-    "opaque_pixels": 116,
+    "opaque_colors": 14,
+    "opaque_pixels": 110,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "5338f7c59c56240233a2978cae45bcf7a9985500583f4417bce0d8f5542a2600"
+    "sha256": "d531f4b093f62875e35dfc1f244072eba15f42f03a1a6d00500e1ce443f60462"
   },
   {
     "id": "A03",
@@ -39,13 +39,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 94,
+    "opaque_colors": 10,
+    "opaque_pixels": 92,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "a2dc465692328c44117df446d42c718e18c171d82e81677d8d4a1eb7d3f9bde2"
+    "sha256": "5ea06968f1d8e33de16930f26bc49ca9baf22c8e8b21ab0857b8aa3a41bdc852"
   },
   {
     "id": "A04",
@@ -55,13 +55,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 5,
+    "opaque_colors": 7,
     "opaque_pixels": 82,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "6cd119d04f6514ae250a421c9abe3b7210bae1aab404d7a4923e9bb0cb0a1117"
+    "sha256": "b46c60be14ac87a5d8375e08ac05d38db017200d4f72008a479406e96d676511"
   },
   {
     "id": "A05",
@@ -71,13 +71,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 5,
-    "opaque_pixels": 108,
+    "opaque_colors": 10,
+    "opaque_pixels": 130,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "8ba302272b207514d4559301668261215f8cc5ac66142750bfb23347ff77161a"
+    "sha256": "62c697400c4474425afb23b9b084dc931f70781d4cb7b0021bf26fee35dea94b"
   },
   {
     "id": "A06",
@@ -87,13 +87,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 9,
-    "opaque_pixels": 112,
+    "opaque_colors": 16,
+    "opaque_pixels": 122,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "03d45b48bbbfae023e37661e94940a6e49cb0e9adc99e2d0a0ddef6c2864d0a1"
+    "sha256": "9fcb503cb226009ad7eac304204eb4e07df73776eed2508ed7c1ec6ae8d5e2c8"
   },
   {
     "id": "A07",
@@ -103,13 +103,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 5,
-    "opaque_pixels": 107,
+    "opaque_colors": 8,
+    "opaque_pixels": 104,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "27a766cdb1ded135710c0f8ab9b4a935bd15e6266c282fd44e05b2a3dbb68a23"
+    "sha256": "984fa97f8003bc6a162d4c6abaf7e334d24d03d09514c30f40bdde4e095de533"
   },
   {
     "id": "A08",
@@ -119,13 +119,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 118,
+    "opaque_colors": 12,
+    "opaque_pixels": 143,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "9cc129cffc962e08b96861f7cfea17047eb96bdc37d1b5a0cc189e7892e14453"
+    "sha256": "2b9d3ca7808a5ae0b1f762809ef85f3776eca906b50ae6cbfbf48b1480239b4c"
   },
   {
     "id": "A09",
@@ -135,13 +135,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 9,
-    "opaque_pixels": 60,
+    "opaque_colors": 16,
+    "opaque_pixels": 78,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "63d57fd446e47a6ab63fb48c2b87619ff31caeb2cda776644eb749d8d538af9b"
+    "sha256": "54c39b7c7e512cb8e82ae0cf514ab600f99b5f4f98614909f6fefe7d8ade5ff2"
   },
   {
     "id": "A12",
@@ -151,13 +151,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 84,
+    "opaque_colors": 7,
+    "opaque_pixels": 96,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "bfa58e8a74874fd268221b98090497c20a574cc81359e26eef488a6f40cfa1e8"
+    "sha256": "aa1b7edc57348002cdf63f31d1bcc7e8eda5a662e3f5abad429cbd3ecdc5921a"
   },
   {
     "id": "A13",
@@ -167,13 +167,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 71,
+    "opaque_colors": 8,
+    "opaque_pixels": 96,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "a9e9b4c5f377e5e011f2d4949ec0387bca586d4462e92375714145486504d2ca"
+    "sha256": "1a223f3d42aaf9e6a3563f54d848a9cba328070e0f6368383f000dac79e587d6"
   },
   {
     "id": "A14",
@@ -183,13 +183,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 93,
+    "opaque_colors": 10,
+    "opaque_pixels": 122,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "ebf96cb9f6df184bd7633fa580fd721dbe2758c679ac8eff0278f91c5178305b"
+    "sha256": "20dba5f8403876625759226a88c2a6ece7899dec11727643fd978067ce13f24b"
   },
   {
     "id": "A10",
@@ -199,13 +199,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 86,
+    "opaque_colors": 9,
+    "opaque_pixels": 107,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "eac17c03364085ec06b616712cf4eb2b5caf189df656ff16e8c859e1f83b7f51"
+    "sha256": "c1b76b3e97df990649d6a5c8a01063eb232ab5ab372fb7de7fe2f53e8ed285c1"
   },
   {
     "id": "A15",
@@ -215,13 +215,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 112,
+    "opaque_colors": 8,
+    "opaque_pixels": 98,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "ed73fe264c5261e9ad2e14dd6e94a73ff821fd20c31b0f9e9f967a17dc1b2d8c"
+    "sha256": "ba4156b37c3ba8ee7732268118d167d99eeee9233bab28b45016b39c558978f2"
   },
   {
     "id": "A16",
@@ -231,13 +231,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 76,
+    "opaque_colors": 8,
+    "opaque_pixels": 97,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "008f84b3a7f5583aee82592a65d1eb9616221147296040899e622ec5959f5f51"
+    "sha256": "e87bc4c80aa909e51463ccb1174ed21e547a89c55d21990e2ae12cddff1db04a"
   },
   {
     "id": "A17",
@@ -247,13 +247,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 120,
+    "opaque_colors": 11,
+    "opaque_pixels": 135,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "d50c8d3a1e5a9d41412dd77cdeae234e727dfd319a646551f50c2c3a94ed2e57"
+    "sha256": "2f957d5b7fb5e85de777973d86c04bb483e3a14afaa47a1ed222deb7b3d175d2"
   },
   {
     "id": "A18",
@@ -263,13 +263,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 127,
+    "opaque_colors": 8,
+    "opaque_pixels": 113,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "7bc587bbce64ffe052b6098fc267c9e4edcb07c2f0f3d8bb8712f8552464cc4b"
+    "sha256": "1bfcbd3edae07057e19ed8dd7bdf5d75edfad81c8d6af43bca2fb10d90a26dbd"
   },
   {
     "id": "A11",
@@ -279,13 +279,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 107,
+    "opaque_colors": 10,
+    "opaque_pixels": 125,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "8f86b59d78218b13d037b177860203bb0eff0c5315321e4958be9ace489412f3"
+    "sha256": "66ac1df0088ae309bc28f086fe7db692c8fea2cbe85f99531cbfd7a161204283"
   },
   {
     "id": "A19",
@@ -295,13 +295,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 80,
+    "opaque_colors": 10,
+    "opaque_pixels": 113,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "14878eeca270a51cbbd55205fa4b1cc50231c5cbb657f48cb182dbc6b7e4447c"
+    "sha256": "fbd5c4f04e3a315a7832d60c02de725e36972ca815edc7fd8c7e080174af4fed"
   },
   {
     "id": "A20",
@@ -311,13 +311,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 76,
+    "opaque_colors": 9,
+    "opaque_pixels": 93,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "9c12eab243677d1282f54ceb7897b6512accd9262c8f4db8e39330347783235f"
+    "sha256": "8cc13ebee80ea0f261e509bc20eb3aad4ea61e8c43af0989552eee6cd5d27235"
   },
   {
     "id": "M01",
@@ -327,13 +327,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 7,
-    "opaque_pixels": 88,
+    "opaque_colors": 11,
+    "opaque_pixels": 105,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "821a000fcfe5e60d2d46a8e0092bb9f14d42fc052963b97e431f6eab24f556e2"
+    "sha256": "41baad5693d829f8bfb24fa339153fdeb22e74e0fb755cae75788992a74ee741"
   },
   {
     "id": "M02",
@@ -343,13 +343,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 6,
-    "opaque_pixels": 99,
+    "opaque_colors": 8,
+    "opaque_pixels": 81,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "a49385d73c41ff45d1e866f083c8d9a2b9cfafbc49cc8749714a7685bac56a58"
+    "sha256": "016c3b51090325cb8b4d84824711eb7f492d8f0a747b811d6a05ba0375620030"
   },
   {
     "id": "M03",
@@ -359,13 +359,13 @@
       16
     ],
     "mode": "RGBA",
-    "opaque_colors": 5,
-    "opaque_pixels": 81,
+    "opaque_colors": 7,
+    "opaque_pixels": 74,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "3d94a34202b18d69bd2fc87be38cf263d429260d422023e0e103e8ad24b6e33e"
+    "sha256": "999039fef647ff5c28de81d93633751f7bef91f9e8a1909e3cc14d69d2cc4019"
   },
   {
     "id": "R00",
@@ -376,11 +376,11 @@
     ],
     "mode": "RGBA",
     "opaque_colors": 6,
-    "opaque_pixels": 134,
+    "opaque_pixels": 148,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "ede7d352133b93bcea36b0dfe2f832ecd0262c5443a03b1494284ff1d758210f"
+    "sha256": "b5db36b7332db6051758aa7f3f22d2b24a3ac6c5fc4d62f1c023924269242f9b"
   }
 ]

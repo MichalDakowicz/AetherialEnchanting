@@ -15,6 +15,8 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
+from artifact_pixelmaps import MATERIAL_KEYS, PIXEL_MAPS
+
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "docs/enchantment-review/art"
 TEXTURES = ROOT / "src/main/resources/assets/aetherial/textures/item"
@@ -47,29 +49,25 @@ PALETTE = {
 }
 
 
-class Sprite:
-    def __init__(self) -> None:
-        self.image = Image.new("RGBA", (SIZE, SIZE))
-        self.draw = ImageDraw.Draw(self.image)
-
-    def poly(self, points, fill, edge=None):
-        self.draw.polygon(points, fill=PALETTE[fill], outline=PALETTE[edge] if edge else None)
-
-    def rect(self, box, fill):
-        self.draw.rectangle(box, fill=PALETTE[fill])
-
-    def oval(self, box, fill, edge=None):
-        self.draw.ellipse(box, fill=PALETTE[fill], outline=PALETTE[edge] if edge else None)
-
-    def line(self, points, fill, width=1):
-        self.draw.line(points, fill=PALETTE[fill], width=width)
-
-    def dots(self, points, fill):
-        for point in points:
-            self.draw.point(point, fill=PALETTE[fill])
-
-    def cut(self, box):
-        self.draw.rectangle(box, fill=(0, 0, 0, 0))
+def draw_pixel_map(name):
+    materials, source = PIXEL_MAPS[name]
+    legend = {}
+    for family in materials.split():
+        keys = MATERIAL_KEYS[family]
+        assert len(keys) == len(RAMPS[family]), (name, family)
+        for index, key in enumerate(keys):
+            assert key not in legend, (name, key)
+            legend[key] = PALETTE[f"{family}{index}"]
+    rows = source.strip().splitlines()
+    assert len(rows) == SIZE, (name, len(rows))
+    image = Image.new("RGBA", (SIZE, SIZE))
+    for y, row in enumerate(rows):
+        assert len(row) <= SIZE, (name, y, len(row))
+        for x, key in enumerate(row):
+            if key != ".":
+                assert key in legend, (name, x, y, key)
+                image.putpixel((x, y), legend[key])
+    return image
 
 
 def skybound_heart():
@@ -79,9 +77,9 @@ def skybound_heart():
             "..ohso..", ".olhso..", ".olhso..", "olhmso..",
             "olhmso..", "oshomso.", "oohlho..", ".oshlmo.",
             ".ooohlmo", "...oshlm", "....oosh", "......oo")
-    colors = dict(zip("osmlhD MALHPW".replace(" ", ""),
-                      ("stone1", "wind0", "wind1", "wind2", "wind3", "amethyst0",
-                       "amethyst1", "amethyst2", "amethyst3", "amethyst4", "amethyst5", "amethyst6")))
+    colors = {"o": "stone1", "s": "wind0", "m": "wind1", "l": "wind2", "h": "wind3",
+              "D": "amethyst0", "M": "amethyst1", "A": "amethyst2", "L": "amethyst3",
+              "H": "amethyst4", "P": "amethyst5", "W": "amethyst6"}
     image = Image.new("RGBA", (SIZE, SIZE))
     for y, row in enumerate(left):
         assert len(row) == 8
@@ -101,336 +99,95 @@ def skybound_heart():
 
 
 def still_hourglass():
-    s = Sprite()
-    s.rect((3, 1, 12, 3), "stone1")
-    s.rect((4, 1, 11, 1), "stone4")
-    s.rect((3, 12, 12, 14), "stone1")
-    s.rect((4, 12, 11, 12), "stone3")
-    s.rect((3, 4, 3, 11), "stone2")
-    s.rect((12, 4, 12, 11), "stone1")
-    s.poly(((5, 4), (10, 4), (10, 6), (8, 8), (10, 10), (10, 11),
-            (5, 11), (5, 10), (7, 8), (5, 6)), "sea1")
-    s.poly(((6, 4), (9, 4), (9, 6), (8, 7), (7, 7), (6, 6)), "sea3")
-    s.line(((6, 5), (7, 5)), "wind2")
-    s.line(((6, 6), (7, 7), (8, 8)), "amethyst3")
-    s.rect((6, 10, 9, 11), "amethyst2")
-    s.line(((7, 9), (8, 9)), "amethyst3")
-    return s.image
+    return draw_pixel_map("still_hourglass")
 
 
 def hunters_prism():
-    s = Sprite()
-    s.poly(((7, 1), (11, 5), (13, 8), (9, 13), (7, 14), (3, 10), (2, 7)), "amethyst0")
-    s.poly(((7, 2), (11, 6), (10, 10), (7, 12), (4, 9), (3, 7)), "amethyst2")
-    s.line(((6, 3), (4, 5), (3, 7)), "amethyst4")
-    s.poly(((5, 6), (9, 5), (11, 7), (10, 10), (6, 11), (4, 8)), "amethyst0")
-    s.poly(((6, 6), (9, 6), (10, 8), (9, 10), (6, 10), (5, 8)), "green1")
-    s.rect((6, 7, 8, 9), "green2")
-    s.rect((8, 7, 8, 9), "green0")
-    s.dots(((6, 7),), "green3")
-    return s.image
+    return draw_pixel_map("hunters_prism")
 
 
 def soul_anchor():
-    s = Sprite()
-    s.oval((5, 1, 10, 5), "gold0")
-    s.oval((6, 2, 9, 4), "gold2")
-    s.cut((7, 3, 8, 3))
-    s.rect((7, 5, 8, 12), "gold1")
-    s.rect((6, 6, 9, 7), "gold2")
-    s.line(((2, 9), (3, 11), (5, 13), (10, 13), (12, 11), (13, 9)), "gold0", 2)
-    s.line(((3, 9), (4, 11), (6, 12), (9, 12), (11, 11), (12, 9)), "gold2")
-    s.rect((2, 8, 3, 10), "gold1")
-    s.rect((12, 8, 13, 10), "gold1")
-    s.rect((7, 8, 8, 10), "echo2")
-    s.dots(((7, 8),), "sea5")
-    return s.image
+    return draw_pixel_map("soul_anchor")
 
 
 def rebound_core():
-    s = Sprite()
-    # Open negative space and a curled tail echo Wind Charge's sparse silhouette;
-    # a solid glowing orb would be indistinguishable from the vessel's sea heart.
-    s.poly(((6, 2), (10, 2), (12, 4), (12, 6), (10, 7), (11, 8),
-            (13, 8), (13, 11), (10, 13), (5, 13), (2, 10), (2, 6)), "wind0")
-    s.line(((6, 3), (10, 3), (11, 4), (9, 5), (6, 5), (4, 7),
-            (4, 10), (6, 12), (10, 12), (12, 10)), "wind2", 2)
-    s.line(((6, 3), (9, 3)), "wind3")
-    s.poly(((7, 6), (9, 6), (10, 8), (9, 10), (7, 10), (6, 8)), "sea1")
-    s.rect((7, 7, 8, 8), "sea3")
-    s.cut((11, 5, 12, 6))
-    return s.image
+    return draw_pixel_map("rebound_core")
 
 
 def essence_vessel():
-    s = Sprite()
-    s.rect((6, 1, 9, 2), "amethyst0")
-    s.rect((6, 1, 8, 1), "amethyst2")
-    s.rect((6, 3, 9, 4), "wind0")
-    s.poly(((4, 5), (11, 5), (13, 8), (12, 12), (10, 14), (5, 14),
-            (3, 12), (2, 8)), "sea0")
-    s.poly(((4, 6), (11, 6), (12, 8), (11, 12), (9, 13), (5, 13), (3, 10)), "sea2")
-    s.line(((4, 7), (3, 9), (4, 11)), "wind2")
-    s.rect((5, 5, 10, 5), "amethyst1")
-    s.rect((5, 13, 10, 13), "amethyst1")
-    s.poly(((6, 8), (7, 7), (8, 8), (9, 7), (10, 8), (9, 10), (8, 11), (6, 10)), "sea4")
-    s.line(((6, 8), (7, 8)), "sea5")
-    return s.image
+    return draw_pixel_map("essence_vessel")
 
 
 def nullstone():
-    s = Sprite()
-    s.poly(((7, 1), (11, 3), (12, 7), (13, 10), (9, 14), (3, 12), (2, 8), (4, 4)), "stone0")
-    s.poly(((7, 2), (10, 4), (10, 8), (11, 10), (8, 12), (4, 11), (3, 8), (5, 4)), "stone2")
-    s.poly(((7, 2), (6, 5), (4, 8), (4, 10), (3, 8), (5, 4)), "stone3")
-    s.line(((8, 5), (7, 7), (6, 9)), "echo1", 2)
-    s.rect((8, 10, 9, 11), "echo1")
-    s.dots(((7, 6), (8, 10)), "echo2")
-    return s.image
+    return draw_pixel_map("nullstone")
 
 
 def deepcore_geode():
-    s = Sprite()
-    s.poly(((4, 3), (8, 2), (9, 4), (12, 3), (14, 7), (13, 11),
-            (10, 14), (5, 13), (2, 10), (1, 6), (3, 7)), "stone0")
-    s.poly(((4, 4), (7, 3), (9, 5), (12, 4), (13, 7), (12, 10),
-            (9, 12), (5, 11), (3, 9), (2, 7)), "stone3")
-    s.poly(((5, 5), (8, 4), (10, 6), (11, 5), (12, 8), (10, 11), (6, 10), (4, 8)), "sea1")
-    s.rect((5, 7, 6, 9), "sea3")
-    s.rect((8, 5, 9, 9), "sea4")
-    s.rect((10, 8, 11, 10), "sea3")
-    s.rect((8, 5, 9, 5), "sea5")
-    s.rect((5, 7, 6, 7), "sea4")
-    s.dots(((3, 5), (4, 10), (10, 12)), "stone4")
-    return s.image
+    return draw_pixel_map("deepcore_geode")
 
 
 def verdant_spindle():
-    s = Sprite()
-    s.poly(((11, 2), (13, 2), (13, 4), (5, 12), (2, 14), (2, 12)), "gold0")
-    s.line(((12, 3), (4, 11)), "gold2", 2)
-    s.line(((11, 3), (5, 9)), "gold3")
-    s.rect((7, 6, 10, 8), "amber0")
-    s.rect((7, 6, 9, 7), "amber2")
-    s.rect((4, 9, 7, 11), "amber0")
-    s.rect((5, 9, 6, 10), "amber1")
-    s.line(((4, 11), (4, 8), (8, 8), (8, 4), (10, 4)), "green0")
-    s.rect((2, 7, 4, 8), "green1")
-    s.rect((9, 5, 11, 6), "green1")
-    s.dots(((3, 7), (10, 5)), "green2")
-    return s.image
+    return draw_pixel_map("verdant_spindle")
 
 
 def crimson_chalice():
-    s = Sprite()
-    s.poly(((3, 3), (12, 3), (11, 8), (9, 10), (6, 10), (4, 8)), "gold0")
-    s.poly(((4, 4), (11, 4), (10, 8), (8, 9), (6, 8)), "gold1")
-    s.rect((4, 3, 11, 4), "gold2")
-    s.rect((5, 4, 10, 5), "red1")
-    s.rect((5, 4, 7, 4), "red2")
-    s.rect((7, 10, 8, 12), "gold1")
-    s.rect((4, 13, 11, 14), "gold0")
-    s.rect((5, 13, 10, 13), "gold2")
-    s.line(((5, 6), (5, 7)), "gold3")
-    return s.image
+    return draw_pixel_map("crimson_chalice")
 
 
 def forked_stormstone():
-    s = Sprite()
-    s.poly(((3, 2), (5, 3), (6, 7), (8, 10), (10, 7), (11, 3),
-            (13, 4), (12, 9), (10, 11), (9, 14), (7, 14), (5, 10), (3, 7)), "stone0")
-    s.line(((4, 3), (5, 7), (8, 11), (8, 13)), "stone3", 2)
-    s.line(((12, 4), (11, 8), (9, 11)), "stone2", 2)
-    s.line(((4, 4), (5, 7), (8, 11)), "wind1")
-    s.line(((12, 5), (11, 8), (9, 10)), "wind0")
-    s.dots(((4, 4), (5, 5)), "wind2")
-    return s.image
+    return draw_pixel_map("forked_stormstone")
 
 
 def usurpers_coin():
-    s = Sprite()
-    s.oval((2, 3, 13, 12), "gold0")
-    s.oval((3, 3, 12, 11), "gold2")
-    s.oval((4, 4, 11, 10), "gold1")
-    s.poly(((8, 4), (11, 5), (11, 9), (8, 10), (8, 8), (7, 7)), "stone2")
-    s.line(((9, 5), (10, 6), (9, 7), (9, 9)), "stone4")
-    s.rect((5, 5, 6, 7), "gold3")
-    s.rect((6, 7, 7, 8), "gold2")
-    s.line(((4, 4), (6, 3)), "gold3")
-    return s.image
+    return draw_pixel_map("usurpers_coin")
 
 
 def stormglass():
-    s = Sprite()
-    s.oval((3, 2, 12, 12), "sea0")
-    s.oval((4, 3, 11, 11), "sea2")
-    s.line(((5, 3), (4, 5)), "sea4", 2)
-    s.line(((5, 10), (10, 5)), "wind0", 2)
-    s.poly(((6, 8), (6, 6), (9, 4), (10, 4), (10, 7), (7, 10), (5, 10)), "wind2")
-    s.line(((5, 11), (10, 5)), "wind0")
-    s.dots(((6, 6), (9, 4)), "wind3")
-    return s.image
+    return draw_pixel_map("stormglass")
 
 
 def rift_pearl():
-    s = Sprite()
-    s.oval((2, 2, 13, 13), "amethyst0")
-    s.oval((3, 3, 12, 12), "amethyst1")
-    s.oval((4, 3, 10, 10), "amethyst2")
-    s.rect((4, 4, 5, 5), "amethyst4")
-    s.line(((10, 3), (9, 5), (10, 7), (8, 9), (9, 11)), "echo0", 2)
-    s.rect((8, 7, 9, 7), "sea4")
-    return s.image
+    return draw_pixel_map("rift_pearl")
 
 
 def echo_bell():
-    s = Sprite()
-    s.oval((6, 1, 9, 5), "gold0")
-    s.oval((7, 2, 8, 4), "gold2")
-    s.cut((7, 3, 8, 3))
-    s.poly(((6, 5), (9, 5), (10, 7), (11, 9), (13, 11),
-            (12, 12), (3, 12), (2, 11), (4, 9), (5, 7)), "gold0")
-    s.poly(((6, 6), (9, 6), (10, 9), (11, 10), (4, 10), (5, 8)), "gold1")
-    s.line(((6, 6), (5, 8)), "gold3")
-    s.rect((3, 11, 12, 11), "gold2")
-    s.rect((7, 12, 8, 14), "amethyst0")
-    s.rect((7, 12, 8, 13), "amethyst2")
-    return s.image
+    return draw_pixel_map("echo_bell")
 
 
 def horizon_dial():
-    s = Sprite()
-    s.rect((6, 1, 9, 3), "gold0")
-    s.rect((7, 2, 8, 2), "gold2")
-    s.oval((2, 3, 13, 14), "gold0")
-    s.oval((3, 3, 12, 13), "gold2")
-    s.oval((4, 4, 11, 12), "sea1")
-    s.rect((5, 6, 5, 9), "sea2")
-    s.rect((6, 5, 9, 5), "sea2")
-    s.line(((5, 11), (10, 6)), "wind1", 2)
-    s.line(((8, 8), (10, 6)), "wind3")
-    s.rect((7, 8, 8, 9), "gold1")
-    return s.image
+    return draw_pixel_map("horizon_dial")
 
 
 def clockwork_scarab():
-    s = Sprite()
-    for y in (5, 8, 11):
-        s.line(((2, y - 1), (3, y), (5, y)), "copper0", 2)
-        s.line(((13, y - 1), (12, y), (10, y)), "copper0", 2)
-        s.dots(((2, y - 1), (13, y - 1)), "copper2")
-    s.line(((5, 3), (4, 1)), "copper0")
-    s.line(((10, 3), (11, 1)), "copper0")
-    s.poly(((6, 2), (9, 2), (11, 5), (11, 11), (9, 14),
-            (6, 14), (4, 11), (4, 5)), "copper0")
-    s.poly(((5, 5), (7, 4), (7, 12), (6, 12), (5, 10)), "copper2")
-    s.poly(((8, 4), (10, 5), (10, 10), (9, 12), (8, 12)), "copper1")
-    s.rect((6, 3, 9, 4), "copper1")
-    s.rect((7, 5, 8, 7), "red1")
-    s.rect((7, 5, 8, 5), "red2")
-    s.rect((5, 6, 5, 8), "copper3")
-    return s.image
+    return draw_pixel_map("clockwork_scarab")
 
 
 def emberheart():
-    s = Sprite()
-    s.poly(((5, 2), (9, 2), (10, 4), (13, 5), (12, 9),
-            (11, 13), (7, 14), (3, 12), (2, 7), (4, 5)), "stone0")
-    s.poly(((5, 3), (8, 3), (9, 5), (11, 5), (11, 9), (9, 12),
-            (6, 12), (4, 10), (3, 7), (5, 6)), "stone2")
-    s.oval((5, 5, 10, 10), "fire0")
-    s.oval((5, 5, 9, 9), "fire1")
-    s.rect((6, 6, 8, 8), "fire2")
-    s.rect((6, 6, 7, 6), "fire3")
-    s.line(((5, 3), (6, 5)), "fire0")
-    s.line(((10, 9), (11, 11)), "fire0")
-    return s.image
+    return draw_pixel_map("emberheart")
 
 
 def abyssal_iris():
-    s = Sprite()
-    s.poly(((2, 7), (4, 4), (7, 3), (11, 4), (14, 7), (12, 10),
-            (8, 12), (4, 10)), "prismarine0")
-    s.poly(((3, 7), (5, 5), (8, 4), (11, 5), (13, 7), (11, 9),
-            (8, 11), (5, 9)), "prismarine2")
-    s.line(((5, 5), (7, 4)), "prismarine3")
-    s.oval((5, 5, 10, 10), "sea1")
-    s.oval((6, 5, 10, 9), "sea4")
-    s.rect((8, 6, 8, 9), "sea0")
-    s.dots(((6, 6),), "wind2")
-    return s.image
+    return draw_pixel_map("abyssal_iris")
 
 
 def furnace_ember():
-    s = Sprite()
-    s.poly(((10, 1), (12, 4), (11, 8), (8, 12), (5, 14),
-            (2, 12), (3, 9), (6, 6), (7, 3), (8, 5)), "stone0")
-    s.poly(((10, 2), (11, 4), (10, 8), (7, 11), (4, 13),
-            (3, 11), (5, 8), (8, 6), (8, 4)), "fire0")
-    s.poly(((10, 3), (10, 7), (7, 10), (5, 11), (6, 8), (9, 6)), "fire1")
-    s.line(((9, 5), (8, 7), (6, 9)), "fire2", 2)
-    s.dots(((9, 5), (8, 6)), "fire3")
-    s.rect((3, 12, 5, 13), "stone2")
-    return s.image
+    return draw_pixel_map("furnace_ember")
 
 
 def seekers_eye():
-    s = Sprite()
-    s.poly(((5, 3), (10, 3), (12, 5), (12, 10), (10, 12),
-            (5, 12), (3, 10), (3, 5)), "amethyst0")
-    s.rect((5, 4, 10, 5), "amethyst2")
-    s.rect((4, 6, 5, 9), "amethyst1")
-    s.rect((10, 6, 11, 9), "amethyst1")
-    s.rect((5, 10, 10, 11), "amethyst1")
-    s.oval((5, 5, 10, 10), "feather1")
-    s.oval((6, 6, 9, 9), "green2")
-    s.rect((8, 6, 8, 9), "green0")
-    s.dots(((6, 6),), "feather2")
-    return s.image
+    return draw_pixel_map("seekers_eye")
 
 
 def heartwood_resin():
-    s = Sprite()
-    s.poly(((5, 3), (9, 2), (12, 4), (13, 7), (12, 11),
-            (9, 13), (5, 12), (2, 9), (2, 6), (4, 5)), "bark1")
-    s.poly(((5, 4), (9, 3), (11, 5), (12, 7), (11, 10),
-            (8, 12), (5, 11), (3, 9), (3, 6)), "amber0")
-    s.oval((4, 4, 10, 10), "amber1")
-    s.line(((5, 5), (7, 4), (9, 4)), "amber3", 2)
-    s.rect((4, 7, 5, 8), "amber2")
-    s.rect((7, 12, 9, 13), "bark2")
-    return s.image
+    return draw_pixel_map("heartwood_resin")
 
 
 def storm_plume():
-    s = Sprite()
-    s.poly(((10, 1), (13, 2), (13, 5), (11, 7), (12, 8),
-            (9, 11), (5, 12), (3, 14), (2, 13), (4, 10),
-            (4, 7), (7, 4)), "membrane0")
-    s.poly(((10, 2), (12, 3), (12, 5), (9, 7), (10, 8), (8, 10),
-            (5, 11), (5, 7), (8, 4)), "membrane2")
-    s.poly(((9, 3), (11, 3), (10, 5), (7, 8), (6, 8), (7, 5)), "membrane3")
-    s.line(((3, 13), (11, 3)), "membrane1")
-    s.dots(((5, 10), (8, 7)), "wind0")
-    return s.image
+    return draw_pixel_map("storm_plume")
 
 
 def rune_base():
-    s = Sprite()
-    front = ((5, 1), (10, 1), (14, 6), (10, 12), (5, 12), (2, 6))
-    # The slab's visible thickness belongs behind the face. The inner upper wall
-    # is darker while its lower lip catches light, so the center reads inward.
-    s.poly(tuple((x - 1, y + 2) for x, y in front), "stone0")
-    s.poly(((1, 8), (4, 14), (9, 14), (10, 12), (5, 12), (2, 6)), "stone1")
-    s.poly(front, "stone3", "stone1")
-    s.line(((5, 2), (10, 2), (13, 6)), "stone4")
-    s.line(((5, 2), (3, 5)), "stone5")
-    s.line(((3, 7), (5, 11), (10, 11)), "stone2")
-    well = ((5, 4), (10, 4), (12, 7), (10, 10), (5, 10), (3, 7))
-    s.poly(well, "stone2")
-    s.line(((4, 7), (5, 4), (10, 4), (11, 6)), "stone0")
-    s.line(((4, 8), (5, 10), (10, 10), (11, 8)), "stone4")
-    return s.image
+    return draw_pixel_map("rune_base")
 
 
 @dataclass(frozen=True)
@@ -492,6 +249,16 @@ def checkerboard(image, box, step=8):
             d.rectangle((x, y, min(x + step - 1, x1 - 1), min(y + step - 1, y1 - 1)), fill=color)
 
 
+def enlarge_sprite(sprite, scale):
+    assert sprite.size == (SIZE, SIZE) and type(scale) is int and scale > 0
+    image = sprite.resize((SIZE * scale, SIZE * scale), Image.Resampling.NEAREST)
+    for y in range(SIZE):
+        for x in range(SIZE):
+            block = image.crop((x * scale, y * scale, (x + 1) * scale, (y + 1) * scale))
+            assert set(block.getdata()) == {sprite.getpixel((x, y))}
+    return image
+
+
 def sheet(entries, images, path, title, columns=5):
     cell_w, cell_h, top = 252, 236, 78
     rows = (len(entries) + columns - 1) // columns
@@ -505,7 +272,7 @@ def sheet(entries, images, path, title, columns=5):
         d.text((x + 16, y + 5), asset.id, font=font(12), fill="#a99bbe")
         d.text((x + 16, y + 24), asset.name, font=font(16), fill="#eee9fa")
         checkerboard(image, (x + 46, y + 54, x + 206, y + 214))
-        image.alpha_composite(images[asset.id].resize((160, 160), Image.Resampling.NEAREST), (x + 46, y + 54))
+        image.alpha_composite(enlarge_sprite(images[asset.id], 10), (x + 46, y + 54))
         image.alpha_composite(images[asset.id], (x + 216, y + 190))
     image.save(path)
 
@@ -522,7 +289,7 @@ def rune_preview(base):
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(example))
     for x, sprite, label in ((32, base, "Blank reusable base"), (348, example, "Example glyph placement")):
         checkerboard(image, (x, 76, x + 288, 364), 18)
-        image.alpha_composite(sprite.resize((288, 288), Image.Resampling.NEAREST), (x, 76))
+        image.alpha_composite(enlarge_sprite(sprite, 18), (x, 76))
         d.text((x, 378), label, font=font(17), fill="#eee9fa")
         image.alpha_composite(sprite, (x + 252, 380))
     d.text((690, 100), "Hexagonal slab", font=font(18), fill="#eee9fa")
@@ -563,7 +330,7 @@ def study_vanilla():
     for index, (name, sprite) in enumerate(tiles):
         x, y = index % 6 * 184, 82 + index // 6 * 176
         checkerboard(image, (x + 44, y + 10, x + 140, y + 106))
-        image.alpha_composite(sprite.resize((96, 96), Image.Resampling.NEAREST), (x + 44, y + 10))
+        image.alpha_composite(enlarge_sprite(sprite, 6), (x + 44, y + 10))
         image.alpha_composite(sprite, (x + 155, y + 85))
         draw.text((x + 9, y + 117), name.replace("_", " "), font=font(13), fill="#eee9fa")
         draw.text((x + 9, y + 141), f"{statistics[index]['colors']} colors", font=font(12), fill="#aeb5cb")
@@ -589,29 +356,35 @@ def main():
     ART.mkdir(parents=True, exist_ok=True)
     TEXTURES.mkdir(parents=True, exist_ok=True)
     images, reports, records = {}, [], []
+    # Check the entire roster before writing so a mistyped map cannot leave a half-redrawn set.
     for asset in ASSETS:
         sprite = asset.renderer()
         reports.append(validate(asset, sprite))
         images[asset.id] = sprite
         texture = TEXTURES / (asset.filename + ".png")
-        texture.write_bytes(png_bytes(sprite))
         records.append({"id": asset.id, "name": asset.name, "item_id": "aetherial:" + asset.filename,
                         "renderer": asset.renderer.__name__, "design": asset.design,
+                        "visual_status": "approved candidate A" if asset.id == "A01" else "redrawn; awaiting review",
                         "texture": texture.relative_to(ROOT).as_posix()})
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
     base = images["R00"]
     # A clear central glyph area is needed without painting over the recessed wall.
     assert all(base.getpixel((x, y)) == PALETTE["stone2"] for x in range(6, 10) for y in range(5, 9))
+    for asset in ASSETS:
+        (TEXTURES / (asset.filename + ".png")).write_bytes(png_bytes(images[asset.id]))
     sheet([asset for asset in ASSETS if asset.id.startswith("A")], images,
-          ART / "artifacts-preview.png", "ARTIFACTS / original vanilla-style sprites")
+          ART / "artifacts-preview.png", "ARTIFACTS / revised native 16px sprites")
+    sheet(ASSETS[:6], images, ART / "core-artifacts-preview.png", "CORE ARTIFACTS / 16px style review", 3)
     sheet([asset for asset in ASSETS if asset.id.startswith("M")], images,
           ART / "ingredients-preview.png", "SPECIAL INGREDIENTS", 3)
     rune_preview(base)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 2, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
-                "size": 16, "generation": "deterministic integer-coordinate drawing",
+    manifest = {"version": 3, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
+                "size": 16, "generation": "deterministic native 16x16 pixel maps",
+                "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],
+                "approved_reference": "Skybound Heart candidate A",
                 "palette_reference": "pinned Minecraft 26.2 item and material textures",
                 "assets": records}
     for name, data in (("manifest.json", manifest), ("validation.json", reports), ("vanilla-study.json", study)):
