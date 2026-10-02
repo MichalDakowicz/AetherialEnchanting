@@ -53,6 +53,7 @@ PALETTE = {
 RUNE_FACE_COLORS = {PALETTE[f"calcite{index}"] for index in (2, 3, 4, 5)} | {
     PALETTE[f"amethyst{index}"] for index in range(4)
 }
+VISUAL_APPROVALS = {"A01": "approved candidate A", "R00": "approved calcite rune base"}
 
 
 def draw_pixel_map(name):
@@ -446,7 +447,7 @@ def main():
         records.append({"id": asset.id, "name": asset.name, "item_id": "aetherial:" + asset.filename,
                         "renderer": asset.renderer.__name__, "design": asset.design,
                         "native_size": asset.native_size,
-                        "visual_status": "approved candidate A" if asset.id == "A01" else "redrawn; awaiting review",
+                        "visual_status": VISUAL_APPROVALS.get(asset.id, "redrawn; awaiting review"),
                         "texture": texture.relative_to(ROOT).as_posix()})
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
@@ -505,7 +506,7 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 9, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
+    manifest = {"version": 10, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
                 "generation": "deterministic reference chassis recolor; doubled stone and amethyst vein cells",
                 "rune_pixel_scales": {"stone": 2, "veins": 2, "glyphs": 1},

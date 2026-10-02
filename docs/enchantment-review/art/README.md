@@ -13,9 +13,10 @@ These files supply art only. Item registration, individual Rune glyphs, recipes,
 mechanics remain separate work.
 
 **Skybound Heart candidate A is approved and now supplies its item texture.**
+**Rune base R00 is approved:** the single calcite tablet and unbranched amethyst strike.
 The [pixel-art direction](STYLE.md) records the approved reference, native 16×16 rule, and rune-only exception.
 [Approved Heart preview](style-study/skybound-heart-reference.png).
-All remaining sprites have been redrawn in that direction and await visual review.
+The remaining artifacts and ingredients await visual review; A03 Hunter's Prism is current.
 The larger candidate and its source were removed.
 
 ## Preview sheets

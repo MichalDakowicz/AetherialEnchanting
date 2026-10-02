@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "generator": "tools/generate_artifact_sprites.py",
   "date": "2026-10-02",
   "default_native_size": 16,
@@ -263,7 +263,7 @@
       "renderer": "rune_base",
       "design": "Icon-free reference chassis recolored calcite white with an unbranched diagonal amethyst strike",
       "native_size": 32,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved calcite rune base",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"
     }
   ]

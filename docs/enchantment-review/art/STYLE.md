@@ -7,8 +7,9 @@
 **Skybound Heart candidate A is approved. Artifacts and ingredients remain native 16×16.**
 The rune carrier is the sole user-authorized 32×32 exception. Its calcite tablet and amethyst vein use
 doubled 16px pixels; only its glyph workspace uses the finer grid. Other 32×32 sprites remain prohibited.
-The approved Heart is preserved exactly. The remaining artifacts, ingredients, and rune base
-have been redrawn with the same deliberate pixel clusters, clear silhouettes, and material depth.
+**Rune base R00 is also approved:** one calcite tablet with an unbranched diagonal amethyst strike.
+The approved Heart and rune base are preserved exactly. The remaining artifacts and ingredients
+have been redrawn with deliberate pixel clusters, clear silhouettes, and material depth.
 
 Matching vanilla dimensions and colors alone did not make the first set convincing.
 The Heart's approval establishes drawing direction; other sprites remain subject to visual review.
@@ -57,23 +58,22 @@ No image-generation source pixels are used in any sprite.
 | Grid | 32×32 canvas; every stone and vein source pixel is doubled to a uniform 2×2 block |
 | Glyph space | 16×14 fine pixels at x=8–23, y=8–21, with one fine pixel of surrounding clearance |
 | Symbols | One icon-free rune in the review preview; separate glyph example files demonstrate future symbol space |
-| Status | Current visual review; the independently tilted slab is superseded |
+| Status | Approved by the user on 2026-10-02; the single rune and unbranched strike are accepted |
 
 ## Next visual review
 
-Review one entry at a time. The user's new rune direction makes R00 the current review.
-A03 and the remaining corrected sprites retain their pending status.
+Review one entry at a time. R00 is approved; review returns to A03 Hunter's Prism.
+The corrected artifacts and ingredients below remain pending until individually confirmed.
 
 | Order | Entry / preview | Current correction | Visual status |
 | --- | --- | --- | --- |
-| 1 | [R00 Rune base](rune-base-preview.png) | Supplied reference chassis, icon removed, calcite recolor, amethyst vein, and 16×14 glyph space | Revised; current review |
-| 2 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Corrected; review pending |
-| 3 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Corrected; review pending |
-| 4 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Corrected; review pending |
-| 5 | [A19 Abyssal Iris](review/A19.png) | Remove top/bottom protrusions; retain an almond-shaped eye casing | Corrected; review pending |
-| 6 | [M01 Seeker's Eye](review/M01.png) | Redraw as a loose eye with pale sclera and small purple shell | Redrawn; review pending |
-| 7 | [M02 Heartwood Resin](review/M02.png) | Redraw as amber coating a chipped heartwood fragment | Redrawn; review pending |
-| 8 | [M03 Storm Plume](review/M03.png) | Solid pale feather, closed gaps, cool shaft, narrow dark edge | Redrawn; review pending |
+| 1 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Corrected; current review |
+| 2 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Corrected; review pending |
+| 3 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Corrected; review pending |
+| 4 | [A19 Abyssal Iris](review/A19.png) | Remove top/bottom protrusions; retain an almond-shaped eye casing | Corrected; review pending |
+| 5 | [M01 Seeker's Eye](review/M01.png) | Redraw as a loose eye with pale sclera and small purple shell | Redrawn; review pending |
+| 6 | [M02 Heartwood Resin](review/M02.png) | Redraw as amber coating a chipped heartwood fragment | Redrawn; review pending |
+| 7 | [M03 Storm Plume](review/M03.png) | Solid pale feather, closed gaps, cool shaft, narrow dark edge | Redrawn; review pending |
 
 Rune stone and vein pixels remain uniformly 2×2. Only example glyphs use single pixels on the reserved face.
 The vein remains part of the base beneath a symbol. Example symbols do not assign rune powers.
@@ -82,8 +82,8 @@ The vein remains part of the base beneath a symbol. Example symbols do not assig
 
 | Field | Record |
 | --- | --- |
-| Goal | Keep one rune preview and remove the three coarse cells forming the central vein branch while preserving the diagonal amethyst strike and calcite stone |
-| Files | Rune source/generator, rune texture, glyph examples, single preview, removal of the six-tablet row, manifest/validation reports, and art documentation |
+| Goal | Record the user's approval of R00's calcite rune base and resume the one-at-a-time artifact review with A03 Hunter's Prism |
+| Files | Art STYLE.md and README.md, generator approval metadata, and manifest.json |
 | Branch | docs/enchantment-design-review |
-| Validation | Only the three branch cells change; stone and 23 artifact/ingredient sprites stay identical; one rune in the preview; uniform 2x2 stone/vein blocks, glyph clearance, alpha, reproducibility, links, and build |
-| Intended commit | art: simplify rune preview and remove center branch |
+| Validation | All PNG bytes unchanged; R00 approval survives regeneration; A03 remains unapproved and becomes the current review; documentation links and build |
+| Intended commit | docs: record rune approval and resume artifact review |
