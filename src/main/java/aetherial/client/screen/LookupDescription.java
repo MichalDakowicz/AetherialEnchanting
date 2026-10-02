@@ -10,9 +10,12 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import aetherial.artifact.AeArtifactGates;
+import aetherial.artifact.AeArtifacts;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeEnchantmentInspection;
+import aetherial.enchant.AeEnchantmentProfile;
 import aetherial.enchant.BacklashAction;
 import aetherial.enchant.BacklashFlavour;
 import aetherial.enchant.BacklashTiming;
@@ -32,6 +35,21 @@ final class LookupDescription {
         String id = EnchantmentLookupScreen.id(enchantment);
         lines.add(Enchantment.getFullname(enchantment, level));
         lines.add(Component.literal(id));
+        lines.add(tr("detail_category", tr(AeEnchantmentProfile.isAetherial(enchantment)
+            ? "category.aetherial" : "category.standard")));
+        lines.add(tr("detail_carrier", tr(AeEnchantmentProfile.isRune(enchantment)
+            ? "carrier.rune" : "carrier.book")));
+        if (AeEnchantmentProfile.isRune(enchantment)) {
+            lines.add(tr("rune_application"));
+        }
+        lines.add(tr("detail_access", tr(AeEnchantmentProfile.isOrdinaryAccess(enchantment)
+            ? "access.ordinary" : "access.altar_only")));
+        if (id.startsWith("aetherial:")) {
+            String artifact = AeArtifactGates.requirement(id.substring("aetherial:".length()), 0, level);
+            if (artifact != null) {
+                lines.add(tr("artifact_gate", new ItemStack(AeArtifacts.item(artifact)).getHoverName()));
+            }
+        }
         String description = "enchantment." + id.replace(':', '.') + ".desc";
         lines.add(Language.getInstance().has(description) ? Component.translatable(description) : tr("unknown"));
         lines.add(tr("limits", enchantment.value().getMaxLevel(), AeCeilings.ceilingFor(access, enchantment)));
@@ -62,7 +80,8 @@ final class LookupDescription {
         }
         lines.add(tr("consequence." + consequence));
         if (dangerous) {
-            boolean itemContext = !item.isEmpty() && !item.has(DataComponents.STORED_ENCHANTMENTS);
+            boolean itemContext = !item.isEmpty() && !item.has(DataComponents.STORED_ENCHANTMENTS)
+                && !aetherial.rune.AeRunes.isRune(item);
             double chance = AeEnchantmentInspection.chance(access, enchantment, level, item);
             lines.add(tr(itemContext ? "chance_item" : "chance_reference", percent(chance)));
             // "This level can turn on you" followed by "0.00%" is a panel arguing with itself, and it became

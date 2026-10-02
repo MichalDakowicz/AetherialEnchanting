@@ -60,7 +60,7 @@ public final class InscriptionRite implements AltarRite {
         AeInscription.Offerings standing = AeInscription.offerings(level, altar);
         AeInscription.Offerings counted = new AeInscription.Offerings(
             standing.lapis() + paid.lapis(), standing.amethyst() + paid.amethyst(),
-            standing.diamonds() + paid.diamonds(), standing.tomes() + paid.tomes(), standing.elytra());
+            standing.diamonds() + paid.diamonds(), standing.tomes() + paid.tomes(), standing.elytra(), standing.artifacts());
 
         AeInscription.Verdict verdict = AeInscription.check(level.registryAccess(), altar.item(), this.enchantment,
             this.level, this.source, altar.survey(level), counted, altar.library(level), credited);

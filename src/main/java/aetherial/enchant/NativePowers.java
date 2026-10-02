@@ -152,9 +152,15 @@ public final class NativePowers {
     /**
      * What a failed Stasis multiplies the incoming hit by.
      *
-     * <p>Section 9 says the hit lands doubled, so this is the one number here the spec actually gives.
+     * <p>The reviewed cooldown consequence raises only a surviving hit by half again.
      */
-    public static final float STASIS_FAILURE_MULTIPLIER = 2.0F;
+    public static final float STASIS_FAILURE_MULTIPLIER = 1.5F;
+
+    /** Judge the amplified result after ordinary mitigation, before spending a cooldown roll. */
+    public static boolean safeCooldownBacklash(float health, float mitigatedDamage) {
+        return Float.isFinite(mitigatedDamage) && mitigatedDamage > 0.0F
+            && !wouldBeFatal(health, mitigatedDamage * STASIS_FAILURE_MULTIPLIER);
+    }
 
     private NativePowers() {}
 }

@@ -31,9 +31,19 @@ public class AeModels extends ModelProvider {
             .with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
         AeBlocks.BY_ROLE.values().forEach(block -> blockModels.createNonTemplateModelBlock(block.get()));
         blockModels.createNonTemplateModelBlock(AeBlocks.BOOK_STORAGE.get());
+        blockModels.createNonTemplateModelBlock(AeBlocks.RUNE_INSCRIBER.get());
         itemModels.generateFlatItem(AeItems.AETHERIAL_TOME.get(), ModelTemplates.FLAT_ITEM);
 
         itemModels.generateFlatItem(AeItems.ESSENCE_BOTTLE.get(), ModelTemplates.FLAT_ITEM);
         itemModels.generateFlatItem(AeItems.GUIDEBOOK.get(), ModelTemplates.FLAT_ITEM);
+        var runeModel = ModelTemplates.FLAT_ITEM.create(
+            net.minecraft.client.data.models.model.ModelLocationUtils.getModelLocation(AeItems.RUNE.get()),
+            net.minecraft.client.data.models.model.TextureMapping.layer0(
+                new net.minecraft.client.resources.model.sprite.Material(AetherialEnchanting.id("item/rune_base"))),
+            itemModels.modelOutput);
+        itemModels.itemModelOutput.accept(AeItems.RUNE.get(),
+            net.minecraft.client.data.models.model.ItemModelUtils.plainModel(runeModel));
+        aetherial.artifact.AeArtifacts.ITEMS.getEntries().forEach(item ->
+            itemModels.generateFlatItem(item.get(), ModelTemplates.FLAT_ITEM));
     }
 }

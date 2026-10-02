@@ -186,8 +186,7 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
             if (!isPhysicalBook(book)) {
                 continue;
             }
-            ItemEnchantments enchantments = book.getOrDefault(
-                DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(book);
             Holder<Enchantment> enchantment = enchantments.keySet().iterator().next();
             LibraryEntry entry = AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment));
             entries.merge(entry, book.getCount(), Integer::sum);
@@ -224,7 +223,7 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
         Optional<Holder.Reference<Enchantment>> enchantment =
             AeLibrary.resolve(this.level.registryAccess(), entry);
         return enchantment.map(value -> this.insertPhysicalBook(
-            EnchantmentHelper.createBook(new EnchantmentInstance(value, entry.level())))).orElse(false);
+            aetherial.rune.AeRunes.carrier(value, entry.level()))).orElse(false);
     }
 
     /** Removes one book of this kind. */
@@ -240,8 +239,7 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
             if (!isPhysicalBook(book)) {
                 continue;
             }
-            ItemEnchantments enchantments = book.getOrDefault(
-                DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(book);
             Holder<Enchantment> enchantment = enchantments.keySet().iterator().next();
             if (AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment)).equals(entry)) {
                 return this.books.removeItem(slot, 1);
@@ -276,13 +274,13 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
     }
 
     public static boolean isPhysicalBook(ItemStack stack) {
-        if (stack.isEmpty() || !stack.is(Items.ENCHANTED_BOOK) || stack.getCount() != 1) return false;
-        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS,
-            ItemEnchantments.EMPTY);
+        if (stack.isEmpty() || !stack.is(Items.ENCHANTED_BOOK) && !aetherial.rune.AeRunes.isRune(stack)
+                || stack.getCount() != 1) return false;
+        ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(stack);
         if (enchantments.size() != 1) return false;
         Holder<Enchantment> only = enchantments.keySet().iterator().next();
-        return !only.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)
-            || stack.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR);
+        return stack.is(Items.ENCHANTED_BOOK) ? !aetherial.enchant.AeEnchantmentProfile.isRune(only)
+            : aetherial.rune.AeRunes.isPrepared(stack);
     }
 
     private void booksChanged() {
@@ -316,8 +314,7 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
 
             int left = count;
             while (left > 0) {
-                ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(resolved.orElseThrow(),
-                    entry.level()));
+                ItemStack book = aetherial.rune.AeRunes.carrier(resolved.orElseThrow(), entry.level());
                 if (!this.insertPhysicalBook(book)) {
                     break;
                 }
@@ -371,6 +368,8 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
         try {
             for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
                 ItemStack book = input.read(SLOT_KEY_PREFIX + slot, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+                var migrated = aetherial.rune.AeRuneBooks.migrate(book);
+                if (migrated.size() == 1) book = migrated.getFirst();
                 this.books.setItem(slot, book);
             }
         } finally {

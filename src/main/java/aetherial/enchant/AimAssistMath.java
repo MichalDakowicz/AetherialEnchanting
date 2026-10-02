@@ -23,6 +23,17 @@ public final class AimAssistMath {
         return level > 0 && dot >= Math.cos(Math.toRadians(coneDegrees(level)));
     }
 
+    /** Apply one volley-wide angular error to each arrow's own trajectory, preserving Multishot spread. */
+    public static Direction deviate(Direction velocity, double yawDegrees, double pitchDegrees) {
+        double speed = velocity.length();
+        if (speed < 1.0E-8) return velocity;
+        double yaw = Math.atan2(-velocity.x(), velocity.z()) + Math.toRadians(yawDegrees);
+        double pitch = Math.atan2(-velocity.y(), Math.hypot(velocity.x(), velocity.z()))
+            + Math.toRadians(pitchDegrees);
+        return new Direction(-Math.sin(yaw) * Math.cos(pitch) * speed,
+            -Math.sin(pitch) * speed, Math.cos(yaw) * Math.cos(pitch) * speed);
+    }
+
     public static Direction turn(Direction velocity, Direction desired, int level) {
         return turn(velocity, desired, turnDegrees(level));
     }

@@ -74,9 +74,7 @@ public final class AeExtraction {
     public record Candidate(Holder<Enchantment> enchantment, int level, boolean curse, int depth) {
         /** Borrowed levels and this mod's own enchantments keep the XP stake when pulled. */
         public boolean aetherialTier() {
-            return this.overCap() || this.enchantment.unwrapKey()
-                .map(key -> AetherialEnchanting.MOD_ID.equals(key.identifier().getNamespace()))
-                .orElse(false);
+            return this.overCap() || aetherial.enchant.AeEnchantmentProfile.isAetherial(this.enchantment);
         }
 
         /** Whether it sits past its vanilla cap at all. Section 5's ritual, not ordinary extraction. */
@@ -149,7 +147,7 @@ public final class AeExtraction {
             !stack.isEmpty(),
             choiceOf(candidates(stack), chosen),
             allowance(altar.survey(level)),
-            altar.blankBooks(level),
+            altar.blankCarriers(level, chosen),
             priceOf(purse, chosen));
     }
 
@@ -208,7 +206,7 @@ public final class AeExtraction {
 
         // Recheck the mutable room resource immediately before taking payment. A second altar may have used a
         // book after the screen rendered its snapshot; that must be a free refusal, not a paid surprise.
-        if (altar.blankBooks(level) < chosen.size()) {
+        if (altar.blankCarriers(level, chosen) < chosen.size()) {
             return ExtractionVerdict.NEEDS_BLANK_BOOKS;
         }
 
@@ -232,7 +230,7 @@ public final class AeExtraction {
      */
     public static void complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
                                 List<Candidate> chosen) {
-        if (!altar.consumeBlankBooks(level, chosen.size())) {
+        if (!altar.consumeBlankCarriers(level, chosen)) {
             throw new IllegalStateException("blank books disappeared during one extraction");
         }
 

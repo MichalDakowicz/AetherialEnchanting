@@ -17,6 +17,9 @@ public final class AeRegistries {
         // of being declared. Touching AeBlocks first is what fills the item register with them.
         AeBlocks.BLOCKS.register(modBus);
         AeItems.ITEMS.register(modBus);
+        aetherial.artifact.AeArtifacts.ITEMS.register(modBus);
+        aetherial.artifact.AeArtifactEncounters.ENTITIES.register(modBus);
+        aetherial.artifact.AeArtifactChestLoot.SERIALIZERS.register(modBus);
         // After the blocks, and not only for tidiness: a BlockEntityType is built from the block instances it
         // is valid for, so AeBlocks' holders have to be resolvable by the time the type's supplier runs.
         AeBlockEntities.BLOCK_ENTITIES.register(modBus);

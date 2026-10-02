@@ -14,6 +14,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import aetherial.AeConfig;
 import aetherial.integrity.AeIntegrity;
 import aetherial.integrity.AeIntegrityGrant;
+import aetherial.rune.AeRunes;
 
 /**
  * Rolls one use of one item against the backlash curve, and takes the integrity it costs.
@@ -119,6 +120,9 @@ public final class AeBacklashRoll {
     /** Selects effects relevant to this projectile, so a firework cannot lose an arrow-only lock. */
     public static Outcome roll(RegistryAccess access, ItemStack stack, BacklashAction action,
                                DoubleSupplier rolls, Predicate<Holder<Enchantment>> eligible) {
+        if (AeRunes.isRune(stack)) {
+            return Outcome.nothing();
+        }
         List<Firing> firings = new ArrayList<>();
 
         // Before anything is read off the pool, make sure there is one. AeIntegrity.spend's own javadoc says
@@ -161,6 +165,9 @@ public final class AeBacklashRoll {
      * integrity component, which is everything the answer needs.
      */
     public static double chanceFor(RegistryAccess access, ItemStack stack, BacklashAction action) {
+        if (AeRunes.isRune(stack)) {
+            return 0.0;
+        }
         boolean depleted = AeIntegrity.isDepleted(stack);
         int grounding = groundingLevel(stack);
         boolean cancelEnabled = AeConfig.fullGroundingCancelsBacklash();

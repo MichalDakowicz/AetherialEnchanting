@@ -18,6 +18,7 @@ sources jar.
 ```
 ./gradlew build                 # compiles and runs the unit tests — this must pass before any commit
 ./gradlew runGameTestServer     # the in-world tests; headless, ~15s, and the only check a mixin cannot fake
+./gradlew runJeiGameTestServer  # separate fixture: pinned JEI jar and real Rune ingredient UID checks
 ./gradlew runClient             # dev client; syncDevMods brings in ../VanillaStorage/mods first
 ./gradlew runData runServerData # BOTH, and never with a client open
 ./gradlew deployJar             # into the launcher profile named by aetherialDeployDir
@@ -30,13 +31,18 @@ jars rather than downloading fresh ones — version skew between two dev clients
 `runGameTestServer` uses `run/gameTestServer` as its game directory, separate from the client/server `run/mods`
 folder. The compatibility jars do not enter the gametest suite, where mock-player tests must run without them.
 
+`runJeiGameTestServer` uses `run/jeiGameTestServer` and copies only the JEI jar pinned by `jei_version` from
+`mods/` or `devModsDir`. Its additional regression calls the actual JEI subtype registration and stack helper
+over the creative Rune catalogue in both ingredient and recipe contexts. The normal suite proves JEI is optional;
+the separate fixture proves all 12 Rune ingredient identities survive JEI deduplication. Rendering stays manual.
+
 ⚠ **Datagen with a dev client open leaves the client with new data and old classes**, and the first thing that
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client
 before believing the report.
 
 ⚠ **`./gradlew build` with a dev client open is the same hazard and looks like a mod bug.** `runClient` runs
 straight out of `build/classes/java/main`, so a rebuild rewrites class files under the live JVM. Anything
-already loaded keeps running; the next class the client loads for the *first* time comes from the new build, or
+already loaded keeps running; the next class the client loads for the _first_ time comes from the new build, or
 is caught mid-write, and you get
 
 ```
@@ -54,7 +60,7 @@ second. **Check the `.class` mtimes against the crash timestamp before believing
 Stopping the Gradle task is **not** enough — it kills the wrapper and leaves the spawned Minecraft JVM running.
 Close the client window, or check for a stray `java` process, before rebuilding.
 
-**Claude has no client.** Anything that needs a *rendered* world — a colour, a bar, a model — goes back to the
+**Claude has no client.** Anything that needs a _rendered_ world — a colour, a bar, a model — goes back to the
 user as a test row, not as a claim that it works. Anything that needs a live world but not a rendered one is a
 **gametest**, and `runGameTestServer` is headless and takes fifteen seconds: reach for it before handing back
 a test row. A behaviour nobody can see is not the same problem as a behaviour nobody can render.
@@ -73,7 +79,7 @@ wants a backlash holds `AeBacklashDice.ALWAYS` itself and restores **what was th
 
 The workspace conventions in `C:\mc\CLAUDE.md` apply in full. The ones that bite most often:
 
-- **Comments explain *why*, at length, and never *what*.** Every non-obvious decision carries the alternative
+- **Comments explain _why_, at length, and never _what_.** Every non-obvious decision carries the alternative
   that lost. If a fix corrects an earlier mistake, the comment says what the mistake was.
 - **Keep game-free logic game-free.** The tier table, level arithmetic and tooltip ordering belong in classes
   with no `net.minecraft` imports, so they unit-test instantly. A logic bug found in testing leaves a test

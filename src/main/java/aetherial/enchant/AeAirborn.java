@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 import aetherial.registry.AeAttachments;
 
-/** Common movement prediction; only the server rolls integrity and publishes a hover denial. */
+/** Common movement prediction; the server rolls integrity and syncs a marked, shortened hover. */
 public final class AeAirborn {
     private AeAirborn() {}
 
@@ -33,7 +33,9 @@ public final class AeAirborn {
                 BacklashAction.HOVER, AeBacklashDice.of(world),
                 enchantment -> enchantment.is(AeEnchantments.AIRBORN)
                     || enchantment.is(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING));
-            if (outcome.has(BacklashFlavour.HOVER_LOST)) next = AirbornRules.denied(now, true);
+            if (outcome.has(BacklashFlavour.HOVER_LOST)) {
+                next = AirbornRules.backlashed(next, now);
+            }
         }
         // A timestamp needs syncing only on transitions. A tick counter would send twenty packets a second
         // and could still disagree with prediction; the server's failed activation must reach the client.
@@ -67,7 +69,7 @@ public final class AeAirborn {
         // Hover clears the gliding flag, so release or expiry otherwise strands a winged player in a fall.
         // Clear hover first: the Rocketeer jump hook correctly refuses glide starts while hover is active.
         // Check the current stack as well as vanilla eligibility, because equipment attributes can lag a swap.
-        if (previous.until() > 0 && next.until() == 0 && eligible(player)
+        if (previous.until() > 0 && next.until() == 0 && !previous.unsafeExit() && eligible(player)
                 && LivingEntity.canGlideUsing(player.getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
             player.tryToStartFallFlying();
         }

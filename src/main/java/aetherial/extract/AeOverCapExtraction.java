@@ -139,7 +139,7 @@ public final class AeOverCapExtraction {
             choiceOf(AeExtraction.candidates(stack), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            altar.blankBooks(level),
+            altar.blankCarriers(level, chosen),
             priceOf(purse, chosen));
     }
 
@@ -159,7 +159,7 @@ public final class AeOverCapExtraction {
         // One, by OverCapVerdict.ONE_AT_A_TIME. Read as the first rather than asserted on, because a verdict
         // that let two through would be a bug in the verdict and failing here would report it as a crash.
         AeExtraction.Candidate candidate = chosen.getFirst();
-        if (altar.blankBooks(level) <= 0) {
+        if (altar.blankCarriers(level, chosen) <= 0) {
             return Result.refused(OverCapVerdict.NEEDS_BLANK_BOOK);
         }
 
@@ -186,7 +186,7 @@ public final class AeOverCapExtraction {
             return new Result(OverCapVerdict.ALLOWED, true, false, chance);
         }
 
-        if (!altar.consumeBlankBooks(level, 1)) {
+        if (!altar.consumeBlankCarriers(level, List.of(candidate))) {
             throw new IllegalStateException("blank book disappeared during one over-cap extraction");
         }
 

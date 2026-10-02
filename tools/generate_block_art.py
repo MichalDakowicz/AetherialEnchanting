@@ -21,7 +21,7 @@ MINECRAFT = ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.jar"
 SIZE = 16
 BLOCKS = (
     "aetherial_altar", "unbinding_stone", "pedestal", "shelf",
-    "brazier", "warding_obelisk", "book_storage", "ritual_storage",
+    "brazier", "warding_obelisk", "book_storage", "ritual_storage", "rune_inscriber",
 )
 PATTERNS = []
 MATERIALS = {
@@ -89,6 +89,16 @@ def extraction():
                                "bcbaabcb", "bccaaccb", "dddddddd", "bbbbbbbb"], "smooth_basalt", True)
     pattern("unbinding_stone_top", ["bbbbbbbb", "bcccaccb", "bcbbabcb", "bcb.a.cc",
                                    "cc.a.bcb", "bcbabbcb", "bccacccb", "bbbbbbbb"], "calcite")
+
+
+def rune_inscriber():
+    pattern("rune_inscriber", ["cccccccc", "gggggggg", "ccbaabcc", "ccbaabcc",
+                              "ccbaabcc", "ccbaabcc", "gggggggg", "cccccccc"], "calcite", True)
+    pattern("rune_inscriber_top", ["bbbbbbbb", "bccccccb", "bccaaccb", "bcaaaacb",
+                                  "bccaaccb", "bccaaccb", "bccccccb", "bbbbbbbb"], "calcite", True)
+    # A separate stone texture prevents the pillar's vertical inlay appearing on the horizontal foot/rim.
+    pattern("rune_inscriber_base", ["bbbbbbbb", "bccccccb", "bcbbbbcb", "bcbbbbcb",
+                                   "bcbbbbcb", "bcbbbbcb", "bccccccb", "bbbbbbbb"], "smooth_basalt", True)
 
 
 def pedestal():
@@ -223,6 +233,12 @@ def box(start, end, side, top=None, bottom=None, full_top=False):
 
 def models():
     definitions = {}
+    definitions["rune_inscriber"] = [
+        box([2, 0, 2], [14, 2, 14], "stone"),
+        box([4, 2, 4], [12, 10, 12], "side"),
+        box([1, 10, 1], [15, 12, 15], "stone"),
+        box([2, 12, 2], [14, 14, 14], "stone", "top", full_top=True),
+    ]
     definitions["aetherial_altar"] = [
         box([1, 0, 2], [5, 2, 14], "stone"), box([11, 0, 2], [15, 2, 14], "stone"),
         box([2, 2, 3], [4, 10, 13], "stone"), box([12, 2, 3], [14, 10, 13], "stone"),
@@ -277,7 +293,7 @@ def models():
     materials = {
         "aetherial_altar": "altar_support", "unbinding_stone": "unbinding_stone",
         "pedestal": "pedestal_base", "brazier": "brazier", "warding_obelisk": "warding_obelisk_base",
-        "ritual_storage": "ritual_storage_side",
+        "ritual_storage": "ritual_storage_side", "rune_inscriber": "rune_inscriber_base",
     }
     for name in BLOCKS:
         textures = {"side": name, "top": name + "_top", "particle": name}
@@ -342,7 +358,8 @@ def validate():
     # an invisible collision box behind. Decorative zero-thickness flame planes intentionally have no box.
     java = (ROOT / "src/main/java/aetherial/block/AeBlockShapes.java").read_text(encoding="utf-8")
     names = {"aetherial_altar": "ALTAR", "unbinding_stone": "UNBINDING_STONE", "pedestal": "PEDESTAL",
-             "brazier": "BRAZIER", "warding_obelisk": "WARDING_OBELISK", "ritual_storage": "RITUAL_STORAGE"}
+             "brazier": "BRAZIER", "warding_obelisk": "WARDING_OBELISK", "ritual_storage": "RITUAL_STORAGE",
+             "rune_inscriber": "RUNE_INSCRIBER"}
     for name, field in names.items():
         section = re.search(r"VoxelShape " + field + r" = Shapes\.or\((.*?)\);", java, re.S).group(1)
         collision = [tuple(float(v.strip()) for v in values.split(","))
@@ -416,7 +433,8 @@ def model_preview(name):
 
 
 def preview():
-    sheet = Image.new("RGB", (1000, 810), "#191820")
+    item_y = 102 + math.ceil(len(BLOCKS) / 4) * 286
+    sheet = Image.new("RGB", (1000, item_y + 136), "#191820")
     d = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=16)
     small = ImageFont.load_default(size=13)
@@ -437,18 +455,19 @@ def preview():
                     texture = texture.resize((48, 48), Image.Resampling.NEAREST)
                     sheet.paste(texture, (x + 12 + i * 60, y + 215), texture)
         d.text((x + 139, y + 224), "16px\neven grid", font=small, fill="#a49aaa")
-    d.text((28, 674), "ITEMS", font=small, fill="#cfbddc")
+    d.text((28, item_y), "ITEMS", font=small, fill="#cfbddc")
     for index, name in enumerate(("aetherial_tome", "essence_bottle", "guidebook")):
         x = 34 + index * 310
         with Image.open(ASSETS / "textures/item" / (name + ".png")) as item:
             item = item.resize((80, 80), Image.Resampling.NEAREST)
-            sheet.paste(item, (x, 703), item)
-        d.text((x + 94, 733), name.replace("_", " "), font=font, fill="#ddd2e9")
+            sheet.paste(item, (x, item_y + 29), item)
+        d.text((x + 94, item_y + 59), name.replace("_", " "), font=font, fill="#ddd2e9")
     sheet.save(ROOT / "docs/placeholder-art-preview.png")
 
 
 def texture_preview():
-    sheet = Image.new("RGB", (1160, 1070), "#191820")
+    drawer_y = 58 + math.ceil(len(BLOCKS) / 4) * 246
+    sheet = Image.new("RGB", (1160, drawer_y + 520), "#191820")
     d = ImageDraw.Draw(sheet)
     font = ImageFont.load_default(size=15)
     small = ImageFont.load_default(size=12)
@@ -466,11 +485,11 @@ def texture_preview():
                 d.text((x + i * 126, y + 143), "front" if i == 0 else "fuel bed" if name == "brazier" else "top",
                        font=small, fill="#9e94aa")
         d.text((x, y + 183), "16px grid: midpoint between 7 / 8", font=small, fill="#9e94aa")
-    d.text((20, 550), "ADAPTIVE DRAWER / REAL ITEM SPRITES + TOTALS / OFFLINE ILLUSTRATION", font=font, fill="#ddd2e9")
+    d.text((20, drawer_y), "ADAPTIVE DRAWER / REAL ITEM SPRITES + TOTALS / OFFLINE ILLUSTRATION", font=font, fill="#ddd2e9")
     # These panels use separate item sprites, like the live renderer, instead of shrinking icons into a block PNG.
     examples = (("amethyst_shard", 128), ("lapis_lazuli", 64), ("aetherial_tome", 3), ("diamond", 32))
     for count in range(1, 5):
-        x, y = 20 + (count - 1) * 286, 589
+        x, y = 20 + (count - 1) * 286, drawer_y + 39
         d.rectangle((x, y, x + 250, y + 220), fill="#24222d", outline="#514b61")
         columns = math.ceil(math.sqrt(count))
         rows = math.ceil(count / columns)
@@ -492,12 +511,12 @@ def texture_preview():
             label_font = ImageFont.load_default(size=max(12, round(height * 0.15)))
             d.text((cx, cy + height * 0.23), label, anchor="mt", font=label_font, fill="#e2d8f0")
         d.text((x + 4, y + 227), f"{count} occupied type" + ("s" if count > 1 else ""), font=small, fill="#ddd2e9")
-    d.text((20, 857), "ITEM SPRITES / TRANSPARENT SILHOUETTES", font=font, fill="#ddd2e9")
+    d.text((20, drawer_y + 307), "ITEM SPRITES / TRANSPARENT SILHOUETTES", font=font, fill="#ddd2e9")
     for index, name in enumerate(("guidebook", "aetherial_tome", "essence_bottle")):
         x = 25 + index * 350
         image = texture("aetherial:item/" + name).resize((128, 128), Image.Resampling.NEAREST)
-        sheet.paste(image, (x, 892), image)
-        d.text((x + 142, 937), name.replace("_", " "), font=font, fill="#ddd2e9")
+        sheet.paste(image, (x, drawer_y + 342), image)
+        d.text((x + 142, drawer_y + 387), name.replace("_", " "), font=font, fill="#ddd2e9")
     sheet.save(ROOT / "docs/placeholder-textures-preview.png")
 
 
@@ -519,6 +538,7 @@ def item_preview():
 def main():
     altar()
     extraction()
+    rune_inscriber()
     pedestal()
     brazier()
     ward()
@@ -529,7 +549,7 @@ def main():
     preview()
     texture_preview()
     item_preview()
-    print("Generated 8 block models, 16px geode textures, 3 item sprites, and offline preview; asset checks passed.")
+    print(f"Generated {len(BLOCKS)} block models, 16px geode textures, 3 item sprites, and offline preview; asset checks passed.")
 
 
 if __name__ == "__main__":

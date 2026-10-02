@@ -75,6 +75,8 @@ public class AetherialEnchantingClient {
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AeEntities.ESSENCE_ORB.get(), EssenceOrbRenderer::new);
         event.registerEntityRenderer(AeEntities.THROWN_ESSENCE_BOTTLE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(aetherial.artifact.AeArtifactEncounters.RELIC.get(),
+            aetherial.artifact.client.AeRelicRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.ALTAR.get(), AltarItemRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.RITUAL_STORAGE.get(), RitualStorageRenderer::new);
@@ -86,6 +88,7 @@ public class AetherialEnchantingClient {
         event.register(AeMenus.BOOK_STORAGE.get(), BookStorageScreen::new);
         event.register(AeMenus.RITUAL_STORAGE.get(), RitualStorageScreen::new);
         event.register(AeMenus.SHELF.get(), ShelfScreen::new);
+        event.register(AeMenus.RUNE_INSCRIBER.get(), aetherial.client.screen.RuneScreen::new);
     }
 
     /**

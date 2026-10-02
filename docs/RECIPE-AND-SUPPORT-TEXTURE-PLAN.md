@@ -19,16 +19,16 @@
   tests that merely repeat recipe constants. Client rendering still needs user verification.
 - Intended commit: `feat: rebalance geode crafting and fix support textures`.
 
-| Block | Revised ingredient cost per craft |
-| --- | --- |
-| Altar | 4 diamonds, 1 enchanting table, 1 amethyst block, 2 smooth basalt, 1 calcite |
-| Unbinding Stone | 1 shard, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt |
-| Pedestal (2 output) | 1 shard, 4 smooth basalt, 2 calcite |
-| Shelf | 5 books, 2 shards, 2 oak planks |
-| Brazier | 4 amethyst shards, 1 campfire, 1 netherrack, 2 smooth basalt, 1 calcite |
-| Warding Obelisk | 3 shards, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt |
-| Book Storage | 2 books, 1 chest, 5 oak planks, 1 shard |
-| Ritual Storage | 3 shards, 1 chest, 3 smooth basalt, 2 iron ingots |
+| Block               | Revised ingredient cost per craft                                            |
+| ------------------- | ---------------------------------------------------------------------------- |
+| Altar               | 4 diamonds, 1 enchanting table, 1 amethyst block, 2 smooth basalt, 1 calcite |
+| Unbinding Stone     | 1 shard, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt                   |
+| Pedestal (2 output) | 1 shard, 4 smooth basalt, 2 calcite                                          |
+| Shelf               | 5 books, 2 shards, 2 oak planks                                              |
+| Brazier             | 4 amethyst shards, 1 campfire, 1 netherrack, 2 smooth basalt, 1 calcite      |
+| Warding Obelisk     | 3 shards, 1 diamond, 1 obsidian, 2 calcite, 2 smooth basalt                  |
+| Book Storage        | 2 books, 1 chest, 5 oak planks, 1 shard                                      |
+| Ritual Storage      | 3 shards, 1 chest, 3 smooth basalt, 2 iron ingots                            |
 
 ## Verification
 

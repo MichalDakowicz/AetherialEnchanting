@@ -2,6 +2,7 @@ package aetherial.mixin;
 
 import aetherial.enchant.AeRocketeer;
 import aetherial.enchant.AeAirborn;
+import aetherial.enchant.RocketeerJumpInput;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +30,14 @@ public abstract class PlayerRocketeerMixin {
         Player player = (Player) (Object) this;
         if (AeAirborn.hovering(player)) {
             AeRocketeer.predictHoverLift(player);
+            callback.setReturnValue(false);
+        } else if (AeRocketeer.takingOff(player)) {
+            callback.setReturnValue(false);
+        } else if (player.level().isClientSide() && player instanceof RocketeerJumpInput input
+                && input.aetherial$freshRocketeerJump() && !input.aetherial$doubleRocketeerPress()
+                && AeRocketeer.canBeginLaunch(player)) {
+            // Vanilla sends its glide command before changed input. Allow it only on the second tap,
+            // otherwise a first airborne press would look like an existing glide boost to the server.
             callback.setReturnValue(false);
         }
     }

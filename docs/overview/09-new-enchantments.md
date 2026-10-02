@@ -6,12 +6,15 @@
 
 **Rocketeer** (Cellar `fd85265b`) is single-level, altar-only, without backlash or an over-cap ceiling.
 A fresh jump press while gliding uses one firework from any player inventory slot, including offhand.
-It requires usable elytra or usable Phantom Mantle wings. With Airborn on that same chest item, a fresh
-ground jump launches two blocks through normal movement/collision physics, then starts gliding and fires
-the reserved rocket at the apex, preserving its full normal duration and explosion effects. Holding jump
+It requires usable elytra or usable Phantom Mantle wings. With Airborn on that same chest item, two fresh
+Space presses within seven game ticks activate takeoff; no two physical jumps are required. The first
+press stays ordinary and spends no rocket. If still grounded at the second press, launch two blocks
+through normal collision physics, then start gliding and fire the reserved rocket at its apex. If already
+airborne, start gliding and fire the rocket immediately, without another upward jump impulse. Holding jump
 or changing another input key cannot spend another rocket. Missing fireworks, unbound/exhausted wings,
 fluids, mounts, climbables, levitation or creative flight refuse the use. Ordinary jumps remain when
-takeoff is unavailable; creative material consumption follows vanilla. Burden still lowers launch height.
+takeoff is unavailable; a single grounded press is always ordinary. Creative material consumption follows vanilla.
+Burden still lowers launch height. Extra presses during takeoff do not restart it or spend another rocket.
 While Airborn hover is active, a fresh jump press instead spends one rocket on a collision-aware two-block
 vertical lift, then resumes the same hover. It does not start gliding, refill the hover timer, or spend
 additional rockets while jump stays held. A ceiling stops the lift and resumes hover at the reachable height.

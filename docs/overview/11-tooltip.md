@@ -11,9 +11,10 @@ name, which breaks in every locale.
 **Name and numeral are coloured separately** — this is what "separate tier and enchant color" asked for, given
 that tier is the level:
 
-- **Name** — vanilla gray for extended vanilla enchantments, the aetherial violet `#B27BFF` for this mod's own,
-  so a player can see at a glance which enchantments are ours. Deliberately independent of the level: the name
-  answers *whose enchantment is this*, and that does not change when the altar pushes it further.
+- **Name** — vanilla gray for Standard enchantments, including this mod's Standard powers and extended
+  vanilla enchantments; aetherial violet `#B27BFF` for the reviewed Aetherial category. Category is independent
+  of origin and level. The [reviewed classification](../enchantment-review/README.md) supersedes the older
+  namespace-based color rule; an enchantment does not become violet merely because its ID is `aetherial:*`.
 - **Numeral** — coloured by depth past the cap, deepening the further it goes. VI pale, VIII vivid. The number
   carries the danger. It ramps from `#B27BFF` at one level past the cap to `#D44A4A` at three, and holds there.
 

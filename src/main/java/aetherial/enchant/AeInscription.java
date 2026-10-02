@@ -53,14 +53,27 @@ public final class AeInscription {
         NEEDS_UNBONDED_BOOK,
         ALREADY_BONDED,
         NEEDS_INGREDIENTS,
-        NEEDS_CURRENCY;
+        NEEDS_CURRENCY,
+        NEEDS_RUNE_CARRIER,
+        NEEDS_RUNE_INSCRIBER,
+        WRONG_RUNE_POWER,
+        NEEDS_ARTIFACT;
 
         public boolean allowed() {
             return this == ALLOWED;
         }
     }
 
-    public record Offerings(int lapis, int amethyst, int diamonds, int tomes, int elytra) {
+    public record Offerings(int lapis, int amethyst, int diamonds, int tomes, int elytra,
+                            java.util.Map<String, Integer> artifacts) {
+        public Offerings {
+            artifacts = java.util.Map.copyOf(artifacts);
+        }
+
+        public Offerings(int lapis, int amethyst, int diamonds, int tomes, int elytra) {
+            this(lapis, amethyst, diamonds, tomes, elytra, java.util.Map.of());
+        }
+
         public Offerings(int lapis, int amethyst, int diamonds, int tomes) {
             this(lapis, amethyst, diamonds, tomes, 0);
         }
@@ -71,14 +84,18 @@ public final class AeInscription {
             int diamonds = 0;
             int tomes = 0;
             int elytra = 0;
+            java.util.Map<String, Integer> artifacts = new java.util.HashMap<>();
             for (ItemStack stack : stacks) {
                 if (stack.is(Items.LAPIS_LAZULI)) lapis += stack.getCount();
                 if (stack.is(Items.AMETHYST_SHARD)) amethyst += stack.getCount();
                 if (stack.is(Items.DIAMOND)) diamonds += stack.getCount();
                 if (stack.is(AeItems.AETHERIAL_TOME.get())) tomes += stack.getCount();
                 if (stack.is(Items.ELYTRA)) elytra += stack.getCount();
+                for (String path : aetherial.artifact.AeArtifacts.FINALS) {
+                    if (stack.is(aetherial.artifact.AeArtifacts.item(path))) artifacts.merge(path, stack.getCount(), Integer::sum);
+                }
             }
-            return new Offerings(lapis, amethyst, diamonds, tomes, elytra);
+            return new Offerings(lapis, amethyst, diamonds, tomes, elytra, artifacts);
         }
 
         public boolean covers(InscriptionCost.Ingredients needed) {
@@ -133,6 +150,13 @@ public final class AeInscription {
                                 Source source, RoomSurvey room, Offerings offerings, Library library, Purse purse) {
         if (target.isEmpty()) return Verdict.NO_ITEM;
         if (target.getCount() != 1) return Verdict.ONE_ITEM_AT_A_TIME;
+        boolean runePower = AeEnchantmentProfile.isRune(enchantment);
+        boolean runeCarrier = aetherial.rune.AeRunes.isRune(target);
+        if (runePower && source == Source.LIBRARY) return Verdict.NEEDS_RUNE_INSCRIBER;
+        if (runePower && !runeCarrier) return Verdict.NEEDS_RUNE_CARRIER;
+        if (runeCarrier && !runePower) return Verdict.WRONG_RUNE_POWER;
+        if (runeCarrier && EnchantmentHelper.getEnchantmentsForCrafting(target).keySet().stream()
+                .anyMatch(held -> !held.equals(enchantment))) return Verdict.WRONG_RUNE_POWER;
         boolean mantle = enchantment.is(AeEnchantments.PHANTOM_MANTLE);
         if (mantle && !AePhantomMantle.canBind(target)) return Verdict.NOT_SUPPORTED;
         if (mantle && target.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) {
@@ -144,11 +168,11 @@ public final class AeInscription {
                 && !EnchantmentHelper.getEnchantmentsForCrafting(target).isEmpty()) {
             return Verdict.NEEDS_UNBONDED_BOOK;
         }
-        if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
+        if (!runeCarrier && !target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
                 && !AeItemEnchantments.canHold(target)) {
             return Verdict.CANNOT_HOLD_ENCHANTMENTS;
         }
-        if (!target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
+        if (!runeCarrier && !target.is(Items.BOOK) && !target.is(Items.ENCHANTED_BOOK)
                 && !AeWidenings.canPlace(access, enchantment, target)) {
             return Verdict.NOT_SUPPORTED;
         }
@@ -179,6 +203,8 @@ public final class AeInscription {
         }
 
         InscriptionCost.Price price = price(target, enchantment, level, source);
+        String artifact = source == Source.CRAFT ? artifactFor(target, enchantment, level) : null;
+        if (artifact != null && offerings.artifacts().getOrDefault(artifact, 0) < 1) return Verdict.NEEDS_ARTIFACT;
         if (source == Source.LIBRARY) {
             if (current != 0) return Verdict.ALREADY_AT_LEVEL;
             if (!library.contains(AeLibrary.entryOf(enchantment, level))) return Verdict.NOT_IN_LIBRARY;
@@ -186,7 +212,8 @@ public final class AeInscription {
             // Each distinct reagent needs a real offering surface. The square-root power curve is for
             // potency, not physical storage: charging sixteen pedestals for four stacks would make the
             // common recipe needlessly inaccessible.
-            if (room.count(ComponentRole.PEDESTAL) < price.ingredients().types() + (mantle ? 1 : 0)) {
+            if (room.count(ComponentRole.PEDESTAL) < price.ingredients().types() + (mantle ? 1 : 0)
+                    + (artifact != null ? 1 : 0)) {
                 return Verdict.NEEDS_PEDESTALS;
             }
             if (!offerings.covers(price.ingredients())) return Verdict.NEEDS_INGREDIENTS;
@@ -236,6 +263,8 @@ public final class AeInscription {
      */
     public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack target,
                                   Holder<Enchantment> enchantment, int requestedLevel, Source source) {
+        String artifact = source == Source.CRAFT ? artifactFor(target, enchantment, requestedLevel) : null;
+        if (artifact != null) consume(pedestals(level, altar.getBlockPos()), aetherial.artifact.AeArtifacts.item(artifact), 1);
         ItemStack transport = ItemStack.EMPTY;
         if (source == Source.LIBRARY) {
             // A validated take on this server tick cannot fail without a second writer changing the shelf
@@ -302,8 +331,11 @@ public final class AeInscription {
             EnchantmentHelper.getEnchantmentsForCrafting(output));
         changed.set(enchantment, requestedLevel);
         EnchantmentHelper.setEnchantments(output, changed.toImmutable());
+        if (aetherial.rune.AeRunes.isRune(output)) {
+            output.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+        }
 
-        if (!output.is(Items.ENCHANTED_BOOK)) {
+        if (!output.is(Items.ENCHANTED_BOOK) && !aetherial.rune.AeRunes.isRune(output)) {
             if (enchantment.is(Enchantments.UNBREAKING)
                     && UnbreakableSeal.sealsAt(requestedLevel, enchantment.value().getMaxLevel(),
                         AeCeilings.ceilingFor(access, enchantment))) {
@@ -312,6 +344,13 @@ public final class AeInscription {
             AeIntegrityGrant.ensureFor(access, output);
         }
         return output;
+    }
+
+    public static String artifactFor(ItemStack target, Holder<Enchantment> enchantment, int requestedLevel) {
+        var key = enchantment.unwrapKey().orElseThrow().identifier();
+        if (!key.getNamespace().equals("aetherial")) return null;
+        int current = EnchantmentHelper.getEnchantmentsForCrafting(target).getLevel(enchantment);
+        return aetherial.artifact.AeArtifactGates.requirement(key.getPath(), current, requestedLevel);
     }
 
     private static List<PedestalBlockEntity> pedestals(Level level, BlockPos altar) {

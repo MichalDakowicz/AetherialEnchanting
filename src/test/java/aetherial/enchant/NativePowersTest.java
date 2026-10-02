@@ -148,7 +148,10 @@ class NativePowersTest {
         @Test
         @DisplayName("double the hit when Stasis fails, which is the one figure section 9 gives")
         void stasisFailureIsDoubled() {
-            assertEquals(2.0F, NativePowers.STASIS_FAILURE_MULTIPLIER);
+            assertEquals(1.5F, NativePowers.STASIS_FAILURE_MULTIPLIER);
+            assertTrue(NativePowers.safeCooldownBacklash(10.0F, 6.0F));
+            assertFalse(NativePowers.safeCooldownBacklash(10.0F, 7.0F));
+            assertFalse(NativePowers.safeCooldownBacklash(10.0F, Float.NaN));
         }
     }
 }

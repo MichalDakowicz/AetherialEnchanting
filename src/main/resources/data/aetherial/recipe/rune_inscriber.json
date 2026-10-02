@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CAC",
+    "CDC",
+    "BBB"
+  ],
+  "key": {
+    "C": "minecraft:calcite",
+    "A": "minecraft:amethyst_shard",
+    "D": "minecraft:diamond",
+    "B": "minecraft:smooth_basalt"
+  },
+  "result": {
+    "id": "aetherial:rune_inscriber",
+    "count": 1
+  }
+}

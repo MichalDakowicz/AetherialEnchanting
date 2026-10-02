@@ -28,7 +28,23 @@ public final class AeCreativeTab {
             CREATIVE_MODE_TABS.register("main", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + AetherialEnchanting.MOD_ID))
                     .icon(() -> new ItemStack(Items.ENCHANTED_BOOK))
-                    .displayItems(AeItems.ITEMS.getEntries())
+                    .displayItems((parameters, output) -> {
+                        AeItems.ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+                        aetherial.artifact.AeArtifacts.ITEMS.getEntries().forEach(item -> output.accept(item.get()));
+                        var enchantments = parameters.holders().lookupOrThrow(Registries.ENCHANTMENT);
+                        for (var key : java.util.List.of(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE,
+                                aetherial.enchant.AeEnchantments.STASIS, aetherial.enchant.AeEnchantments.AIM_ASSIST,
+                                aetherial.enchant.AeEnchantments.SOULBOUND, aetherial.enchant.AeEnchantments.RENEWAL)) {
+                            var enchantment = enchantments.getOrThrow(key);
+                            for (int level = 1; level <= enchantment.value().getMaxLevel(); level++) {
+                                ItemStack rune = aetherial.rune.AeRunes.create(enchantment, level);
+                                if (key.equals(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)) {
+                                    aetherial.enchant.AePhantomMantle.bind(rune, 0);
+                                }
+                                output.accept(rune);
+                            }
+                        }
+                    })
                     .build());
 
     private AeCreativeTab() {}

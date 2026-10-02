@@ -1,0 +1,256 @@
+{
+  "jar": "build\\moddev\\artifacts\\minecraft-patched-26.2.0.63.jar",
+  "available": true,
+  "items": [
+    {
+      "name": "amethyst_shard",
+      "path": "assets/minecraft/textures/item/amethyst_shard.png",
+      "colors": 7,
+      "opaque_pixels": 89
+    },
+    {
+      "name": "echo_shard",
+      "path": "assets/minecraft/textures/item/echo_shard.png",
+      "colors": 7,
+      "opaque_pixels": 101
+    },
+    {
+      "name": "ender_pearl",
+      "path": "assets/minecraft/textures/item/ender_pearl.png",
+      "colors": 10,
+      "opaque_pixels": 121
+    },
+    {
+      "name": "totem_of_undying",
+      "path": "assets/minecraft/textures/item/totem_of_undying.png",
+      "colors": 9,
+      "opaque_pixels": 126
+    },
+    {
+      "name": "wind_charge",
+      "path": "assets/minecraft/textures/item/wind_charge.png",
+      "colors": 10,
+      "opaque_pixels": 85
+    },
+    {
+      "name": "breeze_rod",
+      "path": "assets/minecraft/textures/item/breeze_rod.png",
+      "colors": 8,
+      "opaque_pixels": 51
+    },
+    {
+      "name": "ghast_tear",
+      "path": "assets/minecraft/textures/item/ghast_tear.png",
+      "colors": 6,
+      "opaque_pixels": 34
+    },
+    {
+      "name": "phantom_membrane",
+      "path": "assets/minecraft/textures/item/phantom_membrane.png",
+      "colors": 9,
+      "opaque_pixels": 147
+    },
+    {
+      "name": "spyglass",
+      "path": "assets/minecraft/textures/item/spyglass.png",
+      "colors": 13,
+      "opaque_pixels": 86
+    },
+    {
+      "name": "compass_16",
+      "path": "assets/minecraft/textures/item/compass_16.png",
+      "colors": 11,
+      "opaque_pixels": 140
+    },
+    {
+      "name": "gold_ingot",
+      "path": "assets/minecraft/textures/item/gold_ingot.png",
+      "colors": 8,
+      "opaque_pixels": 135
+    },
+    {
+      "name": "gold_nugget",
+      "path": "assets/minecraft/textures/item/gold_nugget.png",
+      "colors": 7,
+      "opaque_pixels": 37
+    },
+    {
+      "name": "blaze_powder",
+      "path": "assets/minecraft/textures/item/blaze_powder.png",
+      "colors": 25,
+      "opaque_pixels": 101
+    },
+    {
+      "name": "magma_cream",
+      "path": "assets/minecraft/textures/item/magma_cream.png",
+      "colors": 13,
+      "opaque_pixels": 112
+    },
+    {
+      "name": "heart_of_the_sea",
+      "path": "assets/minecraft/textures/item/heart_of_the_sea.png",
+      "colors": 8,
+      "opaque_pixels": 148
+    },
+    {
+      "name": "feather",
+      "path": "assets/minecraft/textures/item/feather.png",
+      "colors": 4,
+      "opaque_pixels": 65
+    },
+    {
+      "name": "copper_ingot",
+      "path": "assets/minecraft/textures/item/copper_ingot.png",
+      "colors": 8,
+      "opaque_pixels": 135
+    },
+    {
+      "name": "redstone",
+      "path": "assets/minecraft/textures/item/redstone.png",
+      "colors": 7,
+      "opaque_pixels": 88
+    },
+    {
+      "name": "honeycomb",
+      "path": "assets/minecraft/textures/item/honeycomb.png",
+      "colors": 5,
+      "opaque_pixels": 138
+    },
+    {
+      "name": "stick",
+      "path": "assets/minecraft/textures/item/stick.png",
+      "colors": 4,
+      "opaque_pixels": 37
+    },
+    {
+      "name": "wheat_seeds",
+      "path": "assets/minecraft/textures/item/wheat_seeds.png",
+      "colors": 6,
+      "opaque_pixels": 30
+    },
+    {
+      "name": "flint",
+      "path": "assets/minecraft/textures/item/flint.png",
+      "colors": 7,
+      "opaque_pixels": 116
+    }
+  ],
+  "materials": [
+    {
+      "name": "calcite",
+      "path": "assets/minecraft/textures/block/calcite.png",
+      "colors": 6,
+      "opaque_pixels": 256
+    }
+  ],
+  "palettes": {
+    "stone": [
+      "#1b2632",
+      "#32333d",
+      "#4f4b4f",
+      "#696969",
+      "#8f8f8f",
+      "#b3b3b3"
+    ],
+    "calcite": [
+      "#b3b3b3",
+      "#c9c9c4",
+      "#d9dbd7",
+      "#edece6",
+      "#f0f5f4",
+      "#ffffff"
+    ],
+    "amethyst": [
+      "#54398a",
+      "#6f4fab",
+      "#8d6acc",
+      "#b38ef3",
+      "#cfa0f3",
+      "#fecbe6",
+      "#fffdd5"
+    ],
+    "sea": [
+      "#082054",
+      "#0b3a4d",
+      "#0f5875",
+      "#2180a1",
+      "#1f96b1",
+      "#1dc2d1"
+    ],
+    "wind": [
+      "#8494af",
+      "#abb1bb",
+      "#d3dbff",
+      "#ebefff"
+    ],
+    "gold": [
+      "#752802",
+      "#b26411",
+      "#dc9613",
+      "#fad64a",
+      "#fffde0"
+    ],
+    "copper": [
+      "#6d3421",
+      "#9c4e31",
+      "#c15a36",
+      "#e77c56",
+      "#fc9982"
+    ],
+    "green": [
+      "#2e430c",
+      "#447224",
+      "#69b038",
+      "#acb038"
+    ],
+    "fire": [
+      "#953300",
+      "#cd5600",
+      "#ffa300",
+      "#ffcb00",
+      "#ffffb5"
+    ],
+    "red": [
+      "#2d0000",
+      "#720000",
+      "#aa0f01",
+      "#ff0000"
+    ],
+    "amber": [
+      "#d56b2b",
+      "#ea8e16",
+      "#fabf29",
+      "#fade29"
+    ],
+    "bark": [
+      "#281e0b",
+      "#493615",
+      "#684e1e",
+      "#896727"
+    ],
+    "feather": [
+      "#969696",
+      "#bebebe",
+      "#d3d3d3",
+      "#ffffff"
+    ],
+    "echo": [
+      "#0d1217",
+      "#034150",
+      "#009295",
+      "#29dfeb"
+    ],
+    "prismarine": [
+      "#468974",
+      "#5ea496",
+      "#79b7ab",
+      "#9bcbbf"
+    ],
+    "membrane": [
+      "#6f516c",
+      "#826d72",
+      "#a99b87",
+      "#dcd9c0"
+    ]
+  }
+}

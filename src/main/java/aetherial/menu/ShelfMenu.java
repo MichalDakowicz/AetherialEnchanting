@@ -123,7 +123,7 @@ public final class ShelfMenu extends AbstractContainerMenu {
             if (!this.moveItemStackTo(inSlot, PLAYER_INVENTORY_START, this.slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (inSlot.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
+        } else if (inSlot.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) || aetherial.rune.AeRunes.isPrepared(inSlot)) {
             if (ShelfBlockEntity.isPhysicalBook(inSlot)) {
                 if (!this.moveItemStackTo(inSlot, 0, BOOK_SLOT_COUNT, false)) {
                     return ItemStack.EMPTY;
@@ -154,6 +154,7 @@ public final class ShelfMenu extends AbstractContainerMenu {
         }
 
         ItemStack original = source.getItem();
+        if (aetherial.rune.AeRuneBooks.hasRunePower(original)) return false;
         ItemEnchantments enchantments = original.getOrDefault(DataComponents.STORED_ENCHANTMENTS,
             ItemEnchantments.EMPTY);
         if (original.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) return false;

@@ -10,9 +10,9 @@ import aetherial.AeColours;
  * where tier lives:
  *
  * <ul>
- *   <li><b>The name</b> says whose enchantment this is. Vanilla gray for a vanilla enchantment, even one
- *       pushed far past its cap, so the mod does not repaint the vanilla game; the aetherial colour for one of
- *       ours, so a player can see at a glance which enchantments came from here.
+ *   <li><b>The name</b> marks the reviewed Aetherial category. Standard enchantments keep vanilla gray,
+ *       including this mod's Standard powers and vanilla enchantments pushed beyond their cap. The old
+ *       namespace-based rule incorrectly painted every mod enchantment violet after the category review.
  *   <li><b>The numeral</b> carries the danger, deepening the further past the cap it sits.
  * </ul>
  *
@@ -69,11 +69,11 @@ public final class EnchantmentTint {
      * The colour of the enchantment's name.
      *
      * <p>Note what this deliberately does <em>not</em> depend on: the level. An over-cap vanilla enchantment
-     * keeps vanilla's gray name and is marked only by its numeral, because the name answers "whose enchantment
-     * is this" and that answer does not change when the altar pushes it further.
+     * keeps vanilla's gray name and is marked only by its numeral. Category and borrowed level are separate
+     * facts; neither the registry namespace nor the level can substitute for the reviewed classification.
      */
-    public static int nameColour(boolean ownEnchantment) {
-        return ownEnchantment ? AeColours.AETHERIAL : AeColours.VANILLA_GRAY;
+    public static int nameColour(boolean aetherialEnchantment) {
+        return aetherialEnchantment ? AeColours.AETHERIAL : AeColours.VANILLA_GRAY;
     }
 
     /**
@@ -83,7 +83,7 @@ public final class EnchantmentTint {
      * returns to vanilla untouched, which matters because {@code getFullname} is a single static method that
      * every enchantment line in the game passes through, including those of other mods.
      */
-    public static boolean tints(int depthPastCap, boolean ownEnchantment) {
-        return depthPastCap > 0 || ownEnchantment;
+    public static boolean tints(int depthPastCap, boolean aetherialEnchantment) {
+        return depthPastCap > 0 || aetherialEnchantment;
     }
 }

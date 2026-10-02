@@ -41,9 +41,13 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
     }
 
     public int count() {
+        return this.count(net.minecraft.world.item.Items.BOOK);
+    }
+
+    public int count(net.minecraft.world.item.Item item) {
         int count = 0;
         for (ItemStack stack : this.items) {
-            count += stack.getCount();
+            if (stack.is(item)) count += stack.getCount();
         }
         return count;
     }
@@ -55,7 +59,7 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
      * a player's inventory until it is shift-clicked through the altar into the searchable shelf library.
      */
     public int insert(ItemStack stack) {
-        if (stack.isEmpty() || !stack.is(Items.BOOK)) {
+        if (stack.isEmpty() || !isBlankCarrier(stack)) {
             return 0;
         }
         int moved = this.insertIntoSlots(this.items, stack);
@@ -65,7 +69,11 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
 
     /** Consumes exactly this many books, or refuses without changing the stack. */
     public boolean consume(int count) {
-        int available = this.count();
+        return this.consume(Items.BOOK, count);
+    }
+
+    public boolean consume(net.minecraft.world.item.Item item, int count) {
+        int available = this.count(item);
         if (count < 0 || count > available) {
             return false;
         }
@@ -76,6 +84,7 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
         int remaining = count;
         for (int slot = 0; slot < SLOT_COUNT && remaining > 0; slot++) {
             ItemStack stack = this.items.get(slot);
+            if (!stack.is(item)) continue;
             int taken = Math.min(stack.getCount(), remaining);
             stack.shrink(taken);
             remaining -= taken;
@@ -158,7 +167,7 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
         List<ItemStack> contents = items.stream().map(ItemStack::copy).toList();
         this.clearSlots();
         for (ItemStack stack : contents) {
-            if (stack.is(Items.BOOK)) {
+            if (isBlankCarrier(stack)) {
                 this.insertIntoSlots(this.items, stack);
             }
         }
@@ -182,7 +191,11 @@ public class BookStorageBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot >= 0 && slot < SLOT_COUNT && (stack.isEmpty() || stack.is(Items.BOOK));
+        return slot >= 0 && slot < SLOT_COUNT && (stack.isEmpty() || isBlankCarrier(stack));
+    }
+
+    public static boolean isBlankCarrier(ItemStack stack) {
+        return stack.is(Items.BOOK) || aetherial.rune.AeRunes.isBlank(stack);
     }
 
     @Override

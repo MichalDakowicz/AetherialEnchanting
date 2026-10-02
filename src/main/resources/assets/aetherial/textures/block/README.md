@@ -16,9 +16,10 @@ There are no image-generation assets.
 | `warding_obelisk` | basalt relief, calcite seams and amethyst core | narrow stepped ward |
 | `book_storage` | wooden cabinet, cream page stacks and amethyst repairs | cube with separate front, side and top |
 | `ritual_storage` | calcite/basalt bin with crystal rim and live adaptive drawers | open center, floor, four walls and rim strips |
+| `rune_inscriber` | calcite pillar, basalt foot/rim and engraved amethyst rune surface | stepped workstation with a raised writing tablet |
 
 The shelf and book cabinet show their fronts on north and south. Ritual storage has a horizontal facing
-property and places its drawer toward the player. Six shaped blocks use matching selection and collision boxes
+property and places its drawer toward the player. Seven shaped blocks use matching selection and collision boxes
 from `AeBlockShapes`; fire planes are decorative and noncolliding. Offerings rise from inside the storage cavity
 and follow the existing arc toward pedestals. The altar and pedestal reach one block high beneath floating items.
 

@@ -12,6 +12,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * and collision, so a room builder never hits an invisible full cube around a narrow component.
  */
 public final class AeBlockShapes {
+    public static final VoxelShape RUNE_INSCRIBER = Shapes.or(
+            Block.box(2, 0, 2, 14, 2, 14),
+            Block.box(4, 2, 4, 12, 10, 12),
+            Block.box(1, 10, 1, 15, 12, 15),
+            Block.box(2, 12, 2, 14, 14, 14));
+
     public static final VoxelShape ALTAR = Shapes.or(
             Block.box(1, 0, 2, 5, 2, 14),
             Block.box(11, 0, 2, 15, 2, 14),

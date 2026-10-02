@@ -11,8 +11,8 @@ public final class VisionSight {
     /** Vision helps in darkness, while stronger vanilla night-vision or conduit lighting remains in control. */
     public static final float DARK_VISION_INTENSITY = 0.4F;
 
-    /** Three seconds at the game's fixed 20 ticks per second. */
-    public static final long BLACKOUT_TICKS = 60L;
+    /** Reviewed one-and-a-half-second blackout at 20 ticks per second. */
+    public static final long BLACKOUT_TICKS = 30L;
 
     private VisionSight() {}
 
@@ -49,7 +49,7 @@ public final class VisionSight {
      *
      * <p>The upper bound matters because the timestamp belongs to the helmet and a world's game time can differ
      * from the one in which that helmet was hit. Treating any future timestamp as active could revive a stale
-     * blackout after a clock moved backwards; accepting only this one three-second window keeps the item data
+     * blackout after a clock moved backwards; accepting only this one-and-a-half-second window keeps the item data
      * harmless without a cleanup listener.
      */
     public static boolean blackoutActive(long expiry, long gameTime) {

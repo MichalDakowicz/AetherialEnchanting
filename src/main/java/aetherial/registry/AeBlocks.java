@@ -34,12 +34,17 @@ import aetherial.structure.ComponentRole;
  * section 14 already asks for in the cheap tier: a datapack can make another block count as a Brazier without
  * this mod knowing it exists.
  *
- * <p>The code-generated art remains provisional. Six blocks have custom silhouettes; shelves and
+ * <p>The code-generated art remains provisional. Seven blocks have custom silhouettes; shelves and
  * book cabinets keep cube geometry with distinct faces. See {@code assets/aetherial/textures/block/README.md} for
  * regeneration and visual checks. Non-cube blocks cannot occlude their neighbors as full cubes.
  */
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
+
+    public static final DeferredBlock<aetherial.block.RuneInscriberBlock> RUNE_INSCRIBER = registerWithItem(
+        "rune_inscriber", aetherial.block.RuneInscriberBlock::new,
+        properties -> properties.mapColor(MapColor.QUARTZ).strength(3.0F).sound(SoundType.CALCITE)
+            .requiresCorrectToolForDrops().noOcclusion());
 
     /**
      * The only block the player opens. Everything is measured from it, and it holds the worked item.

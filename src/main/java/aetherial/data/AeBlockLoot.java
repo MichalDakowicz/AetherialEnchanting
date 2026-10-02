@@ -18,7 +18,7 @@ import aetherial.registry.AeBlocks;
 public class AeBlockLoot extends BlockLootSubProvider {
     private static final List<Block> BLOCKS = Stream
             .concat(Stream.of(AeBlocks.ALTAR.get(), AeBlocks.BOOK_STORAGE.get(),
-                    AeBlocks.RITUAL_STORAGE.get()),
+                    AeBlocks.RITUAL_STORAGE.get(), AeBlocks.RUNE_INSCRIBER.get()),
                 AeBlocks.BY_ROLE.values().stream().map(holder -> holder.get()))
             .toList();
 

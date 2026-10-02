@@ -10,6 +10,7 @@ import aetherial.AeColours;
 import aetherial.enchant.AeBacklashRoll;
 import aetherial.enchant.AeCeilings;
 import aetherial.enchant.AeEnchantmentInspection;
+import aetherial.enchant.AeEnchantmentProfile;
 import aetherial.enchant.BacklashAction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,6 +50,10 @@ public final class EnchantmentLookupScreen extends Screen {
     private final List<AbstractWidget> contentWidgets = new ArrayList<>();
     private final Map<String, Boolean> collapsedGroups = new HashMap<>();
     private boolean itemOnly;
+    private LookupFilters.Category category = LookupFilters.Category.ALL;
+    private LookupFilters.Carrier carrier = LookupFilters.Carrier.ALL;
+    private LookupFilters.Access access = LookupFilters.Access.ALL;
+    private LookupFilters.Origin origin = LookupFilters.Origin.ALL;
     private String query = "";
     private Holder<Enchantment> selected;
     private int level = 1;
@@ -79,6 +84,31 @@ public final class EnchantmentLookupScreen extends Screen {
                 this.collapsedGroups.clear();
                 this.populate();
             });
+            int half = (this.panelWidth - 4) / 2;
+            this.addRenderableWidget(new ArcaneButton(this.left, 54, half, 18,
+                filterLabel("category", this.category), button -> {
+                    this.category = LookupFilters.next(this.category);
+                    button.setMessage(filterLabel("category", this.category));
+                    this.populate();
+                }, () -> this.category != LookupFilters.Category.ALL));
+            this.addRenderableWidget(new ArcaneButton(this.left + half + 4, 54, half, 18,
+                filterLabel("carrier", this.carrier), button -> {
+                    this.carrier = LookupFilters.next(this.carrier);
+                    button.setMessage(filterLabel("carrier", this.carrier));
+                    this.populate();
+                }, () -> this.carrier != LookupFilters.Carrier.ALL));
+            this.addRenderableWidget(new ArcaneButton(this.left, 75, half, 18,
+                filterLabel("access", this.access), button -> {
+                    this.access = LookupFilters.next(this.access);
+                    button.setMessage(filterLabel("access", this.access));
+                    this.populate();
+                }, () -> this.access != LookupFilters.Access.ALL));
+            this.addRenderableWidget(new ArcaneButton(this.left + half + 4, 75, half, 18,
+                filterLabel("origin", this.origin), button -> {
+                    this.origin = LookupFilters.next(this.origin);
+                    button.setMessage(filterLabel("origin", this.origin));
+                    this.populate();
+                }, () -> this.origin != LookupFilters.Origin.ALL));
             this.addRenderableWidget(new ArcaneButton(this.left, this.height - 28,
                 this.panelWidth / 2 - 4, 20, tr(this.itemOnly ? "item_filter" : "all"), button -> {
                 this.itemOnly = !this.itemOnly;
@@ -137,8 +167,11 @@ public final class EnchantmentLookupScreen extends Screen {
             Map<String, List<Holder<Enchantment>>> groups = new HashMap<>();
             for (Holder<Enchantment> enchantment : AeEnchantmentInspection.entries(
                     this.minecraft.level.registryAccess(), this.inspected, this.itemOnly)) {
-                if (LookupSearch.matches(this.query, enchantment.value().description().getString(), id(enchantment))) {
-                    String namespace = enchantment.unwrapKey().orElseThrow().identifier().getNamespace();
+                String namespace = enchantment.unwrapKey().orElseThrow().identifier().getNamespace();
+                if (LookupSearch.matches(this.query, enchantment.value().description().getString(), id(enchantment))
+                        && LookupFilters.matches(this.category, this.carrier, this.access, this.origin, namespace,
+                            AeEnchantmentProfile.isAetherial(enchantment), AeEnchantmentProfile.isRune(enchantment),
+                            AeEnchantmentProfile.isOrdinaryAccess(enchantment))) {
                     groups.computeIfAbsent(namespace, ignored -> new ArrayList<>()).add(enchantment);
                 }
             }
@@ -212,10 +245,12 @@ public final class EnchantmentLookupScreen extends Screen {
                 }
             }
         }
-        ScrollableLayout scroll = new ScrollableLayout(this.minecraft, content, Math.max(20, this.height - 94),
+        int contentTop = this.selected == null ? 98 : 58;
+        ScrollableLayout scroll = new ScrollableLayout(this.minecraft, content,
+            Math.max(20, this.height - contentTop - 36),
             ScrollableLayout.ReserveStrategy.RIGHT);
         scroll.arrangeElements();
-        scroll.setPosition(this.left, 58);
+        scroll.setPosition(this.left, contentTop);
         scroll.visitWidgets(widget -> {
             this.addRenderableWidget(widget);
             this.contentWidgets.add(widget);
@@ -236,9 +271,10 @@ public final class EnchantmentLookupScreen extends Screen {
         graphics.verticalLine(edge, 6, this.height - 6, 0xFF745589);
         graphics.horizontalLine(edge, right - 1, this.height - 6, 0xFF745589);
         graphics.verticalLine(right - 1, 6, this.height - 6, 0xFFAE8B68);
-        graphics.fill(this.left - 2, 54, this.left + this.panelWidth + 2,
+        int contentTop = this.selected == null ? 94 : 54;
+        graphics.fill(this.left - 2, contentTop, this.left + this.panelWidth + 2,
             this.height - 33, 0xFF0D0B1A);
-        graphics.horizontalLine(this.left - 2, this.left + this.panelWidth + 1, 54, 0xFF785498);
+        graphics.horizontalLine(this.left - 2, this.left + this.panelWidth + 1, contentTop, 0xFF785498);
         graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFE9C696);
         if (this.selected != null) {
             graphics.centeredText(this.font, tr("level", this.level), this.width / 2, 36, 0xFFFFFFFF);
@@ -257,6 +293,10 @@ public final class EnchantmentLookupScreen extends Screen {
 
     static Component tr(String key, Object... args) {
         return Component.translatable("gui.aetherial.lookup." + key, args);
+    }
+
+    private static Component filterLabel(String facet, Enum<?> value) {
+        return tr("filter_" + facet, tr(facet + "." + value.name().toLowerCase(Locale.ROOT)));
     }
 
     private boolean canOverLevel(Holder<Enchantment> enchantment) {

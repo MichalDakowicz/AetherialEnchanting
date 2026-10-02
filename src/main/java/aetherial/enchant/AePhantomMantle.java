@@ -26,7 +26,8 @@ public final class AePhantomMantle {
     }
 
     public static boolean canBind(ItemStack target) {
-        return target.is(Items.BOOK) || target.is(ItemTags.CHEST_ARMOR_ENCHANTABLE);
+        return target.is(Items.BOOK) || aetherial.rune.AeRunes.isBlank(target)
+            || target.is(ItemTags.CHEST_ARMOR_ENCHANTABLE);
     }
 
     public static int wear(ItemStack stack) {
@@ -34,7 +35,7 @@ public final class AePhantomMantle {
     }
 
     public static boolean canGlide(ItemStack stack) {
-        return stack.has(AeDataComponents.PHANTOM_GLIDER_WEAR)
+        return stack.is(ItemTags.CHEST_ARMOR_ENCHANTABLE) && stack.has(AeDataComponents.PHANTOM_GLIDER_WEAR)
             && EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet().stream()
                 .anyMatch(enchantment -> enchantment.is(AeEnchantments.PHANTOM_MANTLE))
             && wear(stack) < MAX_DAMAGE - 1;
@@ -53,7 +54,7 @@ public final class AePhantomMantle {
         stack.set(AeDataComponents.PHANTOM_GLIDER_WEAR, bounded);
         // The component is also what NeoForge uses to grant the flight attribute. Removing it when exhausted
         // prevents a spent glider from keeping flight while the chestplate remains wearable armour.
-        if (stack.is(Items.ENCHANTED_BOOK)) return;
+        if (stack.is(Items.ENCHANTED_BOOK) || aetherial.rune.AeRunes.isRune(stack)) return;
         if (bounded < MAX_DAMAGE - 1) {
             stack.set(DataComponents.GLIDER, new ItemStack(Items.ELYTRA).get(DataComponents.GLIDER));
         } else {

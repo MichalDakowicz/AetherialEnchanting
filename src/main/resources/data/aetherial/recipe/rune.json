@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:calcite",
+    "minecraft:amethyst_shard"
+  ],
+  "result": {
+    "id": "aetherial:rune",
+    "count": 1
+  }
+}

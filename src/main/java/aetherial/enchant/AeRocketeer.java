@@ -28,7 +28,23 @@ public final class AeRocketeer {
     }
 
     public static boolean onInput(Player player, boolean wasJumping, boolean jumping) {
-        return !wasJumping && jumping && use(player);
+        if (!(player.level() instanceof ServerLevel) || wasJumping || !jumping) return false;
+        if (player.isFallFlying() || AeAirborn.hovering(player)) {
+            player.removeData(AeAttachments.ROCKETEER_PRESSES);
+            return use(player);
+        }
+        return advancePress(player, wasJumping, jumping) && use(player);
+    }
+
+    private static boolean advancePress(Player player, boolean wasJumping, boolean jumping) {
+        if (!canBeginLaunch(player)) {
+            player.removeData(AeAttachments.ROCKETEER_PRESSES);
+            return false;
+        }
+        RocketeerPresses.Result result = RocketeerPresses.step(player.getData(AeAttachments.ROCKETEER_PRESSES),
+            player.level().getGameTime(), wasJumping, jumping);
+        player.setData(AeAttachments.ROCKETEER_PRESSES, result.state());
+        return result.doublePress();
     }
 
     private static ItemStack ammunition(Player player) {
@@ -40,8 +56,28 @@ public final class AeRocketeer {
     }
 
     public static boolean canTakeoff(Player player) {
-        return player.onGround() && eligible(player) && usableWings(player) && AeAirborn.level(player) > 0
+        return player.onGround() && canBeginLaunch(player);
+    }
+
+    public static boolean canBeginLaunch(Player player) {
+        return !player.isFallFlying() && !AeAirborn.hovering(player) && !takingOff(player)
+            && eligible(player) && usableWings(player) && AeAirborn.level(player) > 0
             && !ammunition(player).isEmpty();
+    }
+
+    public static boolean takingOff(Player player) {
+        return player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF) != null;
+    }
+
+    /** Prediction counts the same two presses; only a still-grounded launch adds an upward impulse. */
+    public static boolean predictPress(Player player, boolean wasJumping, boolean jumping) {
+        if (!player.level().isClientSide() || wasJumping || !jumping) return false;
+        boolean paired = advancePress(player, wasJumping, jumping);
+        if (paired && canTakeoff(player)) {
+            prepareTakeoff(player, ItemStack.EMPTY);
+            player.jumpFromGround();
+        }
+        return paired;
     }
 
     public static boolean canHoverLift(Player player) {
@@ -62,20 +98,26 @@ public final class AeRocketeer {
     }
 
     public static boolean use(Player player) {
-        if (!(player.level() instanceof ServerLevel world) || !eligible(player) || !usableWings(player)) return false;
-        boolean takeoff = player.onGround() && AeAirborn.level(player) > 0;
+        if (!(player.level() instanceof ServerLevel world) || takingOff(player)
+                || !eligible(player) || !usableWings(player)) return false;
+        boolean takeoff = canTakeoff(player);
         boolean hoverLift = AeAirborn.hovering(player);
-        if (!takeoff && !hoverLift && !player.isFallFlying()) return false;
+        boolean glideStart = !player.onGround() && canBeginLaunch(player);
+        if (!takeoff && !hoverLift && !glideStart && !player.isFallFlying()) return false;
         ItemStack source = ammunition(player);
         if (source.isEmpty()) return false;
         ItemStack rocket = source.copyWithCount(1);
         if (takeoff) {
             prepareTakeoff(player, rocket);
-            // The existing jump dispatch keeps ServerPlayer's jump statistic and exhaustion. Our common
-            // jump hook substitutes the launch impulse without paying or firing a second rocket.
+            // Two input presses authorize the original ground takeoff without requiring two physical jumps.
+            // An already airborne wearer starts rocket-powered gliding without another jump impulse.
             player.jumpFromGround();
-        } else if (!world.addFreshEntity(new FireworkRocketEntity(world, rocket, player))) {
-            return false;
+        } else {
+            if (glideStart) player.startFallFlying();
+            if (!world.addFreshEntity(new FireworkRocketEntity(world, rocket, player))) {
+                if (glideStart) player.stopFallFlying();
+                return false;
+            }
         }
         if (hoverLift) prepareHoverLift(player);
         source.consume(1, player);
@@ -92,11 +134,6 @@ public final class AeRocketeer {
 
     public static boolean launchJump(Player player, double gravity, float drag) {
         Takeoff takeoff = player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF);
-        if (takeoff == null && player.level().isClientSide() && player instanceof RocketeerJumpInput input
-                && input.aetherial$freshRocketeerJump() && canTakeoff(player)) {
-            prepareTakeoff(player, ItemStack.EMPTY);
-            takeoff = player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF);
-        }
         if (takeoff == null || !player.onGround() || takeoff.startedAt() != player.level().getGameTime()) return false;
         float velocity = AeBurden.jumpPower(player, (float) RocketeerLaunch.velocity(gravity, drag), gravity, drag);
         Vec3 motion = player.getDeltaMovement();

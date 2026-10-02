@@ -47,4 +47,14 @@ class AimAssistMathTest {
         assertEquals(3.0, turned.length(), 1.0E-10);
         assertEquals(6.0, Math.toDegrees(Math.acos(turned.z() / turned.length())), 1.0E-10);
     }
+
+    @Test
+    void volleyDeviationPreservesSpeedAndDistinctMultishotDirections() {
+        Direction middle = AimAssistMath.deviate(new Direction(0.0, 0.0, 3.0), 30.0, 15.0);
+        Direction side = AimAssistMath.deviate(new Direction(0.5, 0.0, 3.0), 30.0, 15.0);
+        assertEquals(3.0, middle.length(), 1.0E-10);
+        assertEquals(Math.hypot(0.5, 3.0), side.length(), 1.0E-10);
+        assertTrue(middle.x() < -1.0 && middle.y() < -0.5);
+        assertTrue(Math.abs(side.x() - middle.x()) > 0.1);
+    }
 }

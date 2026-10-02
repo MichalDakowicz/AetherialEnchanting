@@ -30,7 +30,7 @@ public class BookStorageBlock extends Block implements EntityBlock {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                           Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!stack.is(Items.BOOK)
+        if (!BookStorageBlockEntity.isBlankCarrier(stack)
                 || !(level.getBlockEntity(pos) instanceof BookStorageBlockEntity storage)) {
             return InteractionResult.PASS;
         }

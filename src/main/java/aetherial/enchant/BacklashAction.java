@@ -55,5 +55,8 @@ public enum BacklashAction {
     ON_DEATH,
 
     /** Starting an over-cap Airborn hover, rather than every airborne tick or ordinary mining. */
-    HOVER
+    HOVER,
+
+    /** Ricochet's first impact with an eligible redirect target. */
+    PROJECTILE_REDIRECT
 }

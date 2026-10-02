@@ -32,9 +32,10 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
-    // No JEI or Sophisticated maven here, unlike VanillaStorage. Add the repo and the compileOnly dependency
-    // in the same commit as the first class that names the API -- a repo declared "for later" is a resolution
-    // every contributor pays for and nobody uses.
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
 }
 
 neoForge {
@@ -58,6 +59,15 @@ neoForge {
             // test fixture. ModDevGradle uses this directory as the JVM working directory, so isolate its scan.
             gameDirectory.set(layout.projectDirectory.dir('run/gameTestServer'))
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        jeiGameTestServer {
+            type = 'gameTestServer'
+            // The ordinary suite must still prove that JEI is optional. This separate fixture loads only
+            // the pinned JEI jar to exercise its real ingredient identity implementation.
+            gameDirectory.set(layout.projectDirectory.dir('run/jeiGameTestServer'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'aetherial.testJeiRunes', 'true'
         }
 
         // Data generation is split because the model/blockstate providers are client assets and the tag, recipe
@@ -91,6 +101,9 @@ neoForge {
 }
 
 dependencies {
+    // Only JEI's annotation scan touches the plugin; a client/server without JEI never loads these types.
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+
     // Unit tests are deliberately Minecraft-free so they stay instant: level arithmetic, the tier table and
     // tooltip ordering are written without game imports and tested here, while anything that needs a live
     // world is covered by a gametest under the `gameTestServer` run instead. fastutil is declared explicitly
@@ -145,6 +158,25 @@ var syncDevMods = tasks.register('syncDevMods', Sync) {
 
 tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
     dependsOn syncDevMods
+}
+
+var syncJeiTestMod = tasks.register('syncJeiTestMod', Sync) {
+    description = 'Copies only the pinned JEI jar into the separate subtype regression fixture.'
+    group = 'aetherial enchanting'
+    def local = file('mods')
+    def shared = providers.gradleProperty('devModsDir').map { file(it) }.getOrNull()
+    def source = local.isDirectory() ? local : shared
+    def jarName = "jei-${minecraft_version}-neoforge-${jei_version}.jar"
+    doFirst {
+        if (source == null || !new File(source, jarName).isFile()) {
+            throw new GradleException("JEI regression fixture requires ${jarName} in mods/ or devModsDir.")
+        }
+    }
+    from(source == null ? [] : source) { include jarName }
+    into layout.projectDirectory.dir('run/jeiGameTestServer/mods')
+}
+tasks.matching { it.name == 'runJeiGameTestServer' }.configureEach {
+    dependsOn syncJeiTestMod
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

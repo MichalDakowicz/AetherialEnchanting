@@ -68,8 +68,8 @@ public final class OverCapRite implements AltarRite {
             return RiteOutcome.failed("message.aetherial.ritual.failed");
         }
         altar.itemContainer().setChanged();
-        return RiteOutcome.succeeded("message.aetherial.ritual.succeeded", List.of(EnchantmentHelper.createBook(
-            new EnchantmentInstance(candidate.enchantment(), candidate.level()))));
+        return RiteOutcome.succeeded("message.aetherial.ritual.succeeded", List.of(aetherial.rune.AeRunes.carrier(
+            candidate.enchantment(), candidate.level())));
     }
 
     @Override

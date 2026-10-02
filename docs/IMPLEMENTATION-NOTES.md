@@ -4,6 +4,12 @@
 
 ## What is in the repo right now
 
+The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
+carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a
+Rune Inscriber, artifact acquisition/crafting/gates, and the reviewed Stasis, Aim Assist, Soulbound, Ricochet,
+Airborn and Vision behavior. Earlier sections remain as implementation history; use the
+[current reference](enchantment-review/README.md) for current gameplay.
+
 The base mod layer, plus the over-cap level plumbing — the mechanism by which a level past the vanilla cap
 exists at all, the altar's two permissions to ignore vanilla's own gates, and the data for all three — the
 **ceiling values** for thirteen enchantments, **fifteen widenings** in four families, and **five pardons** from
@@ -12,10 +18,10 @@ reasoning behind each number are in §7 of the spec. Two are shaped by the game'
 taste: **Protection 6** (V already saturates a full four-piece set at `MAX_ARMOR`, so VI is for the three-piece
 and mixed sets) and **Thorns 5** (below where its chance saturates). Neither needs the mod-side scaling §37
 seemed to force. **Unbreaking 10 does**, and that is now **built**: vanilla's curve reaches only ~91% on a tool
-and ~36% on armour at X, so reaching the *declared ceiling* writes vanilla's own `unbreakable` component
-(`docs/API-NOTES-26.2.md`, *the unbreakable component is a `Unit`* — not the 1.21 record), repairs the item to full, and remembers
+and ~36% on armour at X, so reaching the _declared ceiling_ writes vanilla's own `unbreakable` component
+(`docs/API-NOTES-26.2.md`, _the unbreakable component is a `Unit`_ — not the 1.21 record), repairs the item to full, and remembers
 the damage in `aetherial:sealed_damage` so extraction can take the unbreakability back and hand the wear over
-with it. **The seal is a loan, not a gift.** The marker component's *presence is the mod's signature*: an item
+with it. **The seal is a loan, not a gift.** The marker component's _presence is the mod's signature_: an item
 already unbreakable for some other reason is never sealed and so can never be stripped. Keyed on the declared
 ceiling rather than the literal ten, and on Unbreaking alone — Sharpness VII must not make a sword unbreakable.
 
@@ -34,7 +40,7 @@ nothing. `MAX_CHANCE` is the **one constant here that is not a tuning number** �
 zero integrity still works occasionally, which is what separates the zero state from breaking, so certainty is
 out of range everywhere. `AeBacklashRoll` takes the roll and spends the integrity, and **rolls per enchantment
 rather than per item**: that is forced by the third consequence, since a single combined roll would have nothing
-to attribute the flavour hit to. `BacklashChance.anyOf` is the one number a surface *states*, and is a display
+to attribute the flavour hit to. `BacklashChance.anyOf` is the one number a surface _states_, and is a display
 of the roll, not a second implementation. **Every roll is taken before any integrity is spent**, so a nearly
 empty pool cannot make the result depend on the order the enchantment map happened to iterate in. The roll reads
 `DataComponents.ENCHANTMENTS` directly rather than `getEnchantmentsForCrafting`, which routes an enchanted book
@@ -55,7 +61,7 @@ block survives, its mining progress is lost, the tool digs badly for a second an
 currency §8 already chose, and nothing a player was mining for is deleted.
 
 **The cooldown that slip originally used does nothing, and the comment claiming otherwise was wrong.** An item
-cooldown is consulted only on the *use* path — `useItem`, `useItemOn` and their client twins — so on a pickaxe
+cooldown is consulted only on the _use_ path — `useItem`, `useItemOn` and their client twins — so on a pickaxe
 it is a sweep across the hotbar icon and no more. The user found it in play; it was then verified in the
 sources. It is **kept as the tell**, because a backlash a player cannot see reads as a dropped input, and the
 real cost is now a **hidden one-second mining fatigue** (no particles, no HUD icon — though
@@ -79,7 +85,7 @@ on every hit**, since an empty arming is what makes the previous hit's decision 
 
 **It is verified in a running world, not argued for.** Four gametests under `runGameTestServer` — vanilla's
 thorns fires when nothing backlashed, goes quiet on the piece that did, is not fooled by a stack that merely
-*looks* like the one that rolled, and leaves a second thorns piece alone. **Each one was falsified before it
+_looks_ like the one that rolled, and leaves a second thorns piece alone. **Each one was falsified before it
 was trusted**: removing the mixin's `ci.cancel()` fails exactly the second, matching the stack by value rather
 than identity fails exactly the third, and ignoring the stack fails the third and fourth. A gametest that has
 never been made to fail is a gametest that tests nothing. The roll is deliberately left out of them — §8
@@ -89,11 +95,11 @@ tests arm the decision from a `LOWEST`-priority listener on the same event, whic
 **Section 9's four backlash-native powers are built** — Siphon, Echo, Arcing, Stasis — and they are the mod's
 **first enchantments of its own**, so the second half of the scope stops being empty. They are also the first
 users of three things that were built and unused: `BacklashTiming.BASE` had nothing declaring it, the
-`enchantment_backlash` registry shipped empty, and the tint's *ours take the aetherial colour* had nothing of
+`enchantment_backlash` registry shipped empty, and the tint's _ours take the aetherial colour_ had nothing of
 ours to colour. **None of them carries an effects component**, and that is forced rather than chosen: **no
 `post_attack` effect is handed the damage amount**, so a power that takes a fraction of a blow cannot be
 data-driven at all. They live on the game bus beside the backlash, on `LivingDamageEvent.Post` (the first
-point at which the damage dealt is final) and `.Pre` (the only point at which *this hit would be fatal* is a
+point at which the damage dealt is final) and `.Pre` (the only point at which _this hit would be fatal_ is a
 true statement rather than a guess). **Their source needed no fifth registry**: absence from
 `#minecraft:in_enchanting_table` already means the table will never roll it, so all four ship altar-only.
 **Stasis is paid for twice** — integrity for the save and a cooldown after it, the user's own answer and their
@@ -109,13 +115,13 @@ you have, not which is cheaper. Still-open 25 asked which of three things it red
 **chance** — fewer firings, each costing what one costs now — which keeps the whole of it as **one term in
 `BacklashChance`** rather than a second set of numbers arguing with §7's table or with the pool.
 **Multiplicative, not subtractive**, and that is forced: a flat subtraction of anything at or above the floor
-term would take a backlash-native enchantment at level one to *exactly zero*, and a stabiliser that makes
+term would take a backlash-native enchantment at level one to _exactly zero_, and a stabiliser that makes
 Siphon perfectly safe deletes half of §9. **It reaches the zero state at
-a weaker rate** — the user's own answer, and both halves carry weight: *yes* because an enchantment that
-silently stops working when a player most wants it cannot be described honestly on the altar panel, *weaker*
+a weaker rate** — the user's own answer, and both halves carry weight: _yes_ because an enchantment that
+silently stops working when a player most wants it cannot be described honestly on the altar panel, _weaker_
 because the pool has to stay the thing that matters. It is **the one enchantment of ours with no handler at
 all** — no timing, no flavour row, and no event; it is read off the stack by the roll when
-*something else* on that item fires. **The slot it takes is the entire cost.** Altar-only like everything else
+_something else_ on that item fires. **The slot it takes is the entire cost.** Altar-only like everything else
 of ours: it was the obvious discovery hook, being harmless, and the user decided against it.
 **Both rates are provisional and in `BacklashChance`.**
 
@@ -127,10 +133,10 @@ cancel is the curve terminating rather than a new rule; the level is derived in 
 and **Grounding's declared ceiling of 4 is asserted equal to it**, because a retune of the per-level share
 would otherwise leave the ceiling selling a level that cancels nothing. The mod's sentence survives via
 `GROUNDING_CANCELLED_DEPLETED_CHANCE`: **a dry pool still turns on the most grounded item in the game**, flat
-and not scaled by depth, so *the loan is always owed* stays literally true — collected when the budget runs
+and not scaled by depth, so _the loan is always owed_ stays literally true — collected when the budget runs
 out rather than continuously. This is **the mod's first config**, `AeConfig`, a **server** config so it is the
 world's answer and syncs to the client that displays odds. It answers still-open 9 **for Grounding only**.
-**Careful:** a ceiling means Grounding at 4 *is* over cap, so `BacklashTiming.DEFAULT` opens the first gate —
+**Careful:** a ceiling means Grounding at 4 _is_ over cap, so `BacklashTiming.DEFAULT` opens the first gate —
 the only thing still keeping it harmless is **the absent flavour row**, the second gate, which went from one
 of two protections to the only one. Five gametests, each falsified.
 
@@ -155,7 +161,7 @@ levels** — the user's call, and it needed arithmetic the game will not do: `Pl
 the balance and is not, because `giveExperienceLevels` never touches it. `ExperiencePoints` mirrors vanilla's
 curve and is pinned by a test on the three totals every player knows.
 
-**The price is *shown* in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs *them* — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` and `EssenceLevels.levelsToSpend` are the conversions and **nothing charges through either**. Both measure the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the levels are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands. **Essence wanted this more than experience did**: it is *read, spent and lost in levels* everywhere else in the mod — the HUD tank, the room page — so a price in points was the one figure on the altar in a unit a player never otherwise meets.
+**The price is _shown_ in levels scaled to the player, and still charged in points** (2026-09-22, the user's call). Not a reversal of the line above: the charge stays flat so the altar costs the same wherever a player sits on the curve, and the panel says what that flat price costs _them_ — 11 levels at 30, 5 at 40, for one 850-point ritual. `ExperiencePoints.levelsToSpend` and `EssenceLevels.levelsToSpend` are the conversions and **nothing charges through either**. Both measure the drop in the player's own level rather than `levelFor(cost)`, and the two genuinely differ because the levels are not the same size. `<1` rather than `0` when a price cannot drop a level, for the reason the lock warning has bands. **Essence wanted this more than experience did**: it is _read, spent and lost in levels_ everywhere else in the mod — the HUD tank, the room page — so a price in points was the one figure on the altar in a unit a player never otherwise meets.
 
 **A balance that cannot pay is a requirement, not a zero-cost quote.** The affordable path still shows how many
 levels this player will actually lose. Below the point cost, `levelRequiredFor` instead shows the first whole
@@ -175,15 +181,15 @@ naming since it was written. An over-cap level comes off for several times the p
 failure nothing moves, and the player loses the stake**. That outcome is the only place in the mod where a
 player legitimately pays and receives nothing, so it is the case the suite is built around.
 
-**The player is never in a mode.** No ritual-mode toggle or separate over-cap page: the operation is *derived from the rows that are
-ticked*, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of every
+**The player is never in a mode.** No ritual-mode toggle or separate over-cap page: the operation is _derived from the rows that are
+ticked_, and an over-cap row cannot be ticked beside an ordinary one. A hidden mode is the shape of every
 accidental gamble ever shipped, and what replaces a confirmation dialog is that the button's label, the price
 and the **stated odds** all change in front of the player first. The screen cannot build a mixed selection and a
 packet can, so both operations refuse one by name.
 
 **One per ritual**, and the failure chance is the argument: a batch is either one roll deciding four of the most
 expensive prices in the mod, or four rolls producing a partial outcome — which §5 forbids outright. So the
-Unbinding Stone's *count* buys nothing here, though its presence still gates the operation.
+Unbinding Stone's _count_ buys nothing here, though its presence still gates the operation.
 
 **Brazier reach gates it, and §5's own stated risk is the proof** rather than the rule being invented to make it
 harder. The section names one danger — over-cap books bypassing the altar's cost curve by trade — and that curve
@@ -194,10 +200,10 @@ of a traded sword and own a level it could never have made.
 cheaper to gamble on. **Ambience buys better odds**, which is §14's own word "better" and the **first consumer
 the `PROCESS` contribution has ever had** — and the one of its three jobs buildable without §3's staging.
 `RitualRisk.MIN_FAILURE` is **a rule, not a tuning number**: a room decorated far enough to make a ritual safe
-would delete the section rather than tune it. It is *not* the mirror of `MIN_GROUNDING_FACTOR`, which the user
+would delete the section rather than tune it. It is _not_ the mirror of `MIN_GROUNDING_FACTOR`, which the user
 overturned — that one was inferred, this one is a sentence §5 contains.
 
-**The order is the whole of the correctness**: decide and verify a blank book, take the price, *then* roll; a
+**The order is the whole of the correctness**: decide and verify a blank book, take the price, _then_ roll; a
 success consumes the book and returns the enchanted transport book, while failure keeps the stake and the
 blank. Rolling first and paying after would mean a failed roll followed by a purse that refuses — a free retry.
 
@@ -209,28 +215,28 @@ verdict a list already filtered to over-cap rows, so it could never have held th
 refuse. **Nothing of this has been seen in a client.** All the numbers are in `ExtractionCost` and `RitualRisk`.
 
 **And §6 is built, which is the second ritual and the first thing in the mod that can make something
-permanent.** Vanilla's grindstone strips every enchantment and leaves the curses, so *a way to grind off
-curses* is a real gap — and §6's answer is not a new mechanic but **the instability system pointed backwards**.
+permanent.** Vanilla's grindstone strips every enchantment and leaves the curses, so _a way to grind off
+curses_ is a real gap — and §6's answer is not a new mechanic but **the instability system pointed backwards**.
 The ritual borrows §5's shape, which §6 asks for in as many words.
 
 **It does not spend integrity, and something already built settles that** rather than a decision being taken.
-Still-open 6 asked; it cannot. `AeIntegrityGrant`'s invariant is that *an item that can backlash has a pool and
-an item that cannot does not*, so a plain cursed sword has no pool — a ritual priced in integrity could not be
+Still-open 6 asked; it cannot. `AeIntegrityGrant`'s invariant is that _an item that can backlash has a pool and
+an item that cannot does not_, so a plain cursed sword has no pool — a ritual priced in integrity could not be
 performed on the items it exists for, and would fail silently. The price is essence and experience, and the
 resistance is the two rolls.
 
 **The lock is conditional on the failure rather than independent of it**, and that is three arguments at once:
-it is the only arrangement where the lock *means* something (the curse resisted, and this time it held), it
+it is the only arrangement where the lock _means_ something (the curse resisted, and this time it held), it
 makes "very small" true by construction since the odds are a product of two fractions, and it gives the Warding
-Obelisk **both** of §14's jobs — *purge odds, and cuts the permanent-lock chance* — without the two arguing.
+Obelisk **both** of §14's jobs — _purge odds, and cuts the permanent-lock chance_ — without the two arguing.
 `CurseRemoval.MIN_FAILURE` is **a rule**; `MIN_LOCK` deliberately is **not**, and they are named separately for
 that reason.
 
 **The lock is 0.1%** (the user's number, 2026-09-22). It shipped at 2% for a day, picked so the warning would
 weigh something; that reversed because a permanent loss that size on a routine operation is one players route
 around by never purging at all, which kills the feature the fear was meant to season. **Two config keys, because
-there are two questions**: `permanent_curse_lock` is *should this exist here* (§6 requires the disable) and
-`curse_lock_chance` is *how rare*. A zero in a tuning field reads as "unset" to everyone who did not write it,
+there are two questions**: `permanent_curse_lock` is _should this exist here_ (§6 requires the disable) and
+`curse_lock_chance` is _how rare_. A zero in a tuning field reads as "unset" to everyone who did not write it,
 which is why the off switch is not just "set it to 0".
 
 **The warning rounds away from zero**, which is why it has its own function rather than reusing
@@ -241,22 +247,22 @@ thousandths where `0.1` overstates twenty-five-fold and `0.0` denies it. The fig
 the warning before the player commits and this is it.
 
 **"Moved" is two fates and the player picks** (settled 2026-09-22, user's own answer): **to the shelves**,
-**onto a book**, or **destroyed**. §6 says *moved* and describes a held book; §4 calls a book the transport
+**onto a book**, or **destroyed**. §6 says _moved_ and describes a held book; §4 calls a book the transport
 format made from an ordinary book — two destinations for one verb, wanted at different moments, so the altar
 offers both rather than choosing. **Book output needs no custom item, but consumes an ordinary book from Book Storage**:
 `EnchantmentHelper.createBook` exists at 26.2 and `ItemStack.enchant` routes to `STORED_ENCHANTMENTS` on an
 `ENCHANTED_BOOK`, which is what makes the book **cargo rather than a book that curses its holder** — a gametest
 asserts that distinction, since the two look identical in a screenshot. What the old note had confused it with
-is §10's *tomes*, a reagent. **Only filing needs shelf space**, so a book is the fate that still works in a room
+is §10's _tomes_, a reagent. **Only filing needs shelf space**, so a book is the fate that still works in a room
 with no library, provided a blank is stocked — which stops the Obelisk being useless without the Shelf.
 
-**The fate is a four-state click on the row** — untouched, *to the shelves*, *onto a book*, *will be destroyed*
+**The fate is a four-state click on the row** — untouched, _to the shelves_, _onto a book_, _will be destroyed_
 — because a row of buttons has nowhere to go: the action line already carries a price, the odds and the lock
 warning. **The cycle starts at the shelves** and rolling off the end resets there. **One curse per ritual**, and
 the lock is the argument rather than the price.
 
 `aetherial:locked_curses` is **a list of ids rather than a marker**, so one bad roll does not condemn an item's
-other curses, and it is **synced** because the altar must refuse a locked curse *by name* on the client looking
+other curses, and it is **synced** because the altar must refuse a locked curse _by name_ on the client looking
 at it. A locked curse **stays locked when the config key is turned off** — it records what happened, not a rule.
 `permanent_curse_lock` is the key, default true, and §6 made it a requirement rather than a courtesy.
 
@@ -264,24 +270,23 @@ Ten gametests, **each falsified**. There is deliberately **no seam that forces a
 the ordinary-failure case reads its result rather than dictating it. **Nothing of this has been seen in a
 client.** All the numbers are in `CurseRemoval`.
 
-
 **The altar has slots now**, and the javadoc that said it never would was right when it said it: extraction
 needs no tome and no unbuilt cost, so the interaction is real. **The whole selection rides in the button id** —
 `ServerboundContainerButtonClickPacket` carries a `VarInt` at 26.2, so one click sends a bitmask and the server
 rebuilds what the bits mean from its own copy of the stack. **The pockets are a `Purse`**, which is forced
 rather than tidy: reading a synced attachment on a mock server player throws, so an operation typed on
-`ServerPlayer` would be one no gametest could reach — and *a refusal costs nothing* is the property most worth
+`ServerPlayer` would be one no gametest could reach — and _a refusal costs nothing_ is the property most worth
 testing here. Eight gametests, each falsified, **and two were rewritten because the falsification found them
 passing for the wrong reason.** All the numbers are in `ExtractionCost`.
 
 **The screen was too tall to fit, and that is why it has tabs.** Minecraft's automatic GUI scale guarantees
 **at least 320×240**, vanilla's tallest container is 222 — and the first version of this panel was **324 to
-384**, growing a line for every *absent* role, so a player in a bare room got the tallest possible screen at the
+384**, growing a line for every _absent_ role, so a player in a bare room got the tallest possible screen at the
 moment they had the least to look at. Stacked, the three things the altar shows come to 368, and **any two of
 them fit**: the structure panel with second lines (150), the ritual (104), and the player's inventory (84, fixed
 by vanilla). So the room and the ritual became **pages behind a tab strip** — now Room, Book Storage,
 Extraction and Inscription — and **each role's qualifier folded onto
-its own line**, into the right-hand figure. Every word survived: an absent role's figure *is* what it would
+its own line**, into the right-hand figure. Every word survived: an absent role's figure _is_ what it would
 unlock, because a qualifier saying the operation is unavailable has already said the count is zero. The result
 was initially a fixed **280×221** screen whose height no longer depended on the room, with the worked item
 beside the tab strip so it stayed visible on both pages. The approved panel is now **340×264**, with the
@@ -309,32 +314,32 @@ selection price, server payment and altar labels all use the same tier test.
 The pool is also **shown**: a one-pixel bar in the slot directly under the durability bar, and the exact figure
 on the tooltip.
 
-**And something grants it now, which makes the invariant true rather than intended:** *an item that can backlash
-has a pool, and an item that cannot does not.* `AeIntegrity.spend`'s own javadoc asserted the first half long
+**And something grants it now, which makes the invariant true rather than intended:** _an item that can backlash
+has a pool, and an item that cannot does not._ `AeIntegrity.spend`'s own javadoc asserted the first half long
 before anything was capable of making it so. **Still-open 22's first half is settled — the pool scales with what
 was borrowed**, a floor per dangerous enchantment plus a slice per level past the cap, summed. The flat reading
-lost because it *punishes depth twice*: a deeper item already backlashes more often, so an equal budget would
+lost because it _punishes depth twice_: a deeper item already backlashes more often, so an equal budget would
 make the deepest levels run dry fastest while costing the most to reach. **The floor term is what makes §9's
 base-timed four work** — they sit at depth zero, and a purely depth-scaled size would give them a pool of
 nothing, which is an item born depleted. Numbers in `PoolSize`, provisional.
 
 **It is granted from two places on purpose.** A throttled sweep over everything a player carries is the
-responsiveness half — it catches loot, other mods, and a datapack reload, which is breadth §14's *loot fades as
-its integrity runs out* actually needs. **The roll grants it too**, and that is the correctness half: a use is
+responsiveness half — it catches loot, other mods, and a datapack reload, which is breadth §14's _loot fades as
+its integrity runs out_ actually needs. **The roll grants it too**, and that is the correctness half: a use is
 the moment the budget has to exist, whatever route put the enchantment there and however recently. Hooking the
 enchantment write instead was the obvious idea and does not work — neither `updateEnchantments` nor
 `setEnchantments` is handed a `RegistryAccess`, and the timing question is a datapack lookup.
 
 **Only a backlash spends it.** Not every use — that is durability wearing a second name, and §8 rejected it when
 it made integrity a second pool. **It also revokes**: an item whose last dangerous enchantment is extracted
-keeps nothing, so the component's presence means exactly *this item can backlash*. Seven gametests, **each
+keeps nothing, so the component's presence means exactly _this item can backlash_. Seven gametests, **each
 falsified**; the floor-term break also fails both Stasis cases, which is the coupling worth knowing —
 `NativePowerTests` sets its own pool, and the grant can widen it.
 
 Also **the tooltip tint**, and with it the mod's first mixin. `Enchantment.getFullname` is
 static and hardcodes every enchantment line's colour, so §11 is unreachable without one — §42 of the workspace
 API notes has the whole setup, including the `compatibilityLevel` trap that makes a wrong number fail
-*silently*. **Name and numeral are coloured separately**: the name says whose enchantment it is (vanilla gray
+_silently_. **Name and numeral are coloured separately**: the name says whose enchantment it is (vanilla gray
 stays gray however far past cap it is pushed; ours take the aetherial colour), the numeral says how far past
 the cap it sits, ramping violet → red and saturating at depth 3. **Curses are handed straight back to vanilla**
 — that red is a different warning. The mixin returns without cancelling for any line the mod has nothing to say
@@ -348,7 +353,7 @@ Also **backlash timing**, §9's per-enchantment "dangerous from level one, or on
 datapack registry**, `enchantment_backlash`, holding one value; **absent means `over_cap`**, so only the
 dangerous ones say anything and a half-written pack cannot make one newly dangerous. It is its own registry
 rather than a field on `EnchantmentCeiling` — which is where an earlier note in that file promised it — because
-the ceiling registry treats *an entry exists* as a fact in itself, so a field there could not be declared
+the ceiling registry treats _an entry exists_ as a fact in itself, so a field there could not be declared
 without also filing a ceiling. `BacklashTiming.canBacklash` is the **one predicate** the roll, the tooltip and
 §14's Brazier rule all ask, so they cannot disagree about an edge. **Nothing declares a timing yet** — the mod
 has no enchantments of its own — and **nothing consumes the predicate yet**. The surface question is settled and
@@ -407,8 +412,8 @@ passed. Support assets regenerate deterministically and match the jar; the corre
 still unverified.
 
 Also **the structure arithmetic**, `structure/StructureCurve.java` — game-free, and the answer to §14's warning
-that the aggregation needs *two* curve types. **Power diminishes and never caps; storage is linear in whole
-components.** Obstruction weights are summed into an effective count *before* the curve is applied, so the
+that the aggregation needs _two_ curve types. **Power diminishes and never caps; storage is linear in whole
+components.** Obstruction weights are summed into an effective count _before_ the curve is applied, so the
 result does not depend on the order a scan found things in, and a component can be dimmed but never disabled.
 **Capacity is counted, not weighed** — obstruction has no effect on it whatsoever. This read as a defect
 between §2's blanket dimming rule and §14's "count shelves and know their capacity"; the user settled it by
@@ -423,9 +428,9 @@ block in two roles counts for both rather than letting enum order pick a winner 
 
 **Still-open 12 is settled: a full solid cube obstructs, and nothing else does.** So every decoration is free —
 carpets, torches, chandeliers, fences, chains, slabs, stairs, glass — and only a real wall dims anything. That
-is the answer that matches what free placement is *for*; a rule that taxed decoration would fight the detailed
+is the answer that matches what free placement is _for_; a rule that taxed decoration would fight the detailed
 building the whole design exists to encourage. The test is `isCollisionShapeFullBlock`, not `isSolidRender`, so
-it asks what a wall *is* rather than how it draws.
+it asks what a wall _is_ rather than how it draws.
 
 `Obstruction` walks the line with **Amanatides–Woo rather than a 3D Bresenham or fixed-step sampling**, because
 both of those miss a wall crossed at a shallow angle — and a player who built that wall being told it costs
@@ -438,160 +443,160 @@ for a tenth — section 2 requires dimming never to disable.
 or a power role for capacity. `ComponentRole` already makes that choice visible at compile time; this keeps it
 visible at runtime, because the one place it went wrong before was a spec sentence, not a type.
 
-| Path | What it is |
-| --- | --- |
-| `AetherialEnchanting.java` | `@Mod` entry point. Registration only — anything needing a live level goes on an event handler. |
-| `registry/AeRegistries.java` | The one place deferred registers meet the mod bus. Add new holders here. |
-| `registry/AeItems.java` | Empty `DeferredRegister.Items`. The creative tab already reads from it. |
-| `registry/AeCreativeTab.java` | One tab, fed from `AeItems.ITEMS.getEntries()`, icon borrowed from vanilla until the mod has a signature item. |
-| `registry/AeBlocks.java` | The altar and the five component blocks, each registered with its `BlockItem`. `BY_ROLE` is the map the datagen providers walk. |
-| `registry/AeBlockTags.java` | One tag per role, derived from the enum. **The scan will read tags, not block identity** — the javadoc says why. |
-| `structure/ComponentRole.java` | The six roles, each naming what it feeds: power, capacity or process. **Game-free and unit-tested.** No altar — the javadoc says why not. |
-| `data/AeBlockTagsProvider.java` | Component tags plus the vanilla mining tags. |
-| `data/AeBlockLoot.java` | Drop-self for all six. Revisit when the altar holds an essence pool. |
-| `registry/AeDataRegistries.java` | The four datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`, `enchantment_backlash`. |
-| `enchant/OverCap.java` | The level arithmetic, **game-free and unit-tested**. Vanilla cap vs declared ceiling, depth past cap, what the altar will raise. |
-| `enchant/EnchantmentCeiling.java` | How far one enchantment may be pushed. Keyed by the enchantment's own id. |
-| `enchant/EnchantmentWidening.java` | Which extra items one enchantment may go on, past `supported_items`. |
-| `enchant/EnchantmentCoexistence.java` | Which enchantments one may sit beside, past `exclusive_set`. Read symmetrically. |
-| `enchant/AeCeilings.java` | Ceiling lookup. Absent entry means "not extendable". |
-| `enchant/AeWidenings.java` | `canPlace` — vanilla's answer, widened by the datapack. |
-| `enchant/AeCoexistence.java` | `canCoexist` — `areCompatible`, widened by the datapack. |
-| `enchant/BacklashTiming.java` | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.** |
-| `enchant/EnchantmentBacklash.java` | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why. |
-| `enchant/AeBacklash.java` | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask. |
-| `enchant/BacklashChance.java` | How likely a use is to backlash, and what one costs — Grounding's term included. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail, 25's two rates). |
-| `enchant/AeBacklashRoll.java` | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired. |
-| `enchant/AeBacklashDice.java` | The roll itself, and the one place a test can hold it still. A `DoubleSupplier`, not a `RandomSource` — the javadoc says why, and writes up the intermittent suite failure that came of every caller passing the live random. |
-| `enchant/BacklashAction.java` | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung. |
-| `enchant/BacklashFlavour.java` | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs. |
-| `enchant/BacklashEffects.java` | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top. |
-| `enchant/AeBacklashHandler.java` | The four game-bus listeners. Also arms Thorns' suppression — the one consequence with a half vanilla has to be stopped from doing. |
-| `enchant/SuppressionWindow.java` | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.** |
-| `enchant/AeThornsSuppression.java` | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward. |
-| `enchant/AeStasisFailure.java` | The window's second consumer: Stasis already turned on this hit, so it must not also save. |
-| `enchant/AeEnchantments.java` | The mod's own eleven. Definitions only — **no effects component**, and the javadoc explains their handlers/rendering. |
-| `enchant/VisionSight.java` | Vision's level threshold and three-second blackout window. **Game-free and unit-tested.** |
-| `enchant/NativePowers.java` | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.** |
-| `enchant/AeNativePowerHandler.java` | The four powers done to entities. Two events, each chosen for what is known at it. |
-| `enchant/PilferChance.java` | Pilfer's three levels and the separate level III sweep chance. **Game-free.** |
-| `enchant/AePilferHandler.java` | A damaging melee hit's extra entity-loot roll, one stack per successful chance. Preserves custom table and seed through lethal hits. |
-| `mixin/PlayerSweepAttackMixin.java` | Marks the sweep-target damage call, which shares the primary attack's damage source. |
-| `enchant/RenewalRepair.java` | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail). |
-| `enchant/AeRenewalHandler.java` | Renewal on the player tick. Equipped items only — narrower than where the enchantment may be placed, and the javadoc argues the gap. |
-| `data/AeEnchantmentProvider.java` | Emits the mod's enchantment definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing. |
-| `gametest/AeGameTest.java` | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable. |
-| `gametest/AeGameTests.java` | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec. |
-| `gametest/ThornsBacklashTests.java` | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**. |
-| `gametest/NativePowerTests.java` | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**. |
-| `gametest/BacklashRollTests.java` | Is the coin the one `AeBacklashDice` is holding? Two cases, both falsified. Looting, because it is the one flavour a mock player can survive being hit with. |
-| `gametest/RenewalTests.java` | Does Renewal load? One case, falsified. The repair itself is **not** reachable — reading a synced attachment on a mock throws, and the javadoc records the test that passed for the wrong reason before that was understood. |
-| `gametest/GroundingTests.java` | Is the stabiliser seen, bounded, and harmless on its own? Four cases, **each one falsified**. Reads `chanceFor`, never the roll — §8 forbids certainty. |
-| `enchant/UnbreakableSeal.java` | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.** |
-| `enchant/AeUnbreakable.java` | The seal on a stack. Only ever removes an `unbreakable` it wrote itself. |
-| `enchant/OverCapWriter.java` | Writes the raised level to the item's enchantment component. Server side; the caller takes payment. |
-| `enchant/UpgradeVerdict.java` | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. Two Brazier refusals, presence and reach, and the javadoc says why they are not the same rule. |
-| `enchant/AltarUpgrade.java` | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.** |
-| `AeColours.java` | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface. |
-| `tooltip/EnchantmentTint.java` | Which colour each half of an enchantment line takes. **Game-free and unit-tested.** |
-| `mixin/EnchantmentFullnameMixin.java` | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too. |
-| `mixin/EnchantmentPostAttackMixin.java` | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded. |
-| `registry/AeDataComponents.java` | Item data components and codecs, including the client-synced Vision blackout expiry. |
-| `client/VisionClientEffects.java` | Underwater fog and dark-vision lightmap response from the worn helmet; the vision itself is never a potion effect. |
-| `mixin/LightmapRenderStateExtractorMixin.java` | Client-only bridge that adjusts vanilla's lightmap state for Vision and its blackout. |
-| `gametest/VisionTests.java` | Helmet-only definition, base danger, and incoming-hit blackout. |
-| `registry/AeAttachments.java` | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong. |
-| `essence/Essence.java` | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why. |
-| `essence/AeEssence.java` | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile. |
-| `essence/EssenceGain.java` | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5). |
-| `essence/AeEssenceSources.java` | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims. |
-| `essence/CaveEssence.java` | What lush caves pay: plant harvests and loose motes in the air. **Game-free and unit-tested.** The **one home** for those rates, provisional and kept below a kill's floor. |
-| `essence/AeCaveEssence.java` | Those two where they meet the game. Picks are checked **a tick after the click**, so a click that picked nothing pays nothing. Its own dice seam, held never to pay across the gametest server. |
-| `gametest/LushCaveEssenceTests.java` | A spore blossom pays, stone does not, a picked vine pays and a clicked-but-laden one does not. Three cases, each falsified. The air half is **not** covered — no lush-cave biome in the test world. |
-| `essence/EssenceLevels.java` | Essence as **levels**, and `levelsToSpend` — what a points price costs *this* player. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive. |
-| `essence/EssenceOrb.java` | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp. |
-| `registry/AeEntities.java` | Entity types. One: the essence mote. |
-| `client/EssenceOrbRenderer.java` | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`. |
-| `client/EssenceHud.java` | The essence tank, bottom-right, always on screen. Reads `EssenceLevels`, decides nothing. |
-| `gametest/EssenceOrbTests.java` | Does a scatter add up? Two cases, falsified. Pickup and death are **not** reachable — the mock-player trap. |
-| `gametest/EssenceBankTests.java` | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs. |
-| `library/LibraryEntry.java` | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges. |
-| `library/Library.java` | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13. |
-| `library/AeLibrary.java` | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost. |
-| `block/ShelfBlock.java` | The shelf. **The one component block with a block entity**, because it is the one that holds something. Breaking it drops every stored entry as a physical enchanted book. |
-| `block/ShelfBlockEntity.java` | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.** |
-| `block/BookStorageBlock.java` | The Book Storage block for ordinary books. Right-click inserts; empty-hand use retrieves. It is separate from reagent Ritual Storage. |
-| `block/BookStorageBlockEntity.java` | One persisted stack of ordinary books consumed by extraction and TO_BOOK curse removal. |
-| `block/RitualStorageBlock.java` | The distinct common-reagent store for lapis, amethyst, diamonds and tomes. Its four lid quadrants deposit and withdraw their matching stack. |
-| `block/RitualStorageBlockEntity.java` | Four persisted reagent bins plus reserved in-flight transfers; blocked flights leave stock in storage. |
-| `enchant/AeOfferingPreparation.java` | Atomically plans the selected inscription's missing reagents and launches visible transfers to available pedestals. |
-| `client/RitualStorageRenderer.java` | Draws the four stored reagent stacks and their in-flight copies. |
-| `gametest/LibraryStorageTests.java` | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified. |
-| `gametest/LibraryRoomTests.java` | Does the altar see one library across a real room's shelves, and does a broken shelf return its contents? Five cases, all falsified. |
-| `integrity/Integrity.java` | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.** |
-| `integrity/AeIntegrity.java` | Integrity as it sits on a stack. The only class that touches the component. |
-| `extract/ExperiencePoints.java` | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is *shown* to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip. |
-| `extract/ExtractionCost.java` | Essence for every pull and XP for aetherial-tier pulls — **and what the over-cap ritual stakes**, as a multiplier on those curves rather than a second curve. **Game-free and unit-tested.** The **one home** for both. |
-| `extract/ExtractionVerdict.java` | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point. |
-| `extract/Purse.java` | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence. |
-| `extract/AePurse.java` | That seam over a real player. The only class pairing our currency with vanilla's. |
-| `extract/AeExtraction.java` | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here. |
-| `enchant/AeUnenchantCommand.java` | Gamemaster `/unenchant <enchantment>` removes one named enchantment from the held item or book without an altar transaction, and reconciles the seal and integrity pool. |
-| `extract/OverCapVerdict.java` | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.** |
-| `extract/AeOverCapExtraction.java` | That ritual in a world. It verifies a blank book, charges, rolls, and consumes the book only on success. |
-| `ritual/RitualRisk.java` | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule. |
-| `ritual/AeRitualDice.java` | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings. |
-| `gametest/OverCapRitualTests.java` | Does the ritual move it, charge the *ritual* price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason. |
-| `gametest/TestPurse.java` | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted. |
-| `curse/CurseFate.java` | To the shelves, onto a book, or destroyed. **Game-free.** Only the first needs shelf space; TO_BOOK needs one stored ordinary book. |
-| `curse/CurseRemoval.java` | §6's price and its two rolls. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is a rule and `MIN_LOCK` deliberately is not. |
-| `curse/CurseVerdict.java` | Whether the altar will force a curse off, and which refusal. **Game-free and unit-tested** — `LOCKED` first is the decision it turns on. |
-| `curse/AeCurseLock.java` | The permanent lock on a stack. The only class that touches the component. Appends, never replaces — one lock must not free another. |
-| `curse/AeCurseRemoval.java` | §6 in a world. Three outcomes, not two, and the lock is a failure that held rather than a third roll. |
-| `gametest/CurseRemovalTests.java` | Does a curse come off, do the three fates differ, and does a **locked curse stay locked**? Ten cases, **each falsified** — including that a minted book carries the curse as `STORED_ENCHANTMENTS` cargo rather than as an enchantment on itself. |
-| `menu/AltarLayout.java` | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked. |
-| `gametest/ExtractionTests.java` | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them. |
-| `integrity/PoolSize.java` | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers. |
-| `integrity/AeIntegrityGrant.java` | Grants and revokes the pool, from one reading of the item. **The invariant is the whole point**, in both directions. |
-| `integrity/AeIntegrityHandler.java` | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work. |
-| `gametest/IntegrityGrantTests.java` | Does a pool appear on created and carried loot, get refused, get taken back, widen without refilling, and actually get spent? Seven cases, **each falsified**. |
-| `gametest/EnchantCommandTests.java` | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message. |
-| `gametest/UnenchantCommandTests.java` | Exercises `/unenchant` on equipment and books, including seal and integrity cleanup; each new case was falsified. |
-| `mixin/EnchantCommandMixin.java` | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment. |
-| `structure/StructureCurve.java` | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13). |
-| `structure/Obstruction.java` | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.** |
-| `structure/RoomSurvey.java` | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it *throws* if you ask a storage role for power. |
-| `structure/AltarScan.java` | The only class that reads the world for the structure. **Must never scan every tick** — server callers ask the altar, which caches; the client renderer keeps its own short-lived result. |
-| `client/StructureTethers.java` | The in-world diagnostic pulse. Looking at an altar or sneaking near one scans client-side on selection and every 20 ticks while active; power and process dim with obstruction, shelves stay bright. **Its rendered visibility still needs a client-world check.** |
-| `structure/SurveyCache.java` | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way. |
-| `block/AltarBlock.java` | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer. |
-| `menu/AltarMenu.java` | The panel and extraction slot. Primary Shift-click moves into the input except on Storage, where it deposits enchanted books, blank books and ritual reagents; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, storage, library and saved-view snapshots. |
-| `client/screen/AltarScreen.java` | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary books, ritual stock and scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses. |
-| `client/EnchantmentLookupKey.java` | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input. |
-| `registry/AeMenus.java` | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room. |
-| `block/AltarBlockEntity.java` | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save. |
-| `enchant/MendingFiling.java` | When the seal's Mending can reach a shelf: a book at the seal, a stone and a book for the free removal. **Game-free and unit-tested.** |
-| `enchant/AeSealStrip.java` | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes. |
-| `gametest/SealStripTests.java` | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**. |
-| `enchant/EnchantingTab.java` | The enchanting page's rules: room power from weighted roles, the premium price, the reroll. **Game-free and unit-tested.** The **one home** for the weights. |
-| `enchant/AeEnchantingTable.java` | Vanilla's own offer functions, in vanilla's order. **Both sides call `offer`** — the client draws every enchantment from the synced seed and cost. |
-| `ritual/EnchantingRite.java` | The fourth offer as a quick rite: levels as points, essence and lapis in instalments, the offer fixed at the commit, stopped by losing its Brazier. |
-| `gametest/EnchantingTabTests.java` | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience, and the fourth offer: needs a Brazier, is a rite that costs essence, stops without its Brazier, borrows at most one level. Eleven cases, each falsified. |
-| `ritual/RitualKind.java` | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional. |
-| `ritual/RitualCost.java` | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here. |
-| `ritual/RitualInterruption.java` | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones. |
-| `ritual/AltarRite.java` | One operation cut at its joints: revalidate, consume, complete. Revalidation **is** the operation's own verdict, with what was paid credited back. |
-| `ritual/ActiveRitual.java` | A ritual in progress — the checkpoint order is the correctness. **Never saved.** |
-| `ritual/ExtractionRite.java` `OverCapRite.java` `CurseRite.java` `InscriptionRite.java` | The four operations as rites. The two gambles fix their odds at the commit. |
-| `ritual/RitualParty.java` / `AeRitualParty.java` | Who pays, receives and is told — found again **by id** at every checkpoint. A seam, for the `Purse` reason. |
-| `gametest/RitualStagingTests.java` | Pays as it goes, stops on a removed component or a broken altar, completes on an exact balance, draws offerings gradually. Seven cases, **each falsified**. |
-| `registry/AeBlockEntities.java` | Block entity types. **26.2 has no `BlockEntityType.Builder`.** |
-| `client/AetherialEnchantingClient.java` | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it. |
-| `client/AeIntegrityDisplay.java` | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`. |
-| `client/IntegrityBarDecorator.java` | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry. |
-| `client/IntegrityTooltip.java` | The exact figure on the tooltip, red at zero. |
-| `data/AeDataGeneration.java` | The split `GatherDataEvent` entry point. Client and server halves are separate runs. |
-| `data/AeModels.java` | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON. |
+| Path                                                                                    | What it is                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AetherialEnchanting.java`                                                              | `@Mod` entry point. Registration only — anything needing a live level goes on an event handler.                                                                                                                                                                                                                                                             |
+| `registry/AeRegistries.java`                                                            | The one place deferred registers meet the mod bus. Add new holders here.                                                                                                                                                                                                                                                                                    |
+| `registry/AeItems.java`                                                                 | Empty `DeferredRegister.Items`. The creative tab already reads from it.                                                                                                                                                                                                                                                                                     |
+| `registry/AeCreativeTab.java`                                                           | One tab, fed from `AeItems.ITEMS.getEntries()`, icon borrowed from vanilla until the mod has a signature item.                                                                                                                                                                                                                                              |
+| `registry/AeBlocks.java`                                                                | The altar and the five component blocks, each registered with its `BlockItem`. `BY_ROLE` is the map the datagen providers walk.                                                                                                                                                                                                                             |
+| `registry/AeBlockTags.java`                                                             | One tag per role, derived from the enum. **The scan will read tags, not block identity** — the javadoc says why.                                                                                                                                                                                                                                            |
+| `structure/ComponentRole.java`                                                          | The six roles, each naming what it feeds: power, capacity or process. **Game-free and unit-tested.** No altar — the javadoc says why not.                                                                                                                                                                                                                   |
+| `data/AeBlockTagsProvider.java`                                                         | Component tags plus the vanilla mining tags.                                                                                                                                                                                                                                                                                                                |
+| `data/AeBlockLoot.java`                                                                 | Drop-self for all six. Revisit when the altar holds an essence pool.                                                                                                                                                                                                                                                                                        |
+| `registry/AeDataRegistries.java`                                                        | The four datapack registries, all synced: `enchantment_ceiling`, `enchantment_widening`, `enchantment_coexistence`, `enchantment_backlash`.                                                                                                                                                                                                                 |
+| `enchant/OverCap.java`                                                                  | The level arithmetic, **game-free and unit-tested**. Vanilla cap vs declared ceiling, depth past cap, what the altar will raise.                                                                                                                                                                                                                            |
+| `enchant/EnchantmentCeiling.java`                                                       | How far one enchantment may be pushed. Keyed by the enchantment's own id.                                                                                                                                                                                                                                                                                   |
+| `enchant/EnchantmentWidening.java`                                                      | Which extra items one enchantment may go on, past `supported_items`.                                                                                                                                                                                                                                                                                        |
+| `enchant/EnchantmentCoexistence.java`                                                   | Which enchantments one may sit beside, past `exclusive_set`. Read symmetrically.                                                                                                                                                                                                                                                                            |
+| `enchant/AeCeilings.java`                                                               | Ceiling lookup. Absent entry means "not extendable".                                                                                                                                                                                                                                                                                                        |
+| `enchant/AeWidenings.java`                                                              | `canPlace` — vanilla's answer, widened by the datapack.                                                                                                                                                                                                                                                                                                     |
+| `enchant/AeCoexistence.java`                                                            | `canCoexist` — `areCompatible`, widened by the datapack.                                                                                                                                                                                                                                                                                                    |
+| `enchant/BacklashTiming.java`                                                           | Whether an enchantment is dangerous from level one or only over cap. **Game-free and unit-tested.**                                                                                                                                                                                                                                                         |
+| `enchant/EnchantmentBacklash.java`                                                      | The datapack entry holding that timing. Its own registry, not a field on the ceiling — the javadoc says why.                                                                                                                                                                                                                                                |
+| `enchant/AeBacklash.java`                                                               | `canBacklash` — the one predicate the roll, the tooltip and the Brazier rule all ask.                                                                                                                                                                                                                                                                       |
+| `enchant/BacklashChance.java`                                                           | How likely a use is to backlash, and what one costs — Grounding's term included. **Game-free and unit-tested.** The **one home** for the provisional numbers (still-open 21, 22, 23's tail, 25's two rates).                                                                                                                                                |
+| `enchant/AeBacklashRoll.java`                                                           | One use of one item rolled against the curve, integrity taken. Scoped to the action; names which enchantment fired.                                                                                                                                                                                                                                         |
+| `enchant/AeBacklashDice.java`                                                           | The roll itself, and the one place a test can hold it still. A `DoubleSupplier`, not a `RandomSource` — the javadoc says why, and writes up the intermittent suite failure that came of every caller passing the live random.                                                                                                                               |
+| `enchant/BacklashAction.java`                                                           | The four uses a backlash attaches to. **Game-free.** Exists because "per use" was too coarse — a chestplate is not swung.                                                                                                                                                                                                                                   |
+| `enchant/BacklashFlavour.java`                                                          | §7's table: what each backlash does and which use it belongs to. **Game-free and unit-tested**, and the coverage test reads the shipped ceiling JSONs.                                                                                                                                                                                                      |
+| `enchant/BacklashEffects.java`                                                          | Those consequences done to a player in a world. Provisional magnitudes, gathered at the top.                                                                                                                                                                                                                                                                |
+| `enchant/AeBacklashHandler.java`                                                        | The four game-bus listeners. Also arms Thorns' suppression — the one consequence with a half vanilla has to be stopped from doing.                                                                                                                                                                                                                          |
+| `enchant/SuppressionWindow.java`                                                        | A decision taken during one hit, carried to the effect it suppresses. Keyed by victim, scoped to one tick. **Game-free and unit-tested.**                                                                                                                                                                                                                   |
+| `enchant/AeThornsSuppression.java`                                                      | The one decision it carries: this piece's Thorns already turned inward, so it must not also go outward.                                                                                                                                                                                                                                                     |
+| `enchant/AeStasisFailure.java`                                                          | The window's second consumer: Stasis already turned on this hit, so it must not also save.                                                                                                                                                                                                                                                                  |
+| `enchant/AeEnchantments.java`                                                           | The mod's own eleven. Definitions only — **no effects component**, and the javadoc explains their handlers/rendering.                                                                                                                                                                                                                                       |
+| `enchant/VisionSight.java`                                                              | Vision's level threshold and three-second blackout window. **Game-free and unit-tested.**                                                                                                                                                                                                                                                                   |
+| `enchant/NativePowers.java`                                                             | Their arithmetic, and **the one home for their numbers**. **Game-free and unit-tested.**                                                                                                                                                                                                                                                                    |
+| `enchant/AeNativePowerHandler.java`                                                     | The four powers done to entities. Two events, each chosen for what is known at it.                                                                                                                                                                                                                                                                          |
+| `enchant/PilferChance.java`                                                             | Pilfer's three levels and the separate level III sweep chance. **Game-free.**                                                                                                                                                                                                                                                                               |
+| `enchant/AePilferHandler.java`                                                          | A damaging melee hit's extra entity-loot roll, one stack per successful chance. Preserves custom table and seed through lethal hits.                                                                                                                                                                                                                        |
+| `mixin/PlayerSweepAttackMixin.java`                                                     | Marks the sweep-target damage call, which shares the primary attack's damage source.                                                                                                                                                                                                                                                                        |
+| `enchant/RenewalRepair.java`                                                            | How fast Renewal repairs and what it costs. **Game-free and unit-tested.** The **one home** for its numbers, and the file the altar's refill should take its price from (still-open 16, and 22's tail).                                                                                                                                                     |
+| `enchant/AeRenewalHandler.java`                                                         | Renewal on the player tick. Equipped items only — narrower than where the enchantment may be placed, and the javadoc argues the gap.                                                                                                                                                                                                                        |
+| `data/AeEnchantmentProvider.java`                                                       | Emits the mod's enchantment definitions as datapack JSON, so a typo is a build failure rather than an enchantment on nothing.                                                                                                                                                                                                                               |
+| `gametest/AeGameTest.java`                                                              | The mod's one kind of gametest — a named body of Java. Shaped after vanilla's `FunctionGameTestInstance`, because a lambda is not codec-serialisable.                                                                                                                                                                                                       |
+| `gametest/AeGameTests.java`                                                             | Where the gametests meet the game, mirroring `AeRegistries`. Also files the instance codec.                                                                                                                                                                                                                                                                 |
+| `gametest/ThornsBacklashTests.java`                                                     | Does the suppression reach vanilla's thorns? Four cases, **each one falsified before it was trusted**.                                                                                                                                                                                                                                                      |
+| `gametest/NativePowerTests.java`                                                        | Do the four powers load and fire? Five cases, **each one falsified before it was trusted**.                                                                                                                                                                                                                                                                 |
+| `gametest/BacklashRollTests.java`                                                       | Is the coin the one `AeBacklashDice` is holding? Two cases, both falsified. Looting, because it is the one flavour a mock player can survive being hit with.                                                                                                                                                                                                |
+| `gametest/RenewalTests.java`                                                            | Does Renewal load? One case, falsified. The repair itself is **not** reachable — reading a synced attachment on a mock throws, and the javadoc records the test that passed for the wrong reason before that was understood.                                                                                                                                |
+| `gametest/GroundingTests.java`                                                          | Is the stabiliser seen, bounded, and harmless on its own? Four cases, **each one falsified**. Reads `chanceFor`, never the roll — §8 forbids certainty.                                                                                                                                                                                                     |
+| `enchant/UnbreakableSeal.java`                                                          | When Unbreaking X seals, and what damage comes back when it is lifted. **Game-free and unit-tested.**                                                                                                                                                                                                                                                       |
+| `enchant/AeUnbreakable.java`                                                            | The seal on a stack. Only ever removes an `unbreakable` it wrote itself.                                                                                                                                                                                                                                                                                    |
+| `enchant/OverCapWriter.java`                                                            | Writes the raised level to the item's enchantment component. Server side; the caller takes payment.                                                                                                                                                                                                                                                         |
+| `enchant/UpgradeVerdict.java`                                                           | Whether the altar will raise a level, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the part that matters. Two Brazier refusals, presence and reach, and the javadoc says why they are not the same rule.                                                                                                     |
+| `enchant/AltarUpgrade.java`                                                             | That verdict, gathered from a stack and a `RoomSurvey`. **The first thing in the mod that reads a survey for anything.**                                                                                                                                                                                                                                    |
+| `AeColours.java`                                                                        | The mod's palette, RGB without alpha. **The one home for the mod's colour** (still-open 24, settled), because it lands on more than one surface.                                                                                                                                                                                                            |
+| `tooltip/EnchantmentTint.java`                                                          | Which colour each half of an enchantment line takes. **Game-free and unit-tested.**                                                                                                                                                                                                                                                                         |
+| `mixin/EnchantmentFullnameMixin.java`                                                   | Tints name and numeral separately. **Common, not client** — `EnchantCommand` calls the target too.                                                                                                                                                                                                                                                          |
+| `mixin/EnchantmentPostAttackMixin.java`                                                 | Cancels one enchantment's `post_attack` on one item for one hit, when a backlash already replaced it. Matched by **full descriptor** — `doPostAttack` is overloaded.                                                                                                                                                                                        |
+| `registry/AeDataComponents.java`                                                        | Item data components and codecs, including the client-synced Vision blackout expiry.                                                                                                                                                                                                                                                                        |
+| `client/VisionClientEffects.java`                                                       | Underwater fog and dark-vision lightmap response from the worn helmet; the vision itself is never a potion effect.                                                                                                                                                                                                                                          |
+| `mixin/LightmapRenderStateExtractorMixin.java`                                          | Client-only bridge that adjusts vanilla's lightmap state for Vision and its blackout.                                                                                                                                                                                                                                                                       |
+| `gametest/VisionTests.java`                                                             | Helmet-only definition, base danger, and incoming-hit blackout.                                                                                                                                                                                                                                                                                             |
+| `registry/AeAttachments.java`                                                           | Per-**player** state, the mod's third kind after components and datapack registries. Holds `aetherial:essence`. **Synced to its owner alone** — the javadoc says why the convenient overload is wrong.                                                                                                                                                      |
+| `essence/Essence.java`                                                                  | The bank's arithmetic. **Game-free and unit-tested.** Spending refuses where `Integrity` clamps — the javadoc says why.                                                                                                                                                                                                                                     |
+| `essence/AeEssence.java`                                                                | Essence as it sits on a player. The only class that touches the attachment. Writes take a `ServerPlayer` so a client-side write cannot compile.                                                                                                                                                                                                             |
+| `essence/EssenceGain.java`                                                              | What a kill is worth. **Game-free and unit-tested**, and the **one home** for essence's earning rates (still-open 5).                                                                                                                                                                                                                                       |
+| `essence/AeEssenceSources.java`                                                         | Where essence comes from and what death does to it. Three listeners. Takes nothing from the player's xp, and excludes players as victims.                                                                                                                                                                                                                   |
+| `essence/CaveEssence.java`                                                              | What lush caves pay: plant harvests and loose motes in the air. **Game-free and unit-tested.** The **one home** for those rates, provisional and kept below a kill's floor.                                                                                                                                                                                 |
+| `essence/AeCaveEssence.java`                                                            | Those two where they meet the game. Picks are checked **a tick after the click**, so a click that picked nothing pays nothing. Its own dice seam, held never to pay across the gametest server.                                                                                                                                                             |
+| `gametest/LushCaveEssenceTests.java`                                                    | A spore blossom pays, stone does not, a picked vine pays and a clicked-but-laden one does not. Three cases, each falsified. The air half is **not** covered — no lush-cave biome in the test world.                                                                                                                                                         |
+| `essence/EssenceLevels.java`                                                            | Essence as **levels**, and `levelsToSpend` — what a points price costs _this_ player. **Game-free and unit-tested** against vanilla's own published totals. Only the total is stored; level and progress derive.                                                                                                                                            |
+| `essence/EssenceOrb.java`                                                               | A mote on the ground. **Not an `ExperienceOrb` subclass** — the javadoc says why that would convert essence into xp.                                                                                                                                                                                                                                        |
+| `registry/AeEntities.java`                                                              | Entity types. One: the essence mote.                                                                                                                                                                                                                                                                                                                        |
+| `client/EssenceOrbRenderer.java`                                                        | Draws a mote: vanilla's orb sprite in the mod's violet. Shaped after `ExperienceOrbRenderer`.                                                                                                                                                                                                                                                               |
+| `client/EssenceHud.java`                                                                | The essence tank, bottom-right, always on screen. Reads `EssenceLevels`, decides nothing.                                                                                                                                                                                                                                                                   |
+| `gametest/EssenceOrbTests.java`                                                         | Does a scatter add up? Two cases, falsified. Pickup and death are **not** reachable — the mock-player trap.                                                                                                                                                                                                                                                 |
+| `gametest/EssenceBankTests.java`                                                        | Does the bank attach at all? Two cases, both falsified. The write half is deliberately absent — a mock `ServerPlayer` has no connection and a synced write NPEs.                                                                                                                                                                                            |
+| `library/LibraryEntry.java`                                                             | One kind a library holds: enchantment id and level. **Game-free and unit-tested.** Level is identity, not quantity — the javadoc says why nothing merges.                                                                                                                                                                                                   |
+| `library/Library.java`                                                                  | §4's counted multiset, with capacity passed in rather than stored. **Game-free and unit-tested.** Holds `BOOKS_PER_SHELF`, still-open 13.                                                                                                                                                                                                                   |
+| `library/AeLibrary.java`                                                                | The library where it meets the game: its codec, and the enchantment lookup. **Row-by-row lenient on purpose** — the javadoc says what strictness would cost.                                                                                                                                                                                                |
+| `block/ShelfBlock.java`                                                                 | The shelf. **The one component block with a block entity**, because it is the one that holds something. Breaking it drops every stored entry as a physical enchanted book.                                                                                                                                                                                  |
+| `block/ShelfBlockEntity.java`                                                           | What one shelf holds, capped at `BOOKS_PER_SHELF` and enforced here. **Where §4's library actually lives.**                                                                                                                                                                                                                                                 |
+| `block/BookStorageBlock.java`                                                           | The Book Storage block for ordinary books. Right-click inserts; empty-hand use retrieves. It is separate from reagent Ritual Storage.                                                                                                                                                                                                                       |
+| `block/BookStorageBlockEntity.java`                                                     | One persisted stack of ordinary books consumed by extraction and TO_BOOK curse removal.                                                                                                                                                                                                                                                                     |
+| `block/RitualStorageBlock.java`                                                         | The distinct common-reagent store for lapis, amethyst, diamonds and tomes. Its four lid quadrants deposit and withdraw their matching stack.                                                                                                                                                                                                                |
+| `block/RitualStorageBlockEntity.java`                                                   | Four persisted reagent bins plus reserved in-flight transfers; blocked flights leave stock in storage.                                                                                                                                                                                                                                                      |
+| `enchant/AeOfferingPreparation.java`                                                    | Atomically plans the selected inscription's missing reagents and launches visible transfers to available pedestals.                                                                                                                                                                                                                                         |
+| `client/RitualStorageRenderer.java`                                                     | Draws the four stored reagent stacks and their in-flight copies.                                                                                                                                                                                                                                                                                            |
+| `gametest/LibraryStorageTests.java`                                                     | Does one shelf's library survive save and load? Three cases, driven **through the block entity**, all falsified.                                                                                                                                                                                                                                            |
+| `gametest/LibraryRoomTests.java`                                                        | Does the altar see one library across a real room's shelves, and does a broken shelf return its contents? Five cases, all falsified.                                                                                                                                                                                                                        |
+| `integrity/Integrity.java`                                                              | The pool's arithmetic — spend, refill, widen, clamp. **Game-free and unit-tested.**                                                                                                                                                                                                                                                                         |
+| `integrity/AeIntegrity.java`                                                            | Integrity as it sits on a stack. The only class that touches the component.                                                                                                                                                                                                                                                                                 |
+| `extract/ExperiencePoints.java`                                                         | Experience as points, because the game will not answer — and `levelsToSpend`, which is how a points price is _shown_ to one player in levels. **Game-free and unit-tested**; the tests pin vanilla's curve and the `total`/`levelFor` round trip.                                                                                                           |
+| `extract/ExtractionCost.java`                                                           | Essence for every pull and XP for aetherial-tier pulls — **and what the over-cap ritual stakes**, as a multiplier on those curves rather than a second curve. **Game-free and unit-tested.** The **one home** for both.                                                                                                                                     |
+| `extract/ExtractionVerdict.java`                                                        | Whether the altar will, and **which** refusal the player is told. **Game-free and unit-tested** — the precedence is the point.                                                                                                                                                                                                                              |
+| `extract/Purse.java`                                                                    | What a ritual may see of a player's pockets, and the only way in. **Game-free.** A seam, because a mock server player cannot be asked about essence.                                                                                                                                                                                                        |
+| `extract/AePurse.java`                                                                  | That seam over a real player. The only class pairing our currency with vanilla's.                                                                                                                                                                                                                                                                           |
+| `extract/AeExtraction.java`                                                             | Section 5 in a world: candidates off a stack, the decision, the move. Both sides build the decision's inputs here.                                                                                                                                                                                                                                          |
+| `enchant/AeUnenchantCommand.java`                                                       | Gamemaster `/unenchant <enchantment>` removes one named enchantment from the held item or book without an altar transaction, and reconciles the seal and integrity pool.                                                                                                                                                                                    |
+| `extract/OverCapVerdict.java`                                                           | Whether the altar will attempt §5's **ritual**, and which refusal. A sibling of `ExtractionVerdict`, not a mode of it — the javadoc says why. **Game-free and unit-tested.**                                                                                                                                                                                |
+| `extract/AeOverCapExtraction.java`                                                      | That ritual in a world. It verifies a blank book, charges, rolls, and consumes the book only on success.                                                                                                                                                                                                                                                    |
+| `ritual/RitualRisk.java`                                                                | How likely a fallible ritual is to fail, and what ambience does about it. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is the one that is a rule.                                                                                                                                                                         |
+| `ritual/AeRitualDice.java`                                                              | The ritual coin, and the one place a test can hold it still. Deliberately **not** shared with `AeBacklashDice` — the two are wanted at opposite settings.                                                                                                                                                                                                   |
+| `gametest/OverCapRitualTests.java`                                                      | Does the ritual move it, charge the _ritual_ price, and — above all — **keep the price and the item when it fails**? Eight cases, **each falsified**, one rewritten after the falsification caught it passing for the wrong reason.                                                                                                                         |
+| `gametest/TestPurse.java`                                                               | The faked pockets both extraction suites record against. Lifted out of `ExtractionTests` when the second suite wanted it; two copies would have drifted.                                                                                                                                                                                                    |
+| `curse/CurseFate.java`                                                                  | To the shelves, onto a book, or destroyed. **Game-free.** Only the first needs shelf space; TO_BOOK needs one stored ordinary book.                                                                                                                                                                                                                         |
+| `curse/CurseRemoval.java`                                                               | §6's price and its two rolls. **Game-free and unit-tested.** The **one home** for its numbers; `MIN_FAILURE` is a rule and `MIN_LOCK` deliberately is not.                                                                                                                                                                                                  |
+| `curse/CurseVerdict.java`                                                               | Whether the altar will force a curse off, and which refusal. **Game-free and unit-tested** — `LOCKED` first is the decision it turns on.                                                                                                                                                                                                                    |
+| `curse/AeCurseLock.java`                                                                | The permanent lock on a stack. The only class that touches the component. Appends, never replaces — one lock must not free another.                                                                                                                                                                                                                         |
+| `curse/AeCurseRemoval.java`                                                             | §6 in a world. Three outcomes, not two, and the lock is a failure that held rather than a third roll.                                                                                                                                                                                                                                                       |
+| `gametest/CurseRemovalTests.java`                                                       | Does a curse come off, do the three fates differ, and does a **locked curse stay locked**? Ten cases, **each falsified** — including that a minted book carries the curse as `STORED_ENCHANTMENTS` cargo rather than as an enchantment on itself.                                                                                                           |
+| `menu/AltarLayout.java`                                                                 | Where everything on the altar screen sits, and **the height budget that forced the tabs**. **Game-free and unit-tested** — the panel did not fit, and nothing checked.                                                                                                                                                                                      |
+| `gametest/ExtractionTests.java`                                                         | Does it move, charge, and — above all — **cost nothing when it refuses**? Eight cases, **each falsified**, two rewritten after the falsification caught them.                                                                                                                                                                                               |
+| `integrity/PoolSize.java`                                                               | How big a pool an item earns — **still-open 22's first half, answered**. **Game-free and unit-tested.** The **one home** for its numbers.                                                                                                                                                                                                                   |
+| `integrity/AeIntegrityGrant.java`                                                       | Grants and revokes the pool, from one reading of the item. **The invariant is the whole point**, in both directions.                                                                                                                                                                                                                                        |
+| `integrity/AeIntegrityHandler.java`                                                     | The throttled sweep over what a player carries. A sweep and not a write hook — the javadoc says why the obvious idea does not work.                                                                                                                                                                                                                         |
+| `gametest/IntegrityGrantTests.java`                                                     | Does a pool appear on created and carried loot, get refused, get taken back, widen without refilling, and actually get spent? Seven cases, **each falsified**.                                                                                                                                                                                              |
+| `gametest/EnchantCommandTests.java`                                                     | Does `/enchant` reach the ceilings and stop at them? Three cases, **each falsified**. The boundary is the assertion, not the message.                                                                                                                                                                                                                       |
+| `gametest/UnenchantCommandTests.java`                                                   | Exercises `/unenchant` on equipment and books, including seal and integrity cleanup; each new case was falsified.                                                                                                                                                                                                                                           |
+| `mixin/EnchantCommandMixin.java`                                                        | Redirects the command's `getMaxLevel` to the declared ceiling. **Cannot make the command stricter**, which is why it is safe on every enchantment.                                                                                                                                                                                                          |
+| `structure/StructureCurve.java`                                                         | How a room of components becomes numbers. **Two curves, not one** — power diminishes, storage is linear. **Game-free and unit-tested.** Constants are provisional (still-open 11, 13).                                                                                                                                                                      |
+| `structure/Obstruction.java`                                                            | How clear the line from altar to component is. Amanatides–Woo voxel walk, both endpoints excluded. **Game-free and unit-tested.**                                                                                                                                                                                                                           |
+| `structure/RoomSurvey.java`                                                             | What one scan found, per role: count and effective count. **Game-free and unit-tested**, and it _throws_ if you ask a storage role for power.                                                                                                                                                                                                               |
+| `structure/AltarScan.java`                                                              | The only class that reads the world for the structure. **Must never scan every tick** — server callers ask the altar, which caches; the client renderer keeps its own short-lived result.                                                                                                                                                                   |
+| `client/StructureTethers.java`                                                          | The in-world diagnostic pulse. Looking at an altar or sneaking near one scans client-side on selection and every 20 ticks while active; power and process dim with obstruction, shelves stay bright. **Its rendered visibility still needs a client-world check.**                                                                                          |
+| `structure/SurveyCache.java`                                                            | When a held survey has gone off. **Game-free and unit-tested.** Age is the guarantee, the invalidate signal is only speed — the javadoc says why round that way.                                                                                                                                                                                            |
+| `block/AltarBlock.java`                                                                 | The altar, now an `EntityBlock`. `useWithoutItem` opens the panel and writes the survey into the buffer.                                                                                                                                                                                                                                                    |
+| `menu/AltarMenu.java`                                                                   | The panel and extraction slot. Primary Shift-click moves into the input except on Storage, where it deposits enchanted books, blank books and ritual reagents; secondary Shift-click atomically files an enchanted book into shelves; a storage-row click withdraws one physical enchanted book. Carries survey, storage, library and saved-view snapshots. |
+| `client/screen/AltarScreen.java`                                                        | Room, Book Storage, Extraction and Inscription on four tabbed pages. Storage shows ordinary books, ritual stock and scrollable, clickable enchanted-book tallies. **Ticking is client-side**; ritual verdicts are built from the same inputs the server uses.                                                                                               |
+| `client/EnchantmentLookupKey.java`                                                      | Opens the K lookup only after the active screen declines the key and no nested text field is focused, so search bars keep printable input.                                                                                                                                                                                                                  |
+| `registry/AeMenus.java`                                                                 | Menu types. `IMenuTypeExtension.create`, because the screen arrives knowing the room.                                                                                                                                                                                                                                                                       |
+| `block/AltarBlockEntity.java`                                                           | The altar's cached view of its room, persistent worked item/view state, and the ritual under way. **Ticks only to run a ritual** — the javadoc says what survived of the old no-ticker rule. The ritual rides the update tag, never the save.                                                                                                               |
+| `enchant/MendingFiling.java`                                                            | When the seal's Mending can reach a shelf: a book at the seal, a stone and a book for the free removal. **Game-free and unit-tested.**                                                                                                                                                                                                                      |
+| `enchant/AeSealStrip.java`                                                              | Still-open 27: the seal files Mending, or leaves it owed for a free removal. **Owed is derived, never stored.** Files before it removes.                                                                                                                                                                                                                    |
+| `gametest/SealStripTests.java`                                                          | Filed with room, owed without, paid off free, untouched below the ceiling or on an item unbreakable by other means, and the Extraction tab's button. Seven cases, **each falsified**.                                                                                                                                                                       |
+| `enchant/EnchantingTab.java`                                                            | The enchanting page's rules: room power from weighted roles, the premium price, the reroll. **Game-free and unit-tested.** The **one home** for the weights.                                                                                                                                                                                                |
+| `enchant/AeEnchantingTable.java`                                                        | Vanilla's own offer functions, in vanilla's order. **Both sides call `offer`** — the client draws every enchantment from the synced seed and cost.                                                                                                                                                                                                          |
+| `ritual/EnchantingRite.java`                                                            | The fourth offer as a quick rite: levels as points, essence and lapis in instalments, the offer fixed at the commit, stopped by losing its Brazier.                                                                                                                                                                                                         |
+| `gametest/EnchantingTabTests.java`                                                      | Three levels at thirty, five below, lapis from storage, refusal is free, reroll moves the seed, the offer shown is the offer given, a bookshelf is ambience, and the fourth offer: needs a Brazier, is a rite that costs essence, stops without its Brazier, borrows at most one level. Eleven cases, each falsified.                                       |
+| `ritual/RitualKind.java`                                                                | The four staged operations and how long each plays out. **Game-free and unit-tested.** Checkpoints every ten ticks; durations provisional.                                                                                                                                                                                                                  |
+| `ritual/RitualCost.java`                                                                | A ritual's price in six currencies, and `owedBy` — the running total due by a tick. **Game-free and unit-tested.** Why interruption needs no refund code lives here.                                                                                                                                                                                        |
+| `ritual/RitualInterruption.java`                                                        | Why a ritual stopped: the user's two (altar broken, room changed) and the three forced ones.                                                                                                                                                                                                                                                                |
+| `ritual/AltarRite.java`                                                                 | One operation cut at its joints: revalidate, consume, complete. Revalidation **is** the operation's own verdict, with what was paid credited back.                                                                                                                                                                                                          |
+| `ritual/ActiveRitual.java`                                                              | A ritual in progress — the checkpoint order is the correctness. **Never saved.**                                                                                                                                                                                                                                                                            |
+| `ritual/ExtractionRite.java` `OverCapRite.java` `CurseRite.java` `InscriptionRite.java` | The four operations as rites. The two gambles fix their odds at the commit.                                                                                                                                                                                                                                                                                 |
+| `ritual/RitualParty.java` / `AeRitualParty.java`                                        | Who pays, receives and is told — found again **by id** at every checkpoint. A seam, for the `Purse` reason.                                                                                                                                                                                                                                                 |
+| `gametest/RitualStagingTests.java`                                                      | Pays as it goes, stops on a removed component or a broken altar, completes on an exact balance, draws offerings gradually. Seven cases, **each falsified**.                                                                                                                                                                                                 |
+| `registry/AeBlockEntities.java`                                                         | Block entity types. **26.2 has no `BlockEntityType.Builder`.**                                                                                                                                                                                                                                                                                              |
+| `client/AetherialEnchantingClient.java`                                                 | `@Mod(dist = CLIENT)`. The client half of registration; a server must never load anything below it.                                                                                                                                                                                                                                                         |
+| `client/AeIntegrityDisplay.java`                                                        | The bar geometry the slot bar and the tooltip line share. Colours come from `AeColours`.                                                                                                                                                                                                                                                                    |
+| `client/IntegrityBarDecorator.java`                                                     | The bar in the slot, one row under the durability bar. §41 of the API notes has the geometry.                                                                                                                                                                                                                                                               |
+| `client/IntegrityTooltip.java`                                                          | The exact figure on the tooltip, red at zero.                                                                                                                                                                                                                                                                                                               |
+| `data/AeDataGeneration.java`                                                            | The split `GatherDataEvent` entry point. Client and server halves are separate runs.                                                                                                                                                                                                                                                                        |
+| `data/AeModels.java`                                                                    | Empty `ModelProvider`. Exists so the first item cannot be given a hand-written JSON.                                                                                                                                                                                                                                                                        |
 
 **And the altar has an enchanting page** (§17, 2026-09-24): vanilla's table, with the room as its bookshelves.
 Vanilla's own `getEnchantmentCost` and `selectEnchantment` in vanilla's order, from the player's own seed — so an
@@ -651,7 +656,7 @@ something changed. **The age is the correctness guarantee; the signal is only re
 not wired to those events yet. The GUI reads a fresh survey on open and the client tethers refresh their own
 scan within 20 ticks while active, so neither currently calls `invalidateSurvey()`.
 
-Three gametests cover it, each falsified: disabling the cache fails exactly *is cached between asks*, making
+Three gametests cover it, each falsified: disabling the cache fails exactly _is cached between asks_, making
 `invalidateSurvey` a no-op fails exactly the other two, and making the scan find nothing fails those same two —
 which is what separates "the plumbing works" from "the scan works". **Every assertion is on a delta**, because
 the radius is 8 and the gametest runner lays structures close enough that one test's altar sees another test's
@@ -660,16 +665,16 @@ blocks. This is also `AltarScan`'s first coverage of any kind.
 And **the altar's permission rule**, which is what the survey was for. `UpgradeVerdict` answers "will you raise
 this, here" with a **reason** rather than a boolean — `OverCapWriter` already had the boolean, and a GUI cannot
 show one. **The precedence between the refusals is the whole of the class**, because several are true at once
-for almost every failing item and the surface shows one sentence: *what is true of the item before what is true
-of the room*, since only the second kind sounds like a promise. **`AT_CEILING` beats `NEEDS_BRAZIER`** — both
+for almost every failing item and the surface shows one sentence: _what is true of the item before what is true
+of the room_, since only the second kind sounds like a promise. **`AT_CEILING` beats `NEEDS_BRAZIER`** — both
 hold for a maxed Sharpness in a bare room, and "build a Brazier" would be a lie there. `AltarUpgrade` gathers
-the facts and is the first consumer of a `RoomSurvey`, because §14's *anything that can backlash needs a
-Brazier* is a fact about the room. **The Brazier is tested against the raised level, never the current one** —
+the facts and is the first consumer of a `RoomSurvey`, because §14's _anything that can backlash needs a
+Brazier_ is a fact about the room. **The Brazier is tested against the raised level, never the current one** —
 this operation is what turns a safe at-cap enchantment into a dangerous over-cap one.
 
 **Neither the cost nor the widening and coexistence gates are there.** The cost needs a tome item, an essence
 pool and still-open 28, none of which exist. `AeWidenings` and `AeCoexistence` stay unreached on purpose: both
-are about *applying* an enchantment an item does not have, and raising a level cannot change what an item
+are about _applying_ an enchantment an item does not have, and raising a level cannot change what an item
 carries — a check that can never fail is one nobody maintains.
 
 And **the altar opens**, which is the first surface of this mod a player can actually stand in front of.
@@ -684,20 +689,20 @@ texture** either: inventing a GUI sheet before the blocks have a look would be d
 least important surface, so it is three fills and two bevel lines.
 
 **The survey is a snapshot taken when the screen opens and is not live.** Stated rather than hidden. It rides
-the menu's extra-data buffer, which costs the mod *no networking subsystem at all*; live updates need a
+the menu's extra-data buffer, which costs the mod _no networking subsystem at all_; live updates need a
 payload, a handler and a cadence, and the ritual GUI will need those anyway. Build something, reopen the
 screen. The survey is **rebuilt client-side rather than pre-formatted**, so `RoomSurvey`'s own arithmetic is the
 single source of truth for both sides.
 
 **A role the room has none of gets a second line naming what it would unlock** — no extraction, no library, no
-curse purging. That is §14's own table, not an invention; only the *order* components should be built in is
-open (still-open 30), so the panel answers *what do I not have yet* without answering *what should I build
-next*, which is the line it would have to make up. Only absent roles carry it — six reminders would bury the
+curse purging. That is §14's own table, not an invention; only the _order_ components should be built in is
+open (still-open 30), so the panel answers _what do I not have yet_ without answering _what should I build
+next_, which is the line it would have to make up. Only absent roles carry it — six reminders would bury the
 figures the screen exists for — so **the panel is a different height per room**, computed before the
 constructor runs because `imageHeight` is final.
 
 **The survey is written from the menu, not taken again for the buffer.** `ServerPlayer.openMenu` calls
-`createMenu` *first* and the extra-data writer second, so a block that scanned for the buffer would take a
+`createMenu` _first_ and the extra-data writer second, so a block that scanned for the buffer would take a
 second, later reading — one more full scan per open, and two answers whose agreement depended on callback
 order. NeoForge's `writeClientSideData` is handed the menu, so there is one survey per open.
 
@@ -709,7 +714,7 @@ while testing this.
 **Opening the altar always rescans**, whatever the cache holds. A question a person asked is never answered
 from a cache: open the panel, notice a Brazier missing, place it, open again — both opens land inside one cache
 window, and a panel disagreeing with the block you are standing next to is worse than no panel. The cache is
-still for repeated *machine* asks, which is what it was always for.
+still for repeated _machine_ asks, which is what it was always for.
 
 Three gametests cover it, all falsified: swapping the two wire fields fails the round-trip, dropping the length
 prefix on an empty survey fails the bare-altar case with a buffer underrun, and serving `surveyForOpening` from
@@ -720,7 +725,7 @@ Also **§9's three utility powers** — vein mining, auto-smelt and soulbound. V
 Fortune's row, `CONSUME_DROP` on a block break, so neither needed a new consequence; soulbound could not,
 because it has **no use to roll on**, which is why `BacklashAction.ON_DEATH` exists. Its backlash is the user's
 rule: the item comes back **damaged and at zero integrity** rather than lost, since losing it would be the only
-row in §7's table that punishes a player for *owning* an enchantment.
+row in §7's table that punishes a player for _owning_ an enchantment.
 
 **Both mining powers are gated on `aetherial:ores`** (shipping as `#c:ores`, so modded ores join by
 convention). Without it a vein-mining shovel quarried gravel and auto-smelt turned every cobble into stone.
@@ -730,7 +735,7 @@ enchantment needs. Auto-smelt **pays the smelting experience**, using vanilla's 
 formula; it was paying none.
 
 Four findings from play rather than from tests, all since fixed: the mining slip's **cooldown blocks nothing**
-(item cooldowns gate the *use* path only, so on a pickaxe it is a hotbar sweep — kept as the tell, with a
+(item cooldowns gate the _use_ path only, so on a pickaxe it is a hotbar sweep — kept as the tell, with a
 hidden one-second mining fatigue at amplifier 2 and a durability chip as the real cost); auto-smelt's missing
 experience; both powers applying to every block; and the vein not being suppressible. **A slip never breaks the
 tool** — `SlipCost` holds that clamp, game-free and swept across every durability.
@@ -739,11 +744,11 @@ tool** — `SlipCost` holds that clamp, game-free and swept across every durabil
 no automated coverage at all, because a gametest cannot press respawn.
 
 Two tests here passed for the wrong reason before being tightened, which is worth remembering: the drop
-assertions used a box wide enough to count the *neighbouring gametest's* items, and the overflow case asserted
+assertions used a box wide enough to count the _neighbouring gametest's_ items, and the overflow case asserted
 `> 0` while the buggy clamp returned 2 for `Integer.MAX_VALUE` — Java masks a negative shift distance to five
 bits, so the enchantment got weaker the more absurd the level.
 
-Also **the essence bank**, §10's upkeep resource and the first thing in the mod that belongs to the *player*
+Also **the essence bank**, §10's upkeep resource and the first thing in the mod that belongs to the _player_
 rather than to an item or a block. A **per-player data attachment** — persisted, `copyOnDeath`, and **synced to
 its owner alone**. That last word is the trap: NeoForge's one-argument `sync(StreamCodec)` sends to everyone who
 receives the holding object, which for a player attachment means every other player watching them, so the
@@ -753,7 +758,7 @@ which is why the altar's essence figure is **live** where its structure survey i
 is written on both surfaces rather than hidden.
 
 **Spending is all-or-nothing, and that is the one place essence deliberately disagrees with integrity.** A pool
-drains and reports what it gave; a *price* is paid or the ritual does not happen, and a partial payment would
+drains and reports what it gave; a _price_ is paid or the ritual does not happen, and a partial payment would
 leave the altar deciding what half a ritual means. `Essence.spend` returns an `Optional` so a caller that
 ignores a refusal performs a free ritual rather than an underpaid one — the failure worth making unreachable by
 accident. **No cap**, because §10 gives none, but `gain` saturates at `Integer.MAX_VALUE`: plain `+` wraps
@@ -785,7 +790,7 @@ the exceptions became explicit, and they are vanilla's: returning from the End, 
 **Essence comes from kills**, the first of the three sources the user named — the others being the magician's
 trades and an experience-to-essence ritual, both behind subsystems that do not exist. The rate **rides vanilla's
 own experience number** rather than a per-mob table of ours, so a chicken is worth almost nothing and a boss a
-great deal with nothing for this mod to maintain, and §10's *renewable, never dead-ending* falls out by
+great deal with nothing for this mod to maintain, and §10's _renewable, never dead-ending_ falls out by
 construction. **Nothing is taken from the player's xp.** **Killing a player scatters nothing.** The fraction is
 paid as a **chance rather than floored** — at a quarter-point each a chicken is worth less than one whole
 essence, and flooring would pay nothing forever for every small mob.
@@ -804,14 +809,14 @@ across a respawn are untested** — both need a real player through a real disco
 rows, not claims.
 
 Also **§14's depth gate**, which is the idea the whole component roster is built around and had no
-implementation: *Brazier count gates over-cap depth*, so the room is the progression and a player's power reads
+implementation: _Brazier count gates over-cap depth_, so the room is the progression and a player's power reads
 from the doorway. `StructureCurve.steps` was already exactly this function — its javadoc has said "levels past
 the cap" since it was written — and had no caller, so this is wiring rather than arithmetic. One Brazier reaches
 one level past the cap, four reach two, nine reach three.
 
 **It is a second Brazier rule, not a stronger form of the first**, and that is the part worth keeping straight.
-`NEEDS_BRAZIER` is *presence* — §14's "anything that can backlash needs a Brazier", because the Brazier is the
-only way to refill integrity. `NEEDS_MORE_BRAZIERS` is *power*, which obstruction dims. A Brazier walled in on
+`NEEDS_BRAZIER` is _presence_ — §14's "anything that can backlash needs a Brazier", because the Brazier is the
+only way to refill integrity. `NEEDS_MORE_BRAZIERS` is _power_, which obstruction dims. A Brazier walled in on
 every side answers the first and fails the second, and that player owns the Brazier they would otherwise be told
 to go and build, so they hear about their walls instead. Presence is asked first, because a bare room should get
 the simpler sentence. **Both are measured against the level being created**, never the current one.
@@ -819,7 +824,7 @@ the simpler sentence. **Both are measured against the level being created**, nev
 The old property test for "the room can only change one verdict" **predicted this exact change and said the
 precedence would have to be re-decided rather than assumed** — it was, and it came out the same: item facts
 before room facts. Both new tests were falsified: removing the gate fails exactly the three depth cases, and
-gating the *current* level instead of the raised one fails the same three.
+gating the _current_ level instead of the raised one fails the same three.
 
 The panel carries it as an `over-cap reach +N` line under the Brazier row, because the curve diminishes and
 nobody derives "four reach two" from a count. **`AltarUpgrade` still has no caller** — the ritual GUI that would
@@ -829,7 +834,7 @@ Also **§4's library, as far as it can honestly go**: `Library` is a counted mul
 game-free and unit-tested, with **capacity passed in rather than stored** — capacity is derived from the room's
 shelves through `StructureCurve.capacity`, and a stored copy would be a cache of something already saved, which
 is the mistake `AltarBlockEntity` refuses to make with the survey. **Two identical Sharpness V are one row
-reading ×2**, which is what makes shelves hold *books* the way §14 says. **Level is identity, not quantity** —
+reading ×2**, which is what makes shelves hold _books_ the way §14 says. **Level is identity, not quantity** —
 nothing merges two IVs into a V, because §1 is transfer and §5 is lossless. **A library over capacity is legal**:
 a capacity-rule change keeps everything and only refuses to take more. Physically breaking a shelf instead
 returns that shelf's contents as enchanted-book drops. Add and remove both refuse rather than clamp, for the same reason
@@ -839,7 +844,7 @@ the player's item and file nothing.
 **The books are in the shelves; the altar is only the surface** (settled 2026-09-21). A library room is a place
 you go to, its capacity is its own shelves, and what is filed there stays there — so **breaking an altar does
 nothing to a player's books**, because the altar never held them. §4's comparison to the essence pool is about
-storage being a *system* rather than a container, not about where it lives; essence went the other way, because
+storage being a _system_ rather than a container, not about where it lives; essence went the other way, because
 capacity is a fact about a room in a way a bank balance is not.
 
 **This corrects a first attempt that stored the library on `AltarBlockEntity`**, and the mistake is worth
@@ -856,7 +861,7 @@ Each shelf enforces the limit itself, so the room's total stays honest with nobo
 
 **`AltarBlockEntity` saves nothing again, and is pure derivation.** The survey is still uncached-to-disk for its
 original reason, and the library is no longer the counter-example it briefly looked like. `AltarScan.componentsOf`
-is new and exists only for this: every other question about a room is *how many*, but books have to be
+is new and exists only for this: every other question about a room is _how many_, but books have to be
 **addressed**, not tallied. The shelf list is deliberately **not cached** — a stale position is a shelf that has
 since been mined, and positions are cheap to find and expensive to be wrong about.
 
@@ -889,22 +894,23 @@ The over-cap half rests on four sections of the workspace API notes rather than 
   a ceiling for one. Three flatline modes, and `Lookup` is not the one that bites.
 - **§38** — how a mod's own datapack registry is declared, and where its JSON actually lives.
 - **§39** — `supported_items` is a generation gate too, so the altar may place an enchantment on an item vanilla
-  refuses. `slots` is enforced, but only for the *worn-item* half of the effects.
+  refuses. `slots` is enforced, but only for the _worn-item_ half of the effects.
 - **`docs/API-NOTES-26.2.md`** — `DataComponents.UNBREAKABLE` is a `Unit` at 26.2, and nothing records who set it. The reason the
   seal needs a marker component of its own.
 - **§40** — `exclusive_set` is the third generation gate, so the altar may combine enchantments vanilla keeps
   apart. Also carries the table that ties all three together.
 
 **The rule the four sections add up to, and the one worth memorising:** everything in an enchantment definition
-that sounds like a restriction — `max_level`, `supported_items`, `exclusive_set` — describes how vanilla *hands
-the enchantment out*. A mod writing the component is not handing it out, so none of it binds. What binds is
+that sounds like a restriction — `max_level`, `supported_items`, `exclusive_set` — describes how vanilla _hands
+the enchantment out_. A mod writing the component is not handing it out, so none of it binds. What binds is
 `slots` (worn-item effects only) and the effect values themselves. **The game will run any enchantment on any
 item at any level in any combination; the restraint has to come from this mod's design.**
 
 That is why the three datapack registries are curated by hand rather than by a rule, and why §37's census is
-the section to read before promising anything: *legal* and *functional* are different questions everywhere here.
+the section to read before promising anything: _legal_ and _functional_ are different questions everywhere here.
 
 Class prefix is `Ae`. Not `AE` — in this corner of modding that reads as Applied Energistics.
+
 ## Altar repair (2026-09-26)
 
 The Repair tab quotes and performs durability repair for any damaged item. Phantom Mantle chestplates expose a
@@ -931,7 +937,7 @@ The UUID, level and handoff flag save;
 the id syncs to the shooter for the client outline. Vanilla arrow synced data rejects fields from a
 mixin, so the attachment is required here. `AbstractArrow.tick` turns the velocity before vanilla
 moves the arrow. Direct flight uses the level's 2° / 4° / 6° cap. A blocked direct route triggers a
-fresh, bounded 3D A* search every tick over cells large enough for the arrow's collision box; ray
+fresh, bounded 3D A\* search every tick over cells large enough for the arrow's collision box; ray
 checks smooth the next waypoint and prevent a segment cutting through a wall. Detours permit a 90°
 turn and slow for short segments; an imminent block collision permits a full evasive turn. The search
 caps at 2048 expanded cells and 12 blocks outside the start-target bounds to limit trapped arrows'
@@ -1046,7 +1052,7 @@ seen in a client: every `Success` makes `startUseItem` call `itemInHandRenderer.
 its re-equip dip on that click, and every four ticks while use is held. On the server,
 `ServerPlayerGameMode.useItem` resends the inventory menu because the player is not using an item.
 
-The first build's gametest had asserted that a creative player with no arrows could *not* fire, and that
+The first build's gametest had asserted that a creative player with no arrows could _not_ fire, and that
 assertion never tested anything: `GameTestHelper.makeMockPlayer(GameType.CREATIVE)` only overrides
 `gameMode()` and never runs `updatePlayerAbilities`, so the mock had no `instabuild`, no creative ammo from
 `getProjectile`, and vanilla refused the release before the mixin was reached. `PearlshotTests.shooter` now
@@ -1102,7 +1108,7 @@ White dashes (2026-09-30, the user's "make the line and landing point white and 
 right now it appears like a straight line"): in first person the arc lies in a vertical plane that passes almost
 through the eye — the shot leaves 0.1 under it along the crosshair — and a curve in a plane through the eye always
 projects to a straight line on screen, so the solid line could never look curved from there. Dashes of a constant
-length *in world space* supply the missing depth cue — near dashes long on screen, far ones short, the gaps closing
+length _in world space_ supply the missing depth cue — near dashes long on screen, far ones short, the gaps closing
 with distance — so the line reads as receding and falling. Screen-constant dashes would carry no depth and were never
 an option. The game-free `LandmarkDashes.along(path, dash, gap, sink)` cuts the trimmed path by arc length: dash `k`
 covers `[k(dash + gap), k(dash + gap) + dash]` (bounds from the index, so rounding does not accumulate), the phase is
@@ -1199,11 +1205,11 @@ client: at 0.5 on and 0.3 off the path read as a solid dotted line, at 0.5 on an
 "tiny", and a pattern sized by view angle was half-built when the user pointed at ProjectilesTrajectoryPreview
 (`maDU59/ProjectilesTrajectoryPreview`, read, not copied) and asked for its look. Three things changed.
 
-- *Dashes.* `LandmarkDashes.tickHalves` draws the first half of every tick of the flight, the final partial tick
+- _Dashes._ `LandmarkDashes.tickHalves` draws the first half of every tick of the flight, the final partial tick
   into the impact included, and skips ticks of no length. The dash is as long as the shot is fast, so the pattern
   is open where the arrow is quick and tightens as it slows. It cannot crawl along the line either: each dash stands
   on its own tick. The arc-length dashing and its constants went with it; the cube-edge dashing stayed.
-- *Hand start.* `LandmarkPath.startFrom` sets the first point where the weapon is drawn and eases the offset out by
+- _Hand start._ `LandmarkPath.startFrom` sets the first point where the weapon is drawn and eases the offset out by
   the same share every tick, so the last point, the impact, is never touched. The start is taken from the camera,
   along the camera's own axes, because the view and the weapon drawn in it are at this frame's interpolated position,
   not the tick position the prediction flies from. Offsets from the eye are PTP's (bow 0.2 right, 0.06 down, 0.2
@@ -1211,10 +1217,10 @@ client: at 0.5 on and 0.3 off the path read as a solid dotted line, at 0.5 on an
   detached camera. They are provisional: nobody has looked at them against our rendered weapon. The 2-block start
   cut is gone; the line begins at the weapon. The sideways start is also what lets the curve show in first person:
   a line from under the eye lies in a plane through the eye and projects straight whatever it does.
-- *One line and marker per projectile.* `LandmarkVolley` lists what the weapon would launch, in spawn order, as
+- _One line and marker per projectile._ `LandmarkVolley` lists what the weapon would launch, in spawn order, as
   `LandmarkPrediction.Shot`s. `LandmarkSpread.angle` is `ProjectileWeaponItem.shoot`'s angle loop, float for float.
-  A crossbow turns its view about the shooter's *up vector* (`CrossbowItem.shootProjectile`, through JOML floats); a
-  bow adds the angle to its *yaw*. PTP approximates both with a world-vertical turn of ten degrees, which is only
+  A crossbow turns its view about the shooter's _up vector_ (`CrossbowItem.shootProjectile`, through JOML floats); a
+  bow adds the angle to its _yaw_. PTP approximates both with a world-vertical turn of ten degrees, which is only
   right when aiming level. Count and spread are read from the enchantments' own `projectile_count` and
   `projectile_spread` effects, with effects that carry requirements skipped, because the client cannot build their
   loot context. A charged crossbow's count is its load. A Pearlshot bow shows only its pearl, a Pearlshot crossbow

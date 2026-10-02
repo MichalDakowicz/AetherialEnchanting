@@ -15,6 +15,7 @@ import aetherial.enchant.AeEnchantmentInspection;
 import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.BacklashAction;
 import aetherial.integrity.AeIntegrity;
+import aetherial.rune.AeRunes;
 
 /** The lookup's promises are checked against the real synced registry and the gameplay display path. */
 public final class EnchantmentInspectionTests {
@@ -25,6 +26,8 @@ public final class EnchantmentInspectionTests {
         AeGameTest.register(event, "lookup_respects_both_backlash_gates", EnchantmentInspectionTests::gates);
         AeGameTest.register(event, "lookup_uses_context_without_mutating_it", EnchantmentInspectionTests::context);
         AeGameTest.register(event, "lookup_books_are_reference_not_active", EnchantmentInspectionTests::books);
+        AeGameTest.register(event, "lookup_runes_show_reference_odds_but_remain_inert",
+            EnchantmentInspectionTests::runes);
     }
 
     private static void filters(GameTestHelper helper) {
@@ -95,6 +98,31 @@ public final class EnchantmentInspectionTests {
             "a book's stored Grounding or integrity contaminated the applied-enchantment reference");
         check(helper, AeBacklashRoll.chanceFor(access, book, BacklashAction.MELEE_ATTACK) == 0,
             "the book itself was marked dangerous");
+        helper.succeed();
+    }
+
+    private static void runes(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var stasis = holder(helper, AeEnchantments.STASIS);
+        ItemStack rune = AeRunes.create(stasis, 1);
+        check(helper, AeRunes.isPrepared(rune), "test did not make a prepared Stasis rune");
+        ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+        book.enchant(stasis, 1);
+        AeIntegrity.ensurePool(rune, 40);
+        AeIntegrity.spend(rune, 40);
+        ItemStack before = rune.copy();
+
+        double reference = AeEnchantmentInspection.chance(access, stasis, 1, ItemStack.EMPTY);
+        check(helper, reference > 0.0, "Stasis reference odds are missing");
+        check(helper, AeEnchantmentInspection.chance(access, stasis, 1, rune) == reference
+                && AeEnchantmentInspection.chance(access, stasis, 1, book) == reference,
+            "rune or book cargo changed Stasis reference odds");
+        check(helper, AeBacklashRoll.chanceFor(access, rune, BacklashAction.INCOMING_DAMAGE) == 0.0,
+            "prepared rune itself was given active backlash odds");
+        check(helper, !AeBacklashRoll.roll(access, rune, BacklashAction.INCOMING_DAMAGE, () -> 0.0).fizzles(),
+            "forced backlash fired on prepared rune cargo");
+        check(helper, ItemStack.isSameItemSameComponents(before, rune),
+            "inspection or forced roll changed the prepared rune");
         helper.succeed();
     }
 
