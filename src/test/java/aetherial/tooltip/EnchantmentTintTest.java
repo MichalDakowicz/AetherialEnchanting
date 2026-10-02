@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import aetherial.AeColours;
+import aetherial.enchant.EnchantmentProfile;
 
 /**
  * The tooltip tint, tested without a game.
@@ -38,10 +39,8 @@ class EnchantmentTintTest {
         }
 
         @Test
-        @DisplayName("claims our own enchantment even at its base level")
-        void ourOwnIsClaimedAtBaseLevel() {
-            // The name half is the whole reason: a player should be able to see which enchantments are ours
-            // before any of them has been pushed anywhere.
+        @DisplayName("claims an Aetherial enchantment even at its base level")
+        void aetherialIsClaimedAtBaseLevel() {
             assertTrue(EnchantmentTint.tints(0, true));
         }
     }
@@ -56,9 +55,25 @@ class EnchantmentTintTest {
         }
 
         @Test
-        @DisplayName("marks our own enchantments with the aetherial colour")
-        void ourOwnIsMarked() {
+        @DisplayName("marks the reviewed Aetherial category with the aetherial colour")
+        void aetherialIsMarked() {
             assertEquals(AeColours.AETHERIAL, EnchantmentTint.nameColour(true));
+        }
+
+        @Test
+        @DisplayName("Standard mod powers keep gray even though they share the Aetherial namespace")
+        void standardModPowersKeepGray() {
+            for (String path : java.util.List.of("rocketeer", "windbreaker", "climber", "highstep", "furrow",
+                    "landmark", "bubblestream", "pullback", "replanter", "wrangler")) {
+                boolean aetherial = EnchantmentProfile.isAetherial("aetherial", path);
+                assertEquals(AeColours.VANILLA_GRAY, EnchantmentTint.nameColour(aetherial), path);
+                assertFalse(EnchantmentTint.tints(0, aetherial), path);
+                assertTrue(EnchantmentTint.tints(1, aetherial), "over-cap numeral still needs tint: " + path);
+            }
+            for (String path : EnchantmentProfile.aetherialPaths()) {
+                assertEquals(AeColours.AETHERIAL,
+                    EnchantmentTint.nameColour(EnchantmentProfile.isAetherial("aetherial", path)), path);
+            }
         }
     }
 

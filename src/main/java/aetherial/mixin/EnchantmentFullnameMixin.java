@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.item.enchantment.Enchantment;
 
-import aetherial.AetherialEnchanting;
+import aetherial.enchant.AeEnchantmentProfile;
 import aetherial.enchant.OverCap;
 import aetherial.tooltip.EnchantmentTint;
 
@@ -54,10 +54,8 @@ public class EnchantmentFullnameMixin {
         }
 
         int depthPastCap = OverCap.depthPastCap(level, enchantment.value().getMaxLevel());
-        boolean ours = enchantment.unwrapKey()
-                .map(key -> AetherialEnchanting.MOD_ID.equals(key.identifier().getNamespace()))
-                .orElse(false);
-        if (!EnchantmentTint.tints(depthPastCap, ours)) {
+        boolean aetherial = AeEnchantmentProfile.isAetherial(enchantment);
+        if (!EnchantmentTint.tints(depthPastCap, aetherial)) {
             return;
         }
 
@@ -67,7 +65,7 @@ public class EnchantmentFullnameMixin {
         // silently undo the entire point of this class.
         MutableComponent line = enchantment.value().description().copy();
         line = ComponentUtils.mergeStyles(line,
-                Style.EMPTY.withColor(EnchantmentTint.nameColour(ours)));
+                Style.EMPTY.withColor(EnchantmentTint.nameColour(aetherial)));
 
         // Vanilla's own condition for showing a numeral at all: a lone level on a single-level enchantment is
         // noise. Kept exactly, so a line this mod declines to renumber still reads identically to vanilla's.
