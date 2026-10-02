@@ -1566,3 +1566,19 @@ Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources while integrating
   `Entity.playSound(SoundEvent, float, float)` broadcasts its amethyst chimes;
   `Entity.gameEvent(Holder<GameEvent>, Entity)` supplies the opening game event. Quiet Monolith motes reuse
   the vanilla amethyst-shard item model and freeze their client animation phase near a player.
+
+## Rune Inscriber GUI bounds and tooltip regression checks
+
+Verified against `minecraft-patched-26.2.0.63-sources.jar` while fixing the workstation:
+
+- `GuiGraphicsExtractor.outline(int x, int y, int width, int height, int color)` takes dimensions;
+  `fill(int x0, int y0, int x1, int y1, int color)` takes opposite corners. Supplying the bottom-right
+  coordinates to `outline` enlarges a centered panel by its screen offset.
+- `AbstractContainerMenu.addStandardInventorySlots(Container, int left, int top)` adds three inventory
+  rows at 18px spacing and the hotbar at `top + 58`. Menu and screen must share the same origin.
+- `AbstractContainerScreen.extractContents` translates the extractor pose by `leftPos/topPos` before
+  labels and slots; backgrounds use absolute screen coordinates. `Font.split` with centered text allows
+  refusals to wrap inside a bounded area above the apply button.
+- `ItemStack.getTooltipLines(Item.TooltipContext, Player, TooltipFlag)` accepts a null player.
+  `Item.TooltipContext.of(Level)` provides registry access for real stored-book tooltip checks on the
+  headless test server. Both enchantment components emit their lines through `Enchantment.getFullname`.
