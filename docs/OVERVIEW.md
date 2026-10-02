@@ -36,6 +36,10 @@ Its sources, recipes, rarity, and consumption are proposals; gameplay is unchang
 artifact ceremonies, flames and power surges for Cellar `318b8fc3`. It is a docs-only candidate catalogue,
 separate from the confirmed numbered specification. Scene choices and any later gameplay changes remain open.
 
+[Recipe identities](ritual-design/RECIPES.md) proposes distinct thematic offerings for all 41 mod and 43
+vanilla enchantments, optional artifact-recipe revisions, and supporting-item directions. Known recipes
+replace the generic gem mix in this candidate design; current implemented recipes remain unchanged.
+
 ---
 
 ## Sections
