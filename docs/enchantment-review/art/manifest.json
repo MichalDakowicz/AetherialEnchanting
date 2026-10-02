@@ -43,7 +43,7 @@
       "renderer": "still_hourglass",
       "design": "Stone frame, muted sea-blue glass, violet sand",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/still_hourglass.png"
     },
     {
@@ -53,7 +53,7 @@
       "renderer": "hunters_prism",
       "design": "Angular amethyst lens around a green eye",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/hunters_prism.png"
     },
     {
@@ -63,7 +63,7 @@
       "renderer": "soul_anchor",
       "design": "Compact gold anchor with a restrained echo inset",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/soul_anchor.png"
     },
     {
@@ -73,7 +73,7 @@
       "renderer": "rebound_core",
       "design": "Open pale wind curl around a blue core",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/rebound_core.png"
     },
     {
@@ -83,7 +83,7 @@
       "renderer": "essence_vessel",
       "design": "Small sea-blue glass vessel with an amethyst stopper",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/essence_vessel.png"
     },
     {
@@ -93,7 +93,7 @@
       "renderer": "nullstone",
       "design": "Quiet basalt slab with two dark sculk seams",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/nullstone.png"
     },
     {
@@ -103,7 +103,7 @@
       "renderer": "deepcore_geode",
       "design": "Broken stone shell and broad mineral clusters",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/deepcore_geode.png"
     },
     {
@@ -113,7 +113,7 @@
       "renderer": "verdant_spindle",
       "design": "Diagonal spindle with resin bands and vine",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/verdant_spindle.png"
     },
     {
@@ -123,7 +123,7 @@
       "renderer": "crimson_chalice",
       "design": "Plain gold goblet with a dark red bowl",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/crimson_chalice.png"
     },
     {
@@ -133,7 +133,7 @@
       "renderer": "forked_stormstone",
       "design": "Two stone branches with pale wind channels",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/forked_stormstone.png"
     },
     {
@@ -143,7 +143,7 @@
       "renderer": "usurpers_coin",
       "design": "Worn oval coin with mismatched metal halves",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/usurpers_coin.png"
     },
     {
@@ -153,7 +153,7 @@
       "renderer": "stormglass",
       "design": "Small blue bead containing a pale feather",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/stormglass.png"
     },
     {
@@ -163,7 +163,7 @@
       "renderer": "rift_pearl",
       "design": "Violet pearl with a dark fracture and blue slit",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/rift_pearl.png"
     },
     {
@@ -173,7 +173,7 @@
       "renderer": "echo_bell",
       "design": "Small bronze bell with an amethyst clapper",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/echo_bell.png"
     },
     {
@@ -183,7 +183,7 @@
       "renderer": "horizon_dial",
       "design": "Pocket dial with a dark face and pale needle",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/horizon_dial.png"
     },
     {
@@ -193,7 +193,7 @@
       "renderer": "clockwork_scarab",
       "design": "Copper beetle with mechanical legs and redstone",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/clockwork_scarab.png"
     },
     {
@@ -203,7 +203,7 @@
       "renderer": "emberheart",
       "design": "Magma core contained in broken dark stone",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/emberheart.png"
     },
     {
@@ -213,7 +213,7 @@
       "renderer": "abyssal_iris",
       "design": "Prismarine eye casing with a blue iris",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/abyssal_iris.png"
     },
     {
@@ -223,7 +223,7 @@
       "renderer": "furnace_ember",
       "design": "Narrow Blaze ember in a charred shell",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/furnace_ember.png"
     },
     {
@@ -233,7 +233,7 @@
       "renderer": "seekers_eye",
       "design": "Loose eye with pale sclera and a Shulker-colored shell",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/seekers_eye.png"
     },
     {
@@ -243,7 +243,7 @@
       "renderer": "heartwood_resin",
       "design": "Raw amber on a chipped heartwood fragment",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/heartwood_resin.png"
     },
     {
@@ -253,13 +253,13 @@
       "renderer": "storm_plume",
       "design": "Pale storm feather with layered barbs and a cool shaft",
       "native_size": 16,
-      "visual_status": "redrawn; awaiting review",
+      "visual_status": "approved current art",
       "texture": "src/main/resources/assets/aetherial/textures/item/storm_plume.png"
     },
     {
       "id": "R00",
       "name": "Rune Base",
-      "item_id": "aetherial:rune_base",
+      "item_id": "aetherial:rune",
       "renderer": "rune_base",
       "design": "Icon-free reference chassis recolored calcite white with an unbranched diagonal amethyst strike",
       "native_size": 32,

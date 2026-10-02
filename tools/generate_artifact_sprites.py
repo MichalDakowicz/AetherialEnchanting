@@ -54,6 +54,27 @@ RUNE_FACE_COLORS = {PALETTE[f"calcite{index}"] for index in (2, 3, 4, 5)} | {
     PALETTE[f"amethyst{index}"] for index in range(4)
 }
 VISUAL_APPROVALS = {"A01": "approved candidate A", "R00": "approved calcite rune base"}
+APPROVED_PLUME_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3ff61"
+    "000000017352474200aece1ce90000000467414d410000b18f0bfc610500000009"
+    "7048597300000ec300000ec301c76fa864000000666558496649492a00080000"
+    "00010069870400010000001a000000000000000300009007000400000030323330"
+    "01a00300010000000100000005a004000100000044000000000000000200010002"
+    "0004000000523938000200070004000000303130300000000022fbc731b9d403"
+    "b80000006149444154384f63a01bc80fccf90fc2502e6900a4f1f5fbffff57"
+    "6fdc4dba2130cd976f4370cb94f5c41b82ae19e402a20d80698619409666"
+    "8a6c1e386793a51904900d2059330c8034806c274b33088034816ca7bf66"
+    "100069245b33f98081010075dbd28fc0ef9da00000000049454e44ae426082"
+)
+
+
+def approved_png_bytes(asset, image):
+    if asset.id != "M03":
+        return png_bytes(image)
+    # This approved edit came with PNG metadata as well as pixels. Keep its exact bytes while the
+    # editable code map remains authoritative for the image content, checked on every regeneration.
+    assert Image.open(io.BytesIO(APPROVED_PLUME_PNG)).convert("RGBA").tobytes() == image.tobytes()
+    return APPROVED_PLUME_PNG
 
 
 def draw_pixel_map(name):
@@ -441,13 +462,16 @@ def main():
     # Check the entire roster before writing so a mistyped map cannot leave a half-redrawn set.
     for asset in ASSETS:
         sprite = asset.renderer()
-        reports.append(validate(asset, sprite))
+        report = validate(asset, sprite)
+        report["sha256"] = hashlib.sha256(approved_png_bytes(asset, sprite)).hexdigest()
+        reports.append(report)
         images[asset.id] = sprite
         texture = TEXTURES / (asset.filename + ".png")
-        records.append({"id": asset.id, "name": asset.name, "item_id": "aetherial:" + asset.filename,
+        item_id = "aetherial:rune" if asset.id == "R00" else "aetherial:" + asset.filename
+        records.append({"id": asset.id, "name": asset.name, "item_id": item_id,
                         "renderer": asset.renderer.__name__, "design": asset.design,
                         "native_size": asset.native_size,
-                        "visual_status": VISUAL_APPROVALS.get(asset.id, "redrawn; awaiting review"),
+                        "visual_status": VISUAL_APPROVALS.get(asset.id, "approved current art"),
                         "texture": texture.relative_to(ROOT).as_posix()})
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
@@ -492,7 +516,7 @@ def main():
         if occupied:
             assert occupied == list(range(min(occupied), max(occupied) + 1)), "Gap in rune tablet"
     for asset in ASSETS:
-        (TEXTURES / (asset.filename + ".png")).write_bytes(png_bytes(images[asset.id]))
+        (TEXTURES / (asset.filename + ".png")).write_bytes(approved_png_bytes(asset, images[asset.id]))
     sheet([asset for asset in ASSETS if asset.id.startswith("A")], images,
           ART / "artifacts-preview.png", "ARTIFACTS / revised native 16px sprites")
     sheet(ASSETS[:6], images, ART / "core-artifacts-preview.png", "CORE ARTIFACTS / 16px style review", 3)

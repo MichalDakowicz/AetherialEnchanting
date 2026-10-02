@@ -12,21 +12,21 @@ generated images are prohibited for this project.
 These files supply art only. Item registration, individual Rune glyphs, recipes, loot, and application
 mechanics remain separate work.
 
-**Skybound Heart candidate A is approved and now supplies its item texture.**
-**Rune base R00 is approved:** the single calcite tablet and unbranched amethyst strike.
+**All 20 artifacts, three ingredients, and the shared R00 rune base are approved.**
+Skybound Heart candidate A remains the style reference. The rune is the single calcite tablet and
+unbranched amethyst strike. The approved Storm Plume uses the user's final native 16×16 edit.
 The [pixel-art direction](STYLE.md) records the approved reference, native 16×16 rule, and rune-only exception.
 [Approved Heart preview](style-study/skybound-heart-reference.png).
-The remaining artifacts and ingredients await visual review; A03 Hunter's Prism is current.
 The larger candidate and its source were removed.
 
 ## Preview sheets
 
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
-- [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
+- [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
 - [Rune base](rune-base-preview.png): one icon-free calcite rune with an unbranched diagonal amethyst strike.
 - [Supplied rune reference](reference/rune-tablets.png): the user's tablet and central-symbol direction.
-- [Individual review queue](STYLE.md#next-visual-review): one preview per corrected artifact or ingredient.
+- [Individual previews](review/): enlarged views of selected artifacts and ingredients.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
 
 ## Vanilla analysis
@@ -100,7 +100,8 @@ The measured palettes are embedded so sprite regeneration also works without the
 the vanilla comparison sheet is refreshed when that jar is present.
 
 Edit a sprite's pixel map to adjust shape and shading; edit a material ramp to adjust its shared colors.
-The approved Heart must retain its exact reference hash unless the user requests a redesign.
+All approved textures are regenerated from code. The Heart retains its exact reference hash; Storm Plume
+retains the exact bytes of the user's final PNG, checked against its editable pixel map.
 To add a later artifact, add a pixel map, renderer, and Asset entry in strongest-first order while retaining existing IDs.
 [manifest.json](manifest.json) maps stable IDs to renderer names, designs, and output files.
 [validation.json](validation.json) records native size, color count, binary transparency, and PNG hashes.
@@ -153,8 +154,8 @@ The current shape reference is [rune-tablets.png](reference/rune-tablets.png).
 
 | Field | Record |
 | --- | --- |
-| Goal | Keep one rune preview and remove the three-cell central branch from the diagonal amethyst strike |
-| Files | Rune source/generator, rune texture, glyph examples, single preview, removal of the repeated row, reports, and art documentation |
-| Branch | docs/enchantment-design-review |
-| Validation | Only the three branch cells change; stone and 23 other sprites unchanged; one rune in preview; uniform 2x2 cells, glyph clearance, alpha, reproducibility, links, and build |
-| Intended commit | art: simplify rune preview and remove center branch |
+| Goal | Record approval of all current art and use the final user-supplied Storm Plume PNG |
+| Files | Generator approval metadata and M03 byte source, Storm Plume pixel map and texture, previews, manifest, reports, and art documentation |
+| Branch | feat/reviewed-enchants-runes-artifacts |
+| Validation | M03 matches the attached 318-byte PNG; the other 23 native sprites retain their bytes; two regenerations produce identical 44 PNG hashes; all manifest entries are approved |
+| Intended commit | docs: record approval of artifact and rune artwork |

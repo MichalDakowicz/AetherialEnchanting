@@ -360,12 +360,12 @@
     ],
     "mode": "RGBA",
     "opaque_colors": 5,
-    "opaque_pixels": 70,
+    "opaque_pixels": 72,
     "alpha_values": [
       0,
       255
     ],
-    "sha256": "741e961054196913dca895f38ba8085f01baded561454fdffc0a5390733198bf"
+    "sha256": "8619417f04241c71fbd00319609abca3cf73927644f18b978831ae1e6d0097d0"
   },
   {
     "id": "R00",

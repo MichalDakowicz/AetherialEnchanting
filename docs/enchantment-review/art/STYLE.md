@@ -4,15 +4,16 @@
 
 ## Approved direction
 
-**Skybound Heart candidate A is approved. Artifacts and ingredients remain native 16×16.**
+**All current artifact, ingredient, and rune-base sprites are approved.** Artifacts and ingredients remain native 16×16.
 The rune carrier is the sole user-authorized 32×32 exception. Its calcite tablet and amethyst vein use
 doubled 16px pixels; only its glyph workspace uses the finer grid. Other 32×32 sprites remain prohibited.
 **Rune base R00 is also approved:** one calcite tablet with an unbranched diagonal amethyst strike.
-The approved Heart and rune base are preserved exactly. The remaining artifacts and ingredients
-have been redrawn with deliberate pixel clusters, clear silhouettes, and material depth.
+The approved Heart and rune base are preserved exactly. The other artifacts and ingredients use
+deliberate pixel clusters, clear silhouettes, and material depth. Storm Plume follows the user's final
+native 16×16 edit exactly, with a matching deterministic pixel map.
 
 Matching vanilla dimensions and colors alone did not make the first set convincing.
-The Heart's approval establishes drawing direction; other sprites remain subject to visual review.
+The Heart's approval establishes drawing direction for future additions.
 
 ## Drawing requirements
 
@@ -26,7 +27,7 @@ The Heart's approval establishes drawing direction; other sprites remain subject
 - Use coherent dark, midtone, light, and highlight clusters for material planes. Light comes from
   upper left; lower edges, inner seams, and recessed walls remain darker.
 - Keep highlights restrained and connected to a readable plane. Palette counts verify files;
-  silhouettes and shading still require visual review at native and enlarged sizes.
+  silhouettes and shading should still be checked at native and enlarged sizes for future additions.
 - Keep every artifact recognizable by its own silhouette and materials. The approved Heart's purple
   gem and pale wings guide drawing quality, not a requirement that every artifact use those colors.
 
@@ -60,20 +61,19 @@ No image-generation source pixels are used in any sprite.
 | Symbols | One icon-free rune in the review preview; separate glyph example files demonstrate future symbol space |
 | Status | Approved by the user on 2026-10-02; the single rune and unbranched strike are accepted |
 
-## Next visual review
+## Approved corrected sprites
 
-Review one entry at a time. R00 is approved; review returns to A03 Hunter's Prism.
-The corrected artifacts and ingredients below remain pending until individually confirmed.
+The following corrections were part of the now approved set. Their individual previews remain for reference.
 
 | Order | Entry / preview | Current correction | Visual status |
 | --- | --- | --- | --- |
-| 1 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Corrected; current review |
-| 2 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Corrected; review pending |
-| 3 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Corrected; review pending |
-| 4 | [A19 Abyssal Iris](review/A19.png) | Remove top/bottom protrusions; retain an almond-shaped eye casing | Corrected; review pending |
-| 5 | [M01 Seeker's Eye](review/M01.png) | Redraw as a loose eye with pale sclera and small purple shell | Redrawn; review pending |
-| 6 | [M02 Heartwood Resin](review/M02.png) | Redraw as amber coating a chipped heartwood fragment | Redrawn; review pending |
-| 7 | [M03 Storm Plume](review/M03.png) | Solid pale feather, closed gaps, cool shaft, narrow dark edge | Redrawn; review pending |
+| 1 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Approved |
+| 2 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Approved |
+| 3 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Approved |
+| 4 | [A19 Abyssal Iris](review/A19.png) | Remove top/bottom protrusions; retain an almond-shaped eye casing | Approved |
+| 5 | [M01 Seeker's Eye](review/M01.png) | Redraw as a loose eye with pale sclera and small purple shell | Approved |
+| 6 | [M02 Heartwood Resin](review/M02.png) | Redraw as amber coating a chipped heartwood fragment | Approved |
+| 7 | [M03 Storm Plume](review/M03.png) | Final user-supplied 16×16 pale feather with a continuous silhouette | Approved |
 
 Rune stone and vein pixels remain uniformly 2×2. Only example glyphs use single pixels on the reserved face.
 The vein remains part of the base beneath a symbol. Example symbols do not assign rune powers.
@@ -82,8 +82,8 @@ The vein remains part of the base beneath a symbol. Example symbols do not assig
 
 | Field | Record |
 | --- | --- |
-| Goal | Record the user's approval of R00's calcite rune base and resume the one-at-a-time artifact review with A03 Hunter's Prism |
-| Files | Art STYLE.md and README.md, generator approval metadata, and manifest.json |
-| Branch | docs/enchantment-design-review |
-| Validation | All PNG bytes unchanged; R00 approval survives regeneration; A03 remains unapproved and becomes the current review; documentation links and build |
-| Intended commit | docs: record rune approval and resume artifact review |
+| Goal | Record approval of all current art and incorporate the final user-supplied Storm Plume PNG |
+| Files | Art STYLE.md and README.md, generator approval metadata, Storm Plume pixel map and texture, manifest and previews |
+| Branch | feat/reviewed-enchants-runes-artifacts |
+| Validation | All 23 other native PNG bytes unchanged; Storm Plume matches the attachment byte for byte; full regeneration and documentation links |
+| Intended commit | docs: record approval of artifact and rune artwork |
