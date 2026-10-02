@@ -181,7 +181,8 @@ public final class AeAttachments {
     private static final MapCodec<RicochetState> RICOCHET_STATE_CODEC = RecordCodecBuilder.mapCodec(
         i -> i.group(
             ExtraCodecs.POSITIVE_INT.fieldOf("level").forGetter(RicochetState::level),
-            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("remaining").forGetter(RicochetState::remaining)
+            ExtraCodecs.NON_NEGATIVE_INT.fieldOf("remaining").forGetter(RicochetState::remaining),
+            UUIDUtil.CODEC.optionalFieldOf("weapon_id").forGetter(RicochetState::weaponId)
         ).apply(i, RicochetState::new));
 
     public static final Supplier<AttachmentType<RicochetState>> RICOCHET_STATE = ATTACHMENTS.register(

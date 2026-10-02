@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import aetherial.rune.AeRunes;
 
 /**
  * Read-only inputs for an enchantment lookup, available to both client surfaces and headless tests.
@@ -16,7 +17,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  * <p>Preview odds run through the actual roll's display path on a private component copy. Reimplementing
  * its two eligibility gates here would eventually warn about an enchantment that the game refuses to roll.
  * The copy contains only the chosen enchantment and Grounding, so the answer belongs to this enchantment,
- * not its neighbours. An enchanted book supplies levels for inspection but never supplies active modifiers.
+ * not its neighbours. Books and runes supply levels for inspection but never supply active modifiers.
  */
 public final class AeEnchantmentInspection {
     private AeEnchantmentInspection() {}
@@ -30,7 +31,8 @@ public final class AeEnchantmentInspection {
     }
 
     public static double chance(RegistryAccess access, Holder<Enchantment> enchantment, int level, ItemStack context) {
-        boolean applied = !context.isEmpty() && !context.has(DataComponents.STORED_ENCHANTMENTS);
+        boolean applied = !context.isEmpty() && !context.has(DataComponents.STORED_ENCHANTMENTS)
+            && !AeRunes.isRune(context);
         ItemStack preview = applied ? context.copy() : new ItemStack(net.minecraft.world.item.Items.BOOK);
         ItemEnchantments active = applied
             ? context.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY) : ItemEnchantments.EMPTY;

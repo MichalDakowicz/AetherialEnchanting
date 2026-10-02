@@ -63,28 +63,17 @@ public abstract class AbstractArrowAimAssistMixin implements AeAimAssistArrow {
         }
         Vec3 velocity = arrow.getDeltaMovement();
         Vec3 targetCenter = target.getBoundingBox().getCenter();
-        Vec3 waypoint = AimAssistRouting.waypoint(level, arrow, targetCenter);
-        if (waypoint == null || velocity.lengthSqr() < 1.0E-8) {
+        if (velocity.lengthSqr() < 1.0E-8 || !AimAssistRouting.clear(level, arrow, arrow.position(), targetCenter)) {
             return;
         }
-        boolean detour = !AimAssistRouting.clear(level, arrow, arrow.position(), targetCenter);
-        Vec3 desired = waypoint.subtract(arrow.position());
-        double speed = velocity.length();
-        // Short route segments need enough speed to leave their cell after a sharp corner.
-        Vec3 steeringVelocity = detour && speed < 1.0 ? velocity.scale(1.0 / speed) : velocity;
+        Vec3 desired = targetCenter.subtract(arrow.position());
         AimAssistMath.Direction turned = AimAssistMath.turn(
-            new AimAssistMath.Direction(steeringVelocity.x, steeringVelocity.y, steeringVelocity.z),
+            new AimAssistMath.Direction(velocity.x, velocity.y, velocity.z),
             new AimAssistMath.Direction(desired.x, desired.y, desired.z),
-            detour ? 90.0 : AimAssistMath.turnDegrees(lock.level()));
+            AimAssistMath.turnDegrees(lock.level()));
         Vec3 next = arrow.position().add(turned.x(), turned.y(), turned.z());
         if (!AimAssistRouting.clear(level, arrow, arrow.position(), next)) {
-            // Normal homing can drift into a wall even when the target itself is visible.
-            turned = AimAssistMath.turn(
-                new AimAssistMath.Direction(steeringVelocity.x, steeringVelocity.y, steeringVelocity.z),
-                new AimAssistMath.Direction(desired.x, desired.y, desired.z), 180.0);
-        }
-        if (detour && turned.length() > desired.length()) {
-            turned = turned.scale(desired.length() / turned.length());
+            return;
         }
         arrow.setDeltaMovement(turned.x(), turned.y(), turned.z());
     }

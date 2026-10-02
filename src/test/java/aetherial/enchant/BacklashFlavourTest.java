@@ -115,11 +115,11 @@ class BacklashFlavourTest {
         }
 
         @Test
-        @DisplayName("lets Unbreaking backlash on anything, because it is on everything")
-        void unbreakingCoversEveryAction() {
+        @DisplayName("lets Unbreaking backlash on item uses, but not Ricochet's later arrow impact")
+        void unbreakingCoversItemUses() {
             for (BacklashAction action : BacklashAction.values()) {
-                assertTrue(BacklashFlavour.appliesTo("minecraft:unbreaking", action),
-                        "Unbreaking should backlash on " + action);
+                assertEquals(action != BacklashAction.PROJECTILE_REDIRECT,
+                    BacklashFlavour.appliesTo("minecraft:unbreaking", action), action.toString());
             }
         }
 

@@ -15,13 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.GameType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import aetherial.enchant.AeEnchantments;
-import aetherial.enchant.AeStasisFailure;
+import aetherial.enchant.AeBacklashDice;
 import aetherial.enchant.NativePowers;
 import aetherial.integrity.AeIntegrity;
 import aetherial.registry.AeDataComponents;
@@ -41,10 +38,8 @@ import aetherial.registry.AeDataComponents;
  * the real path: a real damage source, real armour and effect reduction, and the same
  * {@code LivingDamageEvent} the handler listens to.
  *
- * <p><b>The backlash is disarmed, not avoided.</b> All four of these are dangerous at base level, so the roll
- * can fire on any hit here and would make every case flaky. The seam below is the same trick the thorns tests
- * use: a listener at {@link EventPriority#LOWEST} that has the last word. What a backlash <i>does</i> when it
- * fires is section 7's business and is tested with the rest of the table.
+ * <p>The game-test server holds backlash dice at NEVER for ordinary power cases. Focused Stasis cases switch
+ * to ALWAYS and restore the previous hold so ready saves and cooldown safety can be checked deterministically.
  */
 public final class NativePowerTests {
     /** Comfortably more than any weapon here deals, so the arithmetic is easy to read in a failure message. */
@@ -53,25 +48,7 @@ public final class NativePowerTests {
     /** Enough pool for one Stasis save and not two, which is what the cooldown case needs. */
     private static final int POOL = NativePowers.STASIS_INTEGRITY_COST * 2;
 
-    /** True while a test wants the mod's own backlash kept out of the way. */
-    private static boolean disarmBacklash;
-
     private NativePowerTests() {}
-
-    /**
-     * Adds the seam to the game bus.
-     *
-     * <p>Disarms only Stasis' failure marker, which is the one that changes an outcome these tests assert on.
-     * The doubling the same firing applies is left alone: it makes a fatal hit more fatal, which no case here
-     * distinguishes.
-     */
-    public static void registerSeam(IEventBus gameBus) {
-        gameBus.addListener(EventPriority.LOWEST, (LivingIncomingDamageEvent event) -> {
-            if (disarmBacklash && event.getEntity().level() instanceof ServerLevel level) {
-                AeStasisFailure.arm(event.getEntity(), level.getGameTime(), false);
-            }
-        });
-    }
 
     /** Files every case. */
     public static void register(RegisterGameTestsEvent event) {
@@ -80,6 +57,12 @@ public final class NativePowerTests {
         AeGameTest.register(event, "arcing_reaches_a_neighbour", NativePowerTests::arcingChains);
         AeGameTest.register(event, "stasis_saves_from_a_fatal_hit", NativePowerTests::stasisSaves);
         AeGameTest.register(event, "stasis_will_not_save_twice_inside_its_cooldown", NativePowerTests::stasisWaits);
+        AeGameTest.register(event, "stasis_ready_save_survives_own_forced_backlash",
+            NativePowerTests::stasisReadyEvenWhenDiceFire);
+        AeGameTest.register(event, "stasis_insufficient_pool_does_not_spend_partial_cost",
+            NativePowerTests::stasisInsufficientPool);
+        AeGameTest.register(event, "stasis_cooldown_backlash_amplifies_only_safe_hits_once",
+            NativePowerTests::stasisCooldownBacklash);
     }
 
     private static void siphonHeals(GameTestHelper helper) {
@@ -134,7 +117,6 @@ public final class NativePowerTests {
 
     private static void stasisSaves(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        disarmBacklash = true;
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack plate = stasisArmour(helper);
@@ -157,7 +139,6 @@ public final class NativePowerTests {
 
     private static void stasisWaits(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        disarmBacklash = true;
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack plate = stasisArmour(helper);
@@ -177,6 +158,84 @@ public final class NativePowerTests {
 
         if (player.getHealth() > 0.0F) {
             helper.fail(Component.literal("Stasis saved twice in a row, so the cooldown does nothing"));
+        }
+        helper.succeed();
+    }
+
+    private static void stasisReadyEvenWhenDiceFire(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack plate = stasisArmour(helper);
+        player.setItemSlot(EquipmentSlot.CHEST, plate);
+        player.setHealth(4.0F);
+        var previous = AeBacklashDice.heldRolls();
+        AeBacklashDice.hold(AeBacklashDice.ALWAYS);
+        try {
+            player.hurtServer(level, level.damageSources().magic(), 100.0F);
+            if (!player.isAlive() || player.getHealth() <= 0.0F
+                    || !plate.has(AeDataComponents.STASIS_READY_AT.get())) {
+                helper.fail(Component.literal("ready funded Stasis was stopped by its own backlash"));
+            }
+        } finally {
+            AeBacklashDice.hold(previous);
+        }
+        helper.succeed();
+    }
+
+    private static void stasisInsufficientPool(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack plate = stasisArmour(helper);
+        AeIntegrity.spend(plate, POOL - NativePowers.STASIS_INTEGRITY_COST + 1);
+        player.setItemSlot(EquipmentSlot.CHEST, plate);
+        player.setHealth(4.0F);
+        player.hurtServer(level, level.damageSources().magic(), 100.0F);
+        if (AeIntegrity.on(plate).orElseThrow().current() != NativePowers.STASIS_INTEGRITY_COST - 1
+                || plate.has(AeDataComponents.STASIS_READY_AT.get())) {
+            helper.fail(Component.literal("unfunded Stasis consumed a partial save cost or started cooldown"));
+        }
+        helper.succeed();
+    }
+
+    private static void stasisCooldownBacklash(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player control = helper.makeMockPlayer(GameType.SURVIVAL);
+        control.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        float controlBefore = control.getHealth();
+        control.hurtServer(level, level.damageSources().magic(), 4.0F);
+        float ordinaryLoss = controlBefore - control.getHealth();
+        if (ordinaryLoss <= 0.0F) {
+            helper.fail(Component.literal("control hit dealt no damage"));
+        }
+
+        var previous = AeBacklashDice.heldRolls();
+        AeBacklashDice.hold(AeBacklashDice.ALWAYS);
+        try {
+            Player safe = helper.makeMockPlayer(GameType.SURVIVAL);
+            ItemStack safePlate = stasisArmour(helper);
+            safePlate.set(AeDataComponents.STASIS_READY_AT.get(), level.getGameTime() + 1000);
+            safe.setItemSlot(EquipmentSlot.CHEST, safePlate);
+            float safeBefore = safe.getHealth();
+            safe.hurtServer(level, level.damageSources().magic(), 4.0F);
+            float amplifiedLoss = safeBefore - safe.getHealth();
+            if (Math.abs(amplifiedLoss - ordinaryLoss * 1.5F) > 0.1F
+                    || AeIntegrity.on(safePlate).orElseThrow().current() >= POOL) {
+                helper.fail(Component.literal("cooldown Stasis failed to amplify one mitigated hit and drain"));
+            }
+
+            Player unsafe = helper.makeMockPlayer(GameType.SURVIVAL);
+            ItemStack unsafePlate = stasisArmour(helper);
+            unsafePlate.set(AeDataComponents.STASIS_READY_AT.get(), level.getGameTime() + 1000);
+            unsafe.setItemSlot(EquipmentSlot.CHEST, unsafePlate);
+            unsafe.setHealth(ordinaryLoss * 1.25F);
+            float unsafeBefore = unsafe.getHealth();
+            unsafe.hurtServer(level, level.damageSources().magic(), 4.0F);
+            if (!unsafe.isAlive() || Math.abs((unsafeBefore - unsafe.getHealth()) - ordinaryLoss) > 0.1F
+                    || AeIntegrity.on(unsafePlate).orElseThrow().current() != POOL) {
+                helper.fail(Component.literal("unsafe Stasis amplification fired or spent integrity"));
+            }
+        } finally {
+            AeBacklashDice.hold(previous);
         }
         helper.succeed();
     }

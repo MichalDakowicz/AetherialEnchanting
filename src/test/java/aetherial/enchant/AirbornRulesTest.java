@@ -45,11 +45,15 @@ class AirbornRulesTest {
     }
 
     @Test
-    void landingAndGearRemovalEndHoverWithoutRefillingItAndDenialWaitsOnlyFiveSeconds() {
+    void landingAndGearRemovalEndHoverWithoutRefillingItAndMarkedHoverStartsThenEndsEarly() {
         var hover = AirbornRules.step(AirbornRules.State.IDLE, 4, 100, false, true, true);
         assertEquals(201, AirbornRules.step(hover, 4, 101, true, true, true).readyAt());
         assertEquals(201, AirbornRules.step(hover, 0, 101, false, true, true).readyAt());
-        assertEquals(200, AirbornRules.denied(100, true).readyAt());
-        assertFalse(AirbornRules.denied(100, true).hovering(100));
+        var marked = AirbornRules.backlashed(hover, 100);
+        assertTrue(marked.hovering(100));
+        assertTrue(marked.unsafeExit());
+        assertEquals(160, marked.until());
+        assertEquals(260, AirbornRules.step(marked, 4, 160, false, true, true).readyAt());
+        assertEquals(201, AirbornRules.step(marked, 4, 101, false, true, false).readyAt());
     }
 }

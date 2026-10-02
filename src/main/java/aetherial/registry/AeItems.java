@@ -27,5 +27,8 @@ public final class AeItems {
     public static final DeferredItem<GuidebookItem> GUIDEBOOK =
         ITEMS.registerItem("guidebook", GuidebookItem::new, properties -> properties.stacksTo(1));
 
+    public static final DeferredItem<aetherial.rune.RuneItem> RUNE =
+        ITEMS.registerItem("rune", aetherial.rune.RuneItem::new);
+
     private AeItems() {}
 }

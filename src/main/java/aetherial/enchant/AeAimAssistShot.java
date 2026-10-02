@@ -11,9 +11,9 @@ public final class AeAimAssistShot {
 
     private AeAimAssistShot() {}
 
-    public static void record(Player shooter, long tick, boolean lockFailed) {
+    public static void record(Player shooter, long tick, boolean lockFailed, double yaw, double pitch) {
         // ArrowLooseEvent precedes every bow or crossbow volley; later shots replace stale outcomes.
-        RESULTS.put(shooter, new Result(tick, lockFailed));
+        RESULTS.put(shooter, new Result(tick, lockFailed, yaw, pitch));
     }
 
     public static boolean lockFailed(Player shooter, long tick) {
@@ -21,5 +21,11 @@ public final class AeAimAssistShot {
         return result != null && result.tick() == tick && result.lockFailed();
     }
 
-    private record Result(long tick, boolean lockFailed) {}
+    public static AimAssistMath.Direction deviate(Player shooter, long tick, AimAssistMath.Direction velocity) {
+        Result result = RESULTS.get(shooter);
+        return result != null && result.tick() == tick && result.lockFailed()
+            ? AimAssistMath.deviate(velocity, result.yaw(), result.pitch()) : velocity;
+    }
+
+    private record Result(long tick, boolean lockFailed, double yaw, double pitch) {}
 }

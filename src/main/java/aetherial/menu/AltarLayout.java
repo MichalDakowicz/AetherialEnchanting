@@ -124,7 +124,10 @@ public final class AltarLayout {
         ENCHANTING,
 
         /** Material and essence repair, including Phantom Mantle's separate wing wear. */
-        REPAIR
+        REPAIR,
+
+        /** Explicit recipes for the craftable findable artifacts. */
+        ARTIFACTS
     }
 
     /**
@@ -135,7 +138,7 @@ public final class AltarLayout {
      * the top of the rail where it has always been.
      */
     private static final Page[] RAIL = {
-        Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.REPAIR, Page.INSCRIPTION, Page.ENCHANTING, Page.GUIDE
+        Page.ROOM, Page.STORAGE, Page.EXTRACTION, Page.REPAIR, Page.INSCRIPTION, Page.ARTIFACTS, Page.ENCHANTING, Page.GUIDE
     };
 
     /**

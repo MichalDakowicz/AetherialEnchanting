@@ -197,8 +197,8 @@ public final class UtilityPowerTests {
         if (pickaxe.getDamageValue() <= 0) {
             helper.fail(Component.literal("the item came back undamaged, so the backlash did nothing"));
         }
-        if (!AeIntegrity.isDepleted(pickaxe)) {
-            helper.fail(Component.literal("the item came back with integrity left"));
+        if (AeIntegrity.on(pickaxe).orElseThrow().current() != 4) {
+            helper.fail(Component.literal("the item did not return at 10% maximum integrity"));
         }
         helper.succeed();
     }

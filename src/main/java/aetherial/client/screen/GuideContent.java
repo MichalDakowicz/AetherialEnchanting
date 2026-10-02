@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 public final class GuideContent {
     private static final List<String> CHAPTERS = List.of(
         "start", "room", "components", "books", "extraction", "repair", "inscription", "essence",
-        "integrity", "curses", "recipes", "enchantments");
+        "integrity", "curses", "recipes", "enchantments", "runes", "artifacts", "artifact_finds");
 
     private GuideContent() {}
 

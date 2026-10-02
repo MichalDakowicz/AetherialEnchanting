@@ -38,16 +38,16 @@ class VisionSightTest {
     }
 
     @Test
-    @DisplayName("blackout lasts exactly three seconds")
+    @DisplayName("blackout lasts exactly one and a half seconds")
     void blackoutWindow() {
         long hitTime = 12_345L;
         long expiry = VisionSight.blackoutExpiry(hitTime);
 
-        assertEquals(hitTime + 60L, expiry);
+        assertEquals(hitTime + 30L, expiry);
         assertTrue(VisionSight.blackoutActive(expiry, hitTime));
         assertTrue(VisionSight.blackoutActive(expiry, expiry - 1L));
         assertFalse(VisionSight.blackoutActive(expiry, expiry));
         assertFalse(VisionSight.blackoutActive(expiry, expiry + 1L));
-        assertFalse(VisionSight.blackoutActive(expiry + 61L, hitTime));
+        assertFalse(VisionSight.blackoutActive(expiry + 31L, hitTime));
     }
 }

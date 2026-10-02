@@ -27,7 +27,7 @@ public final class AirbornTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "airborn_removes_only_airborne_mining_penalty", AirbornTests::mining);
         AeGameTest.register(event, "airborn_brakes_into_hover_with_steering_and_keeps_fall_distance", AirbornTests::hover);
-        AeGameTest.register(event, "airborn_backlash_denies_hover_and_spends_integrity", AirbornTests::backlash);
+        AeGameTest.register(event, "airborn_backlash_starts_short_hover_and_spends_integrity", AirbornTests::backlash);
         AeGameTest.register(event, "airborn_hover_recharges_in_midair_after_five_seconds", AirbornTests::recharge);
         AeGameTest.register(event, "airborn_hover_works_after_landing_and_immediate_takeoff_when_recharged", AirbornTests::landing);
         AeGameTest.register(event, "airborn_hover_release_resumes_elytra_and_mantle_gliding", AirbornTests::releaseGlide);
@@ -93,10 +93,17 @@ public final class AirbornTests {
             player.setShiftKeyDown(true);
             player.travel(Vec3.ZERO);
             ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-            check(helper, !AeAirborn.hovering(player)
-                && player.getData(AeAttachments.AIRBORN).readyAt() == player.level().getGameTime() + AirbornRules.COOLDOWN_TICKS
+            AirbornRules.State marked = player.getData(AeAttachments.AIRBORN);
+            check(helper, AeAirborn.hovering(player) && marked.unsafeExit()
+                && marked.until() == player.level().getGameTime() + 20
                 && AeIntegrity.on(chest).orElseThrow().current() < AeIntegrity.on(chest).orElseThrow().max(),
-                "Backlash did not spend integrity and consume the failed hover");
+                "Backlash did not start a shortened hover and spend integrity");
+            player.setShiftKeyDown(false);
+            player.travel(Vec3.ZERO);
+            check(helper, !AeAirborn.hovering(player) && !player.isFallFlying()
+                && player.getData(AeAttachments.AIRBORN).readyAt() == player.level().getGameTime()
+                    + AirbornRules.COOLDOWN_TICKS,
+                "Backlashing hover did not end in a falling exit with five-second recharge");
         } finally {
             AeBacklashDice.hold(previous);
         }

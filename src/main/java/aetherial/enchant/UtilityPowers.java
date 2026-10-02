@@ -40,7 +40,7 @@ public final class UtilityPowers {
     /**
      * Share of an item's total durability burned off when Soulbound backlashes.
      *
-     * <p>The user's rule is that the item comes back <b>damaged and at zero integrity</b>, and this is the
+     * <p>The reviewed item comes back with 10% maximum integrity and about 75% durability wear; this is the
      * damaged half. Severe on purpose — most of the bar — because the enchantment's promise is that the item
      * survives, and a backlash that took a scratch off it would not be felt against the thing it just saved.
      * A <i>share</i> rather than a flat number, so it means the same on a wooden pickaxe and on netherite.
@@ -49,7 +49,7 @@ public final class UtilityPowers {
      * leaves a player worse off for having owned an enchantment, and it would destroy the integrity pool this
      * backlash is supposed to be emptying rather than deleting.
      */
-    public static final float SOULBOUND_DAMAGE_SHARE = 0.9F;
+    public static final float SOULBOUND_DAMAGE_SHARE = 0.75F;
 
     private UtilityPowers() {}
 
@@ -58,7 +58,7 @@ public final class UtilityPowers {
      *
      * <p>Clamped to one short of the maximum, which is what keeps "damaged" from meaning "broken". An item with
      * no durability at all — a book, a totem — takes nothing, and the zero-integrity half of the backlash is
-     * the whole of what happens to it.
+     * the whole of its durability consequence.
      */
     public static int soulboundDamage(int maxDamage) {
         if (maxDamage <= 0) {

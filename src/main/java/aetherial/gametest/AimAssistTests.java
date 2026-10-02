@@ -49,7 +49,7 @@ public final class AimAssistTests {
         AeGameTest.register(event, "aim_assist_crossbow_locks_arrow", AimAssistTests::crossbow);
         AeGameTest.register(event, "aim_assist_respects_cone_and_cover", AimAssistTests::selection);
         AeGameTest.register(event, "aim_assist_power_extends_lock_range", AimAssistTests::powerRange);
-        AeGameTest.register(event, "aim_assist_replans_after_wall_changes", AimAssistTests::route);
+        AeGameTest.register(event, "aim_assist_does_not_route_around_walls", AimAssistTests::route);
         AeGameTest.register(event, "aim_assist_coasts_near_target", AimAssistTests::coast);
         AeGameTest.register(event, "aim_assist_backlash_loses_lock_without_canceling_shot", AimAssistTests::backlash);
     }
@@ -93,7 +93,7 @@ public final class AimAssistTests {
                 + arrow.getDeltaMovement()));
         }
 
-        // A single wall is now a detour, so seal the arrow into one air cell to test a real block impact.
+        // A wall retains ordinary collision; seal the arrow into one air cell to test a real block impact.
         for (int x = 0; x <= 2; x++) {
             for (int y = 1; y <= 3; y++) {
                 for (int z = 0; z <= 2; z++) {
@@ -198,33 +198,15 @@ public final class AimAssistTests {
                 }
             }
         }
-        Vec3 first = AimAssistRouting.waypoint(helper.getLevel(), arrow,
-            target.getBoundingBox().getCenter());
-        if (first == null || first.equals(target.getBoundingBox().getCenter())) {
-            helper.fail(Component.literal("arrow did not plan through opening ahead of wall"));
+        if (AimAssistRouting.clear(helper.getLevel(), arrow, arrow.position(), target.getBoundingBox().getCenter())) {
+            helper.fail(Component.literal("wall did not obstruct the target"));
         }
-        helper.setBlock(new BlockPos(2, 3, 2), Blocks.STONE);
-        helper.setBlock(new BlockPos(0, 3, 2), Blocks.AIR);
-        Vec3 replanned = AimAssistRouting.waypoint(helper.getLevel(), arrow,
-            target.getBoundingBox().getCenter());
-        if (replanned == null || replanned.equals(first)) {
-            helper.fail(Component.literal("arrow kept stale route after opening moved: " + first
-                + " -> " + replanned));
+        arrow.tick();
+        if (arrow.getDeltaMovement().x > 0.01 || arrow.position().z >
+                helper.absolutePos(new BlockPos(0, 2, 2)).getZ() + 1.0) {
+            helper.fail(Component.literal("guided arrow routed around or passed through the wall"));
         }
-        helper.setBlock(new BlockPos(0, 3, 2), Blocks.STONE);
-        helper.setBlock(new BlockPos(2, 3, 2), Blocks.AIR);
-        for (int tick = 0; tick < 12 && !arrow.isRemoved(); tick++) {
-            arrow.tick();
-            if (arrow.position().z > helper.absolutePos(new BlockPos(0, 2, 2)).getZ() + 1.0) {
-                if (((AeAimAssistArrow)arrow).aetherial$targetId() != target.getId()) {
-                    helper.fail(Component.literal("arrow lost lock while crossing wall route"));
-                }
-                helper.succeed();
-                return;
-            }
-        }
-        helper.fail(Component.literal("arrow did not pass wall opening: " + arrow.position()
-            + ", lock " + ((AeAimAssistArrow)arrow).aetherial$targetId()));
+        helper.succeed();
     }
 
     private static void coast(GameTestHelper helper) {

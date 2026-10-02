@@ -494,6 +494,29 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return this.bookStorages(level).stream().mapToInt(BookStorageBlockEntity::count).sum();
     }
 
+    public int blankRunes(ServerLevel level) {
+        return this.bookStorages(level).stream().mapToInt(store -> store.count(aetherial.registry.AeItems.RUNE.get())).sum();
+    }
+
+    public int blankCarriers(ServerLevel level, List<aetherial.extract.AeExtraction.Candidate> chosen) {
+        int runes = (int) chosen.stream().filter(row -> aetherial.enchant.AeEnchantmentProfile.isRune(row.enchantment())).count();
+        return this.blankRunes(level) >= runes && this.blankBooks(level) >= chosen.size() - runes ? chosen.size() : 0;
+    }
+
+    public boolean consumeBlankCarriers(ServerLevel level, List<aetherial.extract.AeExtraction.Candidate> chosen) {
+        if (this.blankCarriers(level, chosen) < chosen.size()) return false;
+        int runes = (int) chosen.stream().filter(row -> aetherial.enchant.AeEnchantmentProfile.isRune(row.enchantment())).count();
+        this.consumeBlankBooks(level, chosen.size() - runes);
+        int remaining = runes;
+        for (BookStorageBlockEntity store : this.bookStorages(level)) {
+            int taken = Math.min(remaining, store.count(aetherial.registry.AeItems.RUNE.get()));
+            if (!store.consume(aetherial.registry.AeItems.RUNE.get(), taken)) throw new IllegalStateException("rune storage changed during extraction");
+            remaining -= taken;
+            if (remaining == 0) return true;
+        }
+        return remaining == 0;
+    }
+
     /** Deposits as many ordinary books as nearby book storage can accept. */
     public int insertBlankBooks(ServerLevel level, ItemStack offered) {
         int remaining = offered.getCount();
@@ -784,6 +807,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.librarySize() : 0);
         buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.blankBooks() : 0);
         AltarMenu.writeInscriptionSnapshot(buffer, menu instanceof AltarMenu altar ? altar : null);
+        buffer.writeVarInt(menu instanceof AltarMenu altar ? altar.blankRunes() : 0);
     }
 
     /**

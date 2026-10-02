@@ -24,8 +24,8 @@ import aetherial.registry.AeDataComponents;
  * Where a backlash actually happens to somebody: the four uses section 7's table attaches to.
  *
  * <p>Each listener rolls the item for <i>this</i> action, then applies what fired. Most firings cancel that
- * action before applying their consequence. Aim Assist is the exception: its arrow still fires, but has no
- * target lock. Power, Punch or Unbreaking firing on the same shot still cancels it normally.
+ * action before applying their consequence. Aim Assist is the exception: its arrow still fires off course.
+ * Power, Punch or Unbreaking firing on the same shot still cancels it normally.
  *
  * <p><b>Listeners are added explicitly rather than by annotation</b>, matching the workspace's other mod. It
  * costs four lines and buys a single place to read what this mod listens to.
@@ -109,13 +109,19 @@ public final class AeBacklashHandler {
         }
 
         ItemStack bow = event.getBow();
+        // The event carries the actual firing stack, before AbstractArrow copies it. Mark Ricochet here
+        // so two component-identical bows in opposite hands cannot be confused at projectile spawn.
+        AeRicochet.markFiringWeapon(level, bow);
         ChargedProjectiles charged = bow.get(DataComponents.CHARGED_PROJECTILES);
         boolean fireworkOnly = bow.getItem() instanceof CrossbowItem && charged != null && !charged.isEmpty()
             && charged.itemCopies().stream().allMatch(projectile -> projectile.is(Items.FIREWORK_ROCKET));
         AeBacklashRoll.Outcome outcome =
             AeBacklashRoll.roll(level.registryAccess(), bow, BacklashAction.PROJECTILE_LOOSE,
                 AeBacklashDice.of(level), enchantment -> !fireworkOnly || !enchantment.is(AeEnchantments.AIM_ASSIST));
-        AeAimAssistShot.record(player, level.getGameTime(), outcome.has(BacklashFlavour.AIM_ASSIST_LOST));
+        boolean offCourse = outcome.has(BacklashFlavour.AIM_ASSIST_LOST);
+        AeAimAssistShot.record(player, level.getGameTime(), offCourse,
+            offCourse ? (level.getRandom().nextDouble() * 60.0 - 30.0) : 0.0,
+            offCourse ? (level.getRandom().nextDouble() * 30.0 - 15.0) : 0.0);
         if (!outcome.fizzles()) {
             return;
         }
@@ -125,7 +131,7 @@ public final class AeBacklashHandler {
         if (misfire) {
             event.setCanceled(true);
 
-            // The arrow is eaten only when the shot itself misfires. Aim Assist's lost lock still fires it.
+            // The arrow is eaten only when the shot itself misfires. Aim Assist's off-course shot still fires.
             if (!player.getAbilities().instabuild) {
                 ItemStack ammo = player.getProjectile(bow);
                 if (!ammo.isEmpty()) {
@@ -158,9 +164,8 @@ public final class AeBacklashHandler {
             return;
         }
 
-        // Section 9's Stasis, same shape and a different question: did it turn on its wearer this hit. Tracked
-        // across the slots for the same reason the thorns list is, and armed once at the end.
-        boolean stasisFailed = false;
+        // Stasis rolls after mitigation in AeNativePowerHandler. This event must not charge it before the
+        // safety result is known.
 
         // Collected across all four slots and armed once at the end, rather than armed as each piece rolls.
         // Arming is a replace, not an add -- that is what makes the last hit's decision stop being true -- so
@@ -174,7 +179,8 @@ public final class AeBacklashHandler {
 
             ItemStack piece = player.getItemBySlot(slot);
             AeBacklashRoll.Outcome outcome = AeBacklashRoll.roll(
-                level.registryAccess(), piece, BacklashAction.INCOMING_DAMAGE, AeBacklashDice.of(level));
+                level.registryAccess(), piece, BacklashAction.INCOMING_DAMAGE, AeBacklashDice.of(level),
+                enchantment -> !enchantment.is(AeEnchantments.STASIS));
             if (!outcome.fizzles()) {
                 continue;
             }
@@ -184,14 +190,6 @@ public final class AeBacklashHandler {
                 // the enchantment on it does not. That is what "the incoming hit lands unreduced" means for an
                 // enchantment-shaped backlash, and it leaves a player in diamond still in diamond.
                 event.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (container, reduction) -> 0.0F);
-            }
-
-            if (outcome.has(BacklashFlavour.STASIS_FAILED)) {
-                // Section 9: it fails, and the hit lands doubled. The failure half is carried to
-                // LivingDamageEvent.Pre, where Stasis would otherwise have saved them -- see AeStasisFailure
-                // for why that decision cannot be taken here.
-                stasisFailed = true;
-                event.setAmount(event.getAmount() * NativePowers.STASIS_FAILURE_MULTIPLIER);
             }
 
             if (outcome.has(BacklashFlavour.VISION_BLACKOUT)) {
@@ -220,6 +218,5 @@ public final class AeBacklashHandler {
         // stops being true. Two hits on the same player in one tick are not rare, and the tick check inside
         // the window cannot separate them.
         AeThornsSuppression.arm(player, level.getGameTime(), inward);
-        AeStasisFailure.arm(player, level.getGameTime(), stasisFailed);
     }
 }

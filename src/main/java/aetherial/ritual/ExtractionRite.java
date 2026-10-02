@@ -59,8 +59,7 @@ public final class ExtractionRite implements AltarRite {
         altar.itemContainer().setChanged();
         List<ItemStack> books = this.chosen.stream()
             .map(candidate -> {
-                ItemStack book = EnchantmentHelper.createBook(
-                    new EnchantmentInstance(candidate.enchantment(), candidate.level()));
+                ItemStack book = aetherial.rune.AeRunes.carrier(candidate.enchantment(), candidate.level());
                 if (candidate.enchantment().is(AeEnchantments.PHANTOM_MANTLE)) {
                     AePhantomMantle.bind(book, bondedWear);
                 }

@@ -41,6 +41,11 @@ import aetherial.structure.ComponentRole;
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
 
+    public static final DeferredBlock<aetherial.block.RuneInscriberBlock> RUNE_INSCRIBER = registerWithItem(
+        "rune_inscriber", aetherial.block.RuneInscriberBlock::new,
+        properties -> properties.mapColor(MapColor.QUARTZ).strength(3.0F).sound(SoundType.CALCITE)
+            .requiresCorrectToolForDrops());
+
     /**
      * The only block the player opens. Everything is measured from it, and it holds the worked item.
      *

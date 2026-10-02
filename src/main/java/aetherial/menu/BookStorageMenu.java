@@ -34,7 +34,7 @@ public final class BookStorageMenu extends AbstractContainerMenu implements Stor
             this.addSlot(new Slot(storage, physicalSlot, 61 + slot % 2 * 18, 20 + slot / 2 * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return stack.isEmpty() || stack.is(Items.BOOK)
+                    return stack.isEmpty() || BookStorageBlockEntity.isBlankCarrier(stack)
                         && BookStorageMenu.this.storage.canPlaceItem(physicalSlot, stack);
                 }
             });

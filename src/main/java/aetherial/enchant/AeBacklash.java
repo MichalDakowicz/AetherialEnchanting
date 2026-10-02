@@ -52,6 +52,12 @@ public final class AeBacklash {
      * silent wrong answer rather than a compile error, since both are {@code int}.
      */
     public static boolean canBacklash(RegistryAccess access, Holder<Enchantment> enchantment, int level) {
+        // A Standard mod enchantment stays safe even if a datapack gives it an extended ceiling.
+        // Vanilla over-cap powers keep their existing independent instability rule.
+        if (enchantment.unwrapKey().map(key -> key.identifier().getNamespace().equals("aetherial"))
+                .orElse(false) && !AeEnchantmentProfile.isAetherial(enchantment)) {
+            return false;
+        }
         return timingFor(access, enchantment).canBacklash(level, enchantment.value().getMaxLevel());
     }
 }

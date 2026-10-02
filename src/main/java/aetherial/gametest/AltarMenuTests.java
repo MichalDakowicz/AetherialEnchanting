@@ -144,6 +144,7 @@ public final class AltarMenuTests {
         buffer.writeVarInt(LIBRARY_SIZE);
         buffer.writeVarInt(BLANK_BOOKS);
         AltarMenu.writeInscriptionSnapshot(buffer, null);
+        buffer.writeVarInt(7);
 
         AltarMenu menu = new AltarMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), buffer);
         if (menu.librarySize() != LIBRARY_SIZE) {
@@ -154,6 +155,10 @@ public final class AltarMenuTests {
             helper.fail(Component.literal("the blank-book count came back as " + menu.blankBooks()
                 + " rather than " + BLANK_BOOKS));
         }
+        if (menu.blankRunes() != 7 || buffer.readableBytes() != 0) {
+            helper.fail(Component.literal("the blank-rune count or wire boundary did not round-trip"));
+        }
+        buffer.release();
         return menu.room();
     }
 

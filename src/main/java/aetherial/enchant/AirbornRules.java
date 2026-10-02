@@ -10,6 +10,11 @@ public final class AirbornRules {
         public boolean hovering(long now) {
             return this.until > now;
         }
+
+        /** The signed deadline carries the unsafe-exit mark through the existing synced state codec. */
+        public boolean unsafeExit() {
+            return this.readyAt < 0;
+        }
     }
 
     private AirbornRules() {}
@@ -20,7 +25,7 @@ public final class AirbornRules {
 
     public static State step(State previous, int level, long now, boolean grounded,
                              boolean eligible, boolean crouched) {
-        long readyAt = previous.readyAt();
+        long readyAt = Math.abs(previous.readyAt());
         if (previous.until() > 0) {
             if (!previous.hovering(now)) {
                 // Count from the actual expiry, even if a player did not simulate movement at that instant.
@@ -28,7 +33,7 @@ public final class AirbornRules {
             } else if (grounded || !eligible || !crouched || duration(level) == 0) {
                 readyAt = now + COOLDOWN_TICKS;
             } else {
-                return new State(previous.until(), readyAt, true);
+                return new State(previous.until(), previous.readyAt(), true);
             }
         }
         if (!grounded && eligible && crouched && !previous.crouched() && now >= readyAt && duration(level) > 0) {
@@ -38,9 +43,10 @@ public final class AirbornRules {
         return new State(0, readyAt, crouched);
     }
 
-    /** A failed activation ended immediately; it does not owe the duration of a hover that never occurred. */
-    public static State denied(long now, boolean crouched) {
-        return new State(0, now + COOLDOWN_TICKS, crouched);
+    /** Backlash starts the hover but cuts its remaining budget in half. */
+    public static State backlashed(State started, long now) {
+        long until = now + Math.max(1, (started.until() - now) / 2);
+        return new State(until, -(until + COOLDOWN_TICKS), started.crouched());
     }
 
     public static double brake(double velocity) {

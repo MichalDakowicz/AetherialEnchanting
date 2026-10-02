@@ -8,6 +8,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.integrity.AeIntegrity;
+import aetherial.integrity.Integrity;
+import aetherial.registry.AeDataComponents;
 
 /**
  * Section 7's consequences, done to a player in a world.
@@ -149,7 +151,7 @@ public final class BacklashEffects {
             // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
             case RETURNED_SPENT -> returnSpent(tool);
             case MISFIRE, AIM_ASSIST_LOST, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
-                 VISION_BLACKOUT, HOVER_LOST -> {
+                 VISION_BLACKOUT, HOVER_LOST, RICOCHET_LOST -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
             }
@@ -171,7 +173,7 @@ public final class BacklashEffects {
             case CONSUME_DROP -> true;
             // The cancelled shot, plus the arrow the handler consumes.
             case MISFIRE -> true;
-            // The shot hook withholds its lock while leaving the arrow in flight.
+            // The shot hook offsets the arrow while leaving it in flight.
             case AIM_ASSIST_LOST -> true;
             // A reduction modifier on the damage event, which is the only place it can be done.
             case UNREDUCED_HIT -> true;
@@ -180,13 +182,13 @@ public final class BacklashEffects {
             // Both halves live outside this class: the handler adds the damage to the incoming hit, and a
             // mixin cancels the retaliation vanilla would otherwise fire off the same piece.
             case THORNS_INWARD -> true;
-            // Multiplies the incoming hit, and denies the save that was coming -- both on the damage event,
-            // which is the only place either can happen. AeStasisFailure carries the denial across.
+            // The damage-pre hook applies a single safe multiplier only while Stasis is cooling down.
             case STASIS_FAILED -> true;
             // The incoming-damage handler writes its expiry to the firing helmet; the client renderer consumes
             // that synced component.
             case VISION_BLACKOUT -> true;
             case HOVER_LOST -> true;
+            case RICOCHET_LOST -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
                  SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT -> false;
         };
@@ -215,11 +217,12 @@ public final class BacklashEffects {
 
         int max = stack.getMaxDamage();
         if (max > 0) {
-            stack.setDamageValue(UtilityPowers.soulboundDamage(max));
+            // A worn item must not be repaired by its own backlash.
+            stack.setDamageValue(Math.min(max - 1,
+                Math.max(stack.getDamageValue(), UtilityPowers.soulboundDamage(max))));
         }
-        if (AeIntegrity.hasPool(stack)) {
-            AeIntegrity.spend(stack, Integer.MAX_VALUE);
-        }
+        AeIntegrity.on(stack).ifPresent(pool -> stack.set(AeDataComponents.INTEGRITY.get(),
+            new Integrity(Math.max(1, pool.max() / 10), pool.max())));
     }
 
     /**

@@ -44,7 +44,6 @@ public final class AeGameTests {
         TEST_INSTANCE_TYPES.register(modBus);
         modBus.addListener(AeGameTests::onRegisterTests);
         ThornsBacklashTests.registerSeam(gameBus);
-        NativePowerTests.registerSeam(gameBus);
     }
 
     /**
@@ -171,5 +170,8 @@ public final class AeGameTests {
         RicochetTests.register(event);
         LandmarkTests.register(event);
         SuspendTests.register(event);
+        ReviewedEnchantmentProfileTests.register(event);
+        RuneGameTests.register(event);
+        aetherial.artifact.ArtifactGameTests.register(event);
     }
 }

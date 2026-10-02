@@ -87,6 +87,8 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> ROCKETEER = key("rocketeer");
     public static final TagKey<Item> FLIGHT_CHEST_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/flight_chest"));
+    public static final TagKey<Item> STASIS_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/stasis"));
     /** Hits heal the wielder for a fraction. Inverted: the heal reverses onto the wielder. */
     public static final ResourceKey<Enchantment> SIPHON = key("siphon");
 
@@ -96,7 +98,7 @@ public final class AeEnchantments {
     /** Damage chains to nearby mobs. Inverted: the chain earths through the wielder. */
     public static final ResourceKey<Enchantment> ARCING = key("arcing");
 
-    /** Nullifies one otherwise-fatal hit. Inverted: it fails, and the hit lands doubled. */
+    /** Chest Stasis saves a funded fatal hit; during cooldown it can safely amplify a nonfatal hit. */
     public static final ResourceKey<Enchantment> STASIS = key("stasis");
 
     /** Breaks the rest of the vein. Backlash: the swing slips and nothing breaks at all. */
@@ -105,7 +107,7 @@ public final class AeEnchantments {
     /** Drops arrive smelted. Backlash: the swing slips and nothing breaks at all. */
     public static final ResourceKey<Enchantment> AUTO_SMELT = key("auto_smelt");
 
-    /** The item survives your death. Backlash: it comes back spent — nearly broken, and at zero integrity. */
+    /** The item survives death; backlash returns it with 10% integrity and about 75% wear. */
     public static final ResourceKey<Enchantment> SOULBOUND = key("soulbound");
 
     /** Slowly restores integrity from the wearer's essence. Mending's analogue, and the pool's second job. */
@@ -351,16 +353,15 @@ public final class AeEnchantments {
                 Enchantment.dynamicCost(16, 20), Enchantment.dynamicCost(66, 20),
                 4, EquipmentSlotGroup.MAINHAND)).build(ARCING.identifier()));
 
-        // Armour, and worn anywhere rather than chest-only: Stasis reads the hit that is about to land, which
-        // is the same hit whichever piece is carrying it. Chest armour is only the primary -- what the table
-        // would prefer if it ever offered it.
+        // One equipped chest item owns the cooldown and pool. The dedicated tag admits elytra without
+        // allowing helmet, leggings, or boots to create additional backlash opportunities.
         context.register(STASIS, Enchantment.enchantment(
             Enchantment.definition(
-                items.getOrThrow(ItemTags.ARMOR_ENCHANTABLE),
-                items.getOrThrow(ItemTags.CHEST_ARMOR_ENCHANTABLE),
+                items.getOrThrow(STASIS_ENCHANTABLE),
+                items.getOrThrow(STASIS_ENCHANTABLE),
                 WEIGHT, MAX_LEVEL,
                 Enchantment.dynamicCost(18, 20), Enchantment.dynamicCost(68, 20),
-                4, EquipmentSlotGroup.ARMOR)).build(STASIS.identifier()));
+                4, EquipmentSlotGroup.CHEST)).build(STASIS.identifier()));
 
         // Section 9's utility powers. Mining tools, and mainhand only: both of them act on a block the player
         // is breaking, and a pickaxe in the offhand is breaking nothing.

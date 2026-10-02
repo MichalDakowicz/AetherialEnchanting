@@ -42,7 +42,7 @@ public enum BacklashFlavour {
     /** The bow misfires and the arrow is consumed. Power, Punch. */
     MISFIRE,
 
-    /** The shot fires normally but Aim Assist never locks its highlighted target. */
+    /** The shot fires with one shared off-course angular error and no target lock. */
     AIM_ASSIST_LOST,
 
     /** The thorns turn inward. Thorns. */
@@ -58,13 +58,13 @@ public enum BacklashFlavour {
     UNREDUCED_HIT,
 
     /**
-     * The item survives the death, and arrives spent: badly damaged and with its integrity at zero. Soulbound.
+     * The item survives death and arrives at 10% maximum integrity with about 75% durability wear. Soulbound.
      *
      * <p><b>The user's own answer, and it is a better one than the obvious alternative.</b> "The item is lost"
      * would have made a backlashing Soulbound strictly worse than no Soulbound at all — the one row in the
      * table that punishes a player for having the enchantment rather than for leaning on it. Coming back spent
      * keeps the promise and charges for it: the item is there, and it is in the state the mod already has a
-     * word for, which is the zero that {@link BacklashChance} treats as backlash turned permanent.
+     * word for; the reviewed partial integrity and heavy wear impose a repair cost.
      *
      * <p>It is applied rather than merely named, so unlike {@link #CONSUME_DROP} this one does reach
      * {@link BacklashEffects}.
@@ -88,11 +88,11 @@ public enum BacklashFlavour {
     ARC_EARTHED,
 
     /**
-     * Stasis fails, and the hit lands doubled. Stasis.
+     * During Stasis cooldown, one safe nonfatal hit lands at 1.5 times its mitigated damage.
      *
      * <p><b>The second flavour that is not a thing done to the world but a change to an event</b>, like
      * {@link #UNREDUCED_HIT} beside it — and the two are close cousins: one stops armour's enchantments
-     * helping, this one turns the save that was coming into its opposite.
+     * helping, this one raises damage while the chest item's save is unavailable.
      */
     STASIS_FAILED,
 
@@ -108,8 +108,11 @@ public enum BacklashFlavour {
     /** Incoming damage blinds the wearer briefly. Vision. */
     VISION_BLACKOUT,
 
-    /** Airborn's attempted hover fails and ordinary falling continues. */
-    HOVER_LOST;
+    /** Airborn starts a shortened hover whose exit falls instead of restarting flight. */
+    HOVER_LOST,
+
+    /** First eligible Ricochet redirect fails and the impact proceeds normally. */
+    RICOCHET_LOST;
 
     /** One enchantment's row of the table: what its backlash does, and which uses it can happen on. */
     public record Effect(BacklashFlavour flavour, Set<BacklashAction> actions) {
@@ -157,6 +160,7 @@ public enum BacklashFlavour {
         Map.entry("aetherial:stasis", new Effect(STASIS_FAILED, Set.of(BacklashAction.INCOMING_DAMAGE))),
         Map.entry("aetherial:vision", new Effect(VISION_BLACKOUT, Set.of(BacklashAction.INCOMING_DAMAGE))),
         Map.entry("aetherial:aim_assist", new Effect(AIM_ASSIST_LOST, Set.of(BacklashAction.PROJECTILE_LOOSE))),
+        Map.entry("aetherial:ricochet", new Effect(RICOCHET_LOST, Set.of(BacklashAction.PROJECTILE_REDIRECT))),
         // Section 9's utility powers, and the two rows in this table that needed no new consequence at all.
         // Both are CONSUME_DROP on a block break -- the same row Fortune has -- which the user settled as a
         // slip: the block survives, its progress is lost, the tool takes a cooldown. That is exactly what
@@ -170,9 +174,12 @@ public enum BacklashFlavour {
         // The only row on ON_DEATH, and the only utility power whose backlash is a thing done rather than a
         // thing withheld. See the flavour: the item comes back, and it comes back spent.
         Map.entry("aetherial:soulbound", new Effect(RETURNED_SPENT, Set.of(BacklashAction.ON_DEATH))),
-        // Every action, because Unbreaking is on everything and its consequence is a multiplier rather than an
-        // event. A pickaxe with Unbreaking X pays double whether it was mining or swinging.
-        Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(BacklashAction.values()))));
+        // Every item use, because Unbreaking is on everything and its consequence is a multiplier rather
+        // than an event. A later projectile redirect is an arrow impact, not another use of its bow.
+        // An arrow impact is not another use of the bow: only Ricochet rolls at this new action.
+        Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(
+            BacklashAction.MELEE_ATTACK, BacklashAction.PROJECTILE_LOOSE, BacklashAction.BLOCK_BREAK,
+            BacklashAction.INCOMING_DAMAGE, BacklashAction.ON_DEATH, BacklashAction.HOVER))));
 
     /** This enchantment's row, or empty when nothing in the table claims it. */
     public static Optional<Effect> forEnchantment(String enchantmentId) {

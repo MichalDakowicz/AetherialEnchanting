@@ -194,6 +194,9 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     private @Nullable EditBox searchBox;
     private String inscriptionQuery = "";
     private int inscriptionScroll;
+    private int artifactIndex;
+    private int artifactScroll;
+    private @Nullable Button artifactCommit;
     private int storageScroll;
     private int guideChapter;
     private int guideScroll;
@@ -245,6 +248,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     ? Identifier.withDefaultNamespace("textures/item/book.png")
                     : tab == AltarLayout.Page.REPAIR
                     ? Identifier.withDefaultNamespace("textures/item/iron_ingot.png")
+                    : tab == AltarLayout.Page.ARTIFACTS
+                    ? AetherialEnchanting.id("textures/item/essence_vessel.png")
                     : AetherialEnchanting.id("textures/gui/tab_" + tab.name().toLowerCase(Locale.ROOT) + ".png"),
                 button -> this.show(tab), () -> this.page == tab, () -> this.suppressPageTooltip));
         }
@@ -292,6 +297,13 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             inscriptionX(166) - inscriptionX(13), 14,
             Component.translatable("gui.aetherial.altar.inscription.prepare"),
             button -> this.prepareOfferings(), () -> false));
+        this.artifactCommit = this.addRenderableWidget(new ArcaneButton(
+            this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
+            AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
+            Component.translatable("gui.aetherial.artifact.craft"), button -> {
+                if (this.minecraft.gameMode != null) this.minecraft.gameMode.handleInventoryButtonClick(
+                    this.menu.containerId, AltarMenu.ARTIFACT_FLAG | this.artifactIndex);
+            }, () -> false));
         this.rerollButton = this.addRenderableWidget(new ArcaneButton(
             this.leftPos + AltarLayout.buttonX(), this.topPos + AltarLayout.actionY(),
             AltarLayout.BUTTON_WIDTH, AltarLayout.BUTTON_HEIGHT,
@@ -369,9 +381,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         ItemStack target = this.menu.input();
         boolean anyItem = target.isEmpty();
         boolean book = target.is(Items.BOOK) || target.is(Items.ENCHANTED_BOOK);
+        boolean rune = aetherial.rune.AeRunes.isRune(target);
         var registries = this.player.level().registryAccess();
         for (Holder<Enchantment> holder : this.menu.inscriptionCatalog()) {
-            if (!anyItem && !book && (!AeItemEnchantments.canHold(target)
+            boolean runePower = aetherial.enchant.AeEnchantmentProfile.isRune(holder);
+            if (!anyItem && rune != runePower) continue;
+            if (!anyItem && !book && !rune && (!AeItemEnchantments.canHold(target)
                     || !AeWidenings.canPlace(registries, holder, target))) {
                 continue;
             }
@@ -458,6 +473,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     : "gui.aetherial.altar.extract"));
         }
         boolean inscription = this.page == AltarLayout.Page.INSCRIPTION;
+        if (this.artifactCommit != null) {
+            this.artifactCommit.visible = this.page == AltarLayout.Page.ARTIFACTS;
+            this.artifactCommit.active = this.menu.input().isEmpty() && this.menu.room().has(ComponentRole.PEDESTAL);
+        }
         if (this.searchBox != null) {
             this.searchBox.visible = inscription;
             this.searchBox.active = inscription;
@@ -629,7 +648,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             !this.menu.input().isEmpty(),
             AeExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
-            this.menu.blankBooks(),
+            this.menu.blankCarriers(chosen),
             AeExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -650,7 +669,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AeOverCapExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            this.menu.blankBooks(),
+            this.menu.blankCarriers(chosen),
             AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
     }
 
@@ -697,6 +716,17 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (this.page == AltarLayout.Page.ARTIFACTS && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            for (int row = 0; row < 4; row++) {
+                int y = this.topPos + 55 + row * 16;
+                if (event.x() >= this.leftPos + 28 && event.x() < this.leftPos + 181
+                        && event.y() >= y && event.y() < y + 16) {
+                    this.artifactIndex = Math.min(this.artifactScroll + row,
+                        aetherial.artifact.AeArtifactCrafting.recipes().size() - 1);
+                    return true;
+                }
+            }
+        }
         this.pointerDown = true;
         if (this.page == AltarLayout.Page.STORAGE && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             List<LibraryEntry> entries = this.menu.library().entries();
@@ -802,6 +832,12 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (this.page == AltarLayout.Page.ARTIFACTS && mouseX >= this.leftPos + 28
+                && mouseX < this.leftPos + 181 && mouseY >= this.topPos + 54 && mouseY < this.topPos + 120) {
+            this.artifactScroll = Math.clamp(this.artifactScroll - (int) Math.signum(deltaY), 0,
+                Math.max(0, aetherial.artifact.AeArtifactCrafting.recipes().size() - 4));
+            return true;
+        }
         if (this.page == AltarLayout.Page.GUIDE
                 && mouseX >= this.leftPos + AltarLayout.LEFT_MARGIN
                 && mouseX < this.leftPos + FIGURE_RIGHT
@@ -919,9 +955,42 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.extractEnchanting(graphics, mouseX, mouseY);
         } else if (this.page == AltarLayout.Page.REPAIR) {
             this.extractRepair(graphics, mouseX, mouseY);
+        } else if (this.page == AltarLayout.Page.ARTIFACTS) {
+            this.extractArtifacts(graphics, mouseX, mouseY);
         } else {
             this.extractGuide(graphics);
         }
+    }
+
+    private void extractArtifacts(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        var recipes = aetherial.artifact.AeArtifactCrafting.recipes();
+        graphics.text(this.font, Component.translatable("gui.aetherial.artifact.recipes"), 28, 43, TEXT);
+        for (int row = 0; row < 4 && this.artifactScroll + row < recipes.size(); row++) {
+            int index = this.artifactScroll + row;
+            var recipe = recipes.get(index);
+            int y = 55 + row * 16;
+            if (index == this.artifactIndex) graphics.fill(27, y - 1, 180, y + 15, 0xFF503467);
+            ItemStack result = new ItemStack(aetherial.artifact.AeArtifacts.item(recipe.id()));
+            graphics.item(result, 29, y);
+            graphics.text(this.font, this.fitText(result.getHoverName().getString(), 128), 48, y + 4,
+                index == this.artifactIndex ? 0xFFFFD99D : TEXT);
+        }
+        var recipe = recipes.get(this.artifactIndex);
+        graphics.text(this.font, Component.translatable("gui.aetherial.artifact.materials"), 194, 43, TEXT);
+        for (int row = 0; row < recipe.ingredients().size(); row++) {
+            var material = recipe.ingredients().get(row);
+            int y = 55 + row * 16;
+            ItemStack stack = new ItemStack(material.item());
+            graphics.item(stack, 194, y);
+            graphics.text(this.font, this.fitText(material.count() + " × " + stack.getHoverName().getString(), 98),
+                214, y + 4, TEXT);
+            if (mouseX >= this.leftPos + 193 && mouseX < this.leftPos + 312
+                    && mouseY >= this.topPos + y && mouseY < this.topPos + y + 16) {
+                graphics.setTooltipForNextFrame(stack.getHoverName(), mouseX, mouseY);
+            }
+        }
+        graphics.text(this.font, this.fitText(Component.translatable("gui.aetherial.artifact.offerings").getString(),
+            FIGURE_RIGHT - 28), 28, 121, TEXT_ABSENT);
     }
 
     private void extractRepair(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -1105,7 +1174,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.ordinary"),
             AltarLayout.LEFT_MARGIN, 45, TEXT);
         this.extractFigure(graphics,
-            Component.translatable("gui.aetherial.altar.storage.ordinary_count", this.menu.blankBooks()),
+            Component.translatable("gui.aetherial.altar.storage.ordinary_count", this.menu.blankBooks(), this.menu.blankRunes()),
             45, TEXT);
         graphics.text(this.font, Component.translatable("gui.aetherial.altar.storage.enchanted"),
             AltarLayout.LEFT_MARGIN, 57, TEXT);
@@ -1261,6 +1330,16 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             } else if (selected.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)) {
                 this.extractIngredient(graphics, new ItemStack(Items.ELYTRA), 1, have.elytra(),
                     inscriptionX(225), 102);
+            }
+            String artifact = AeInscription.artifactFor(this.menu.input(), selected, this.inscriptionLevel);
+            if (artifact != null) {
+                ItemStack requiredArtifact = new ItemStack(aetherial.artifact.AeArtifacts.item(artifact));
+                this.extractIngredient(graphics, requiredArtifact, 1,
+                    have.artifacts().getOrDefault(artifact, 0), inscriptionX(181), 119);
+                if (mouseX >= this.leftPos + inscriptionX(181) && mouseX < this.leftPos + inscriptionX(225)
+                        && mouseY >= this.topPos + 119 && mouseY < this.topPos + 135) {
+                    graphics.setComponentTooltipForNextFrame(this.font, List.of(requiredArtifact.getHoverName()), mouseX, mouseY);
+                }
             }
         } else {
             graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.library_hint"),

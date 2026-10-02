@@ -1,6 +1,10 @@
 package aetherial.enchant;
 
 import java.util.Comparator;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.WeakHashMap;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -20,15 +24,25 @@ import net.minecraft.world.phys.Vec3;
 
 import aetherial.mixin.AbstractArrowDamageAccessor;
 import aetherial.registry.AeAttachments;
+import aetherial.registry.AeDataComponents;
 
 /** Chains a fired arrow to the nearest visible living target after each eligible impact. */
 public final class AeRicochet {
     public static final double RANGE = 12.0;
+    private static final Map<AbstractArrow, ItemStack> FIRING_WEAPONS = new WeakHashMap<>();
 
     private AeRicochet() {}
 
+    /** Called from ArrowLooseEvent, while the actual bow is still available before arrow snapshotting. */
+    public static void markFiringWeapon(ServerLevel level, ItemStack weapon) {
+        if (AeEnchantmentLevels.of(level, weapon, AeEnchantments.RICOCHET) > 0
+                && weapon.get(AeDataComponents.RICOCHET_WEAPON_ID.get()) == null) {
+            weapon.set(AeDataComponents.RICOCHET_WEAPON_ID.get(), UUID.randomUUID());
+        }
+    }
+
     public static void launched(ServerLevel level, AbstractArrow arrow) {
-        if (!(arrow.getOwner() instanceof Player)) {
+        if (!(arrow.getOwner() instanceof Player shooter)) {
             return;
         }
         ItemStack weapon = arrow.getWeaponItem();
@@ -38,9 +52,36 @@ public final class AeRicochet {
         int enchantmentLevel = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
             .get(AeEnchantments.RICOCHET).map(weapon.getEnchantments()::getLevel).orElse(0);
         if (enchantmentLevel > 0) {
+            Optional<UUID> weaponId = Optional.ofNullable(weapon.get(AeDataComponents.RICOCHET_WEAPON_ID.get()));
             arrow.setData(AeAttachments.RICOCHET_STATE.get(),
-                new RicochetState(enchantmentLevel, enchantmentLevel));
+                new RicochetState(enchantmentLevel, enchantmentLevel, weaponId));
+            weaponId.ifPresent(id -> {
+                ItemStack liveWeapon = inventorySource(shooter, id);
+                if (liveWeapon != null) FIRING_WEAPONS.put(arrow, liveWeapon);
+            });
         }
+    }
+
+    private static ItemStack inventorySource(Player shooter, UUID id) {
+        for (int slot = 0; slot < shooter.getInventory().getContainerSize(); slot++) {
+            ItemStack candidate = shooter.getInventory().getItem(slot);
+            if (id.equals(candidate.get(AeDataComponents.RICOCHET_WEAPON_ID.get()))) return candidate;
+        }
+        return null;
+    }
+
+    private static ItemStack liveSource(AbstractArrow arrow, Player shooter, RicochetState state) {
+        ItemStack cached = FIRING_WEAPONS.get(arrow);
+        if (cached != null && state.weaponId().filter(id -> id.equals(
+                cached.get(AeDataComponents.RICOCHET_WEAPON_ID.get()))).isPresent()) {
+            return cached;
+        }
+        if (state.weaponId().isEmpty()) return null;
+        ItemStack found = inventorySource(shooter, state.weaponId().get());
+        if (found != null) {
+            FIRING_WEAPONS.put(arrow, found);
+        }
+        return found;
     }
 
     public static boolean hitBlock(AbstractArrow arrow, BlockHitResult hit, double speed) {
@@ -73,6 +114,17 @@ public final class AeRicochet {
         if (target == null) {
             return false;
         }
+        ItemStack liveWeapon = liveSource(arrow, shooter, state);
+        if (state.remaining() == state.level()) {
+            ItemStack used = liveWeapon != null ? liveWeapon : arrow.getWeaponItem();
+            if (used != null && AeBacklashRoll.roll(level.registryAccess(), used,
+                    BacklashAction.PROJECTILE_REDIRECT, AeBacklashDice.of(level),
+                    enchantment -> enchantment.is(AeEnchantments.RICOCHET))
+                    .has(BacklashFlavour.RICOCHET_LOST)) {
+                arrow.setData(AeAttachments.RICOCHET_STATE.get(), state.stopped());
+                return false;
+            }
+        }
         ItemStack ammo = arrow.getPickupItemStackOrigin().copyWithCount(1);
         ItemStack weapon = arrow.getWeaponItem();
         ArrowItem arrowItem = ammo.getItem() instanceof ArrowItem item ? item : (ArrowItem)Items.ARROW;
@@ -85,6 +137,7 @@ public final class AeRicochet {
         Projectile.spawnProjectile(next, level, ammo,
             projectile -> projectile.shoot(direction.x, direction.y, direction.z, (float)speed, 0.0F));
         next.setData(AeAttachments.RICOCHET_STATE.get(), state.bounced());
+        if (liveWeapon != null) FIRING_WEAPONS.put(next, liveWeapon);
         RecallState recall = arrow.getExistingDataOrNull(AeAttachments.RECALL_STATE.get());
         if (recall != null) {
             next.setData(AeAttachments.RECALL_STATE.get(), recall);

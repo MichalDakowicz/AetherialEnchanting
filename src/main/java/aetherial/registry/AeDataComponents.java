@@ -1,11 +1,13 @@
 package aetherial.registry;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -66,6 +68,11 @@ public final class AeDataComponents {
         DATA_COMPONENTS.registerComponentType("integrity", builder -> builder
             .persistent(INTEGRITY_CODEC)
             .networkSynchronized(INTEGRITY_STREAM_CODEC));
+
+    /** Persistent identity of a firing weapon while a Ricochet projectile may still be in flight. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> RICOCHET_WEAPON_ID =
+        DATA_COMPONENTS.registerComponentType("ricochet_weapon_id", builder -> builder
+            .persistent(UUIDUtil.CODEC));
 
     /**
      * Section 7 — the damage an item was carrying when Unbreaking X sealed it, so extraction can hand it back.

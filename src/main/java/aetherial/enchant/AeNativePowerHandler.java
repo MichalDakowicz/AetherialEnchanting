@@ -19,6 +19,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import aetherial.integrity.AeIntegrity;
+import aetherial.integrity.AeIntegrityGrant;
 import aetherial.registry.AeDataComponents;
 
 /**
@@ -37,9 +38,8 @@ import aetherial.registry.AeDataComponents;
  * at which "this hit would be fatal" is a true statement rather than a guess — judging it on the incoming
  * event would spend integrity saving a player their diamond was going to save anyway.
  *
- * <p><b>Nothing here rolls a backlash.</b> The roll is {@link AeBacklashHandler}'s, and for these four it
- * fires on the same events it already watches. What a firing means is in {@link BacklashEffects}; what
- * crosses the gap between the roll and Stasis' decision is {@link AeStasisFailure}.
+ * <p>Stasis rolls in the damage-pre event, after ordinary mitigation. That is the first point where a
+ * cooldown hit can be checked for a safe x1.5 result. The other powers roll in {@link AeBacklashHandler}.
  */
 public final class AeNativePowerHandler {
     /**
@@ -123,9 +123,8 @@ public final class AeNativePowerHandler {
     /**
      * Stasis. The hit is about to land and its final size is known.
      *
-     * <p>Order of the three refusals matters and is the cheap-to-expensive one, except that the backlash
-     * check comes first regardless of cost: a Stasis that has already turned on its wearer this hit must not
-     * also spend their integrity trying to save them from it.
+     * <p>One chest item owns both the save and the cooldown. A ready funded save has no Stasis roll;
+     * a cooldown roll is taken only after checking that its amplified result remains survivable.
      */
     private static void onDamageAboutToLand(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Player player)) {
@@ -134,36 +133,39 @@ public final class AeNativePowerHandler {
         if (!(player.level() instanceof ServerLevel level)) {
             return;
         }
-        if (!NativePowers.wouldBeFatal(player.getHealth(), event.getNewDamage())) {
-            return;
-        }
-        if (AeStasisFailure.failedThisHit(player, level.getGameTime())) {
-            return;
-        }
-
         long now = level.getGameTime();
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            if (!slot.isArmor()) {
-                continue;
-            }
-
-            ItemStack piece = player.getItemBySlot(slot);
-            int stasis = levelOf(piece, AeEnchantments.STASIS, level);
-            if (stasis <= 0) {
-                continue;
-            }
-            if (!NativePowers.stasisReady(now, piece.getOrDefault(AeDataComponents.STASIS_READY_AT.get(), 0L))) {
-                continue;
-            }
-            // The pool is the budget, so a piece that cannot pay does not save -- and spend() takes what it
-            // can rather than all-or-nothing, which would let a nearly empty pool buy a full save.
-            if (AeIntegrity.spend(piece, NativePowers.STASIS_INTEGRITY_COST) < NativePowers.STASIS_INTEGRITY_COST) {
-                continue;
-            }
-
-            piece.set(AeDataComponents.STASIS_READY_AT.get(), now + NativePowers.stasisCooldownTicks(stasis));
-            event.setNewDamage(0.0F);
+        ItemStack piece = player.getItemBySlot(EquipmentSlot.CHEST);
+        int stasis = levelOf(piece, AeEnchantments.STASIS, level);
+        if (stasis <= 0) {
             return;
+        }
+        boolean ready = NativePowers.stasisReady(now, piece.getOrDefault(AeDataComponents.STASIS_READY_AT.get(), 0L));
+        float damage = event.getNewDamage();
+        // LivingDamageEvent.Pre is after armour/enchantment reduction but before absorption hearts are used.
+        float survivable = player.getHealth() + player.getAbsorptionAmount();
+        if (ready) {
+            if (!NativePowers.wouldBeFatal(survivable, damage)) {
+                return;
+            }
+            // A funded ready save is never refused by Stasis's own backlash.
+            AeIntegrityGrant.ensureFor(level.registryAccess(), piece);
+            if (AeIntegrity.on(piece).map(pool -> pool.current() >= NativePowers.STASIS_INTEGRITY_COST)
+                    .orElse(false)) {
+                AeIntegrity.spend(piece, NativePowers.STASIS_INTEGRITY_COST);
+                piece.set(AeDataComponents.STASIS_READY_AT.get(), now + NativePowers.stasisCooldownTicks(stasis));
+                event.setNewDamage(0.0F);
+            }
+            return;
+        }
+        // LivingIncomingDamageEvent runs before armour mitigation; this hook has the mitigated result. Skip
+        // unsafe amplification before rolling: a backlash must not spend integrity only to be discarded.
+        if (!NativePowers.safeCooldownBacklash(survivable, damage)) {
+            return;
+        }
+        var outcome = AeBacklashRoll.roll(level.registryAccess(), piece, BacklashAction.INCOMING_DAMAGE,
+            AeBacklashDice.of(level), enchantment -> enchantment.is(AeEnchantments.STASIS));
+        if (outcome.has(BacklashFlavour.STASIS_FAILED)) {
+            event.setNewDamage(damage * NativePowers.STASIS_FAILURE_MULTIPLIER);
         }
     }
 

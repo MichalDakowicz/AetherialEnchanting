@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "aetherial:rune_inscriber"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "aetherial:blocks/rune_inscriber"
+}

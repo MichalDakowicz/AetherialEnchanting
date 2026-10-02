@@ -146,6 +146,8 @@ public class AltarMenu extends AbstractContainerMenu {
     private static final int LIBRARY_SOURCE_FLAG = 1 << 24;
     private static final int INSCRIPTION_STATE_FLAG = 1 << 23;
     public static final int REPAIR_FLAG = 1 << 22;
+    public static final int ARTIFACT_FLAG = 1 << 19;
+    private int blankRunes;
 
     public static int repairButtonId(AeAltarRepair.Pool pool) {
         return REPAIR_FLAG | pool.ordinal();
@@ -290,6 +292,8 @@ public class AltarMenu extends AbstractContainerMenu {
         this.room = room;
         this.librarySize = librarySize;
         this.blankBooks = blankBooks;
+        this.blankRunes = access.evaluate((level, pos) -> level instanceof ServerLevel server
+            && level.getBlockEntity(pos) instanceof AltarBlockEntity altar ? altar.blankRunes(server) : 0, 0);
         this.ritualStock = ritualStock;
         this.offerings = offerings;
         this.openingViewState = openingViewState;
@@ -468,6 +472,7 @@ public class AltarMenu extends AbstractContainerMenu {
         this(containerId, inventory, levelAccessOf(inventory, buffer.readBlockPos()), readSurvey(buffer),
             buffer.readVarInt(), buffer.readVarInt(), readOfferings(buffer), readViewState(buffer),
             readOfferings(buffer), readLibrary(buffer));
+        this.blankRunes = buffer.readVarInt();
     }
 
     /** What the panel draws. Never null; an altar in a bare room answers zero to everything. */
@@ -483,6 +488,13 @@ public class AltarMenu extends AbstractContainerMenu {
     /** Ordinary books available to become enchanted transport books when the screen opened. */
     public int blankBooks() {
         return this.blankBooks;
+    }
+
+    public int blankRunes() { return this.blankRunes; }
+
+    public int blankCarriers(List<AeExtraction.Candidate> chosen) {
+        int runes = (int) chosen.stream().filter(row -> aetherial.enchant.AeEnchantmentProfile.isRune(row.enchantment())).count();
+        return this.blankRunes >= runes && this.blankBooks >= chosen.size() - runes ? chosen.size() : 0;
     }
 
     public AeInscription.Offerings ritualStock() {
@@ -621,6 +633,19 @@ public class AltarMenu extends AbstractContainerMenu {
             int choice = buttonId & ~ENCHANT_FLAG;
             return choice == REROLL ? this.reroll(serverPlayer)
                 : choice >= 0 && choice < EnchantingTab.OFFERS && this.enchant(serverPlayer, choice);
+        }
+        if ((buttonId & ARTIFACT_FLAG) != 0) {
+            int index = buttonId & ~ARTIFACT_FLAG;
+            var recipes = aetherial.artifact.AeArtifactCrafting.recipes();
+            if (this.page != AltarLayout.Page.ARTIFACTS || index < 0 || index >= recipes.size()) return false;
+            this.access.execute((level, pos) -> {
+                if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)
+                        || altar.ritualRunning() || !altar.item().isEmpty()) return;
+                var result = aetherial.artifact.AeArtifactCrafting.craft(server, altar, recipes.get(index).id());
+                if (result.succeeded()) altar.itemContainer().setItem(0, result.output());
+                else serverPlayer.sendSystemMessage(Component.translatable("message.aetherial.artifact.needs_ingredients"));
+            });
+            return true;
         }
         if ((buttonId & REPAIR_FLAG) != 0) {
             int selected = buttonId & ~REPAIR_FLAG;
@@ -977,7 +1002,8 @@ public class AltarMenu extends AbstractContainerMenu {
     public void clicked(int slotIndex, int buttonNum, ContainerInput input, Player player) {
         if (input == ContainerInput.QUICK_MOVE && buttonNum == 1
                 && slotIndex > INPUT_SLOT && slotIndex < this.slots.size()
-                && this.slots.get(slotIndex).getItem().is(Items.ENCHANTED_BOOK)) {
+                && (this.slots.get(slotIndex).getItem().is(Items.ENCHANTED_BOOK)
+                    || aetherial.rune.AeRunes.isPrepared(this.slots.get(slotIndex).getItem()))) {
             if (!player.level().isClientSide()) {
                 this.fileBook(player, this.slots.get(slotIndex));
             }
@@ -993,8 +1019,7 @@ public class AltarMenu extends AbstractContainerMenu {
                 return false;
             }
             ItemStack book = slot.getItem();
-            ItemEnchantments enchantments =
-                book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(book);
             if (book.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)
                     && enchantments.size() != 1) return false;
             List<FiledBook> splitBooks = new ArrayList<>(enchantments.size());
@@ -1059,13 +1084,13 @@ public class AltarMenu extends AbstractContainerMenu {
         int playerInventoryEnd = playerStart + PLAYER_INVENTORY_SLOTS;
 
         if (slotIndex != INPUT_SLOT && this.page == AltarLayout.Page.STORAGE) {
-            if (inSlot.is(Items.ENCHANTED_BOOK)) {
+            if (inSlot.is(Items.ENCHANTED_BOOK) || aetherial.rune.AeRunes.isPrepared(inSlot)) {
                 if (player.level().isClientSide() || !this.fileBook(player, slot)) {
                     return ItemStack.EMPTY;
                 }
                 return before;
             }
-            if (inSlot.is(Items.BOOK) || RitualStorageBlockEntity.slotOf(inSlot) >= 0) {
+            if (inSlot.is(Items.BOOK) || aetherial.rune.AeRunes.isBlank(inSlot) || RitualStorageBlockEntity.slotOf(inSlot) >= 0) {
                 if (player.level().isClientSide() || this.storeSupply(player, slot) <= 0) {
                     return ItemStack.EMPTY;
                 }
@@ -1099,7 +1124,8 @@ public class AltarMenu extends AbstractContainerMenu {
 
     private int storeSupply(Player player, Slot slot) {
         ItemStack stack = slot.getItem();
-        boolean ordinaryBook = stack.is(Items.BOOK);
+        boolean ordinaryBook = aetherial.block.BookStorageBlockEntity.isBlankCarrier(stack);
+        boolean blankRune = aetherial.rune.AeRunes.isBlank(stack);
         int ritualSlot = RitualStorageBlockEntity.slotOf(stack);
         int moved = this.access.evaluate((world, pos) -> {
             if (!(world instanceof ServerLevel level)
@@ -1115,7 +1141,7 @@ public class AltarMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         if (ordinaryBook) {
-            this.blankBooks += moved;
+            if (blankRune) this.blankRunes += moved; else this.blankBooks += moved;
         } else {
             this.ritualStock = addOffering(this.ritualStock, ritualSlot, moved);
         }
@@ -1180,11 +1206,17 @@ public class AltarMenu extends AbstractContainerMenu {
         buffer.writeVarInt(offerings.diamonds());
         buffer.writeVarInt(offerings.tomes());
         buffer.writeVarInt(offerings.elytra());
+        buffer.writeVarInt(offerings.artifacts().size());
+        offerings.artifacts().forEach((path, count) -> { buffer.writeUtf(path); buffer.writeVarInt(count); });
     }
 
     private static AeInscription.Offerings readOfferings(RegistryFriendlyByteBuf buffer) {
-        return new AeInscription.Offerings(buffer.readVarInt(), buffer.readVarInt(),
-            buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());
+        int lapis = buffer.readVarInt(), amethyst = buffer.readVarInt(), diamonds = buffer.readVarInt();
+        int tomes = buffer.readVarInt(), elytra = buffer.readVarInt(), size = buffer.readVarInt();
+        if (size < 0 || size > 20) throw new IllegalArgumentException("invalid artifact offering snapshot");
+        Map<String, Integer> artifacts = new LinkedHashMap<>();
+        for (int i = 0; i < size; i++) artifacts.put(buffer.readUtf(), buffer.readVarInt());
+        return new AeInscription.Offerings(lapis, amethyst, diamonds, tomes, elytra, artifacts);
     }
 
     private static AltarViewState readViewState(RegistryFriendlyByteBuf buffer) {

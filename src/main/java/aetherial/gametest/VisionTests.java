@@ -28,7 +28,7 @@ public final class VisionTests {
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "vision_is_helmet_only_and_dangerous_at_level_one", VisionTests::definition);
-        AeGameTest.register(event, "vision_backlash_sets_a_three_second_blackout", VisionTests::blackout);
+        AeGameTest.register(event, "vision_backlash_sets_a_thirty_tick_blackout", VisionTests::blackout);
     }
 
     private static void definition(GameTestHelper helper) {
@@ -67,11 +67,11 @@ public final class VisionTests {
 
             Long expiry = helmet.get(AeDataComponents.VISION_BLACKOUT_UNTIL.get());
             long expectedExpiry = VisionSight.blackoutExpiry(hitTime);
-            if (expiry == null || expiry != expectedExpiry) {
+            if (expiry == null || expiry != expectedExpiry || expiry - hitTime != 30L) {
                 helper.fail(Component.literal("Vision did not store its expected blackout expiry on the helmet"));
             }
             if (!VisionSight.blackoutActive(expiry, hitTime) || VisionSight.blackoutActive(expiry, expectedExpiry)) {
-                helper.fail(Component.literal("Vision's blackout does not last exactly three seconds"));
+                helper.fail(Component.literal("Vision's blackout does not last exactly thirty ticks"));
             }
             if (player.hasEffect(MobEffects.NIGHT_VISION)) {
                 helper.fail(Component.literal("Vision used a night-vision potion effect"));

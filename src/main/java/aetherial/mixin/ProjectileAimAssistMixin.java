@@ -15,6 +15,8 @@ import aetherial.enchant.AeAimAssist;
 import aetherial.enchant.AeAimAssistArrow;
 import aetherial.enchant.AeAimAssistShot;
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AimAssistMath;
+import net.minecraft.world.phys.Vec3;
 
 /** Launch hook runs after vanilla has shot each arrow; an entity-join hook would also retarget loaded arrows. */
 @Mixin(Projectile.class)
@@ -28,8 +30,15 @@ public class ProjectileAimAssistMixin {
         ItemStack weapon = arrow.getWeaponItem();
         int enchantmentLevel = weapon == null || !weapon.is(AeEnchantments.AIM_ASSIST_ENCHANTABLE)
             ? 0 : AeAimAssist.level(level, weapon);
+        if (enchantmentLevel > 0 && AeAimAssistShot.lockFailed(shooter, level.getGameTime())) {
+            Vec3 velocity = arrow.getDeltaMovement();
+            AimAssistMath.Direction offCourse = AeAimAssistShot.deviate(shooter, level.getGameTime(),
+                new AimAssistMath.Direction(velocity.x, velocity.y, velocity.z));
+            arrow.setDeltaMovement(offCourse.x(), offCourse.y(), offCourse.z());
+            return;
+        }
         var target = AeAimAssist.target(level, shooter, weapon, enchantmentLevel);
-        if (target != null && !AeAimAssistShot.lockFailed(shooter, level.getGameTime())) {
+        if (target != null) {
             ((AeAimAssistArrow)arrow).aetherial$lockTarget(target, enchantmentLevel);
         }
     }

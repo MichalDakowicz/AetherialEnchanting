@@ -91,6 +91,7 @@ public final class AeIntegrityGrant {
      * dangerous at base level, and it is exactly why {@link PoolSize#BASE} is not zero.
      */
     private static int[] dangerousDepths(RegistryAccess access, ItemStack stack) {
+        if (aetherial.rune.AeRunes.isRune(stack)) return new int[0];
         ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (enchantments.isEmpty()) {
             return new int[0];

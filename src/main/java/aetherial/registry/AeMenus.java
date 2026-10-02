@@ -24,6 +24,9 @@ public final class AeMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, AetherialEnchanting.MOD_ID);
 
+    public static final DeferredHolder<MenuType<?>, MenuType<aetherial.menu.RuneMenu>> RUNE_INSCRIBER =
+        MENUS.register("rune_inscriber", () -> IMenuTypeExtension.create(aetherial.menu.RuneMenu::new));
+
     /** Section 2's structure panel. */
     public static final DeferredHolder<MenuType<?>, MenuType<AltarMenu>> ALTAR =
             MENUS.register("aetherial_altar", () -> IMenuTypeExtension.create(AltarMenu::new));

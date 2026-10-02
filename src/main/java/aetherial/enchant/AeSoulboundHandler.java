@@ -20,6 +20,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import aetherial.rune.AeRunes;
 
 
 /**
@@ -31,7 +32,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * use, {@link BacklashAction#ON_DEATH} exists for it, and the roll is taken here.
  *
  * <p><b>What a backlash does is the user's own rule, and it is the better of the two obvious answers.</b> The
- * item is <i>not</i> lost. It comes back damaged and with its integrity at zero, which keeps the enchantment's
+ * item is <i>not</i> lost. It comes back at 10% maximum integrity and about 75% durability wear, which keeps the enchantment's
  * promise and charges for it. Losing the item would have made a backlashing Soulbound strictly worse than no
  * Soulbound at all — the one row in section 7's table that punishes a player for owning an enchantment rather
  * than for leaning on it.
@@ -140,7 +141,7 @@ public final class AeSoulboundHandler {
     }
 
     private static boolean isSoulbound(ServerLevel level, ItemStack stack) {
-        if (stack.isEmpty()) {
+        if (stack.isEmpty() || AeRunes.isRune(stack)) {
             return false;
         }
 
