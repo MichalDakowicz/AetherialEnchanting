@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import aetherial.enchant.DuskCycle;
 import aetherial.enchant.RecallState;
 import aetherial.enchant.RicochetState;
+import aetherial.enchant.RocketeerPresses;
 import aetherial.enchant.SuspendRules;
 
 /**
@@ -42,6 +43,11 @@ public final class AeAttachments {
     public static final Supplier<AttachmentType<AeRocketeer.Takeoff>> ROCKETEER_TAKEOFF =
         ATTACHMENTS.register("rocketeer_takeoff", () -> AttachmentType.builder(() ->
             new AeRocketeer.Takeoff(0, 0, 0, ItemStack.EMPTY)).build());
+
+    /** Input gesture only: both sides track it locally; reconnecting cannot retain half a double tap. */
+    public static final Supplier<AttachmentType<RocketeerPresses.State>> ROCKETEER_PRESSES =
+        ATTACHMENTS.register("rocketeer_presses", () -> AttachmentType.builder(() ->
+            RocketeerPresses.State.IDLE).build());
 
     /** Owner prediction follows one bounded lift target; mock players do not have a packet connection. */
     public static final Supplier<AttachmentType<AeRocketeer.HoverLift>> ROCKETEER_HOVER_LIFT =

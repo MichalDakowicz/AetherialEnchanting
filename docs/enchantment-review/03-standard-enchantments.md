@@ -100,15 +100,17 @@ Existing overdraw, damage, meter, and no-backlash behavior remain. Current acces
 A fresh jump press while gliding uses one firework from the player's inventory, including offhand.
 Holding jump or changing another input cannot spend a second rocket.
 
-With Airborn on the same usable flight item, the first grounded jump is ordinary and uses no rocket.
-Release jump and press it again while airborne to reserve one rocket and launch upward by up to two blocks
-from that point. Gliding starts at the apex and fires the reserved rocket with its ordinary duration and
-explosion effects. Further presses during that ascent do not restart it or spend another rocket.
+With Airborn on the same usable flight item, two quick Space presses activate rocket takeoff. The first
+press stays ordinary and uses no rocket; release Space and press again within seven game ticks. Two
+physical jumps are not required. If still grounded, the second press starts the existing two-block
+takeoff, then gliding and the reserved rocket at its apex. If already airborne from the first ordinary
+jump, the second press starts gliding and fires one rocket immediately, without another jump impulse.
+Further presses during an unfinished grounded takeoff do not restart it or spend another rocket.
 During active Airborn hover, a fresh jump press instead uses one rocket for a vertical lift, then resumes
 the same hover. It neither starts gliding nor refills the hover timer. A ceiling limits the reachable height.
 
 Missing rockets or unusable wings prevent the assisted action. Fluids, riding, climbables, Levitation,
-and creative flight also exclude it. Grounded jumps always remain ordinary. Burden still
+and creative flight also exclude it. A single grounded press remains ordinary. Burden still
 reduces launch height; creative material consumption follows ordinary rules.
 
 ### Classification basis
@@ -119,10 +121,11 @@ Standard category is confirmed, including those Airborn interactions.
 
 ### Implementation
 
-Takeoff now requires the second airborne jump press; the first jump keeps vanilla motion and no rocket cost.
+Takeoff counts two Space presses within seven game ticks, independent of physical jumps. The airborne
+activation adds no second jump impulse; the first press keeps vanilla motion and no rocket cost.
 Existing glide rocket use, hover lift, and no-backlash behavior remain. Airborn's revised backlash
 continues to apply to its marked hover; a rocket lift does not reset that hover. Current access is altar-only.
-See [double-jump implementation and checks](implementation-rocketeer.md).
+See [Space-press implementation and checks](implementation-rocketeer.md).
 
 ## Bubblestream
 

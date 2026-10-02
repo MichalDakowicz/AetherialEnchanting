@@ -1500,15 +1500,17 @@ to the existing server input handler and lets the client predict vertical lift i
 rocket alone cannot lift a hovering player. A bounded vertical velocity through Player.travel
 retains collision handling; public `Entity.verticalCollision` identifies a ceiling-stopped pulse.
 
-## Rocketeer second-jump takeoff prediction
+## Rocketeer two-press takeoff prediction
 
 Verified against the pinned 26.2 sources: `LocalPlayer.aiStep()` calls `tryToStartFallFlying()` for a fresh
 jump before completing that tick's ordinary movement, and before `LocalPlayer.tick()` sends its changed
-input packet. The glide command is sent only when that method returns true. Intercepting the second
-airborne jump here lets the client predict the same ascent that the server pays for through its input
-hook, without sending an early glide command. A grounded first jump must fall through unchanged.
-`LivingEntity.jumpFromGround()` has no internal grounded precondition; the common Rocketeer injection
-substitutes its impulse only for an already prepared, airborne takeoff. `Player.startFallFlying()` at
+input packet. The glide command is sent only when that method returns true. Count fresh input edges after
+the movement-input hook, so a second grounded press can predict takeoff before vanilla tries gliding.
+For airborne activation, allow the ordinary glide attempt only on the confirmed second press; the server
+input hook supplies its one rocket, without invoking `jumpFromGround()` again. `LocalPlayer.aiStep()` sets
+`jumpTriggerTime = 7` for the existing creative-flight double-tap timer; Rocketeer uses a seven-tick input
+window. `LivingEntity.jumpFromGround()` has no internal grounded precondition, so Rocketeer's common hook
+must explicitly restrict its takeoff impulse to prepared grounded launches. `Player.startFallFlying()` at
 the ascent apex bypasses the pending-takeoff guard on `tryToStartFallFlying()`.
 
 ## Hover landing and recharge deadlines

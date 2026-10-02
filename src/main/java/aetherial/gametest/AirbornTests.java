@@ -169,7 +169,7 @@ public final class AirbornTests {
             player.travel(Vec3.ZERO);
             AeRocketeer.onInput(player, true, false);
             check(helper, AeRocketeer.onInput(player, false, true) && !player.onGround(),
-                "Second airborne jump did not launch after landing");
+                "Second airborne Space press did not start rocket flight after landing");
             player.setShiftKeyDown(true);
             player.travel(Vec3.ZERO);
             check(helper, AeAirborn.hovering(player), "Hover did not recharge after landing and immediate takeoff");
