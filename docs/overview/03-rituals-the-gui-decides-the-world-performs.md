@@ -2,6 +2,10 @@
 
 ## 3. Rituals: the GUI decides, the world performs
 
+[Ritual identities and magical spectacle](../ritual-design/README.md) contains docs-only candidates for
+distinct operation sequences, material behavior and artifact/power motifs. Those candidates preserve
+the rules below and do not authorize implementation or change current gameplay.
+
 **The GUI is for the decision. The world is for the drama.** The player opens the altar, chooses what to
 extract or inject, and commits — then **the GUI closes and the ritual runs in the world over several seconds**:
 the item floating and turning, light travelling between pedestals, the enchantment visibly leaving one object

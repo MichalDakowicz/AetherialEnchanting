@@ -30,6 +30,12 @@ separately. The [artifact reference](enchantment-review/04-artifacts.md) is the 
 finds, and selected enchantment/rune gates.
 Its sources, recipes, rarity, and consumption are proposals; gameplay is unchanged.
 
+## Ritual design candidates
+
+[Ritual identities and magical spectacle](ritual-design/README.md) explores distinct tasks, material roles,
+artifact ceremonies, flames and power surges for Cellar `318b8fc3`. It is a docs-only candidate catalogue,
+separate from the confirmed numbered specification. Scene choices and any later gameplay changes remain open.
+
 ---
 
 ## Sections
