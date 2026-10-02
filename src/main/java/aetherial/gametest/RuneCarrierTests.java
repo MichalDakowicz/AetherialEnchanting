@@ -48,6 +48,7 @@ public final class RuneCarrierTests {
         AeGameTest.register(event, "legacy_rune_books_migrate_without_losing_mixed_cargo", RuneCarrierTests::inventory);
         AeGameTest.register(event, "legacy_rune_shelf_books_load_as_physical_runes", RuneCarrierTests::shelf);
         AeGameTest.register(event, "rune_books_are_rejected_by_inscriber_shelf_and_anvil", RuneCarrierTests::refusals);
+        if (Boolean.getBoolean("aetherial.testJeiRunes")) RuneJeiTests.register(event);
     }
 
     private static void catalogue(GameTestHelper helper) {

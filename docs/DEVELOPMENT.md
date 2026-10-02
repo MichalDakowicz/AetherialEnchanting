@@ -18,6 +18,7 @@ sources jar.
 ```
 ./gradlew build                 # compiles and runs the unit tests — this must pass before any commit
 ./gradlew runGameTestServer     # the in-world tests; headless, ~15s, and the only check a mixin cannot fake
+./gradlew runJeiGameTestServer  # separate fixture: pinned JEI jar and real Rune ingredient UID checks
 ./gradlew runClient             # dev client; syncDevMods brings in ../VanillaStorage/mods first
 ./gradlew runData runServerData # BOTH, and never with a client open
 ./gradlew deployJar             # into the launcher profile named by aetherialDeployDir
@@ -29,6 +30,11 @@ jars rather than downloading fresh ones — version skew between two dev clients
 
 `runGameTestServer` uses `run/gameTestServer` as its game directory, separate from the client/server `run/mods`
 folder. The compatibility jars do not enter the gametest suite, where mock-player tests must run without them.
+
+`runJeiGameTestServer` uses `run/jeiGameTestServer` and copies only the JEI jar pinned by `jei_version` from
+`mods/` or `devModsDir`. Its additional regression calls the actual JEI subtype registration and stack helper
+over the creative Rune catalogue in both ingredient and recipe contexts. The normal suite proves JEI is optional;
+the separate fixture proves all 12 Rune ingredient identities survive JEI deduplication. Rendering stays manual.
 
 ⚠ **Datagen with a dev client open leaves the client with new data and old classes**, and the first thing that
 breaks is mining. If a test report says blocks are unbreakable, ask whether datagen ran under a live client

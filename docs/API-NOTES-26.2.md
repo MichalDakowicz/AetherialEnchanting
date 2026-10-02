@@ -1598,3 +1598,23 @@ Verified against the pinned 26.2 sources and the running headless server:
   normal inventory behavior, so legacy mixed-book migration can preserve every physical carrier copy.
 - `PlayerEvent.PlayerLoggedInEvent` and `PlayerTickEvent.Post` run migration on login and once per second for
   `ServerPlayer`; ordinary books and already migrated runes are unchanged on repeat runs.
+
+## Optional JEI Rune subtype identity
+
+Verified against the [official JEI 26.2 source](https://github.com/mezz/JustEnoughItems/tree/26.2) and the
+installed `jei-26.2-neoforge-30.25.0.177.jar` public signatures with `javap`:
+
+- Maven `https://maven.blamejared.com/` publishes `mezz.jei:jei-26.2-neoforge-api:30.25.0.177`.
+  Compile-only API linkage and an unreferenced `@JeiPlugin` class keep JEI optional at runtime.
+- [`ISubtypeRegistration.registerFromDataComponentTypes(Item, DataComponentType<?>...)`](https://github.com/mezz/JustEnoughItems/blob/26.2/Common/src/api/java/mezz/jei/api/registration/ISubtypeRegistration.java)
+  with one component registers its value as subtype data in both `UidContext.Ingredient` and `Recipe`.
+  `DataComponents.ENCHANTMENTS` supplies Rune power/level equality and distinguishes the blank tablet.
+  Custom names, count, and Phantom wing wear do not split otherwise equivalent Rune variants.
+- `IModPlugin.registerItemSubtypes(ISubtypeRegistration)` is the registration callback; `getPluginUid()`
+  returns `Identifier`. `@JeiPlugin` has CLASS retention, so `Class.isAnnotationPresent` cannot detect it.
+  [`ForgePluginFinder`](https://github.com/mezz/JustEnoughItems/blob/26.2/NeoForge/src/main/java/mezz/jei/neoforge/startup/ForgePluginFinder.java)
+  uses `ModList.get().getAllScanData()` and ASM annotation data to discover plugins.
+- JEI's creative ingredient collection deduplicates by `IStackHelper.getUidForStack(ItemStack, UidContext)`.
+  The isolated regression fixture constructs the shipped `SubtypeRegistration`, `SubtypeManager`, and
+  `StackHelper`, calls the actual plugin, and checks the real creative catalogue. Reflection keeps private
+  JEI library classes out of the main compile dependency. The normal gameplay suite contains no JEI jar.

@@ -56,3 +56,25 @@ ordinary books, and strict Inscriber/shelf/anvil refusals passed. Temporarily di
 resetting migrated wing wear caused their intended tests to fail; source was restored before final validation.
 Resource regeneration is stable and preserves the custom Inscriber model. Packaged jar includes the factory
 mixin and updated guide. Client/JEI rendering remains a manual check.
+
+## JEI Rune variants
+
+User report, 2026-10-02: only Aim Assist III appears in JEI. Plan before implementation; base `03b705e`,
+same fix branch. Register the Rune's enchantment component as JEI subtype data so the blank tablet and all
+11 prepared power/level variants retain separate ingredient identities. JEI remains an optional dependency;
+its annotation scan loads the compatibility plugin. Ignore names, stack size, and wing wear in identity.
+
+Files: optional JEI API dependency/repository and version pin, compatibility plugin, regression coverage,
+and project API/bugfix notes. Verify against official JEI source and the installed 30.25.0.177 signatures;
+exercise real registration/ingredient identity if possible, build, and run the headless gameplay suite.
+Falsify any new gameplay regression before the final passing run. Rendered client checks remain manual.
+Intended commit: `fix: distinguish rune variants in jei`.
+
+JEI verification: final `build runGameTestServer runJeiGameTestServer` passed with 559 unit tests,
+372 required gameplay tests without JEI, and 373 with the installed JEI 30.25.0.177 jar. FML's annotation
+scan finds the plugin. The actual JEI registration/subtype/stack helpers retain 12 distinct Rune identities
+from the creative catalogue in both ingredient and recipe contexts; identical copies, custom names and
+Phantom wing wear do not create extra variants. Removing registration temporarily failed the new test
+because a prepared Rune merged with the blank tablet; the plugin was restored byte for byte before the
+passing final build. JEI remains compile-only and is not bundled in the output jar. Rendered JEI display
+still requires a client restart and manual check using the updated jar.
