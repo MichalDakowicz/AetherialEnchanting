@@ -1518,3 +1518,38 @@ with public static `LivingEntity.canGlideUsing(ItemStack, EquipmentSlot)` also r
 wings before an equipment-attribute refresh. Phantom Mantle's existing eligibility mixin uses its
 separate wing-wear pool. Normal player ticking in gametests refreshes elytra attributes before testing
 the same glide-start method used for common client/server hover exit.
+
+## Reviewed runes, artifacts and live workstation hooks
+
+Verified against Minecraft 26.2 and NeoForge 26.2.0.63 sources while integrating the reviewed reference:
+
+- `Item.appendHoverText(ItemStack, Item.TooltipContext, TooltipDisplay, Consumer<Component>, TooltipFlag)`
+  supplies the custom rune hint. `DataComponents.MAX_STACK_SIZE` can make a prepared rune unstackable while
+  leaving blank tablets stackable. Enchantment cargo uses `ENCHANTMENTS`; books use `STORED_ENCHANTMENTS`.
+- `SimpleMenuProvider` accepts a menu factory and title; NeoForge's
+  `ServerPlayer.openMenu(MenuProvider, Consumer<RegistryFriendlyByteBuf>)` supplies the extra-data writer.
+  The Rune Inscriber sends its `BlockPos` and returns both physical inputs through
+  `AbstractContainerMenu.clearContainer` on close.
+- `AnvilUpdateEvent(ItemStack left, ItemStack right, @Nullable String name, ItemStack result, int xpCost,
+  int materialCost, Player player)` fires after vanilla result computation. Input getters return copies;
+  canceling suppresses output. This permits ordinary repairs while blocking unpaid gated merges and Rune application.
+- `MagmaCube` is in `net.minecraft.world.entity.monster.cubemob`; `getSize()` distinguishes eligible large
+  death rewards from split descendants. `ChunkPos` uses record accessors `x()` and `z()`.
+- `Entity.interact(Player, InteractionHand, Vec3)` is the custom relic interaction hook;
+  `hurtServer(ServerLevel, DamageSource, float)` can refuse damage. `ValueInput`/`ValueOutput` preserve
+  claimed state and relic kind.
+- `TextureMapping.layer0` accepts `net.minecraft.client.resources.model.sprite.Material`, not an Identifier;
+  generated flat models can point all Rune variants at the single approved `item/rune_base` texture.
+- `LivingDamageEvent.Pre` receives damage after armor/enchantment mitigation, before absorption hearts.
+  Stasis safety uses health plus absorption. `AbstractArrow` snapshots the firing weapon; retaining its
+  live identity is necessary when a later Ricochet impact must spend the actual bow's integrity.
+- `UUIDUtil.CODEC` supports persistent UUID item data and `optionalFieldOf("weapon_id")` preserves decoding
+  of older Ricochet attachments lacking the field. The loaded arrow can resolve the exact source stack in
+  its owner's inventory instead of charging another bow of the same type.
+- `ArrowLooseEvent.getBow()` supplies the actual firing stack before bow or crossbow arrow construction.
+  Assigning its identity here precedes the `AbstractArrow` snapshot and distinguishes identical main-hand
+  and offhand bows without guessing from component equality.
+- `ServerLevel.sendParticles` supplies the relic's vanilla End Rod trail.
+  `Entity.playSound(SoundEvent, float, float)` broadcasts its amethyst chimes;
+  `Entity.gameEvent(Holder<GameEvent>, Entity)` supplies the opening game event. Quiet Monolith motes reuse
+  the vanilla amethyst-shard item model and freeze their client animation phase near a player.

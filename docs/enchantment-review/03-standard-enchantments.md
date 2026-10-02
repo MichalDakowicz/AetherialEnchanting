@@ -5,7 +5,8 @@
 Ten beneficial Standard enchantments, strongest to weakest in the full roster. All categories are reviewed:
 every enchantment outside Core powers and Power and utility is Standard. The seven curses are also
 Standard and remain in the [roster's curse section](CATALOG.md#curses--severity-review-after-beneficial-powers).
-Book carriers and explicitly unresolved tuning remain draft. Existing effects are retained; fields are directly editable.
+All ten use Book carriers and currently enter through the altar route. Numeric tuning marked provisional
+remains open; existing effects and fields remain directly editable.
 
 | Order | Enchantment  | Category | Carrier | Equipment                     | Levels | Backlash |
 | ----- | ------------ | -------- | ------- | ----------------------------- | ------ | -------- |
@@ -29,7 +30,7 @@ outside this discussion. Book carrier does not settle enchanting-table or altar 
 | Field                              | Specification                                                  |
 | ---------------------------------- | -------------------------------------------------------------- |
 | ID                                 | aetherial:windbreaker                                          |
-| Category / carrier                 | Standard, reviewed / Book, draft                               |
+| Category / carrier                 | Standard, reviewed / Book                               |
 | Equipment                          | Elytra and flight chestplates with usable Phantom Mantle wings |
 | Levels                             | I–III                                                          |
 | Flight speed increase I / II / III | 20% / 40% / 60%                                                |
@@ -48,14 +49,14 @@ mode, so the confirmed category is Standard. Its 60% upper bonus remains visible
 
 ### Implementation
 
-Existing speed behavior and no-backlash rule remain. Current access is altar-only; future access is deferred.
+Existing speed behavior and no-backlash rule remain. Current access is altar-only.
 
 ## Pullback
 
 | Field                                   | Specification                                       |
 | --------------------------------------- | --------------------------------------------------- |
 | ID                                      | aetherial:pullback                                  |
-| Category / carrier                      | Standard, reviewed / Book, draft                    |
+| Category / carrier                      | Standard, reviewed / Book                    |
 | Equipment / levels                      | Bows; I–III                                         |
 | Additional draw time                    | Up to 20 ticks after the ordinary 20-tick full draw |
 | Maximum launch-speed bonus I / II / III | 20% / 40% / 60%                                     |
@@ -81,15 +82,14 @@ time. A large numerical bonus does not alone make an enchantment Aetherial.
 
 ### Implementation
 
-Existing overdraw, damage, meter, and no-backlash behavior remain. Current access is altar-only;
-individual acquisition routes are deferred.
+Existing overdraw, damage, meter, and no-backlash behavior remain. Current access is altar-only.
 
 ## Rocketeer
 
 | Field                                | Specification                                          |
 | ------------------------------------ | ------------------------------------------------------ |
 | ID                                   | aetherial:rocketeer                                    |
-| Category / carrier                   | Standard, reviewed / Book, draft                       |
+| Category / carrier                   | Standard, reviewed / Book                       |
 | Equipment / levels                   | Elytra and flight chestplates; single level            |
 | Requirement                          | Usable wings and an available firework                 |
 | Airborn-assisted launch / hover lift | Up to 2 blocks through ordinary movement and collision |
@@ -118,15 +118,14 @@ Standard category is confirmed, including those Airborn interactions.
 ### Implementation
 
 Existing rocket use, takeoff, hover lift, and no-backlash behavior remain. Airborn's revised backlash
-continues to apply to its marked hover; a rocket lift does not reset that hover. Current access is
-altar-only; acquisition routes are deferred.
+continues to apply to its marked hover; a rocket lift does not reset that hover. Current access is altar-only.
 
 ## Bubblestream
 
 | Field                 | Specification                                       |
 | --------------------- | --------------------------------------------------- |
 | ID                    | aetherial:bubblestream                              |
-| Category / carrier    | Standard, reviewed / Book, draft                    |
+| Category / carrier    | Standard, reviewed / Book                    |
 | Equipment / levels    | Bows and crossbows; single level                    |
 | Underwater arrow drag | 0.99 per tick, replacing ordinary water drag of 0.6 |
 | Backlash              | None                                                |
@@ -143,14 +142,14 @@ teleportation, or a new attack action, so the confirmed category is Standard.
 
 ### Implementation
 
-Existing arrow drag and no-backlash rule remain. Current access is altar-only; future routes are deferred.
+Existing arrow drag and no-backlash rule remain. Current access is altar-only.
 
 ## Replanter
 
 | Field                             | Specification                                                |
 | --------------------------------- | ------------------------------------------------------------ |
 | ID                                | aetherial:replanter                                          |
-| Category / carrier                | Standard, reviewed / Book, draft                             |
+| Category / carrier                | Standard, reviewed / Book                             |
 | Equipment / levels                | Hoes and axes; single level                                  |
 | Crop cost                         | One matching planting item per crop                          |
 | Tree cost                         | One matching sapling or propagule per successful Timber fell |
@@ -184,14 +183,14 @@ felling belong to Harvester and Timber, so this support enchantment is confirmed
 ### Implementation
 
 Existing planting costs, supported crops, shielding, tree interaction, and no-backlash behavior remain.
-Current access is altar-only; acquisition routes are deferred.
+Current access is altar-only.
 
 ## Wrangler
 
 | Field                                           | Specification                    |
 | ----------------------------------------------- | -------------------------------- |
 | ID                                              | aetherial:wrangler               |
-| Category / carrier                              | Standard, reviewed / Book, draft |
+| Category / carrier                              | Standard, reviewed / Book |
 | Equipment / levels                              | Fishing rods; I–III              |
 | Mob/player reel impulse multiplier I / II / III | 2 / 3 / 4                        |
 | Backlash                                        | None                             |
@@ -209,15 +208,14 @@ so the confirmed category is Standard.
 
 ### Implementation
 
-Existing multipliers, cast-time strength, and no-backlash behavior remain. Current access is altar-only;
-future access is deferred.
+Existing multipliers, cast-time strength, and no-backlash behavior remain. Current access is altar-only.
 
 ## Landmark
 
 | Field              | Specification                                     |
 | ------------------ | ------------------------------------------------- |
 | ID                 | aetherial:landmark                                |
-| Category / carrier | Standard, reviewed / Book, draft                  |
+| Category / carrier | Standard, reviewed / Book                  |
 | Equipment / levels | Bows and crossbows; single level                  |
 | Effect             | Shooter-only flight path and first-impact preview |
 | Backlash           | None                                              |
@@ -252,15 +250,14 @@ confirmed; the benefit is predictability rather than guidance or a changed shot 
 
 ### Implementation
 
-Existing preview, compatibility, exclusions, and no-backlash behavior remain. Current access is altar-only;
-future routes are deferred.
+Existing preview, compatibility, exclusions, and no-backlash behavior remain. Current access is altar-only.
 
 ## Highstep
 
 | Field              | Specification                                       |
 | ------------------ | --------------------------------------------------- |
 | ID                 | aetherial:highstep                                  |
-| Category / carrier | Standard, reviewed / Book, draft                    |
+| Category / carrier | Standard, reviewed / Book                    |
 | Equipment / levels | Boots; single level                                 |
 | Step-height bonus  | +0.6 blocks; 1.2 blocks total from the ordinary 0.6 |
 | Backlash           | None                                                |
@@ -277,14 +274,14 @@ so the confirmed category is Standard.
 
 ### Implementation
 
-Existing attribute effect and no-backlash rule remain. Current access is altar-only; future routes are deferred.
+Existing attribute effect and no-backlash rule remain. Current access is altar-only.
 
 ## Climber
 
 | Field                         | Specification                                  |
 | ----------------------------- | ---------------------------------------------- |
 | ID                            | aetherial:climber                              |
-| Category / carrier            | Standard, reviewed / Book, draft               |
+| Category / carrier            | Standard, reviewed / Book               |
 | Equipment / levels            | Chestplates; I–II                              |
 | Climb-speed multiplier I / II | 1.5 / 2                                        |
 | Look threshold                | At least 30 degrees above or below the horizon |
@@ -307,14 +304,14 @@ walls, so the confirmed category is Standard.
 ### Implementation
 
 Existing look-controlled movement, supported surfaces, speeds, and no-backlash behavior remain.
-Current access is altar-only; acquisition routes are deferred.
+Current access is altar-only.
 
 ## Furrow
 
 | Field                    | Specification                                    |
 | ------------------------ | ------------------------------------------------ |
 | ID                       | aetherial:furrow                                 |
-| Category / carrier       | Standard, reviewed / Book, draft                 |
+| Category / carrier       | Standard, reviewed / Book                 |
 | Equipment / levels       | Hoes; I–III                                      |
 | Tilled area I / II / III | 2×2 / 3×3 / 4×4                                  |
 | Wear                     | One durability use per successfully tilled block |
@@ -339,9 +336,9 @@ Aetherial in the agreed list. Furrow prepares adjacent soil; those powers gather
 ### Implementation
 
 Existing area sizes, geometry, till checks, per-block wear, and no-backlash behavior remain.
-Current access is altar-only; acquisition routes are deferred.
+Current access is altar-only.
 
 ## Deferred work
 
-Categories are settled. Remaining balance edits, curse severity, rune application/access, and the final
-artifact stage retain their separate review. This section introduces no artifact requirements or gameplay changes.
+Categories and Book carriers are implemented. Remaining balance edits and curse severity retain their
+separate review. Standard enchantments and curses have no artifact gates or instability backlash.

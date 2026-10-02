@@ -29,6 +29,10 @@ The project has moved well beyond the base mod layer. Major systems recorded as 
 - Seven single-level altar-only curses: Fragility, Slippery Hands, the Risen, Volatility, Burden, Overreach, and Dusk.
 - Ordinary and risky over-cap extraction, curse removal, and the Unbreaking seal that preserves wear and owed Mending.
 - Altar room surveys and menus, shelf-backed library storage, and the essence pool and display.
+- Reviewed effect-based categories: 24 Aetherial and 17 Standard; five core Rune carriers with a separate
+  Rune Inscriber, physical extraction/storage and preserved Phantom Mantle wing wear.
+- Twenty findable artifacts, three special ingredients, six persistent world encounters, eight altar
+  recipes and twenty-one first-entry artifact gates. Acquisition, carrier, category and origin filters are separate.
 
 Use the implementation notes for the detailed state, edge cases, and test history. Check the source before
 treating an old status note as current. Treat values marked provisional as tuning decisions, not settled rules.
@@ -43,6 +47,10 @@ treating an old status note as current. Treat values marked provisional as tunin
 - [Shared 26.2 API notebook](../VanillaStorage/docs/API-NOTES-26.2.md) — read before writing 26.2 code; never guess signatures.
 - [Project API notes](docs/API-NOTES-26.2.md) — record facts verified while working in this repository.
 - [Implementer instructions](.claude/agents/aetherial-implementer.md) — optional parallel implementation role and constraints.
+
+The [reviewed enchantment reference](docs/enchantment-review/README.md) takes precedence over older
+implementation-era descriptions for its subjects. [Implementation choices and verification](docs/enchantment-review/IMPLEMENTATION.md)
+record the authorized defaults and remaining tuning/client checks.
 
 ## Artwork
 

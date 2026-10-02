@@ -2,8 +2,8 @@
 
 [Design reference](README.md) · [Roster](CATALOG.md) · [Next: power and utility](02-power-and-utility.md)
 
-**Design status: reviewed, 2026-10-01.** This section records the edited designs.
-Changes to carriers, effects, backlash, item support, and icons remain unimplemented.
+**Design status: reviewed, 2026-10-01.** The six powers use the reviewed effects and carriers.
+Remaining artifact and acquisition tuning is identified separately below.
 
 | Enchantment    | Category  | Carrier | Items                                          | Levels | Backlash                                                                           |
 | -------------- | --------- | ------- | ---------------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
@@ -31,18 +31,18 @@ existing wear in a separate glider durability pool. Exhausted wings stop gliding
 The chestplate's Unbreaking and Mending govern both durability pools; phantom membranes repair the wings.
 
 The transported bond retains wing wear. Applying an already completed bond does not require another elytra.
-Rune application details are specified with the separate application block later.
+The separate Rune Inscriber applies its rune carrier to a chestplate.
 
 ### Inventory presentation
 
-Chestplates carrying Phantom Mantle automatically receive a combined inventory icon. Generate it from the
+Chestplates carrying Phantom Mantle automatically receive a combined inventory icon generated from the
 chestplate's inventory texture with an elytra layer **underneath**. The visible wing layer makes the
 enchantment easier to identify without replacing the chestplate's own appearance.
 
 ### Implementation
 
-The existing bond and wing-wear mechanics remain. Current transport uses an enchanted book;
-rune transport and the generated layered icon are outstanding.
+The existing bond and wing-wear mechanics remain. Rune transport and the layered inventory icon are
+implemented. The final client appearance still requires a visual check.
 
 ## Stasis
 
@@ -58,8 +58,8 @@ rune transport and the generated layered icon are outstanding.
 ### Effect and limits
 
 The equipped chest item supplies one active Stasis cooldown and one integrity pool. Insufficient integrity
-cannot fund a save. There is one Stasis backlash opportunity per player per incoming hit, with no extra
-multipliers from helmet, leggings, or boots.
+cannot fund a save and does not lose a partial save cost. During cooldown, a hit has at most one Stasis
+backlash opportunity, with no extra rolls from helmet, leggings, or boots.
 
 When the cooldown is ready and the save is funded, **Stasis's own backlash never blocks the save**.
 
@@ -71,15 +71,15 @@ When the cooldown is ready and the save is funded, **Stasis's own backlash never
 - **Chance / drain:** shared backlash chance; ordinary integrity drain.
 - **Exclusion:** no Stasis backlash while its cooldown is ready.
 
-The safety requirement applies to damage that would reach the player after normal mitigation. The exact
-method for handling an unsafe x1.5 result—skipping the roll or limiting the increase—remains unspecified.
-The design requires that this backlash cannot turn a surviving hit into death.
+The safety check uses damage after normal armor and enchantment mitigation and counts absorption hearts
+with health. If multiplying by 1.5 could be fatal, Stasis skips the roll and its integrity drain. A
+surviving hit cannot become fatal from Stasis's own backlash.
 
 ### Implementation
 
-Current Stasis supports the whole armor set, rolls on incoming hits even while ready, doubles damage per
-firing piece, and can deny a save. Those rules must be replaced by the single chest-item design above.
-Successful save cost and cooldown durations remain unchanged.
+Stasis supports chestplates and elytra only. The chest item alone owns the cooldown, fatal save, and
+cooldown-only backlash. A ready funded save always takes precedence; the save cost and durations remain as
+specified above.
 
 ## Aim Assist
 
@@ -110,13 +110,15 @@ Guidance ends for the final six blocks and does not resume if the target moves f
 - **Cost:** ordinary integrity drain; no extra ammunition consumed.
 - **Shot behavior:** arrows still fire rather than being cancelled.
 
-The angular range/distribution and whether Multishot arrows share a deviation or deviate independently
-remain unset. These parameters must be specified before implementation.
+The implementation chooses one uniformly distributed yaw offset in **-30 to +30 degrees** and one pitch
+offset in **-15 to +15 degrees** per volley. Each arrow keeps its own starting Multishot spread and speed
+under the shared offset. The arrows consume ordinary ammunition.
 
 ### Implementation
 
-Current code includes obstacle pathfinding and a backlash that only removes the lock. Pathfinding must be
-removed, and the loss-of-lock-only consequence replaced by the off-course shot. Rune transport is outstanding.
+Guidance now requires a clear line to the target and does not route around obstacles. Backlash sends
+normal arrows off course without a target lock. Aim Assist travels on a rune; visual aim cues still need
+an interactive client check.
 
 ## Soulbound
 
@@ -137,17 +139,17 @@ backlash roll is required. The normal rescue remains per item.
 
 Return the kept item with:
 
-- **10% of maximum integrity remaining.**
-- **About 75% of maximum durability already worn**, leaving about 25% durability.
+- **10% of maximum integrity remaining:** floor the whole-point result, with one point minimum for a
+  positive pool.
+- **About 75% of maximum durability already worn**, leaving about 25% durability. Round to the nearest
+  durability point and never repair an item that was already more worn.
 - No durability wear for items without a durability bar.
 - No item break or deletion as a result of the wear.
 
-Whole-point rounding for the 10% integrity target remains unspecified.
-
 ### Implementation
 
-Current backlash empties integrity and sets about 90% durability wear. Those values change to the targets
-above. Death rescue otherwise remains; rune transport is outstanding.
+Death rescue retains the item regardless of backlash. The returned integrity and wear use the values above;
+rune carriers remain inert cargo during death rescue and backlash.
 
 ## Ricochet
 
@@ -174,8 +176,8 @@ duplicating pickups. An impact without an available target behaves normally.
 
 ### Implementation
 
-Current Ricochet has no backlash. Add the first-redirect failure described here.
-Book transport and the existing redirect count/range remain.
+The first eligible redirect now rolls once. Failure leaves the original impact and ends the chain without
+spawning a successor. The existing redirect count/range and Book carrier remain.
 
 ## Renewal
 
@@ -212,11 +214,12 @@ None. Restoring integrity does not itself introduce instability.
 
 ### Implementation
 
-Current repair mechanics and lack of backlash remain. Current transport uses a book; Rune transport is
-outstanding. Repair cadence, per-level yield, and essence cost above describe existing provisional tuning.
+Existing repair mechanics and lack of backlash remain. Renewal travels on a rune. Repair cadence,
+per-level yield, and essence cost above describe existing provisional tuning.
 
-## Deferred acquisition
+## Acquisition and application
 
-The [artifact reference](04-artifacts.md) proposes sources and preparation requirements for these six powers.
-Those requirements remain draft. Specific acquisition/application routes and the separate Rune block remain
-open. Minecraft Aetherial-tier upgrades are outside these six designs.
+The five Rune powers use the separate Rune Inscriber; Ricochet remains Book-carried. The
+[artifact reference](04-artifacts.md) proposes sources and preparation requirements for these powers,
+with remaining tuning recorded there. Runes do not enter ordinary enchanting-table or random-book
+generation. Minecraft Aetherial-tier upgrades are outside these six designs.

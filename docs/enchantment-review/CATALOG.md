@@ -7,8 +7,10 @@ list below. **Minecraft enchantments above their cap are Aetherial-tier vanilla 
 
 All current categories are reviewed. Core powers and Power and utility contain the Aetherial list;
 every other enchantment, including the seven curses, is Standard. Draft or pending labels apply only to
-unresolved carriers, tuning, severity, or other named parameters. Detailed section specs take precedence.
-All current mod entries use altar access and book transport; carrier and access changes remain unimplemented.
+unresolved tuning, severity, or other named parameters. Detailed section specs take precedence.
+Five core powers use Runes; the other 36 entries use Books. All 41 currently use the altar access
+route, with Rune application at the separate Rune Inscriber. None enters ordinary table or random-book
+generation. See [implementation choices](IMPLEMENTATION.md).
 
 ## Powers — strongest to weakest
 
@@ -36,21 +38,21 @@ strongest available mechanic and is a design ordering rather than a measured num
 | 17    | Longreach      | Helmet adds 1 / 2 / 3 blocks to all block interactions.                                                         | Aetherial / Book   | None.                                                                                                 | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
 | 18    | Suspend        | Bow-draw slow descent; II earlier trigger, 1s linger, stronger air control.                                     | Aetherial / Book   | None. Fall damage still counts.                                                                       | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
 | 19    | Autoloader     | Passive arrow reload chains; II continues in inventory.                                                         | Aetherial / Book   | None. Reload is slower than manual; ammo is spent.                                                    | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
-| 20    | Windbreaker    | Usable wing glide/rocket speed +20% / 40% / 60%.                                                                | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
+| 20    | Windbreaker    | Usable wing glide/rocket speed +20% / 40% / 60%.                                                                | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
 | 21    | Cinderline     | Adds lava fishing, including rare ancient debris.                                                               | Aetherial / Book   | None. Loot weights remain tuning.                                                                     | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
 | 22    | Vision         | Underwater far-plane extension; II adds dark vision.                                                            | Aetherial / Book   | From I, incoming hit blacks out sight for 1.5s.                                                       | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
-| 23    | Pullback       | Extra second of bow draw: up to +60% speed, +30% damage.                                                        | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
-| 24    | Rocketeer      | Jump spends a rocket during glide; Airborn enables launch/hover lift.                                           | Standard / Book    | None. Needs usable wings and rockets.                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
-| 25    | Bubblestream   | Arrows retain air drag underwater.                                                                              | Standard / Book    | None. Fireworks unchanged.                                                                            | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
+| 23    | Pullback       | Extra second of bow draw: up to +60% speed, +30% damage.                                                        | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
+| 24    | Rocketeer      | Jump spends a rocket during glide; Airborn enables launch/hover lift.                                           | Standard / Book    | None. Needs usable wings and rockets.                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
+| 25    | Bubblestream   | Arrows retain air drag underwater.                                                                              | Standard / Book    | None. Fireworks unchanged.                                                                            | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
 | 26    | Auto-Smelt     | Eligible ore drops arrive smelted.                                                                              | Aetherial / Book   | From I, cut fails with mining slip.                                                                   | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
-| 27    | Replanter      | Spends a seed after ripe-crop harvest; Timber axe spends a sapling after felling.                               | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
+| 27    | Replanter      | Spends a seed after ripe-crop harvest; Timber axe spends a sapling after felling.                               | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
 | 28    | Double Hook    | 10% / 20% / 30% chance for two independently fished bobbers.                                                    | Aetherial / Book   | None.                                                                                                 | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
-| 29    | Wrangler       | Hooked mob/player reel impulse x2 / x3 / x4.                                                                    | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
+| 29    | Wrangler       | Hooked mob/player reel impulse x2 / x3 / x4.                                                                    | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
 | 30    | Recall         | 25% / 50% / 75% missed consumed arrows return; no ammo duplication.                                             | Aetherial / Book   | None.                                                                                                 | [Power/utility](02-power-and-utility.md); category reviewed; remaining parameters marked in entry |
-| 31    | Landmark       | Shooter-only path and first-impact preview for arrows/pearls.                                                   | Standard / Book    | None. Does not change projectile behavior.                                                            | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
-| 32    | Highstep       | Boots add 0.6 step height for 1.2 total, enough for full blocks.                                                | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
-| 33    | Climber        | Looking up/down auto-climbs ladders/vines/scaffolding at x1.5 / x2.                                             | Standard / Book    | None. Requires an existing climbable.                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
-| 34    | Furrow         | Hoe tills 2x2 / 3x3 / 4x4; one wear per tilled block.                                                           | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category reviewed; carrier/tuning draft                  |
+| 31    | Landmark       | Shooter-only path and first-impact preview for arrows/pearls.                                                   | Standard / Book    | None. Does not change projectile behavior.                                                            | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
+| 32    | Highstep       | Boots add 0.6 step height for 1.2 total, enough for full blocks.                                                | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
+| 33    | Climber        | Looking up/down auto-climbs ladders/vines/scaffolding at x1.5 / x2.                                             | Standard / Book    | None. Requires an existing climbable.                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
+| 34    | Furrow         | Hoe tills 2x2 / 3x3 / 4x4; one wear per tilled block.                                                           | Standard / Book    | None.                                                                                                 | [Standard](03-standard-enchantments.md); category/carrier implemented; tuning provisional                  |
 
 ## Classification considerations
 
@@ -67,14 +69,14 @@ strongest available mechanic and is a design ordering rather than a measured num
 - Safe Aetherial enchantments keep no backlash unless a tailored consequence is agreed; category alone does not force one.
 - Airborn always starts an eligible, ready hover. Backlash shortens it or drops the player on user end without automatically restarting flight; Suspend remains safe.
 - Pearlshot joins the Aetherial Book power/utility group with its existing pearl-launching behavior and no backlash.
-- Pilfer's repeatable kill-table rolls need consideration during rare-drop artifact design.
+- Pilfer's repeatable kill-table rolls do not produce actual-death-only artifact rewards.
 
 ## Curses — severity review after beneficial powers
 
 All seven are single-level, altar-only, book-carried, and have **no instability backlash** today.
 Their normal curse effects are continuous or conditional drawbacks, not failed enchantment rolls.
-Standard category is reviewed for all seven. Order below is a proposed severity order; tuning and carrier
-review remain separate. Their ordinary curse drawbacks do not become instability backlash.
+Standard category and Book carrier are implemented for all seven. Order below is a proposed severity order;
+remaining tuning is separate. Their ordinary curse drawbacks do not become instability backlash.
 
 | Order | Curse          | Current drawback                                                                         | Category / carrier | Backlash | Design status                              |
 | ----- | -------------- | ---------------------------------------------------------------------------------------- | ------------------ | -------- | ------------------------------------------ |
@@ -135,16 +137,17 @@ Known descriptions here repeat the user's words, not proposed implementations.
 Related support ideas: `6215623f` Thorns/Protection for shields, and `d2b4a50c` Frost Walker while on horseback.
 They extend existing enchantments rather than add a new named enchantment, so review separately from the 36 new-enchantment ideas.
 
-## Artifact planning
+## Artifact implementation
 
-The [artifact reference](04-artifacts.md) now proposes 20 final artifacts, all directly findable, and
-three findable special ingredients. Eight artifacts also have optional altar recipes. Its strongest-first
-requirement matrix lists all 24 Aetherial enchantments: 21 have candidate gates; Suspend, Double Hook, and
-Recall remain artifact-free at every level. All 17 Standard enchantments, including curses, remain ungated.
-Core-six profiles come first. Sources, recipes, scarcity, gate levels, and consumption remain editable proposals.
+The [artifact reference](04-artifacts.md) lists 20 findable final artifacts and three findable special
+ingredients. Eight artifacts also have optional altar recipes. Its strongest-first requirement matrix
+lists all 24 Aetherial enchantments: 21 have selected gates; Suspend, Double Hook, and Recall remain
+artifact-free at every level. All 17 Standard enchantments, including curses, remain ungated.
+Encounter frequencies and balance remain open to tuning.
 
 Loot-entity claims, actual-death-only rare drops, Pilfer exclusions, and transfer rules are recorded beside
-the artifact designs. They are not implemented and do not change the settled enchantment classification.
+the artifact designs and implemented in the current artifact system. The [implementation record](IMPLEMENTATION.md)
+explains one-use payment and transfer behavior.
 
 Optional artifact reuse for Unbreaking and Protection above the vanilla cap is recorded separately in the
 artifact reference. These remain Minecraft Aetherial-tier upgrades, excluded from the classification roster;

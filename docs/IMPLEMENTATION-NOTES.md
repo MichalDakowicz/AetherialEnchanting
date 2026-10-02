@@ -4,6 +4,12 @@
 
 ## What is in the repo right now
 
+The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
+carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a
+Rune Inscriber, artifact acquisition/crafting/gates, and the reviewed Stasis, Aim Assist, Soulbound, Ricochet,
+Airborn and Vision behavior. Earlier sections remain as implementation history; use the
+[current reference](enchantment-review/README.md) for current gameplay.
+
 The base mod layer, plus the over-cap level plumbing — the mechanism by which a level past the vanilla cap
 exists at all, the altar's two permissions to ignore vanilla's own gates, and the data for all three — the
 **ceiling values** for thirteen enchantments, **fifteen widenings** in four families, and **five pardons** from

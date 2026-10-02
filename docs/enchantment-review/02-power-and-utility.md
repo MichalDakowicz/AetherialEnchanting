@@ -3,9 +3,9 @@
 [Design reference](README.md) · [Roster](CATALOG.md) · [Previous: core powers](01-core-powers.md) · [Next: Standard enchantments](03-standard-enchantments.md)
 
 Eighteen Aetherial powers in one reference, ordered by gameplay impact in the full roster.
-All eighteen Aetherial categories are reviewed. Entries in this section and Core powers form the agreed
-Aetherial list; every other enchantment is Standard. Book carriers, numeric tuning, and other explicitly
-unresolved parameters remain draft unless settled. Fields are directly editable.
+All eighteen Aetherial categories and Book carriers are implemented. Entries in this section and Core
+powers form the agreed Aetherial list; every other enchantment is Standard. Numeric tuning and other
+explicitly unresolved parameters remain provisional unless settled. Fields are directly editable.
 
 | Order | Enchantment | Category  | Carrier | Levels                   | Backlash                                                      |
 | ----- | ----------- | --------- | ------- | ------------------------ | ------------------------------------------------------------- |
@@ -37,19 +37,20 @@ its mechanic and is agreed. Aetherial classification alone does not require one.
 Pearlshot, Harvester, Longreach, Suspend, Autoloader, Cinderline, Double Hook, and Recall retain no backlash.
 
 Existing chance/drain values are in the [shared reference](README.md#backlash-reference).
-The [artifact reference](04-artifacts.md) proposes selected requirements, including stronger-level gates.
-Artifact choices remain draft; acquisition/application routes remain separate.
+The [artifact reference](04-artifacts.md) records selected implemented requirements, including
+stronger-level gates. Encounter frequency and optional Minecraft-tier reuse remain separate tuning choices;
+the [implementation record](IMPLEMENTATION.md) describes current payment and transfer rules.
 
 ## Grounding
 
 | Field              | Specification                                                          |
 | ------------------ | ---------------------------------------------------------------------- |
 | ID                 | aetherial:grounding                                                    |
-| Category / carrier | Aetherial, reviewed / Book, draft                                      |
+| Category / carrier | Aetherial, reviewed / Book                                      |
 | Equipment          | Durability-enchantable items                                           |
 | Levels             | Normal maximum III; declared ceiling IV                                |
 | Backlash           | None of its own                                                        |
-| Design status      | Category reviewed; carrier and tuning draft; existing effects retained |
+| Design status      | Category reviewed; Book carrier implemented; tuning provisional; existing effects retained |
 
 ### Effect
 
@@ -75,19 +76,19 @@ support enchantment without promoting it to the most transformative rune carrier
 
 ### Implementation
 
-Existing effects and lack of self-backlash already match the stated behavior. Category is reviewed;
-carrier and individual access routes remain deferred.
+Existing effects and lack of self-backlash match the stated behavior. The Book carrier is implemented;
+current access is altar-only.
 
 ## Vein Mining
 
 | Field                         | Specification                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------------- |
 | ID                            | aetherial:vein_mining                                                               |
-| Category / carrier            | Aetherial, reviewed / Book, draft                                                   |
+| Category / carrier            | Aetherial, reviewed / Book                                                   |
 | Equipment                     | Supported mining tools, used in the main hand                                       |
 | Levels                        | I–III                                                                               |
 | Extra ore blocks I / II / III | Up to 8 / 16 / 32 beyond the original cut                                           |
-| Design status                 | Category reviewed; carrier and tuning draft; existing effects and backlash retained |
+| Design status                 | Category reviewed; Book carrier implemented; tuning provisional; existing effects and backlash retained |
 
 ### Effect and limits
 
@@ -109,8 +110,7 @@ Extra cutting stops when the tool cannot continue. Sneaking mines only the origi
 ### Classification basis
 
 One input replaces many ore cuts, making mining workflow and resource gathering substantially different.
-Per-block wear and the ore-only limit constrain it. Aetherial category is reviewed; the Book carrier
-remains draft.
+Per-block wear and the ore-only limit constrain it. The Aetherial category and Book carrier are implemented.
 
 ### Implementation
 
@@ -123,12 +123,12 @@ a new design change.
 | Field                             | Specification                                                                                              |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | ID                                | aetherial:timber                                                                                           |
-| Category / carrier                | Aetherial, reviewed / Book, draft                                                                          |
+| Category / carrier                | Aetherial, reviewed / Book                                                                          |
 | Equipment                         | Axes                                                                                                       |
 | Levels                            | Normal maximum IV; declared ceiling V                                                                      |
 | Fell chance I / II / III / IV / V | 20% / 40% / 60% / 80% / 100%                                                                               |
 | Tool wear                         | One ordinary durability use per log                                                                        |
-| Design status                     | Included with Vein Mining by the reviewed classification logic; carrier, tuning, and backlash remain draft |
+| Design status                     | Included with Vein Mining by the reviewed classification logic; Book carrier and backlash implemented; tuning provisional |
 
 ### Effect and limits
 
@@ -162,7 +162,7 @@ consuming one. Timber alone does not plant a replacement.
 
 Like Vein Mining, one cut replaces many gathering actions. Ore gathering and whole-tree felling use the
 same Aetherial classification logic even though their existing backlash starts at different levels.
-Timber belongs beside Vein Mining in this section; the Book carrier remains the draft.
+Timber belongs beside Vein Mining in this section; the Book carrier is implemented.
 
 ### Implementation
 
@@ -174,11 +174,11 @@ not introduce backlash at I–IV. Extra cuts have the same existing claim-mod ev
 | Field                | Specification                                                                       |
 | -------------------- | ----------------------------------------------------------------------------------- |
 | ID                   | aetherial:siphon                                                                    |
-| Category / carrier   | Aetherial, reviewed / Book, draft                                                   |
+| Category / carrier   | Aetherial, reviewed / Book                                                   |
 | Equipment            | Supported weapons; main-hand use                                                    |
 | Levels               | I–III                                                                               |
 | Healing I / II / III | 15% / 30% / 45% of health damage dealt                                              |
-| Design status        | Category reviewed; carrier and tuning draft; existing effects and backlash retained |
+| Design status        | Category reviewed; Book carrier implemented; tuning provisional; existing effects and backlash retained |
 
 ### Effect and limits
 
@@ -198,24 +198,25 @@ have produced.
 ### Classification basis
 
 Converts outgoing damage into sustain across a fight, rather than only increasing one strike's damage.
-The reviewed Aetherial category preserves this combat role; the Book carrier remains draft.
+The reviewed Aetherial category preserves this combat role; the Book carrier is implemented.
 
 ### Implementation
 
-Values, supported-item tags, and backlash remain unchanged. Carrier and tuning remain draft; access is deferred.
+Values, supported-item tags, and backlash remain unchanged. The Book carrier is implemented; current access
+is altar-only. Numeric tuning remains provisional.
 
 ## Arcing
 
 | Field                           | Specification                                                                       |
 | ------------------------------- | ----------------------------------------------------------------------------------- |
 | ID                              | aetherial:arcing                                                                    |
-| Category / carrier              | Aetherial, reviewed / Book, draft                                                   |
+| Category / carrier              | Aetherial, reviewed / Book                                                   |
 | Equipment                       | Supported weapons; main-hand use                                                    |
 | Levels                          | I–III                                                                               |
 | Additional targets I / II / III | Up to 1 / 2 / 3 nearby mobs                                                         |
 | Damage per additional target    | 35% of the original hit's health damage                                             |
 | Target range                    | Existing 4-block search around the initially struck target                          |
-| Design status                   | Category reviewed; carrier and tuning draft; existing effects and backlash retained |
+| Design status                   | Category reviewed; Book carrier implemented; tuning provisional; existing effects and backlash retained |
 
 ### Effect and limits
 
@@ -240,20 +241,21 @@ a rune carrier, like the reviewed Ricochet book.
 
 ### Implementation
 
-Existing target selection, damage share, and backlash remain. Category is reviewed; carrier and access remain open.
+Existing target selection, damage share, and backlash remain. The Book carrier is implemented; current
+access is altar-only.
 
 ## Pilfer
 
 | Field                          | Specification                                                          |
 | ------------------------------ | ---------------------------------------------------------------------- |
 | ID                             | aetherial:pilfer                                                       |
-| Category / carrier             | Aetherial, reviewed / Book, draft                                      |
+| Category / carrier             | Aetherial, reviewed / Book                                      |
 | Equipment                      | Swords and axes                                                        |
 | Levels                         | I–III                                                                  |
 | Direct-hit chance I / II / III | 5% / 10% / 15%                                                         |
 | Sword sweep at III             | Separate 10% chance for each damaged sweep target                      |
 | Backlash                       | None                                                                   |
-| Design status                  | Category reviewed; carrier and tuning draft; existing effects retained |
+| Design status                  | Category reviewed; Book carrier implemented; tuning provisional; existing effects retained |
 
 ### Effect and limits
 
@@ -278,25 +280,26 @@ resource progression. Its Aetherial classification is reviewed even without back
 
 ### Artifact interaction
 
-The [artifact reference](04-artifacts.md#farming-and-duplication-interactions) proposes actual-death-only
-artifact rewards that Pilfer cannot produce before a kill. Ordinary loot and repeatability remain unchanged.
-These artifact exclusions are draft and unimplemented; no restriction is added by this enchantment entry.
+The [artifact reference](04-artifacts.md#farming-and-duplication-interactions) defines actual-death-only
+artifact rewards. Pilfer's before-death loot rolls do not produce them. Ordinary loot and repeatability
+remain unchanged.
 
 ### Implementation
 
-Existing rates, repeatability, exclusions, and no-backlash behavior remain. Access is deferred.
+Existing rates, repeatability, exclusions, and no-backlash behavior remain. The Book carrier is implemented;
+current access is altar-only.
 
 ## Airborn
 
 | Field               | Specification                                                                                       |
 | ------------------- | --------------------------------------------------------------------------------------------------- |
 | ID                  | aetherial:airborn                                                                                   |
-| Category / carrier  | Aetherial, reviewed / Book, draft                                                                   |
+| Category / carrier  | Aetherial, reviewed / Book                                                                   |
 | Equipment           | Chestplates and elytra                                                                              |
 | Levels              | Normal maximum I; declared ceiling IV                                                               |
 | Hover II / III / IV | 2 / 4 / 6 seconds                                                                                   |
 | Hover recharge      | 5 seconds after hover ends, including a backlash exit                                               |
-| Design status       | Category reviewed; Ready-hover activation and backlash exit reviewed; early-end timing remains open |
+| Design status       | Category and activation reviewed; half-duration backlash timing implemented pending balance review |
 
 ### Effect
 
@@ -326,36 +329,39 @@ hover. A hover lift resumes the existing timer rather than refilling it.
 - **Consequence:** the started hover is marked for an unsafe exit. Backlash can end it early; if the player
   ends it first, that exit also drops them instead of automatically returning to gliding. An ordinary expiry
   of a marked hover likewise uses the falling exit.
+- **Early-end timing:** a marked hover lasts half its ordinary duration: 1 / 2 / 3 seconds at II / III / IV,
+  unless the player ends it sooner. It always starts before the early end.
 - **Exit:** ordinary falling resumes with retained fall distance. Usable wings do not automatically restart
   flight. The same five-second recharge starts when the hover actually ends, not when the roll fires.
   No additional wing lockout is specified.
 - **Chance / drain:** existing over-cap chance; ordinary integrity drain on the firing roll.
 - **Start chances before Grounding, while funded:** 10% / 15% / 20% at II / III / IV.
-- **Open timing:** exact early-end timing within the 2 / 4 / 6-second budget remains unset. It must allow
-  hover to start; an instant activation denial is excluded. No repeated per-tick rolls are added.
+
+There are no repeated per-tick rolls. Half duration is the current bounded tuning choice for later balance
+review.
 
 ### Classification basis
 
 Reusable midair hovering changes movement and escape mechanics. The level-I utility remains described
-within the same enchantment. Its complete mechanic is reviewed as Aetherial; the Book carrier remains draft.
+within the same enchantment. Its complete mechanic is reviewed as Aetherial; the Book carrier is implemented.
 
 ### Implementation
 
-Current code can deny activation outright and starts recharge immediately on that denial. Its usual hover
-exit resumes usable wings. The reviewed design instead always starts a ready, eligible hover and carries
-the backlash result through to an early or player-ended falling exit, without automatic flight restart.
-That state and revised recharge timing are not implemented. Acquisition and artifacts remain deferred.
+An eligible ready hover starts even when the activation roll fires. The marked state carries through to
+its early or player-ended falling exit without automatic flight restart; recharge begins at that exit.
+Book transport and the existing level-I mining effect remain. Acquisition and artifact tuning are tracked
+separately.
 
 ## Pearlshot
 
 | Field              | Specification                                                |
 | ------------------ | ------------------------------------------------------------ |
 | ID                 | aetherial:pearlshot                                          |
-| Category / carrier | Aetherial, reviewed / Book, draft                            |
+| Category / carrier | Aetherial, reviewed / Book                            |
 | Equipment / levels | Bows and crossbows; single level                             |
 | Activation         | Crouching with an ender pearl in the offhand                 |
 | Backlash           | None                                                         |
-| Design status      | Category reviewed; carrier draft; existing behavior retained |
+| Design status      | Category reviewed; Book carrier implemented; existing behavior retained |
 
 ### Effect and limits
 
@@ -382,19 +388,19 @@ Included with the Aetherial Book powers.
 ### Implementation
 
 Existing pearl consumption, arrow requirements, launch speed, crossbow behavior, and no-backlash rule
-remain. Current access is altar-only; acquisition and artifact requirements are deferred.
+remain. Current access is altar-only; selected artifact requirements are implemented.
 
 ## Echo
 
 | Field                           | Specification                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------- |
 | ID                              | aetherial:echo                                                                     |
-| Category / carrier              | Aetherial, reviewed / Book, draft                                                  |
+| Category / carrier              | Aetherial, reviewed / Book                                                  |
 | Equipment                       | Supported weapons, used in the main hand                                           |
 | Levels                          | I–III                                                                              |
 | Extra-strike share I / II / III | 15% / 30% / 45% of the original health damage                                      |
 | Backlash                        | From I: failed attack and 2 / 4 / 6 damage to the wielder                          |
-| Design status                   | Category reviewed; carrier and tuning draft; existing effect and backlash retained |
+| Design status                   | Category reviewed; Book carrier implemented; tuning provisional; existing effect and backlash retained |
 
 ### Effect and limits
 
@@ -413,26 +419,27 @@ cannot start another Echo or Arcing chain, and does not proc Pilfer.
 ### Classification basis
 
 Creates another damage event rather than only increasing the original hit. Aetherial category is reviewed,
-consistent with Arcing's extra strikes. The Book carrier and upper 45% share remain open for balance review.
+consistent with Arcing's extra strikes. The Book carrier is implemented; the upper 45% share remains open
+for balance review.
 
 ### Implementation
 
 Existing extra-strike arithmetic and melee backlash remain. The current damage handler accepts
 player-attributed health damage while an Echo weapon is in the main hand, rather than explicitly limiting
 the effect to a direct melee source. That existing source breadth is recorded for review; code is unchanged.
-Current access is altar-only; acquisition routes are deferred.
+Current access is altar-only.
 
 ## Harvester
 
 | Field                     | Specification                                                           |
 | ------------------------- | ----------------------------------------------------------------------- |
 | ID                        | aetherial:harvester                                                     |
-| Category / carrier        | Aetherial, reviewed / Book, draft                                       |
+| Category / carrier        | Aetherial, reviewed / Book                                       |
 | Equipment / levels        | Hoes; I–III                                                             |
 | Harvest area I / II / III | 3×3 / 5×5 / 9×9                                                         |
 | Wear                      | None                                                                    |
 | Backlash                  | None                                                                    |
-| Design status             | Category reviewed; carrier and tuning draft; existing behavior retained |
+| Design status             | Category reviewed; Book carrier implemented; tuning provisional; existing behavior retained |
 
 ### Effect and limits
 
@@ -460,14 +467,14 @@ remain visible tuning parameters.
 Existing area ladder, no-wear rule, drops, and Replanter compatibility remain. Spawn protection, world-border,
 and adventure rules are checked, but no independent break event is fired for each crop; protection mods
 that only cancel that event may miss the extra crops. This existing gap is not changed.
-Current access is altar-only; acquisition routes are deferred.
+Current access is altar-only.
 
 ## Longreach
 
 | Field                                      | Specification                     |
 | ------------------------------------------ | --------------------------------- |
 | ID                                         | aetherial:longreach               |
-| Category / carrier                         | Aetherial, reviewed / Book, draft |
+| Category / carrier                         | Aetherial, reviewed / Book |
 | Equipment / levels                         | Helmets; I–III                    |
 | Added block-interaction range I / II / III | 1 / 2 / 3 blocks                  |
 | Backlash                                   | None                              |
@@ -485,14 +492,15 @@ Aetherial category is confirmed.
 
 ### Implementation
 
-Existing range values and no-backlash behavior remain. Book transport is the current route and draft carrier.
+Existing range values and no-backlash behavior remain. The Book carrier is implemented; current access is
+altar-only.
 
 ## Suspend
 
 | Field                 | Specification                     |
 | --------------------- | --------------------------------- |
 | ID                    | aetherial:suspend                 |
-| Category / carrier    | Aetherial, reviewed / Book, draft |
+| Category / carrier    | Aetherial, reviewed / Book |
 | Equipment / levels    | Bows; I–II                        |
 | Downward speed cap    | 0.125 blocks per tick             |
 | Draw threshold I / II | 20 / 10 ticks                     |
@@ -522,13 +530,13 @@ Existing slow descent, level-II benefits, restrictions, and no-backlash behavior
 | Field                        | Specification                                                           |
 | ---------------------------- | ----------------------------------------------------------------------- |
 | ID                           | aetherial:autoloader                                                    |
-| Category / carrier           | Aetherial, reviewed / Book, draft                                       |
+| Category / carrier           | Aetherial, reviewed / Book                                       |
 | Equipment / levels           | Crossbows; I–II                                                         |
 | Automatic extra loads I / II | 1 / 2 successive arrow loads                                            |
 | Reload time I / II           | 150% / 125% of ordinary manual charge time                              |
 | Location I / II              | Held crossbow / held or in player inventory                             |
 | Backlash                     | None                                                                    |
-| Design status                | Category reviewed; carrier and tuning draft; existing behavior retained |
+| Design status                | Category reviewed; Book carrier implemented; tuning provisional; existing behavior retained |
 
 ### Effect and limits
 
@@ -548,25 +556,25 @@ None. The slower reload, finite chain, and paid ammunition are existing limits, 
 
 Moves reloading into passive time and at II frees the player's hands while an inventory crossbow charges.
 Aetherial category is reviewed for that change to combat preparation despite slower loading; the Book
-carrier remains draft.
+carrier is implemented.
 The finite one/two-load budget keeps it distinct from continuous automatic fire.
 
 ### Implementation
 
 Existing chain limits, held/inventory rules, timing, and no-backlash behavior remain. Current access is
-altar-only; acquisition routes are deferred.
+altar-only.
 
 ## Cinderline
 
 | Field                   | Specification                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | ID                      | aetherial:cinderline                                                                              |
-| Category / carrier      | Aetherial, reviewed / Book, draft                                                                 |
+| Category / carrier      | Aetherial, reviewed / Book                                                                 |
 | Equipment / levels      | Fishing rods; single level                                                                        |
 | New fishing environment | Lava in any dimension                                                                             |
 | Loot                    | Separate lava-fishing table; rare blaze rods and ancient debris                                   |
 | Backlash                | None                                                                                              |
-| Design status           | Category reviewed; carrier and tuning draft; existing behavior retained; loot weights provisional |
+| Design status           | Category reviewed; Book carrier implemented; tuning provisional; existing behavior retained; loot weights provisional |
 
 ### Effect and limits
 
@@ -590,19 +598,20 @@ None. Changing the fishing environment does not force an invented penalty.
 ### Classification basis
 
 Unlocks a new gathering environment and a repeatable route to Nether resources, including ancient debris.
-Aetherial category is reviewed for that progression effect; the Book carrier and loot rarity remain open.
+Aetherial category is reviewed for that progression effect. The Book carrier is implemented; loot rarity
+remains provisional.
 
 ### Implementation
 
 Existing environment support, cast-time capability, loot, effects, and no-backlash behavior remain.
-Current access is altar-only. Artifact interactions and acquisition routes are deferred.
+Current access is altar-only. Selected artifact interactions are implemented.
 
 ## Vision
 
 | Field                 | Specification                                                      |
 | --------------------- | ------------------------------------------------------------------ |
 | ID                    | aetherial:vision                                                   |
-| Category / carrier    | Aetherial, reviewed / Book, draft                                  |
+| Category / carrier    | Aetherial, reviewed / Book                                  |
 | Equipment / levels    | Helmets; I–II                                                      |
 | Underwater visibility | Environmental far plane extended by 35%, capped by render distance |
 | Level-II dark vision  | Minimum lightmap night-vision blend of 0.4                         |
@@ -627,15 +636,15 @@ Incoming-hit blackout remains its documented backlash.
 
 ### Implementation
 
-Existing sight benefits remain. The reviewed blackout duration is 1.5 seconds; current code still uses
-3 seconds (60 ticks). Only the documented target changes here.
+Existing sight benefits remain. The reviewed blackout lasts 1.5 seconds (30 ticks). Book transport and
+the per-hit integrity drain remain as specified; final visual appearance needs a client check.
 
 ## Auto-Smelt
 
 | Field              | Specification                             |
 | ------------------ | ----------------------------------------- |
 | ID                 | aetherial:auto_smelt                      |
-| Category / carrier | Aetherial, reviewed / Book, draft         |
+| Category / carrier | Aetherial, reviewed / Book         |
 | Equipment / levels | Supported mining tools; single level      |
 | Effect             | Eligible ore drops arrive smelted         |
 | Backlash           | Mining from I: failed cut and mining slip |
@@ -670,7 +679,7 @@ Existing conversion, ore restriction, smelting experience, and backlash remain.
 | Field                          | Specification                     |
 | ------------------------------ | --------------------------------- |
 | ID                             | aetherial:double_hook             |
-| Category / carrier             | Aetherial, reviewed / Book, draft |
+| Category / carrier             | Aetherial, reviewed / Book |
 | Equipment / levels             | Fishing rods; I–III               |
 | Two-bobber chance I / II / III | 10% / 20% / 30% per cast          |
 | Backlash                       | None                              |
@@ -698,7 +707,7 @@ Existing cast chances, independent catches, compatibility, and no-backlash behav
 | Field                      | Specification                     |
 | -------------------------- | --------------------------------- |
 | ID                         | aetherial:recall                  |
-| Category / carrier         | Aetherial, reviewed / Book, draft |
+| Category / carrier         | Aetherial, reviewed / Book |
 | Equipment / levels         | Bows and crossbows; I–III         |
 | Return chance I / II / III | 25% / 50% / 75%                   |
 | Backlash                   | None                              |
