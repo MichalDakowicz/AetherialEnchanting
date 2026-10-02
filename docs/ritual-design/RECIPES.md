@@ -13,10 +13,13 @@ holds a delicate surface, and seeds begin growth. The ritual performs a transfor
 
 ## Recommended recipe structure
 
-For a known enchantment, use **two thematic offerings, a carrier when creating one, current currency costs,
+For a known enchantment outside the core group, use **two thematic offerings, a carrier when creating one, current currency costs,
 and any existing first-entry artifact requirement**. The thematic offerings replace the generated gem
 reagents; they are not an additional fee placed on top of lapis, amethyst and diamond. A direct inscription
 uses the existing supported equipment as its target instead of charging for a blank carrier.
+The six reviewed core powers use the separate [complete costly preparations](CORE-RECIPES.md): five Rune
+recipes and Ricochet on a Book, with explicit artifacts, substantial materials and higher preparation currency.
+Those core recipes replace their earlier cheap commodity rows and override this ordinary two-offering model.
 
 - Lapis is the fallback writing reagent for enchantments without a selected profile. It need not appear
   in every known recipe. Amethyst and diamond appear where their actual material role fits, not at universal tiers.
@@ -57,7 +60,9 @@ the room to consume the same geode minerals.
 
 ## Draft preparation recipes for all 41 mod enchantments
 
-Each row is a **level-I thematic reagent proposal for one target**, not a complete price. Add the correct
+The six [reviewed core preparations](CORE-RECIPES.md) give complete carrier, artifact, material and currency
+bills. The table below covers the **other 35 mod enchantments**. Each row is a level-I thematic reagent
+proposal for one target, not a complete price. Add the correct
 blank carrier only for fresh carrier preparation; add the existing artifact only when its gate is crossed.
 Rune/Book assignments and exact artifact thresholds remain those in the roster and artifact reference.
 The quantities are editable starting points, not a claim of equal economic value.
@@ -67,12 +72,6 @@ Ingredient keys below use vanilla item names with underscores for unambiguous re
 
 | Enchantment | Offering A | Offering B | Transformation performed by the ritual |
 | --- | --- | --- | --- |
-| Phantom Mantle | 4 `phantom_membrane` | 2 `string` | Membranes form the wing panels; threads bind their roots. The original physical elytra and Skybound Heart are still separate requirements |
-| Stasis | 4 `sand` | 1 `clock` | Grains halt while the clock's orbit continues, then enter the Rune together |
-| Aim Assist | 4 `arrow` | 2 `amethyst_shard` | Wandering arrow traces align through a refracting lattice |
-| Soulbound | 4 `soul_sand` | 1 `lead` | Departing traces are tethered and knotted back into the Rune |
-| Ricochet | 4 `slime_ball` | 2 `iron_nugget` | Soft rebounds meet hard reflective planes, then close into one returning bead |
-| Renewal | 4 `glow_berries` | 2 `moss_block` | Small living lights spread through an empty reservoir and establish a repeating pulse |
 | Grounding | 4 `clay_ball` | 2 `copper_ingot` | Charge moves through copper paths and dissipates into still, earthy rings |
 | Vein Mining | 4 `flint` | 2 `raw_iron` | Mineral fragments connect into a branching vein along the tool's edge |
 | Timber | 2 `sapling` | 2 `string` | Two growing branches are wound into one tall canopy pattern |
@@ -169,7 +168,8 @@ offerings; it does not create ammunition, loot, real lightning, free repair or a
 
 ## Level growth without returning to diamonds for everything
 
-For a first review, use a simple cumulative material model: **a level-L preparation costs L times its
+For the other 35 mod profiles and 43 vanilla profiles, use this first-review cumulative material model:
+**a level-L preparation costs L times its
 row's level-I thematic vector**. Keep the current currency curve separate. An upgrade from level A to B
 quotes the difference between the cumulative requirements, rather than paying the whole level-B recipe again.
 This is a proposed counting rule, not a change already made to `InscriptionCost`.
@@ -179,7 +179,8 @@ only another 4 and 2. Direct III and I → II → III therefore use the same tot
 III still adds the existing Forked Stormstone requirement once. A paid III carrier's application does not
 pay any of that preparation recipe again.
 
-Renewal's reagent growth remains berries/moss; Auto-Smelt's remains fuel/blaze powder; Timber's remains
+The core recipes use their own costly cumulative material and currency tables; Renewal no longer uses
+the cheap berries/moss pair. Auto-Smelt's ordinary growth remains fuel/blaze powder; Timber's remains
 saplings/string. They do not all turn into diamond recipes at the top. For permitted vanilla over-cap
 steps, keep the assigned progression Tome and existing Brazier reach; apply material credit to the thematic
 profile as well. Currency rates and the exact growth rule need later balance review against actual supplies.

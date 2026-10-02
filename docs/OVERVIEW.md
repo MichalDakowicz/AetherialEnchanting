@@ -40,6 +40,10 @@ separate from the confirmed numbered specification. Scene choices and any later 
 vanilla enchantments, optional artifact-recipe revisions, and supporting-item directions. Known recipes
 replace the generic gem mix in this candidate design; current implemented recipes remain unchanged.
 
+[Costly core preparations](ritual-design/CORE-RECIPES.md) replaces the six cheap core proposals with complete
+carrier/artifact bills, rare and bulk materials, higher currency prices and credited upgrades. Five powers
+retain Runes; Ricochet retains its Book. These costs remain docs-only proposals.
+
 ---
 
 ## Sections
