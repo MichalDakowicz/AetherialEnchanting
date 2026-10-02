@@ -1500,6 +1500,17 @@ to the existing server input handler and lets the client predict vertical lift i
 rocket alone cannot lift a hovering player. A bounded vertical velocity through Player.travel
 retains collision handling; public `Entity.verticalCollision` identifies a ceiling-stopped pulse.
 
+## Rocketeer second-jump takeoff prediction
+
+Verified against the pinned 26.2 sources: `LocalPlayer.aiStep()` calls `tryToStartFallFlying()` for a fresh
+jump before completing that tick's ordinary movement, and before `LocalPlayer.tick()` sends its changed
+input packet. The glide command is sent only when that method returns true. Intercepting the second
+airborne jump here lets the client predict the same ascent that the server pays for through its input
+hook, without sending an early glide command. A grounded first jump must fall through unchanged.
+`LivingEntity.jumpFromGround()` has no internal grounded precondition; the common Rocketeer injection
+substitutes its impulse only for an already prepared, airborne takeoff. `Player.startFallFlying()` at
+the ascent apex bypasses the pending-takeoff guard on `tryToStartFallFlying()`.
+
 ## Hover landing and recharge deadlines
 
 `Player.travel(Vec3)` updates `onGround()` from collision before returning. Ground launch can clear

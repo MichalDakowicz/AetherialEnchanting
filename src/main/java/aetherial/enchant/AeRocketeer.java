@@ -40,8 +40,24 @@ public final class AeRocketeer {
     }
 
     public static boolean canTakeoff(Player player) {
-        return player.onGround() && eligible(player) && usableWings(player) && AeAirborn.level(player) > 0
+        return !player.onGround() && !player.isFallFlying() && !AeAirborn.hovering(player) && !takingOff(player)
+            && eligible(player) && usableWings(player) && AeAirborn.level(player) > 0
             && !ammunition(player).isEmpty();
+    }
+
+    public static boolean takingOff(Player player) {
+        return player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF) != null;
+    }
+
+    /** The second airborne press replaces vanilla's immediate glide start, never the first grounded jump. */
+    public static boolean predictTakeoff(Player player) {
+        if (player.level().isClientSide() && player instanceof RocketeerJumpInput input
+                && input.aetherial$freshRocketeerJump() && canTakeoff(player)) {
+            prepareTakeoff(player, ItemStack.EMPTY);
+            player.jumpFromGround();
+            return true;
+        }
+        return false;
     }
 
     public static boolean canHoverLift(Player player) {
@@ -62,8 +78,9 @@ public final class AeRocketeer {
     }
 
     public static boolean use(Player player) {
-        if (!(player.level() instanceof ServerLevel world) || !eligible(player) || !usableWings(player)) return false;
-        boolean takeoff = player.onGround() && AeAirborn.level(player) > 0;
+        if (!(player.level() instanceof ServerLevel world) || player.onGround()
+                || !eligible(player) || !usableWings(player)) return false;
+        boolean takeoff = canTakeoff(player);
         boolean hoverLift = AeAirborn.hovering(player);
         if (!takeoff && !hoverLift && !player.isFallFlying()) return false;
         ItemStack source = ammunition(player);
@@ -71,8 +88,8 @@ public final class AeRocketeer {
         ItemStack rocket = source.copyWithCount(1);
         if (takeoff) {
             prepareTakeoff(player, rocket);
-            // The existing jump dispatch keeps ServerPlayer's jump statistic and exhaustion. Our common
-            // jump hook substitutes the launch impulse without paying or firing a second rocket.
+            // Dispatch only the requested second jump. The first grounded press follows vanilla, and our
+            // common hook gives this paid airborne launch the same collision-aware impulse on both sides.
             player.jumpFromGround();
         } else if (!world.addFreshEntity(new FireworkRocketEntity(world, rocket, player))) {
             return false;
@@ -92,12 +109,7 @@ public final class AeRocketeer {
 
     public static boolean launchJump(Player player, double gravity, float drag) {
         Takeoff takeoff = player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF);
-        if (takeoff == null && player.level().isClientSide() && player instanceof RocketeerJumpInput input
-                && input.aetherial$freshRocketeerJump() && canTakeoff(player)) {
-            prepareTakeoff(player, ItemStack.EMPTY);
-            takeoff = player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF);
-        }
-        if (takeoff == null || !player.onGround() || takeoff.startedAt() != player.level().getGameTime()) return false;
+        if (takeoff == null || player.onGround() || takeoff.startedAt() != player.level().getGameTime()) return false;
         float velocity = AeBurden.jumpPower(player, (float) RocketeerLaunch.velocity(gravity, drag), gravity, drag);
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, velocity, motion.z);

@@ -29,6 +29,8 @@ public final class RocketeerTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "rocketeer_uses_inventory_rockets_on_elytra_and_mantle", RocketeerTests::boost);
         AeGameTest.register(event, "rocketeer_uses_offhand_rocket_on_fresh_press_only", RocketeerTests::press);
+        AeGameTest.register(event, "rocketeer_first_jump_stays_normal_without_spending_rocket", RocketeerTests::ordinaryJump);
+        AeGameTest.register(event, "rocketeer_double_jump_rearms_after_landing", RocketeerTests::landing);
         AeGameTest.register(event, "rocketeer_airborn_takeoff_rises_two_blocks_then_fires_full_rocket", RocketeerTests::takeoff);
         AeGameTest.register(event, "rocketeer_refuses_missing_ammo_airborn_and_spent_wings", RocketeerTests::refusals);
         AeGameTest.register(event, "rocketeer_takeoff_respects_ceiling_collision", RocketeerTests::ceiling);
@@ -105,10 +107,14 @@ public final class RocketeerTests {
             Player player = wearer(helper, mantle, true);
             ItemStack source = ammo(player, 20);
             player.setOnGround(true);
-            double initial = player.getY();
-            check(helper, AeRocketeer.onInput(player, false, true) && source.getCount() == 3
+            check(helper, doubleJump(helper, player) && source.getCount() == 3
                 && !player.isFallFlying() && rockets(helper, player).isEmpty(),
-                "Ground launch did not reserve exactly one rocket before gliding");
+                "Second airborne jump did not reserve exactly one rocket before gliding");
+            double initial = player.getData(AeAttachments.ROCKETEER_TAKEOFF).originY();
+            check(helper, !AeRocketeer.onInput(player, true, true)
+                && !AeRocketeer.onInput(player, true, false)
+                && !AeRocketeer.onInput(player, false, true) && source.getCount() == 3
+                && !player.tryToStartFallFlying(), "An unfinished takeoff spent another rocket or started gliding early");
             double peak = player.getY();
             for (int i = 0; i < 20 && !player.isFallFlying(); i++) {
                 player.travel(Vec3.ZERO);
@@ -121,14 +127,60 @@ public final class RocketeerTests {
         helper.succeed();
     }
 
+    private static void ordinaryJump(GameTestHelper helper) {
+        for (boolean mantle : new boolean[]{false, true}) {
+            Player player = wearer(helper, mantle, true);
+            ItemStack source = ammo(player, 20);
+            player.setOnGround(true);
+            check(helper, !AeRocketeer.onInput(player, false, true) && source.getCount() == 4
+                && !AeRocketeer.takingOff(player) && rockets(helper, player).isEmpty(),
+                "First grounded jump reserved or spent a rocket");
+            player.jumpFromGround();
+            check(helper, Math.abs(player.getDeltaMovement().y - .42F) < .00001,
+                "First jump replaced ordinary vanilla jump velocity");
+            for (int i = 0; i < 20; i++) {
+                check(helper, !AeRocketeer.onInput(player, true, true), "Holding the first jump triggered takeoff");
+                player.travel(Vec3.ZERO);
+            }
+            check(helper, source.getCount() == 4 && !player.isFallFlying() && !AeRocketeer.takingOff(player)
+                && rockets(helper, player).isEmpty(), "Ordinary first jump automatically became rocket flight");
+        }
+        helper.succeed();
+    }
+
+    private static void landing(GameTestHelper helper) {
+        Player player = wearer(helper, false, true);
+        ItemStack source = ammo(player, 40);
+        player.setOnGround(true);
+        check(helper, doubleJump(helper, player) && source.getCount() == 3, "Initial double-jump launch refused");
+        for (int i = 0; i < 20 && !player.isFallFlying(); i++) player.travel(Vec3.ZERO);
+        check(helper, player.isFallFlying(), "Initial double-jump never reached gliding");
+        player.stopFallFlying();
+        player.setOnGround(true);
+        check(helper, doubleJump(helper, player) && source.getCount() == 2,
+            "Landing let the first jump fire or prevented the next double-jump launch");
+        helper.succeed();
+    }
+
+    private static boolean doubleJump(GameTestHelper helper, Player player) {
+        check(helper, !AeRocketeer.onInput(player, false, true), "First grounded jump fired a rocket");
+        player.jumpFromGround();
+        player.travel(Vec3.ZERO);
+        check(helper, !player.onGround(), "Ordinary first jump never left the ground");
+        check(helper, !AeRocketeer.onInput(player, true, true) && !AeRocketeer.onInput(player, true, false),
+            "Held or released first jump fired a rocket");
+        return AeRocketeer.onInput(player, false, true);
+    }
+
     private static void refusals(GameTestHelper helper) {
         Player player = wearer(helper, false, true);
         player.setOnGround(true);
-        check(helper, !AeRocketeer.onInput(player, false, true), "No-ammo launch succeeded");
+        check(helper, !doubleJump(helper, player), "No-ammo launch succeeded");
         ItemStack source = ammo(player, 20);
         player.setItemSlot(EquipmentSlot.CHEST, wearer(helper, false, false).getItemBySlot(EquipmentSlot.CHEST));
-        check(helper, !AeRocketeer.onInput(player, false, true) && source.getCount() == 4,
-            "A ground launch without Airborn consumed ammunition");
+        player.setOnGround(true);
+        check(helper, !doubleJump(helper, player) && source.getCount() == 4,
+            "An assisted second jump without Airborn consumed ammunition");
         player.setItemSlot(EquipmentSlot.CHEST, wearer(helper, true, true).getItemBySlot(EquipmentSlot.CHEST));
         AePhantomMantle.setWear(player.getItemBySlot(EquipmentSlot.CHEST), AePhantomMantle.MAX_DAMAGE - 1);
         player.setOnGround(false);
@@ -145,10 +197,10 @@ public final class RocketeerTests {
         BlockPos roof = player.blockPosition().above(2);
         helper.getLevel().setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
         try {
-            check(helper, AeRocketeer.onInput(player, false, true), "Low-ceiling launch refused unexpectedly");
+            check(helper, doubleJump(helper, player), "Low-ceiling launch refused unexpectedly");
             player.travel(Vec3.ZERO);
             check(helper, player.getBoundingBox().maxY <= roof.getY() + 0.00001,
-                "Ground takeoff teleported through the ceiling");
+                "Double-jump takeoff teleported through the ceiling");
         } finally {
             helper.getLevel().removeBlock(roof, false);
         }
@@ -159,7 +211,7 @@ public final class RocketeerTests {
         Player player = wearer(helper, false, true);
         ammo(player, 20);
         player.setOnGround(true);
-        check(helper, AeRocketeer.onInput(player, false, true), "Launch never armed");
+        check(helper, doubleJump(helper, player), "Launch never armed");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         player.travel(Vec3.ZERO);
         check(helper, player.getExistingDataOrNull(AeAttachments.ROCKETEER_TAKEOFF) == null
@@ -172,8 +224,8 @@ public final class RocketeerTests {
         ammo(player, 20);
         player.setOnGround(true);
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200));
-        double initial = player.getY();
-        check(helper, AeRocketeer.onInput(player, false, true), "Slow Falling takeoff refused");
+        check(helper, doubleJump(helper, player), "Slow Falling takeoff refused");
+        double initial = player.getData(AeAttachments.ROCKETEER_TAKEOFF).originY();
         double peak = initial;
         for (int i = 0; i < 20 && !player.isFallFlying(); i++) {
             player.travel(Vec3.ZERO);

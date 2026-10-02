@@ -164,8 +164,12 @@ public final class AirbornTests {
             player.setShiftKeyDown(false);
             player.travel(Vec3.ZERO);
             data.setGameTime(previousTime + 100);
+            check(helper, !AeRocketeer.onInput(player, false, true), "First grounded jump fired a rocket");
+            player.jumpFromGround();
+            player.travel(Vec3.ZERO);
+            AeRocketeer.onInput(player, true, false);
             check(helper, AeRocketeer.onInput(player, false, true) && !player.onGround(),
-                "Immediate takeoff did not leave the ground");
+                "Second airborne jump did not launch after landing");
             player.setShiftKeyDown(true);
             player.travel(Vec3.ZERO);
             check(helper, AeAirborn.hovering(player), "Hover did not recharge after landing and immediate takeoff");

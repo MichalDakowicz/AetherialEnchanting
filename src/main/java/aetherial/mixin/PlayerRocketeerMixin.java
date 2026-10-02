@@ -30,6 +30,10 @@ public abstract class PlayerRocketeerMixin {
         if (AeAirborn.hovering(player)) {
             AeRocketeer.predictHoverLift(player);
             callback.setReturnValue(false);
+        } else if (AeRocketeer.takingOff(player) || AeRocketeer.predictTakeoff(player)) {
+            // Client vanilla would start gliding and send its glide command before the changed jump input.
+            // Keep both sides in the second-jump ascent until its apex instead of shortening the launch.
+            callback.setReturnValue(false);
         }
     }
 }

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LivingEntityRocketeerMixin {
     @Shadow protected abstract float getAirDrag();
 
-    // Input is a fresh client edge or a server-prepared, paid takeoff. Ordinary jumps, held-key auto-jumps
+    // Input is a predicted or server-paid second airborne jump. Ordinary jumps, held-key auto-jumps
     // and entities without Rocketeer retain vanilla's jump. Burden is applied once to the two-block target.
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
     private void aetherial$launch(CallbackInfo callback) {
