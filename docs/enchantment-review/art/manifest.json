@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "generator": "tools/generate_artifact_sprites.py",
   "date": "2026-10-02",
   "default_native_size": 16,
@@ -261,7 +261,7 @@
       "name": "Rune Base",
       "item_id": "aetherial:rune_base",
       "renderer": "rune_base",
-      "design": "Supplied reference chassis with icon and icon shadow removed, calcite-white recolor, and a coarse embedded amethyst vein",
+      "design": "Icon-free reference chassis recolored calcite white with an unbranched diagonal amethyst strike",
       "native_size": 32,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"

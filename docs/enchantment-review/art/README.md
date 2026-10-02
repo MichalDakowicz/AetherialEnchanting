@@ -23,8 +23,7 @@ The larger candidate and its source were removed.
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
 - [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
-- [Calcite rune row](rune-tablets-calcite.png): the reference's six-tablet layout with every icon removed, calcite-white stone, and an amethyst vein.
-- [Rune base](rune-base-preview.png): three stages with no icons: reconstructed reference stone, calcite recolor, and calcite with an amethyst vein.
+- [Rune base](rune-base-preview.png): one icon-free calcite rune with an unbranched diagonal amethyst strike.
 - [Supplied rune reference](reference/rune-tablets.png): the user's tablet and central-symbol direction.
 - [Individual review queue](STYLE.md#next-visual-review): one preview per corrected artifact or ingredient.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
@@ -61,7 +60,8 @@ The rune uses the **supplied reference's rounded stone chassis and bevel**, incl
 lip and thick shaded underside. The icon and its cast shadow are removed, leaving a clean stone face.
 The same shading planes are recolored to **calcite white**, using the pinned calcite palette with darker
 vanilla stone colors for the outline and underside.
-An **embedded amethyst vein** crosses from upper right to lower left with one short side seam.
+An **unbranched amethyst strike** crosses from upper right to lower left. The three coarse cells forming
+the central side line are removed; the diagonal strike remains.
 The [supplied tablet reference](reference/rune-tablets.png) supplies the shape directly; the independently
 tilted slab is superseded.
 
@@ -73,8 +73,7 @@ The mineral vein belongs to the base; a glyph may cover it within this area whil
 
 [rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png) contains the
 uninscribed calcite/amethyst tablet.
-The main review preview shows the icon-free reference, its calcite recolor, and the finished mineral vein.
-The [six-tablet recolor](rune-tablets-calcite.png) repeats the shared base in the reference's row layout.
+The main review preview shows one finished rune. The repeated row and three-stage comparison are removed.
 [The target example](rune-glyph-example.png) and [feather example](rune-glyph-feather.png) demonstrate
 symbol readability on both pale stone and purple mineral. Their dark blue edges and teal fill keep the
 symbols distinct from the base. Only glyphs use the fine pixel grid.
@@ -153,8 +152,8 @@ The current shape reference is [rune-tablets.png](reference/rune-tablets.png).
 
 | Field | Record |
 | --- | --- |
-| Goal | Reconstruct the supplied rune without its icon, recolor the same chassis and bevel to calcite white, and add an embedded amethyst vein |
-| Files | Current project art rules, rune maps/generator, rune item PNG, glyph examples, reports/previews, artifact/index references, and the existing removal of the obsolete geometry reference |
+| Goal | Keep one rune preview and remove the three-cell central branch from the diagonal amethyst strike |
+| Files | Rune source/generator, rune texture, glyph examples, single preview, removal of the repeated row, reports, and art documentation |
 | Branch | docs/enchantment-design-review |
-| Validation | Reference silhouette and bevel; no icon or icon shadow; pinned calcite/amethyst and shadow colors; 23 unchanged 16px sprites; rune-only 32px with uniform 2x2 stone/vein blocks; glyph clearance, alpha, repeatability, links, and build |
-| Intended commit | art: recolor reference rune in calcite |
+| Validation | Only the three branch cells change; stone and 23 other sprites unchanged; one rune in preview; uniform 2x2 cells, glyph clearance, alpha, reproducibility, links, and build |
+| Intended commit | art: simplify rune preview and remove center branch |

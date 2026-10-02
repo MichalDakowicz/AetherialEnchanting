@@ -53,10 +53,10 @@ No image-generation source pixels are used in any sprite.
 | --- | --- |
 | Shape | The [supplied reference's](reference/rune-tablets.png) rounded chassis and bevel, with its bright lower lip and thick shaded underside |
 | Stone | Calcite-white recolor of the same shading planes; a clean face replaces the icon and its shadow |
-| Mineral | Embedded amethyst vein crossing from upper right to lower left, with one short side seam; no glow |
+| Mineral | Unbranched amethyst strike crossing from upper right to lower left; the central three-cell side line is removed |
 | Grid | 32×32 canvas; every stone and vein source pixel is doubled to a uniform 2×2 block |
 | Glyph space | 16×14 fine pixels at x=8–23, y=8–21, with one fine pixel of surrounding clearance |
-| Symbols | No icon on the base or three-stage review preview; separate glyph example files demonstrate future symbol space |
+| Symbols | One icon-free rune in the review preview; separate glyph example files demonstrate future symbol space |
 | Status | Current visual review; the independently tilted slab is superseded |
 
 ## Next visual review
@@ -82,8 +82,8 @@ The vein remains part of the base beneath a symbol. Example symbols do not assig
 
 | Field | Record |
 | --- | --- |
-| Goal | Reconstruct the supplied rune's exact chassis and bevel without an icon, recolor it to calcite white, and add an embedded amethyst vein |
-| Files | Rune source/generator, rune texture, glyph examples, six-tablet recolor row, comparison preview/reports, art/artifact/index references, current project art rules, and the existing removal of the obsolete hexagonal reference; preserve other workspace edits |
+| Goal | Keep one rune preview and remove the three coarse cells forming the central vein branch while preserving the diagonal amethyst strike and calcite stone |
+| Files | Rune source/generator, rune texture, glyph examples, single preview, removal of the six-tablet row, manifest/validation reports, and art documentation |
 | Branch | docs/enchantment-design-review |
-| Validation | Reference silhouette and bevel; no icon or icon shadow; pinned calcite/amethyst and shadow colors; 23 unchanged 16px sprites; rune-only 32px with uniform 2x2 stone/vein blocks; glyph clearance, binary alpha, repeatability, links, and build |
-| Intended commit | art: recolor reference rune in calcite |
+| Validation | Only the three branch cells change; stone and 23 artifact/ingredient sprites stay identical; one rune in the preview; uniform 2x2 stone/vein blocks, glyph clearance, alpha, reproducibility, links, and build |
+| Intended commit | art: simplify rune preview and remove center branch |

@@ -259,7 +259,7 @@ ASSETS = (
     Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
     Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
     Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Supplied reference chassis with icon and icon shadow removed, calcite-white recolor, and a coarse embedded amethyst vein", RUNE_SIZE),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Icon-free reference chassis recolored calcite white with an unbranched diagonal amethyst strike", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -359,36 +359,18 @@ def rune_example(base, kind):
 
 
 def rune_preview(base):
-    image = Image.new("RGBA", (1180, 435), "#191b23")
+    image = Image.new("RGBA", (384, 408), "#191b23")
     d = ImageDraw.Draw(image)
-    d.text((20, 16), "RUNE / reference tablet, calcite recolor, amethyst vein", font=font(22), fill="#eee9fa")
-    d.text((20, 48), "Same reference shape and bevel / icon removed / 32px canvas / stone and vein use 2x2 pixels",
-           font=font(14), fill="#aeb5cb")
+    d.text((20, 16), "R00 / Calcite rune", font=font(22), fill="#eee9fa")
+    d.text((20, 48), "32 x 32 / coarse 2 x 2 pixels", font=font(14), fill="#aeb5cb")
     feather, target = rune_example(base, "feather"), rune_example(base, "target")
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
     ART.joinpath("rune-glyph-feather.png").write_bytes(png_bytes(feather))
-    for x, sprite, label in ((28, rune_chassis(), "Reference / icon removed"),
-                             (310, rune_chassis(True), "Calcite / same bevel"),
-                             (592, base, "Calcite + amethyst vein")):
-        checkerboard(image, (x, 94, x + 256, 350), 16)
-        image.alpha_composite(enlarge_sprite(sprite, 8), (x, 94))
-        d.text((x, 368), label, font=font(17), fill="#eee9fa")
-        image.alpha_composite(sprite, (x + 220, 363))
-    d.text((896, 104), "Reference bevel retained", font=font(17), fill="#eee9fa")
-    d.text((896, 144), "Bright lower lip", font=font(16), fill="#b5bed1")
-    d.text((896, 184), "Thick shaded underside", font=font(16), fill="#b5bed1")
-    d.text((896, 224), "Embedded mineral seam", font=font(16), fill="#b5bed1")
-    d.text((896, 264), "16 x 14 glyph space", font=font(16), fill="#b5bed1")
-    d.text((20, 413), "No icon on the rune base. Separate glyph example files demonstrate future symbol space.",
-           font=font(14), fill="#8590a6")
+    checkerboard(image, (64, 88, 320, 344), 16)
+    image.alpha_composite(enlarge_sprite(base, 8), (64, 88))
+    d.text((64, 362), "Diagonal amethyst strike", font=font(17), fill="#eee9fa")
+    d.text((40, 390), "Code drawn / nearest-neighbor zoom", font=font(12), fill="#8590a6")
     image.save(ART / "rune-base-preview.png")
-    # The user supplied a six-tablet row. Repeat the shared icon-free base in
-    # that layout as well, keeping display pixels uniformly enlarged integers.
-    row = Image.new("RGBA", (1800, 320), "#0d0d0d")
-    enlarged = enlarge_sprite(base, 8)
-    for index in range(6):
-        row.alpha_composite(enlarged, (22 + index * 300, 32))
-    row.save(ART / "rune-tablets-calcite.png")
 
 
 def png_bytes(image):
@@ -523,7 +505,7 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 8, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
+    manifest = {"version": 9, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
                 "generation": "deterministic reference chassis recolor; doubled stone and amethyst vein cells",
                 "rune_pixel_scales": {"stone": 2, "veins": 2, "glyphs": 1},
