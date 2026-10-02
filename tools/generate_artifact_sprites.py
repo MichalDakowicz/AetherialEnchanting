@@ -15,9 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from artifact_pixelmaps import (
-    MATERIAL_KEYS, PIXEL_MAPS, RUNE_REFERENCE_CHASSIS, RUNE_VEIN_MAIN, RUNE_VEIN_BRANCHES,
-)
+from artifact_pixelmaps import MATERIAL_KEYS, PIXEL_MAPS, RUNE_REFERENCE_CHASSIS, RUNE_VEIN_PIXELS
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "docs/enchantment-review/art"
@@ -195,47 +193,32 @@ def storm_plume():
 
 
 def rune_base():
-    # Doubling the vein with the stone made it too thick. The user permits fine
-    # mineral paths as well as glyphs; only the stone keeps the coarse item grid.
+    # Preserve the supplied tablet itself: recoloring the reference chassis is
+    # more faithful than the earlier independently drawn, tilted slab.
     image = rune_chassis(calcite=True)
-    image.alpha_composite(rune_vein_layer())
+    rows = RUNE_VEIN_PIXELS.strip().splitlines()
+    assert len(rows) == SIZE and all(len(row) == SIZE for row in rows)
+    for y, row in enumerate(rows):
+        for x, key in enumerate(row):
+            if key != ".":
+                color = PALETTE[f"amethyst{MATERIAL_KEYS['amethyst'].index(key)}"]
+                for dy in range(2):
+                    for dx in range(2):
+                        point = (x * 2 + dx, y * 2 + dy)
+                        assert image.getpixel(point)[3] == 255, "Vein leaves reference stone"
+                        image.putpixel(point, color)
     return image
 
 
-def rune_vein_layer():
-    layer = Image.new("RGBA", (RUNE_SIZE, RUNE_SIZE))
-    draw = ImageDraw.Draw(layer)
-    for path in (*RUNE_VEIN_BRANCHES, RUNE_VEIN_MAIN):
-        assert all(type(x) is int and type(y) is int and 0 <= x < RUNE_SIZE and 0 <= y < RUNE_SIZE
-                   for x, y in path)
-    for path in RUNE_VEIN_BRANCHES:
-        draw.line(path, fill=PALETTE["amethyst1"], width=1)
-    draw.line(RUNE_VEIN_MAIN, fill=PALETTE["amethyst2"], width=1)
-    for point in ((20, 10), (18, 15), (15, 20)):
-        layer.putpixel(point, PALETTE["amethyst3"])
-    stone = rune_chassis(calcite=True)
-    dark_edge = {PALETTE[name] for name in ("stone3", "stone4", "calcite0", "calcite1")}
-    for y in range(RUNE_SIZE):
-        for x in range(RUNE_SIZE):
-            if layer.getpixel((x, y))[3]:
-                assert stone.getpixel((x, y))[3] == 255, "Vein leaves the reference stone"
-                if stone.getpixel((x, y)) in dark_edge:
-                    layer.putpixel((x, y), PALETTE["amethyst0"])
-    return layer
-
-
 def rune_chassis(calcite=False):
-    # Store the recovered native cells in code rather than resizing the supplied
-    # screenshot: its softened display edges would corrupt the Minecraft pixel grid.
     colors = (tuple(PALETTE[name] for name in
                     ("stone3", "stone4", "calcite0", "calcite1", "calcite3", "calcite4", "calcite5"))
               if calcite else tuple(ImageColor.getrgb(value) + (255,) for value in
                                     ("#393838", "#525252", "#5c5c5c", "#6e6d6d", "#888788", "#9c9a9a", "#b4b3b3")))
     image = Image.new("RGBA", (SIZE, SIZE))
     rows = RUNE_REFERENCE_CHASSIS.strip().splitlines()
-    assert len(rows) == SIZE
+    assert len(rows) == SIZE and all(len(row) == SIZE for row in rows)
     for y, row in enumerate(rows):
-        assert len(row) == SIZE
         for x, key in enumerate(row):
             if key != ".":
                 image.putpixel((x, y), colors[int(key)])
@@ -276,7 +259,7 @@ ASSETS = (
     Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
     Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
     Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Reference calcite rune with coarse stone cells and full-distance branching amethyst veins drawn at single-pixel width", RUNE_SIZE),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Supplied reference chassis with icon and icon shadow removed, calcite-white recolor, and a coarse embedded amethyst vein", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -378,15 +361,15 @@ def rune_example(base, kind):
 def rune_preview(base):
     image = Image.new("RGBA", (1180, 435), "#191b23")
     d = ImageDraw.Draw(image)
-    d.text((20, 16), "RUNE / reference stone, calcite recolor, amethyst strike", font=font(22), fill="#eee9fa")
-    d.text((20, 48), "Same reference chassis and bevel / 32px canvas / 2x2 stone cells / single-pixel branching veins",
+    d.text((20, 16), "RUNE / reference tablet, calcite recolor, amethyst vein", font=font(22), fill="#eee9fa")
+    d.text((20, 48), "Same reference shape and bevel / icon removed / 32px canvas / stone and vein use 2x2 pixels",
            font=font(14), fill="#aeb5cb")
     feather, target = rune_example(base, "feather"), rune_example(base, "target")
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
     ART.joinpath("rune-glyph-feather.png").write_bytes(png_bytes(feather))
     for x, sprite, label in ((28, rune_chassis(), "Reference / icon removed"),
                              (310, rune_chassis(True), "Calcite / same bevel"),
-                             (592, base, "Calcite + amethyst strike")):
+                             (592, base, "Calcite + amethyst vein")):
         checkerboard(image, (x, 94, x + 256, 350), 16)
         image.alpha_composite(enlarge_sprite(sprite, 8), (x, 94))
         d.text((x, 368), label, font=font(17), fill="#eee9fa")
@@ -394,11 +377,18 @@ def rune_preview(base):
     d.text((896, 104), "Reference bevel retained", font=font(17), fill="#eee9fa")
     d.text((896, 144), "Bright lower lip", font=font(16), fill="#b5bed1")
     d.text((896, 184), "Thick shaded underside", font=font(16), fill="#b5bed1")
-    d.text((896, 224), "Full-distance 1px veins", font=font(16), fill="#b5bed1")
+    d.text((896, 224), "Embedded mineral seam", font=font(16), fill="#b5bed1")
     d.text((896, 264), "16 x 14 glyph space", font=font(16), fill="#b5bed1")
-    d.text((20, 413), "No icon on the item base. Separate glyph examples remain preview-only files.",
+    d.text((20, 413), "No icon on the rune base. Separate glyph example files demonstrate future symbol space.",
            font=font(14), fill="#8590a6")
     image.save(ART / "rune-base-preview.png")
+    # The user supplied a six-tablet row. Repeat the shared icon-free base in
+    # that layout as well, keeping display pixels uniformly enlarged integers.
+    row = Image.new("RGBA", (1800, 320), "#0d0d0d")
+    enlarged = enlarge_sprite(base, 8)
+    for index in range(6):
+        row.alpha_composite(enlarged, (22 + index * 300, 32))
+    row.save(ART / "rune-tablets-calcite.png")
 
 
 def png_bytes(image):
@@ -480,7 +470,7 @@ def main():
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
     base = images["R00"]
     reference, recolored = rune_chassis(), rune_chassis(True)
-    assert base.getchannel("A").tobytes() == reference.getchannel("A").tobytes(), "Reference rune silhouette changed"
+    assert base.getchannel("A").tobytes() == reference.getchannel("A").tobytes(), "Reference silhouette changed"
     amethyst = {PALETTE[f"amethyst{index}"] for index in range(4)}
     assert all(base.getpixel((x, y)) == recolored.getpixel((x, y))
                for y in range(RUNE_SIZE) for x in range(RUNE_SIZE)
@@ -494,10 +484,7 @@ def main():
                for x in range(x0 - 1, x1 + 2) for y in range(y0 - 1, y1 + 2))
     for y in range(0, RUNE_SIZE, 2):
         for x in range(0, RUNE_SIZE, 2):
-            assert len(set(recolored.crop((x, y, x + 2, y + 2)).getdata())) == 1
-    vein = rune_vein_layer()
-    assert all(base.getpixel((x, y)) == recolored.getpixel((x, y))
-               for y in range(RUNE_SIZE) for x in range(RUNE_SIZE) if not vein.getpixel((x, y))[3])
+            assert len(set(base.crop((x, y, x + 2, y + 2)).getdata())) == 1
     for name in ("hunters_prism", "soul_anchor", "horizon_dial", "abyssal_iris"):
         mask = draw_pixel_map(name).getchannel("A")
         assert mask.tobytes() == mask.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes(), name
@@ -536,10 +523,10 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 7, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
+    manifest = {"version": 8, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
-                "generation": "deterministic pixel maps; doubled reference stone cells with separate single-pixel full-distance amethyst veins",
-                "rune_pixel_scales": {"stone": 2, "veins": 1, "glyphs": 1},
+                "generation": "deterministic reference chassis recolor; doubled stone and amethyst vein cells",
+                "rune_pixel_scales": {"stone": 2, "veins": 2, "glyphs": 1},
                 "rune_shape_reference": "docs/enchantment-review/art/reference/rune-tablets.png",
                 "rune_glyph_box": list(RUNE_GLYPH_BOX),
                 "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],

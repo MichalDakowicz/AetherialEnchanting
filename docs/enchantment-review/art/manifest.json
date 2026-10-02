@@ -1,15 +1,15 @@
 {
-  "version": 7,
+  "version": 8,
   "generator": "tools/generate_artifact_sprites.py",
   "date": "2026-10-02",
   "default_native_size": 16,
   "native_size_exceptions": {
     "R00": 32
   },
-  "generation": "deterministic pixel maps; doubled reference stone cells with separate single-pixel full-distance amethyst veins",
+  "generation": "deterministic reference chassis recolor; doubled stone and amethyst vein cells",
   "rune_pixel_scales": {
     "stone": 2,
-    "veins": 1,
+    "veins": 2,
     "glyphs": 1
   },
   "rune_shape_reference": "docs/enchantment-review/art/reference/rune-tablets.png",
@@ -261,7 +261,7 @@
       "name": "Rune Base",
       "item_id": "aetherial:rune_base",
       "renderer": "rune_base",
-      "design": "Reference calcite rune with coarse stone cells and full-distance branching amethyst veins drawn at single-pixel width",
+      "design": "Supplied reference chassis with icon and icon shadow removed, calcite-white recolor, and a coarse embedded amethyst vein",
       "native_size": 32,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"

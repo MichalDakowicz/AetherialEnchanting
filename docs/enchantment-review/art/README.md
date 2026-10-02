@@ -4,8 +4,8 @@
 
 This set contains **20 artifact sprites, three special-ingredient sprites, and one reusable rune base**.
 Artifacts and ingredients are drawn through deterministic code at native **16×16** resolution.
-The rune carrier is the sole **32×32** exception authorized by the user: its calcite tablet uses doubled
-16px pixels, while its branching amethyst veins and glyphs use individual 1px strokes.
+The rune carrier is the sole **32×32** exception authorized by the user: its calcite tablet and amethyst
+vein use doubled 16px pixels, while its broad face permits finer glyphs.
 Project artwork must always be code-generated. Image generation tools, hosted image APIs, and their
 generated images are prohibited for this project.
 
@@ -23,7 +23,8 @@ The larger candidate and its source were removed.
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
 - [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
-- [Rune base](rune-base-preview.png): icon-free reference chassis, calcite recolor, and calcite with full-distance 1px amethyst lightning veins.
+- [Calcite rune row](rune-tablets-calcite.png): the reference's six-tablet layout with every icon removed, calcite-white stone, and an amethyst vein.
+- [Rune base](rune-base-preview.png): three stages with no icons: reconstructed reference stone, calcite recolor, and calcite with an amethyst vein.
 - [Supplied rune reference](reference/rune-tablets.png): the user's tablet and central-symbol direction.
 - [Individual review queue](STYLE.md#next-visual-review): one preview per corrected artifact or ingredient.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
@@ -45,9 +46,9 @@ small natural materials, and the calcite block texture for the rune's six-color 
 | Feather, shard, pearl, ingot, and tools have compact distinct shapes | Use recognizable wings, anchor, hourglass, lens, bell, spindle, bead, and split stone |
 | Transparent space matters at inventory size | Preserve hard silhouettes with alpha values of only 0 and 255 |
 
-Artifact and ingredient designs are original code drawings. The rune reproduces the user's supplied stone
-chassis and bevel after removing its icon and shadow. Vanilla references supply material colors and shading
-scale; the generator does not paste vanilla item images into the artifact sprites.
+The artifact designs are original code drawings. The rune reconstructs the supplied reference's stone
+in an editable native cell map. Vanilla references supply material colors and shading scale; the generator
+does not paste vanilla item images into the artifact sprites or load the supplied screenshot to render the rune.
 The darker stone ramp uses colors measured from smooth basalt, stone, and calcite.
 The rune's separate calcite ramp contains all six colors from the pinned calcite block texture; its vein
 uses the existing amethyst-shard ramp. Both references appear in the vanilla study. Darker vanilla stone
@@ -56,52 +57,35 @@ The ocean casing uses prismarine colors. Core materials remain consistent with t
 
 ## Rune structure
 
-The rune uses the **stone chassis from the supplied reference**, with its colored icon and cast shadow removed.
-Its stepped round outline, upper bevel, bright lower lip, and thick shaded underside are reconstructed
-as native pixel cells in code. These surface planes provide depth without tilting the silhouette.
-The [comparison preview](rune-base-preview.png) shows the clean grey reference, calcite recolor, and finished
-calcite/amethyst base side by side.
+The rune uses the **supplied reference's rounded stone chassis and bevel**, including its bright lower
+lip and thick shaded underside. The icon and its cast shadow are removed, leaving a clean stone face.
+The same shading planes are recolored to **calcite white**, using the pinned calcite palette with darker
+vanilla stone colors for the outline and underside.
+An **embedded amethyst vein** crosses from upper right to lower left with one short side seam.
+The [supplied tablet reference](reference/rune-tablets.png) supplies the shape directly; the independently
+tilted slab is superseded.
 
-The recolor preserves the reference's shade layout:
+The base uses a **32×32 canvas**. Both stone and vein are painted as uniform **2×2 blocks** from one 16px map,
+so the uninscribed tablet retains a 16×16 appearance. The reference's native cells are reconstructed in code;
+the generator does not rotate, smooth, or resize its screenshot into an item texture.
+The broad face reserves a **16×14 glyph area at x=8–23, y=8–21**, with one fine pixel of surrounding clearance.
+The mineral vein belongs to the base; a glyph may cover it within this area while leaving the outer stone intact.
 
-| Reference shade | Surface role | Calcite recolor |
-| --- | --- | --- |
-| 0 | Dark backing/outline | Vanilla stone grey, `#696969` |
-| 1 | Upper/left outer edge | Vanilla stone grey, `#8f8f8f` |
-| 2 | Lower bevel shadow | Calcite `#b3b3b3` |
-| 3 | Inner edge and underside | Calcite `#c9c9c4` |
-| 4 | Plain front face | Calcite `#edece6` |
-| 5 | Bright lower bevel | Calcite `#f0f5f4` |
-| 6 | Lower-lip highlight | Calcite `#ffffff` |
-
-A **full-distance amethyst lightning vein** runs from the upper-right rim to the lower-left edge.
-Its main path begins at **(23, 2)** and ends at **(8, 29)** on the 32px canvas. Six jagged branches spread
-across both sides of the stone. Every path is drawn at **1px width**, with integer-coordinate steps and
-hard edges. Violet facets use the pinned amethyst-shard palette; cracks darken where they cross shaded
-stone edges. The vein is part of the stone, without an added glow or glyph.
-
-The base uses a **32×32 canvas**. Stone cells are uniform **2×2 blocks** from a 16px map, preserving the
-chunky 16×16 appearance. The user's finer-grid exception includes the **1×1 amethyst veins** and glyphs.
-Veins are drawn on a separate 32px layer after the stone is doubled. The generator does not resize the
-supplied screenshot into art; its softened display edges are discarded when the native cell map is recovered.
-The face reserves a **16×14 glyph area at x=8–23, y=8–21**, with one fine pixel of surrounding clearance.
-
-[rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png) contains only the
-calcite/amethyst stone.
-[The target example](rune-glyph-example.png) and [feather example](rune-glyph-feather.png) remain separate
-readability previews. Their dark blue edges and teal fill distinguish them from the base. Veins and glyphs
-use the fine pixel grid. Neither example registers an item nor assigns an enchantment carrier.
+[rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png) contains the
+uninscribed calcite/amethyst tablet.
+The main review preview shows the icon-free reference, its calcite recolor, and the finished mineral vein.
+The [six-tablet recolor](rune-tablets-calcite.png) repeats the shared base in the reference's row layout.
+[The target example](rune-glyph-example.png) and [feather example](rune-glyph-feather.png) demonstrate
+symbol readability on both pale stone and purple mineral. Their dark blue edges and teal fill keep the
+symbols distinct from the base. Only glyphs use the fine pixel grid.
+Neither example registers an item nor assigns an enchantment carrier.
 
 ## Generator and editable sources
 
 [generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) paints and validates native pixels,
 contains the approved Heart drawing and material ramps, and exports sprites and previews.
 [artifact_pixelmaps.py](../../../tools/artifact_pixelmaps.py) contains the remaining 23 editable drawings,
-including the rune's coarse 16px stone and separate fine-grid vein paths.
-`RUNE_REFERENCE_CHASSIS` stores the icon-free reference's seven shade levels; `rune_chassis()` maps them to
-reference greys or calcite. `RUNE_VEIN_MAIN` and `RUNE_VEIN_BRANCHES` contain editable 32px integer coordinates;
-`rune_vein_layer()` draws them at 1px width. The generator preserves the reference silhouette and every
-recolored stone pixel outside this separate vein layer.
+including the separate `RUNE_REFERENCE_CHASSIS` and `RUNE_VEIN_PIXELS` maps before doubling.
 Each map character represents one native pixel; dots and omitted trailing columns are transparent.
 `MATERIAL_KEYS` maps characters to each vanilla material ramp in order.
 Run from the repository root:
@@ -154,9 +138,9 @@ To add a later artifact, add a pixel map, renderer, and Asset entry in strongest
 
 All 23 artifact/ingredient sprites are 16×16 RGBA; the rune base is 32×32 RGBA. Every sprite has opaque
 or transparent pixels, clear corners, a small material palette, and a unique PNG hash.
-The generator verifies the rune's opaque glyph face and surrounding clearance, uniform 2×2 stone cells,
-and unchanged base pixels outside each example glyph. Its silhouette matches the reference chassis;
-all pixels outside the 1px vein layer match the reference's calcite recolor. The stone contains no internal transparent gaps.
+The generator verifies the reference silhouette, unchanged bevel shading outside the vein, opaque glyph face
+and surrounding clearance, uniform 2×2 stone/vein blocks, and unchanged base pixels outside each example glyph.
+The tablet contains no internal transparent gaps.
 Corrected artifact silhouettes are checked for horizontal symmetry.
 A second regeneration must produce identical output bytes. Preview enlargements verify that every square
 display block equals its native source pixel. The rune carrier and its glyph examples are the only 32×32 outputs.
@@ -164,14 +148,13 @@ Offline previews establish asset appearance; appearance in a running Minecraft c
 
 The former image-tool export path and its copied source art were removed from the project.
 The current shape reference is [rune-tablets.png](reference/rune-tablets.png).
-[rune-stone.png](reference/rune-stone.png) is retained only as the superseded geometry reference.
 
 ## Change record
 
 | Field | Record |
 | --- | --- |
-| Goal | Keep the reference calcite stone coarse and restore full-distance branching amethyst lightning veins at single-pixel width |
-| Files | Project art rules, rune/reference and vein drawing sources, generator, rune item PNG, glyph examples, art reports/previews, and artifact/index references |
+| Goal | Reconstruct the supplied rune without its icon, recolor the same chassis and bevel to calcite white, and add an embedded amethyst vein |
+| Files | Current project art rules, rune maps/generator, rune item PNG, glyph examples, reports/previews, artifact/index references, and the existing removal of the obsolete geometry reference |
 | Branch | docs/enchantment-design-review |
-| Validation | Reference silhouette and stone shading; uniform 2x2 calcite outside the separate 1px vein layer; connected full-distance main vein and branches; 23 unchanged native 16px sprites; alpha, palettes, reproducibility, links, and build |
-| Intended commit | art: draw full-length rune veins at single-pixel width |
+| Validation | Reference silhouette and bevel; no icon or icon shadow; pinned calcite/amethyst and shadow colors; 23 unchanged 16px sprites; rune-only 32px with uniform 2x2 stone/vein blocks; glyph clearance, alpha, repeatability, links, and build |
+| Intended commit | art: recolor reference rune in calcite |
