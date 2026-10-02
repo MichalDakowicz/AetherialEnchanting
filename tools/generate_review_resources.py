@@ -12,11 +12,7 @@ def write_json(path, value):
 
 
 def main():
-    write_json(RES / "assets/aetherial/models/block/rune_inscriber.json", {
-        "parent": "minecraft:block/cube_bottom_top",
-        "textures": {"side": "minecraft:block/calcite", "bottom": "minecraft:block/smooth_basalt",
-                     "top": "minecraft:block/amethyst_block"},
-    })
+    # Block models belong to generate_block_art.py; resource regeneration must not restore the old cube.
     write_json(RES / "data/aetherial/recipe/rune.json", {
         "type": "minecraft:crafting_shapeless", "category": "misc",
         "ingredients": ["minecraft:calcite", "minecraft:amethyst_shard"],
@@ -55,7 +51,7 @@ def main():
         "gui.aetherial.altar.storage.ordinary_count": "%s books · %s runes",
         "gui.aetherial.altar.storage.enchanted": "Prepared carriers",
         "gui.aetherial.guide.runes": "Runes",
-        "gui.aetherial.guide.runes.body": "Phantom Mantle, Stasis, Aim Assist, Soulbound and Renewal use runes. Craft a blank rune from calcite and an amethyst shard. Prepare one power at the altar using its reagents and required artifact. Apply the prepared rune to one supported item at a Rune Inscriber for the shown essence and XP. Prepared runes store on shelves; blank runes store beside blank books. Extraction uses a matching blank carrier. A paid rune needs no second artifact. Legacy single-power books can be applied here without losing their bond.",
+        "gui.aetherial.guide.runes.body": "Phantom Mantle, Stasis, Aim Assist, Soulbound and Renewal use runes only. Craft a blank rune from calcite and an amethyst shard. Prepare one power at the altar using its reagents and required artifact. Apply the prepared rune to one supported item at a Rune Inscriber for the shown essence and XP. Prepared runes store on shelves; blank runes store beside blank books. Extraction uses a matching blank carrier. A paid rune needs no second artifact. Old books carrying these powers convert into runes when carried or loaded from a shelf; other book enchantments and bonded wing wear are preserved.",
         "gui.aetherial.guide.artifacts": "Artifacts",
         "gui.aetherial.guide.artifact_finds": "Artifact finds",
         "gui.aetherial.guide.artifact_finds.body": "Explore new terrain for relics. Outer End islands: Drifting Reliquary, Skybound Heart. Ancient Cities: Silent Reliquary, Still Hourglass. Deep caves: Quiet Monolith, Nullstone. Mineshafts: Buried Reliquary, Deepcore Geode. Old-growth forests: Ancient Root, Heartwood Resin. Amethyst geodes: Resonant Chime, Echo Bell. Rare player-credited mob rewards: Shulker, Hunter's Prism or Seeker's Eye; Evoker, Soul Anchor; Breeze, Rebound Core or Forked Stormstone; Ravager, Usurper's Coin; Phantom, Stormglass or Storm Plume; Enderman, Rift Pearl; large Magma Cube, Emberheart; Guardian, Abyssal Iris; Blaze, Furnace Ember. Chest finds: buried treasure, Essence Vessel; woodland mansion, Verdant Spindle or Crimson Chalice; stronghold library, Horizon Dial; Trial Chambers, Clockwork Scarab. Returned Risen mobs and Pilfer's extra loot rolls cannot award these rare death rewards.",

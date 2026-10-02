@@ -34,7 +34,7 @@ public final class RuneMenu extends AbstractContainerMenu {
         });
         this.addSlot(new Slot(this.inputs, 1, RuneLayout.RUNE_X, RuneLayout.INPUT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {
-                return AeRunes.isPrepared(stack) || !AeRunes.convertLegacy(stack).isEmpty();
+                return AeRunes.isPrepared(stack);
             }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
@@ -55,15 +55,12 @@ public final class RuneMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player player, int button) {
         if (button != 0 || !this.stillValid(player) || !(player instanceof ServerPlayer serverPlayer)) return false;
         ItemStack actual = this.rune();
-        ItemStack legacy = AeRunes.convertLegacy(actual);
-        ItemStack rune = legacy.isEmpty() ? actual : legacy;
-        AeRuneApplication.Result result = AeRuneApplication.apply(player.registryAccess(), this.target(), rune,
+        AeRuneApplication.Result result = AeRuneApplication.apply(player.registryAccess(), this.target(), actual,
             AePurse.of(serverPlayer));
         if (!result.succeeded()) {
             player.sendSystemMessage(Component.translatable("message.aetherial.rune." + result.verdict().name().toLowerCase(java.util.Locale.ROOT)));
             return false;
         }
-        if (!legacy.isEmpty()) actual.shrink(1);
         this.inputs.setItem(0, result.output());
         if (actual.isEmpty()) this.inputs.setItem(1, ItemStack.EMPTY);
         this.inputs.setChanged();
@@ -78,8 +75,8 @@ public final class RuneMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
         boolean moved = index < 2 ? this.moveItemStackTo(stack, 2, this.slots.size(), true)
-            : this.moveItemStackTo(stack, AeRunes.isPrepared(stack) || !AeRunes.convertLegacy(stack).isEmpty() ? 1 : 0,
-                AeRunes.isPrepared(stack) || !AeRunes.convertLegacy(stack).isEmpty() ? 2 : 1, false);
+            : this.moveItemStackTo(stack, AeRunes.isPrepared(stack) ? 1 : 0,
+                AeRunes.isPrepared(stack) ? 2 : 1, false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         return before;

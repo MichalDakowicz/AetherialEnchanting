@@ -83,6 +83,7 @@ public class AetherialEnchanting {
         AeRenewalHandler.register(NeoForge.EVENT_BUS);
         AePhantomMantleWorkstations.register(NeoForge.EVENT_BUS);
         aetherial.rune.AeCarrierWorkstations.register(NeoForge.EVENT_BUS);
+        aetherial.rune.AeRuneBooks.register(NeoForge.EVENT_BUS);
         aetherial.artifact.AeArtifactRewards.register(NeoForge.EVENT_BUS);
         aetherial.artifact.AeArtifactEncounters.register(NeoForge.EVENT_BUS);
         AeFragility.register(NeoForge.EVENT_BUS);

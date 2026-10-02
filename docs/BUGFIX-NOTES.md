@@ -33,3 +33,26 @@ faults must never enter a commit.
 Client checks: open the Inscriber at several GUI scales; inspect the bounded frame, distinct slots, wrapped
 refusals and apply control; place/hold the workstation and compare its visible shape with selection/collision;
 check Standard gray, Aetherial violet, curse red, and separately tinted over-cap numerals in lookup and books.
+
+## Rune-only carriers
+
+User direction, 2026-10-02: completely remove enchanted books carrying Rune powers; those powers use runes only.
+Plan before implementation; base `cdfb430`, same fix branch. Replace the shared vanilla `createBook` factory's
+Rune results with physical runes so vanilla creative parent/search catalogues cannot publish Rune books.
+Remove legacy-book acceptance from the Inscriber and reject Rune books in shelf filing and mixed-book splitting.
+Convert existing books during player inventory migration and shelf loading, preserving enchantment levels,
+custom names, ordinary book cargo, and Phantom Mantle wear. Conversion is migration, not an application input.
+
+Files: shared carrier factory mixin/config, Rune services and menu/screen, shelf validation/loading/splitting,
+event registration, carrier/color regression tests, resource generator/language guidance, and project API notes.
+Validation: real creative catalogues/factory, legacy mixed-book migration and idempotence, shelf reload,
+Inscriber/anvil refusals, unchanged ordinary books, build and full headless suite. Falsify factory/migration
+tests before the final passing run. Intended commit: `fix: make rune powers exclusive to rune carriers`.
+
+Rune-only verification: final build passed with 559 unit tests and all 372 required gameplay tests.
+The real vanilla creative catalogue contains all 11 prepared Rune variants and no Rune book entries in any
+parent/search collection. Mixed legacy inventory stacks, login/tick idempotence, shelf persistence, wing wear,
+ordinary books, and strict Inscriber/shelf/anvil refusals passed. Temporarily disabling factory routing and
+resetting migrated wing wear caused their intended tests to fail; source was restored before final validation.
+Resource regeneration is stable and preserves the custom Inscriber model. Packaged jar includes the factory
+mixin and updated guide. Client/JEI rendering remains a manual check.

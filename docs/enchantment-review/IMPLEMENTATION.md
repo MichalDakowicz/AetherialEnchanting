@@ -39,7 +39,9 @@ available. These are reversible tuning choices, not additional enchantments or a
 - Looting: artifact rewards use the listed absolute chances without a Looting multiplier.
 - Blank carriers: a blank calcite rune is crafted from calcite and amethyst. Rune extraction consumes a
   blank rune from the existing carrier cabinet; book extraction still consumes an ordinary book. Shelves
-  store both prepared carriers. Legacy rune-power books remain recoverable through a one-way conversion.
+  store both prepared carriers. Rune powers are exclusive to physical runes, including vanilla creative/search
+  factory results. Legacy books migrate in player inventories and when shelves load; mixed ordinary cargo,
+  names and wing wear survive. Inscriber inputs and shelf filing reject Rune books.
 - Rune application: use the existing library-transfer essence/experience price at a standalone Rune
   Inscriber, with no second artifact payment. Crafting rune powers directly onto equipment at the altar is
   replaced by rune preparation followed by that workstation.

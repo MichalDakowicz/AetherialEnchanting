@@ -279,9 +279,8 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
         ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(stack);
         if (enchantments.size() != 1) return false;
         Holder<Enchantment> only = enchantments.keySet().iterator().next();
-        if (aetherial.rune.AeRunes.isRune(stack) && !aetherial.enchant.AeEnchantmentProfile.isRune(only)) return false;
-        return !only.is(aetherial.enchant.AeEnchantments.PHANTOM_MANTLE)
-            || stack.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR);
+        return stack.is(Items.ENCHANTED_BOOK) ? !aetherial.enchant.AeEnchantmentProfile.isRune(only)
+            : aetherial.rune.AeRunes.isPrepared(stack);
     }
 
     private void booksChanged() {
@@ -369,6 +368,8 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
         try {
             for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
                 ItemStack book = input.read(SLOT_KEY_PREFIX + slot, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+                var migrated = aetherial.rune.AeRuneBooks.migrate(book);
+                if (migrated.size() == 1) book = migrated.getFirst();
                 this.books.setItem(slot, book);
             }
         } finally {

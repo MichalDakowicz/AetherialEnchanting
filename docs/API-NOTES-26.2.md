@@ -1582,3 +1582,19 @@ Verified against `minecraft-patched-26.2.0.63-sources.jar` while fixing the work
 - `ItemStack.getTooltipLines(Item.TooltipContext, Player, TooltipFlag)` accepts a null player.
   `Item.TooltipContext.of(Level)` provides registry access for real stored-book tooltip checks on the
   headless test server. Both enchantment components emit their lines through `Enchantment.getFullname`.
+
+## Rune-only carrier factories and migration
+
+Verified against the pinned 26.2 sources and the running headless server:
+
+- `CreativeModeTabs.generateEnchantmentBookTypesOnlyMaxLevel` and `generateEnchantmentBookTypesAllLevels`
+  enumerate every enchantment and call `EnchantmentHelper.createBook(EnchantmentInstance)` without acquisition
+  tag filtering. A common factory injection can return a physical rune for exactly the reviewed Rune powers.
+- `CreativeModeTabs.tryRebuildTabContents(FeatureFlagSet, boolean hasPermissions, HolderLookup.Provider)`
+  builds category tabs before search. `allTabs()`, `CreativeModeTab.getDisplayItems()` and
+  `getSearchTabDisplayItems()` allow real headless assertions that no parent/search entry is a Rune book.
+- `Inventory.placeItemBackInInventory(ItemStack, boolean shouldSendSetSlotPacket)` splits by item stack limits
+  and drops overflow when no slot remains. Passing `false` skips immediate connection packets while retaining
+  normal inventory behavior, so legacy mixed-book migration can preserve every physical carrier copy.
+- `PlayerEvent.PlayerLoggedInEvent` and `PlayerTickEvent.Post` run migration on login and once per second for
+  `ServerPlayer`; ordinary books and already migrated runes are unchanged on repeat runs.

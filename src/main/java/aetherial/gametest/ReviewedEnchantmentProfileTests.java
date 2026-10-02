@@ -21,6 +21,7 @@ import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.EnchantmentProfile;
 import aetherial.AeColours;
 import aetherial.tooltip.EnchantmentTint;
+import aetherial.rune.AeRunes;
 
 /** Checks reviewed category and carrier against the loaded registry and ordinary acquisition tags. */
 public final class ReviewedEnchantmentProfileTests {
@@ -63,12 +64,15 @@ public final class ReviewedEnchantmentProfileTests {
         if (color == null || color.getValue() != expected) {
             helper.fail("lookup name color disagrees with reviewed category: " + enchantment);
         }
-        ItemStack book = EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, level));
-        var line = book.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL).stream()
+        ItemStack carrier = EnchantmentHelper.createBook(new EnchantmentInstance(enchantment, level));
+        if (AeEnchantmentProfile.isRune(enchantment) ? !AeRunes.isPrepared(carrier) : !carrier.is(Items.ENCHANTED_BOOK)) {
+            helper.fail("enchantment factory produced the wrong physical carrier: " + enchantment);
+        }
+        var line = carrier.getTooltipLines(Item.TooltipContext.of(helper.getLevel()), null, TooltipFlag.NORMAL).stream()
             .filter(component -> component.getString().equals(name.getString())).findFirst().orElseThrow();
         var bookColor = line.getStyle().getColor();
         if (bookColor == null || bookColor.getValue() != expected) {
-            helper.fail("stored book tooltip lost the reviewed name color: " + enchantment);
+            helper.fail("physical carrier tooltip lost the reviewed name color: " + enchantment);
         }
     }
 

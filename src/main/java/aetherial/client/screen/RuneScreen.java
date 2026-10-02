@@ -32,18 +32,13 @@ public final class RuneScreen extends net.minecraft.client.gui.screens.inventory
         this.updateApplyButton();
     }
 
-    private ItemStack prepared() {
-        ItemStack legacy = AeRunes.convertLegacy(this.menu.rune());
-        return legacy.isEmpty() ? this.menu.rune() : legacy;
-    }
-
     @Override protected void containerTick() {
         super.containerTick();
         this.updateApplyButton();
     }
 
     private void updateApplyButton() {
-        this.apply.active = AeRuneApplication.check(this.player.registryAccess(), this.menu.target(), this.prepared(),
+        this.apply.active = AeRuneApplication.check(this.player.registryAccess(), this.menu.target(), this.menu.rune(),
             AePurse.reading(this.player)) == AeRuneApplication.Verdict.ALLOWED;
     }
 
@@ -71,7 +66,7 @@ public final class RuneScreen extends net.minecraft.client.gui.screens.inventory
             RuneLayout.ITEM_X + 8, 20, 0xFFE9DDF7);
         graphics.centeredText(this.font, Component.translatable("gui.aetherial.rune.carrier"),
             RuneLayout.RUNE_X + 8, 20, 0xFFE9DDF7);
-        ItemStack rune = this.prepared();
+        ItemStack rune = this.menu.rune();
         var price = AeRuneApplication.price(rune);
         if (AeRunes.isPrepared(rune)) {
             graphics.centeredText(this.font, Component.translatable("gui.aetherial.rune.price",

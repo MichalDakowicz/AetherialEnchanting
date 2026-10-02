@@ -35,6 +35,7 @@
     "BowPullbackMixin",
     "EnchantCommandMixin",
     "EnchantmentFullnameMixin",
+    "RuneCarrierFactoryMixin",
     "EnchantmentPostAttackMixin",
     "FishingHookCinderlineMixin",
     "FishingHookDoubleHookMixin",

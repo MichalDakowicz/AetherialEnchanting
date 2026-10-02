@@ -45,6 +45,7 @@ import aetherial.registry.AeBlocks;
 import aetherial.registry.AeItems;
 import aetherial.ritual.ExtractionRite;
 import aetherial.rune.AeRuneApplication;
+import aetherial.rune.AeRuneBooks;
 import aetherial.rune.AeRunes;
 
 /** Physical carriers and their payments are exercised against the running registry and actual containers. */
@@ -212,9 +213,10 @@ public final class RuneGameTests {
             withdrawn, new TestPurse(10_000, 10_000));
         require(helper, applied.succeeded() && withdrawn.isEmpty() && AePhantomMantle.wear(applied.output()) == 137
             && AePhantomMantle.canGlide(applied.output()), "workstation lost bonded wing wear");
-        ItemStack legacy = EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(power, 1));
+        ItemStack legacy = new ItemStack(Items.ENCHANTED_BOOK);
+        legacy.enchant(power, 1);
         AePhantomMantle.bind(legacy, 231);
-        require(helper, AePhantomMantle.wear(AeRunes.convertLegacy(legacy)) == 231,
+        require(helper, AePhantomMantle.wear(AeRuneBooks.migrate(legacy).getFirst()) == 231,
             "legacy conversion changed wing wear");
         helper.succeed();
     }
@@ -320,7 +322,8 @@ public final class RuneGameTests {
         var stasis = holder(helper, AeEnchantments.STASIS);
         ItemStack chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
         chest.enchant(stasis, 1);
-        ItemStack legacy = EnchantmentHelper.createBook(new net.minecraft.world.item.enchantment.EnchantmentInstance(stasis, 2));
+        ItemStack legacy = new ItemStack(Items.ENCHANTED_BOOK);
+        legacy.enchant(stasis, 2);
         var rune = new AnvilUpdateEvent(chest, legacy, null, chest.copy(), 1, 1, player);
         NeoForge.EVENT_BUS.post(rune);
         require(helper, rune.isCanceled(), "legacy book upgraded a Rune power outside its workstation");

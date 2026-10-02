@@ -14,7 +14,8 @@ public final class AeCarrierWorkstations {
     public static void register(IEventBus bus) { bus.addListener(AeCarrierWorkstations::onAnvil); }
 
     private static void onAnvil(AnvilUpdateEvent event) {
-        if (AeRunes.isRune(event.getLeft()) || AeRunes.isRune(event.getRight())) {
+        if (AeRunes.isRune(event.getLeft()) || AeRunes.isRune(event.getRight())
+                || AeRuneBooks.hasRunePower(event.getLeft()) || AeRuneBooks.hasRunePower(event.getRight())) {
             event.setCanceled(true);
             return;
         }
