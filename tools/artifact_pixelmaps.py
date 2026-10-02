@@ -1,4 +1,4 @@
-"""Editable native 16x16 drawings following the approved Skybound Heart style.
+"""Editable 16x16 drawings and the rune's authorized fine vein paths.
 
 Each character is one pixel; dots and omitted trailing columns are transparent.
 Material legends index the measured vanilla ramps in generate_artifact_sprites.py.
@@ -44,6 +44,22 @@ RUNE_REFERENCE_CHASSIS = """
 ....0000000.....
 ................
 """
+
+# Stone cells are doubled, but the user explicitly requested one-pixel mineral
+# cracks across the full 32px rune. Keep these paths separate so they never inherit
+# the stone's two-pixel stroke width. Branch origins lie on the main lightning path.
+RUNE_VEIN_MAIN = (
+    (23, 2), (22, 5), (19, 7), (20, 10), (17, 12), (18, 15),
+    (14, 17), (15, 20), (12, 22), (12, 25), (9, 27), (8, 29),
+)
+RUNE_VEIN_BRANCHES = (
+    ((19, 7), (16, 6), (14, 4)),
+    ((20, 10), (23, 11), (24, 13), (27, 14), (29, 16)),
+    ((18, 15), (20, 17), (23, 18)),
+    ((14, 17), (10, 16), (9, 13), (6, 12), (3, 14)),
+    ((12, 22), (9, 21), (7, 22), (5, 21)),
+    ((12, 25), (16, 25), (17, 27), (20, 28)),
+)
 
 # Deliberate material planes replace the sparse overlays of the first set.
 # Trailing transparent pixels are omitted so the silhouettes remain easy to edit.
@@ -442,24 +458,6 @@ PIXEL_MAPS = {
 ...plpp
 ..plp
 ..pp
-................
-"""),
-    "rune_base": ("calcite amethyst stone", """
-................
-....44444444....
-...4bddddddv4...
-..4bddddddxwv3..
-..4ddddddxwdud3.
-.4bddddddwwvdd3.
-.4ddddddddwvdd3.
-.4dddddddwvdde3.
-.4eddddddvddde3.
-.3eddddddddded3.
-.3aedddddddeea3.
-.3aaeefffeedaa3.
-..3abbbbbbbaa3..
-...3abbbbba33...
-....3333333.....
 ................
 """),
 }

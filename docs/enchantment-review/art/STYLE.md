@@ -5,8 +5,9 @@
 ## Approved direction
 
 **Skybound Heart candidate A is approved. Artifacts and ingredients remain native 16×16.**
-The rune carrier is the sole user-authorized 32×32 exception. Its calcite tablet and amethyst vein use
-doubled 16px pixels; only its glyph workspace uses the finer grid. Other 32×32 sprites remain prohibited.
+The rune carrier is the sole user-authorized 32×32 exception. Its calcite tablet uses doubled 16px pixels.
+Amethyst veins and glyphs use the finer 1px grid, as explicitly requested by the user.
+Other 32×32 sprites remain prohibited.
 The approved Heart is preserved exactly. The remaining artifacts, ingredients, and rune base
 have been redrawn with the same deliberate pixel clusters, clear silhouettes, and material depth.
 
@@ -17,7 +18,7 @@ The Heart's approval establishes drawing direction; other sprites remain subject
 
 - Generate artwork only through deterministic code, with editable drawing sources in `tools/`.
 - Draw artifacts and ingredients directly on a single 16×16 square grid. Each map character is one
-  source pixel. Draw the rune tablet and vein on the same coarse grid, then double its pixels into 32×32.
+  source pixel. Double the rune stone's coarse pixels into 32×32, then draw its veins and glyphs at 1px width.
 - Enlarge documentation previews only by a whole-number nearest-neighbor scale. Large preview
   sheets are presentation layouts, not higher-resolution source artwork.
 - Build diagonal edges from horizontal and vertical pixel steps. Do not use antialiasing, smooth
@@ -53,8 +54,8 @@ No image-generation source pixels are used in any sprite.
 | --- | --- |
 | Shape | The [supplied rune](reference/rune-tablets.png) itself: same stepped round silhouette, beveled front, bright lower lip, and thick shaded underside |
 | Stone | Calcite recolor of the reference's shade levels; plain chalk-white face, pale bevel, and grey shaded backing |
-| Mineral | Small forked lightning vein near the upper-right edge: sharp zigzag bends, short branch, and darker crack tips; 15 coarse cells at x=9–12, y=2–8 |
-| Grid | 32×32 canvas; every stone and vein source pixel is doubled to a uniform 2×2 block |
+| Mineral | Full-distance amethyst lightning vein from upper-right rim to lower-left edge, with six jagged branches spreading to both sides; each path uses 1px strokes |
+| Grid | 32×32 canvas; calcite cells remain 2×2, while veins and glyphs use individual 1×1 pixels |
 | Glyph space | 16×14 fine pixels at x=8–23, y=8–21, with one fine pixel of surrounding clearance |
 | Symbols | Reference icon and its shadow removed; base has no glyph. Separate feather/target files remain readability examples |
 | Status | Current visual review; reference reconstruction supersedes the tilted interpretation and earlier hexagonal frame |
@@ -66,7 +67,7 @@ A03 and the remaining corrected sprites retain their pending status.
 
 | Order | Entry / preview | Current correction | Visual status |
 | --- | --- | --- | --- |
-| 1 | [R00 Rune base](rune-base-preview.png) | Reference chassis and bevel restored; icon removed; calcite recolor with a smaller forked lightning vein | Revised; current review |
+| 1 | [R00 Rune base](rune-base-preview.png) | Reference calcite chassis with full-distance, single-pixel lightning veins and spreading branches | Revised; current review |
 | 2 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Corrected; review pending |
 | 3 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Corrected; review pending |
 | 4 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Corrected; review pending |
@@ -75,15 +76,15 @@ A03 and the remaining corrected sprites retain their pending status.
 | 7 | [M02 Heartwood Resin](review/M02.png) | Redraw as amber coating a chipped heartwood fragment | Redrawn; review pending |
 | 8 | [M03 Storm Plume](review/M03.png) | Solid pale feather, closed gaps, cool shaft, narrow dark edge | Redrawn; review pending |
 
-Rune stone and vein pixels remain uniformly 2×2. Only example glyphs use single pixels on the reserved face.
+Rune stone pixels remain uniformly 2×2. Mineral veins and example glyphs use individual 1×1 pixels.
 The vein remains part of the base beneath a symbol. Example symbols do not assign rune powers.
 
 ## Change plan
 
 | Field | Record |
 | --- | --- |
-| Goal | Reconstruct the supplied rune's chassis and bevel, remove its icon/shadow, recolor to calcite, and add a smaller forked lightning vein near the upper-right edge while leaving the center clearer |
-| Files | Rune/reference pixel maps, generator, rune texture and glyph examples, art previews/reports, and art/artifact/index documentation |
+| Goal | Restore a full-distance branching amethyst lightning vein at single-pixel width on the 32px rune, while the reference calcite stone retains doubled 16px pixels |
+| Files | AGENTS.md, CLAUDE.md, rune/reference and vein drawing sources, generator, rune texture and glyph examples, art previews/reports, and art/artifact/index documentation |
 | Branch | docs/enchantment-design-review |
-| Validation | Reference chassis silhouette and shading layout; pinned vanilla calcite/amethyst colors; 23 unchanged native 16px sprites including the approved Heart; rune-only 32px with uniform 2x2 stone/vein blocks; opaque glyph face; alpha, palettes, repeatability, links, and build before commit |
-| Intended commit | art: match rune reference with forked amethyst vein |
+| Validation | Reference silhouette and stone shading; uniform 2x2 calcite cells outside a separate 1px vein layer; full-distance connected main vein and branches; 23 unchanged native 16px sprites; alpha, palettes, repeatability, links, and build before commit |
+| Intended commit | art: draw full-length rune veins at single-pixel width |

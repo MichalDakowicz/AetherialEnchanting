@@ -582,9 +582,9 @@ All 20 artifacts and three special ingredients have native 16×16, code-drawn sp
 The [sprite reference](art/README.md) links every texture, the actual drawing generator, vanilla study,
 and labeled previews. The [rune base preview](art/rune-base-preview.png) reproduces the stone from the
 [user's reference](art/reference/rune-tablets.png), removes its icon/shadow, recolors it to calcite, and adds
-a small forked amethyst lightning vein near the upper-right edge. The reference's bevel and shaded underside
-remain. The rune is the sole user-authorized 32×32 exception: its stone and vein use doubled 16px pixels,
-with a broad 16×14 workspace for an individual glyph.
+a full-distance amethyst lightning vein with branches spreading to both sides. The reference's bevel and
+shaded underside remain. The rune is the sole user-authorized 32×32 exception: stone uses doubled 16px
+pixels, while veins and glyphs use individual 1px strokes. The glyph workspace remains 16×14.
 
 Artwork is generated only through code for this project. Sprite creation does not implement item
 registration, loot, recipes, Rune mechanics, or any gameplay requirement in this reference.

@@ -15,7 +15,9 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from artifact_pixelmaps import MATERIAL_KEYS, PIXEL_MAPS, RUNE_REFERENCE_CHASSIS
+from artifact_pixelmaps import (
+    MATERIAL_KEYS, PIXEL_MAPS, RUNE_REFERENCE_CHASSIS, RUNE_VEIN_MAIN, RUNE_VEIN_BRANCHES,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "docs/enchantment-review/art"
@@ -193,9 +195,33 @@ def storm_plume():
 
 
 def rune_base():
-    # The user allowed a finer rune canvas only to make symbols legible. Its
-    # stone stays on the same coarse grid as every other item in the set.
-    return enlarge_sprite(draw_pixel_map("rune_base"), 2)
+    # Doubling the vein with the stone made it too thick. The user permits fine
+    # mineral paths as well as glyphs; only the stone keeps the coarse item grid.
+    image = rune_chassis(calcite=True)
+    image.alpha_composite(rune_vein_layer())
+    return image
+
+
+def rune_vein_layer():
+    layer = Image.new("RGBA", (RUNE_SIZE, RUNE_SIZE))
+    draw = ImageDraw.Draw(layer)
+    for path in (*RUNE_VEIN_BRANCHES, RUNE_VEIN_MAIN):
+        assert all(type(x) is int and type(y) is int and 0 <= x < RUNE_SIZE and 0 <= y < RUNE_SIZE
+                   for x, y in path)
+    for path in RUNE_VEIN_BRANCHES:
+        draw.line(path, fill=PALETTE["amethyst1"], width=1)
+    draw.line(RUNE_VEIN_MAIN, fill=PALETTE["amethyst2"], width=1)
+    for point in ((20, 10), (18, 15), (15, 20)):
+        layer.putpixel(point, PALETTE["amethyst3"])
+    stone = rune_chassis(calcite=True)
+    dark_edge = {PALETTE[name] for name in ("stone3", "stone4", "calcite0", "calcite1")}
+    for y in range(RUNE_SIZE):
+        for x in range(RUNE_SIZE):
+            if layer.getpixel((x, y))[3]:
+                assert stone.getpixel((x, y))[3] == 255, "Vein leaves the reference stone"
+                if stone.getpixel((x, y)) in dark_edge:
+                    layer.putpixel((x, y), PALETTE["amethyst0"])
+    return layer
 
 
 def rune_chassis(calcite=False):
@@ -250,7 +276,7 @@ ASSETS = (
     Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
     Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
     Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Supplied rune chassis without its icon, recolored to calcite with original bevels and a small forked amethyst lightning vein near the upper-right edge", RUNE_SIZE),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Reference calcite rune with coarse stone cells and full-distance branching amethyst veins drawn at single-pixel width", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -353,7 +379,7 @@ def rune_preview(base):
     image = Image.new("RGBA", (1180, 435), "#191b23")
     d = ImageDraw.Draw(image)
     d.text((20, 16), "RUNE / reference stone, calcite recolor, amethyst strike", font=font(22), fill="#eee9fa")
-    d.text((20, 48), "Same reference chassis and bevel / icon removed / 32px canvas with doubled 16px stone pixels",
+    d.text((20, 48), "Same reference chassis and bevel / 32px canvas / 2x2 stone cells / single-pixel branching veins",
            font=font(14), fill="#aeb5cb")
     feather, target = rune_example(base, "feather"), rune_example(base, "target")
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
@@ -368,7 +394,7 @@ def rune_preview(base):
     d.text((896, 104), "Reference bevel retained", font=font(17), fill="#eee9fa")
     d.text((896, 144), "Bright lower lip", font=font(16), fill="#b5bed1")
     d.text((896, 184), "Thick shaded underside", font=font(16), fill="#b5bed1")
-    d.text((896, 224), "Small forked lightning vein", font=font(16), fill="#b5bed1")
+    d.text((896, 224), "Full-distance 1px veins", font=font(16), fill="#b5bed1")
     d.text((896, 264), "16 x 14 glyph space", font=font(16), fill="#b5bed1")
     d.text((20, 413), "No icon on the item base. Separate glyph examples remain preview-only files.",
            font=font(14), fill="#8590a6")
@@ -468,7 +494,10 @@ def main():
                for x in range(x0 - 1, x1 + 2) for y in range(y0 - 1, y1 + 2))
     for y in range(0, RUNE_SIZE, 2):
         for x in range(0, RUNE_SIZE, 2):
-            assert len(set(base.crop((x, y, x + 2, y + 2)).getdata())) == 1
+            assert len(set(recolored.crop((x, y, x + 2, y + 2)).getdata())) == 1
+    vein = rune_vein_layer()
+    assert all(base.getpixel((x, y)) == recolored.getpixel((x, y))
+               for y in range(RUNE_SIZE) for x in range(RUNE_SIZE) if not vein.getpixel((x, y))[3])
     for name in ("hunters_prism", "soul_anchor", "horizon_dial", "abyssal_iris"):
         mask = draw_pixel_map(name).getchannel("A")
         assert mask.tobytes() == mask.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes(), name
@@ -507,9 +536,10 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 6, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
+    manifest = {"version": 7, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
-                "generation": "deterministic pixel maps; supplied rune chassis and bevel recolored to calcite with small forked amethyst lightning vein",
+                "generation": "deterministic pixel maps; doubled reference stone cells with separate single-pixel full-distance amethyst veins",
+                "rune_pixel_scales": {"stone": 2, "veins": 1, "glyphs": 1},
                 "rune_shape_reference": "docs/enchantment-review/art/reference/rune-tablets.png",
                 "rune_glyph_box": list(RUNE_GLYPH_BOX),
                 "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],

@@ -139,9 +139,9 @@ changed by documenting a design.
 
 | Field           | Record                                                                                                                                        |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goal | Draw vanilla-style artifact/ingredient sprites through code; reproduce the supplied rune's stone base without its icon, recolored to calcite with a small forked amethyst lightning vein |
+| Goal | Draw vanilla-style artifact/ingredient sprites through code; preserve the reference calcite rune with full-distance branching amethyst veins at single-pixel width |
 | Files | AGENTS.md, CLAUDE.md, tools/generate_artifact_sprites.py, 24 item PNGs, art previews/references/reports, and artifact/index links |
 | Base / branch   | main at e70fe27 / docs/enchantment-design-review                                                                                              |
-| Validation | Study pinned vanilla textures; verify 23 native 16px sprites, rune-only 32px with coarse calcite/amethyst pixels and an opaque glyph face, binary alpha, bounded palettes, unique sprites, deterministic regeneration, links, and unchanged gameplay |
+| Validation | Study pinned vanilla textures; verify 23 native 16px sprites, rune-only 32px with 2x2 calcite cells and separate 1px amethyst veins/glyphs, binary alpha, bounded palettes, unique sprites, deterministic regeneration, links, and unchanged gameplay |
 | Intended commit | art: draw vanilla-style artifact sprites in code |
 | Delivery state | Design documentation and reproducible sprite assets; gameplay unchanged; Minecraft client appearance untested |

@@ -4,8 +4,8 @@
 
 This set contains **20 artifact sprites, three special-ingredient sprites, and one reusable rune base**.
 Artifacts and ingredients are drawn through deterministic code at native **16×16** resolution.
-The rune carrier is the sole **32×32** exception authorized by the user: its calcite tablet and amethyst
-vein use doubled 16px pixels, while its broad face permits finer glyphs.
+The rune carrier is the sole **32×32** exception authorized by the user: its calcite tablet uses doubled
+16px pixels, while its branching amethyst veins and glyphs use individual 1px strokes.
 Project artwork must always be code-generated. Image generation tools, hosted image APIs, and their
 generated images are prohibited for this project.
 
@@ -23,7 +23,7 @@ The larger candidate and its source were removed.
 - [Artifact sprites](artifacts-preview.png): strongest-first order, enlarged without smoothing and with actual-size copies.
 - [Core artifacts](core-artifacts-preview.png): approved Heart beside the next five artifacts for a small visual review.
 - [Special ingredients](ingredients-preview.png): Seeker's Eye, Heartwood Resin, and Storm Plume.
-- [Rune base](rune-base-preview.png): icon-free reference chassis, the same stone recolored to calcite, and calcite with a small forked amethyst vein.
+- [Rune base](rune-base-preview.png): icon-free reference chassis, calcite recolor, and calcite with full-distance 1px amethyst lightning veins.
 - [Supplied rune reference](reference/rune-tablets.png): the user's tablet and central-symbol direction.
 - [Individual review queue](STYLE.md#next-visual-review): one preview per corrected artifact or ingredient.
 - [Vanilla study](vanilla-study.png): the pinned game's reference items at enlarged and actual sizes.
@@ -74,31 +74,34 @@ The recolor preserves the reference's shade layout:
 | 5 | Bright lower bevel | Calcite `#f0f5f4` |
 | 6 | Lower-lip highlight | Calcite `#ffffff` |
 
-A **small forked amethyst lightning vein** enters from the upper-right edge and bends into the face.
-Sharp zigzag turns and a short branch give it a crack-like shape. It uses **15 coarse cells at x=9–12,
-y=2–8**, leaving the center and lower half clearer for glyphs. Bright violet facets and darker tips use
-the pinned amethyst-shard palette. The vein is part of the stone, without an added glow or glyph.
+A **full-distance amethyst lightning vein** runs from the upper-right rim to the lower-left edge.
+Its main path begins at **(23, 2)** and ends at **(8, 29)** on the 32px canvas. Six jagged branches spread
+across both sides of the stone. Every path is drawn at **1px width**, with integer-coordinate steps and
+hard edges. Violet facets use the pinned amethyst-shard palette; cracks darken where they cross shaded
+stone edges. The vein is part of the stone, without an added glow or glyph.
 
-The base uses a **32×32 canvas**. Every stone and mineral pixel is a uniform **2×2 block** from a 16px map,
-so the carrier retains a 16×16 appearance. The generator does not resize the supplied screenshot into art;
-its softened display edges are discarded when the native cell map is recovered.
+The base uses a **32×32 canvas**. Stone cells are uniform **2×2 blocks** from a 16px map, preserving the
+chunky 16×16 appearance. The user's finer-grid exception includes the **1×1 amethyst veins** and glyphs.
+Veins are drawn on a separate 32px layer after the stone is doubled. The generator does not resize the
+supplied screenshot into art; its softened display edges are discarded when the native cell map is recovered.
 The face reserves a **16×14 glyph area at x=8–23, y=8–21**, with one fine pixel of surrounding clearance.
 
 [rune_base.png](../../../src/main/resources/assets/aetherial/textures/item/rune_base.png) contains only the
 calcite/amethyst stone.
 [The target example](rune-glyph-example.png) and [feather example](rune-glyph-feather.png) remain separate
-readability previews. Their dark blue edges and teal fill distinguish them from the base. Only glyphs use
-the fine pixel grid. Neither example registers an item nor assigns an enchantment carrier.
+readability previews. Their dark blue edges and teal fill distinguish them from the base. Veins and glyphs
+use the fine pixel grid. Neither example registers an item nor assigns an enchantment carrier.
 
 ## Generator and editable sources
 
 [generate_artifact_sprites.py](../../../tools/generate_artifact_sprites.py) paints and validates native pixels,
 contains the approved Heart drawing and material ramps, and exports sprites and previews.
 [artifact_pixelmaps.py](../../../tools/artifact_pixelmaps.py) contains the remaining 23 editable drawings,
-including the rune's coarse 16px tablet and vein before doubling.
+including the rune's coarse 16px stone and separate fine-grid vein paths.
 `RUNE_REFERENCE_CHASSIS` stores the icon-free reference's seven shade levels; `rune_chassis()` maps them to
-reference greys or calcite. The final rune map adds the strike. The generator checks its silhouette against
-the reference map and preserves every recolored shade outside the strike.
+reference greys or calcite. `RUNE_VEIN_MAIN` and `RUNE_VEIN_BRANCHES` contain editable 32px integer coordinates;
+`rune_vein_layer()` draws them at 1px width. The generator preserves the reference silhouette and every
+recolored stone pixel outside this separate vein layer.
 Each map character represents one native pixel; dots and omitted trailing columns are transparent.
 `MATERIAL_KEYS` maps characters to each vanilla material ramp in order.
 Run from the repository root:
@@ -151,9 +154,9 @@ To add a later artifact, add a pixel map, renderer, and Asset entry in strongest
 
 All 23 artifact/ingredient sprites are 16×16 RGBA; the rune base is 32×32 RGBA. Every sprite has opaque
 or transparent pixels, clear corners, a small material palette, and a unique PNG hash.
-The generator verifies the rune's opaque glyph face and surrounding clearance, uniform 2×2 stone/vein blocks,
+The generator verifies the rune's opaque glyph face and surrounding clearance, uniform 2×2 stone cells,
 and unchanged base pixels outside each example glyph. Its silhouette matches the reference chassis;
-all non-amethyst pixels match the reference's calcite recolor. The stone contains no internal transparent gaps.
+all pixels outside the 1px vein layer match the reference's calcite recolor. The stone contains no internal transparent gaps.
 Corrected artifact silhouettes are checked for horizontal symmetry.
 A second regeneration must produce identical output bytes. Preview enlargements verify that every square
 display block equals its native source pixel. The rune carrier and its glyph examples are the only 32×32 outputs.
@@ -167,8 +170,8 @@ The current shape reference is [rune-tablets.png](reference/rune-tablets.png).
 
 | Field | Record |
 | --- | --- |
-| Goal | Reproduce the supplied rune's chassis and bevel, remove its icon/shadow, recolor to calcite, and add a smaller forked amethyst lightning vein near the upper-right edge |
-| Files | Rune/reference pixel maps, generator, rune item PNG, glyph examples, art reports/previews, and artifact/index references |
+| Goal | Keep the reference calcite stone coarse and restore full-distance branching amethyst lightning veins at single-pixel width |
+| Files | Project art rules, rune/reference and vein drawing sources, generator, rune item PNG, glyph examples, art reports/previews, and artifact/index references |
 | Branch | docs/enchantment-design-review |
-| Validation | Reference silhouette and bevel recolor; pinned vanilla colors; 23 unchanged native 16px sprites including the approved Heart; rune-only 32px with uniform 2x2 stone/vein blocks; opaque glyph face; alpha, reproducibility, links, and build |
-| Intended commit | art: match rune reference with forked amethyst vein |
+| Validation | Reference silhouette and stone shading; uniform 2x2 calcite outside the separate 1px vein layer; connected full-distance main vein and branches; 23 unchanged native 16px sprites; alpha, palettes, reproducibility, links, and build |
+| Intended commit | art: draw full-length rune veins at single-pixel width |
