@@ -51,13 +51,13 @@ No image-generation source pixels are used in any sprite.
 
 | Field | Current design |
 | --- | --- |
-| Shape | Tilted tablet with stepped rounded corners, a shallow bevel, and visible side thickness; follows the [new supplied reference](reference/rune-tablets.png) and the user's angle request |
-| Stone | Pale calcite: chalk-white face, restrained warm-grey grain, bright upper-left bevel, shaded left/lower side |
-| Mineral | Embedded amethyst vein crossing from upper right to lower left; purple mineral facets, without a glow |
+| Shape | The [supplied rune](reference/rune-tablets.png) itself: same stepped round silhouette, beveled front, bright lower lip, and thick shaded underside |
+| Stone | Calcite recolor of the reference's shade levels; plain chalk-white face, pale bevel, and grey shaded backing |
+| Mineral | Small forked lightning vein near the upper-right edge: sharp zigzag bends, short branch, and darker crack tips; 15 coarse cells at x=9–12, y=2–8 |
 | Grid | 32×32 canvas; every stone and vein source pixel is doubled to a uniform 2×2 block |
 | Glyph space | 16×14 fine pixels at x=8–23, y=8–21, with one fine pixel of surrounding clearance |
-| Symbols | Separate glyph layer; example feather and target demonstrate contrast on both calcite and amethyst |
-| Status | Current visual review; the earlier recessed hexagonal frame is superseded |
+| Symbols | Reference icon and its shadow removed; base has no glyph. Separate feather/target files remain readability examples |
+| Status | Current visual review; reference reconstruction supersedes the tilted interpretation and earlier hexagonal frame |
 
 ## Next visual review
 
@@ -66,7 +66,7 @@ A03 and the remaining corrected sprites retain their pending status.
 
 | Order | Entry / preview | Current correction | Visual status |
 | --- | --- | --- | --- |
-| 1 | [R00 Rune base](rune-base-preview.png) | Angled calcite tablet with a shaded side, diagonal amethyst vein, and 16×14 glyph space | Revised; current review |
+| 1 | [R00 Rune base](rune-base-preview.png) | Reference chassis and bevel restored; icon removed; calcite recolor with a smaller forked lightning vein | Revised; current review |
 | 2 | [A03 Hunter's Prism](review/A03.png) | Restore lower-right outline; center every silhouette row; keep a complete iris around a centered pupil | Corrected; review pending |
 | 3 | [A04 Soul Anchor](review/A04.png) | Align loop, shaft, and both hook arms on one axis | Corrected; review pending |
 | 4 | [A17 Horizon Dial](review/A17.png) | Remove right-side stretch; center round casing and hanging loop | Corrected; review pending |
@@ -82,8 +82,8 @@ The vein remains part of the base beneath a symbol. Example symbols do not assig
 
 | Field | Record |
 | --- | --- |
-| Goal | Draw a tilted calcite rune tablet crossed by an embedded amethyst vein, with a visible shaded side and readable glyph space, following the user's revised reference and angle request |
-| Files | AGENTS.md, CLAUDE.md, rune pixel map, generator, rune texture and glyph examples, art previews/reports, supplied reference, and art/artifact/index documentation |
+| Goal | Reconstruct the supplied rune's chassis and bevel, remove its icon/shadow, recolor to calcite, and add a smaller forked lightning vein near the upper-right edge while leaving the center clearer |
+| Files | Rune/reference pixel maps, generator, rune texture and glyph examples, art previews/reports, and art/artifact/index documentation |
 | Branch | docs/enchantment-design-review |
-| Validation | Pinned vanilla calcite/amethyst and stone-shadow colors; 23 unchanged native 16px sprites including the approved Heart; rune-only 32px with uniform 2x2 stone and vein blocks; opaque glyph face and clearance; solid tilted silhouette; alpha, palettes, repeatability, links, and build before commit |
-| Intended commit | art: draw angled calcite rune with amethyst vein |
+| Validation | Reference chassis silhouette and shading layout; pinned vanilla calcite/amethyst colors; 23 unchanged native 16px sprites including the approved Heart; rune-only 32px with uniform 2x2 stone/vein blocks; opaque glyph face; alpha, palettes, repeatability, links, and build before commit |
+| Intended commit | art: match rune reference with forked amethyst vein |

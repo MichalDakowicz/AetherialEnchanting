@@ -1,12 +1,13 @@
 {
-  "version": 5,
+  "version": 6,
   "generator": "tools/generate_artifact_sprites.py",
-  "date": "2026-10-01",
+  "date": "2026-10-02",
   "default_native_size": 16,
   "native_size_exceptions": {
     "R00": 32
   },
-  "generation": "deterministic pixel maps; coarse doubled calcite rune tablet and amethyst vein",
+  "generation": "deterministic pixel maps; supplied rune chassis and bevel recolored to calcite with small forked amethyst lightning vein",
+  "rune_shape_reference": "docs/enchantment-review/art/reference/rune-tablets.png",
   "rune_glyph_box": [
     8,
     8,
@@ -255,7 +256,7 @@
       "name": "Rune Base",
       "item_id": "aetherial:rune_base",
       "renderer": "rune_base",
-      "design": "Angled calcite tablet with a shaded side, embedded diagonal amethyst vein, and broad glyph face",
+      "design": "Supplied rune chassis without its icon, recolored to calcite with original bevels and a small forked amethyst lightning vein near the upper-right edge",
       "native_size": 32,
       "visual_status": "redrawn; awaiting review",
       "texture": "src/main/resources/assets/aetherial/textures/item/rune_base.png"

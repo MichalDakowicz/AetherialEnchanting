@@ -15,7 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from artifact_pixelmaps import MATERIAL_KEYS, PIXEL_MAPS
+from artifact_pixelmaps import MATERIAL_KEYS, PIXEL_MAPS, RUNE_REFERENCE_CHASSIS
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "docs/enchantment-review/art"
@@ -198,6 +198,24 @@ def rune_base():
     return enlarge_sprite(draw_pixel_map("rune_base"), 2)
 
 
+def rune_chassis(calcite=False):
+    # Store the recovered native cells in code rather than resizing the supplied
+    # screenshot: its softened display edges would corrupt the Minecraft pixel grid.
+    colors = (tuple(PALETTE[name] for name in
+                    ("stone3", "stone4", "calcite0", "calcite1", "calcite3", "calcite4", "calcite5"))
+              if calcite else tuple(ImageColor.getrgb(value) + (255,) for value in
+                                    ("#393838", "#525252", "#5c5c5c", "#6e6d6d", "#888788", "#9c9a9a", "#b4b3b3")))
+    image = Image.new("RGBA", (SIZE, SIZE))
+    rows = RUNE_REFERENCE_CHASSIS.strip().splitlines()
+    assert len(rows) == SIZE
+    for y, row in enumerate(rows):
+        assert len(row) == SIZE
+        for x, key in enumerate(row):
+            if key != ".":
+                image.putpixel((x, y), colors[int(key)])
+    return enlarge_sprite(image, 2)
+
+
 @dataclass(frozen=True)
 class Asset:
     id: str
@@ -232,7 +250,7 @@ ASSETS = (
     Asset("M01", "Seeker's Eye", "seekers_eye", seekers_eye, "Loose eye with pale sclera and a Shulker-colored shell"),
     Asset("M02", "Heartwood Resin", "heartwood_resin", heartwood_resin, "Raw amber on a chipped heartwood fragment"),
     Asset("M03", "Storm Plume", "storm_plume", storm_plume, "Pale storm feather with layered barbs and a cool shaft"),
-    Asset("R00", "Rune Base", "rune_base", rune_base, "Angled calcite tablet with a shaded side, embedded diagonal amethyst vein, and broad glyph face", RUNE_SIZE),
+    Asset("R00", "Rune Base", "rune_base", rune_base, "Supplied rune chassis without its icon, recolored to calcite with original bevels and a small forked amethyst lightning vein near the upper-right edge", RUNE_SIZE),
 )
 
 REFERENCES = (
@@ -334,23 +352,25 @@ def rune_example(base, kind):
 def rune_preview(base):
     image = Image.new("RGBA", (1180, 435), "#191b23")
     d = ImageDraw.Draw(image)
-    d.text((20, 16), "RUNE / angled calcite tablet with amethyst vein", font=font(22), fill="#eee9fa")
-    d.text((20, 48), "Only 32px exception / stone and vein use 2x2 pixels / glyph area 16x14 / examples only",
+    d.text((20, 16), "RUNE / reference stone, calcite recolor, amethyst strike", font=font(22), fill="#eee9fa")
+    d.text((20, 48), "Same reference chassis and bevel / icon removed / 32px canvas with doubled 16px stone pixels",
            font=font(14), fill="#aeb5cb")
     feather, target = rune_example(base, "feather"), rune_example(base, "target")
     ART.joinpath("rune-glyph-example.png").write_bytes(png_bytes(target))
     ART.joinpath("rune-glyph-feather.png").write_bytes(png_bytes(feather))
-    for x, sprite, label in ((28, base, "Blank base"), (310, feather, "Feather example"), (592, target, "Target example")):
+    for x, sprite, label in ((28, rune_chassis(), "Reference / icon removed"),
+                             (310, rune_chassis(True), "Calcite / same bevel"),
+                             (592, base, "Calcite + amethyst strike")):
         checkerboard(image, (x, 94, x + 256, 350), 16)
         image.alpha_composite(enlarge_sprite(sprite, 8), (x, 94))
         d.text((x, 368), label, font=font(17), fill="#eee9fa")
         image.alpha_composite(sprite, (x + 220, 363))
-    d.text((896, 104), "Chalk-white calcite", font=font(17), fill="#eee9fa")
-    d.text((896, 144), "Embedded amethyst vein", font=font(16), fill="#b5bed1")
-    d.text((896, 184), "16 x 14 glyph pixels", font=font(16), fill="#b5bed1")
-    d.text((896, 224), "Tilted face, shaded side", font=font(16), fill="#b5bed1")
-    d.text((896, 264), "Chunky mineral shading", font=font(16), fill="#b5bed1")
-    d.text((20, 413), "Examples demonstrate symbol readability; they do not register or assign a rune power.",
+    d.text((896, 104), "Reference bevel retained", font=font(17), fill="#eee9fa")
+    d.text((896, 144), "Bright lower lip", font=font(16), fill="#b5bed1")
+    d.text((896, 184), "Thick shaded underside", font=font(16), fill="#b5bed1")
+    d.text((896, 224), "Small forked lightning vein", font=font(16), fill="#b5bed1")
+    d.text((896, 264), "16 x 14 glyph space", font=font(16), fill="#b5bed1")
+    d.text((20, 413), "No icon on the item base. Separate glyph examples remain preview-only files.",
            font=font(14), fill="#8590a6")
     image.save(ART / "rune-base-preview.png")
 
@@ -433,6 +453,12 @@ def main():
     assert len({record["sha256"] for record in reports}) == len(reports), "Duplicate sprites"
     assert reports[0]["sha256"] == "bfee0db75368734a29d5316de2218eb1cfcdeef5254f29fa9d76ba42fd517d32", "Approved Heart changed"
     base = images["R00"]
+    reference, recolored = rune_chassis(), rune_chassis(True)
+    assert base.getchannel("A").tobytes() == reference.getchannel("A").tobytes(), "Reference rune silhouette changed"
+    amethyst = {PALETTE[f"amethyst{index}"] for index in range(4)}
+    assert all(base.getpixel((x, y)) == recolored.getpixel((x, y))
+               for y in range(RUNE_SIZE) for x in range(RUNE_SIZE)
+               if base.getpixel((x, y)) not in amethyst), "Reference bevel shading changed"
     # The new reference has a broad face rather than a recessed well. Allow its
     # mineral seam beneath glyphs while keeping the bevel outside the ink box.
     x0, y0, x1, y1 = RUNE_GLYPH_BOX
@@ -481,9 +507,10 @@ def main():
             sheet([asset], images, review / (asset.id + ".png"), asset.id + " / review", 1)
     sheet([ASSETS[0]], images, ART / "style-study/skybound-heart-reference.png", "APPROVED / Skybound Heart A", 1)
     study = study_vanilla()
-    manifest = {"version": 5, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-01",
+    manifest = {"version": 6, "generator": "tools/generate_artifact_sprites.py", "date": "2026-10-02",
                 "default_native_size": SIZE, "native_size_exceptions": {"R00": RUNE_SIZE},
-                "generation": "deterministic pixel maps; coarse doubled calcite rune tablet and amethyst vein",
+                "generation": "deterministic pixel maps; supplied rune chassis and bevel recolored to calcite with small forked amethyst lightning vein",
+                "rune_shape_reference": "docs/enchantment-review/art/reference/rune-tablets.png",
                 "rune_glyph_box": list(RUNE_GLYPH_BOX),
                 "drawing_sources": ["tools/generate_artifact_sprites.py", "tools/artifact_pixelmaps.py"],
                 "approved_reference": "Skybound Heart candidate A",

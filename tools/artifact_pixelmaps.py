@@ -23,6 +23,28 @@ MATERIAL_KEYS = {
     "membrane": "pPjt",
 }
 
+# The user requested the supplied rune itself, not another tilted interpretation.
+# These seven shade levels preserve its chassis and bevel; the flat face replaces
+# every colored icon and its cast shadow. This map is independent of screenshot scale.
+RUNE_REFERENCE_CHASSIS = """
+................
+....11111111....
+...1344444431...
+..134444444440..
+..1444444444440.
+.13444444444440.
+.14444444444440.
+.14444444444450.
+.15444444444450.
+.05444444444540.
+.02544444445520.
+.02255666554220.
+..023333333220..
+...0233333200...
+....0000000.....
+................
+"""
+
 # Deliberate material planes replace the sparse overlays of the first set.
 # Trailing transparent pixels are omitted so the silhouettes remain easy to edit.
 PIXEL_MAPS = {
@@ -424,20 +446,20 @@ PIXEL_MAPS = {
 """),
     "rune_base": ("calcite amethyst stone", """
 ................
-........2222....
-....2222fevu2...
-...24fedddxwb2..
-..24fedddxwdeb2.
-..24fedddxvddb2.
-.234edddxwdddb2.
-.234edddxvdddb2.
-.234eddxwddddb2.
-.234ddxvddcdb2..
-..23ddxwdddcb2..
-..23dxvdddcb2...
-...23xwcccba2...
-....233aaab2....
-.....233332.....
+....44444444....
+...4bddddddv4...
+..4bddddddxwv3..
+..4ddddddxwdud3.
+.4bddddddwwvdd3.
+.4ddddddddwvdd3.
+.4dddddddwvdde3.
+.4eddddddvddde3.
+.3eddddddddded3.
+.3aedddddddeea3.
+.3aaeefffeedaa3.
+..3abbbbbbbaa3..
+...3abbbbba33...
+....3333333.....
 ................
 """),
 }
