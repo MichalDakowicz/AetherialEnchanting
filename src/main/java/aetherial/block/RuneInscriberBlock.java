@@ -7,14 +7,13 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import aetherial.menu.RuneMenu;
 
 /** A separate, standalone workstation: the altar prepares the power, this block transfers it. */
-public final class RuneInscriberBlock extends Block {
-    public RuneInscriberBlock(Properties properties) { super(properties); }
+public final class RuneInscriberBlock extends ShapedComponentBlock {
+    public RuneInscriberBlock(Properties properties) { super(properties, AeBlockShapes.RUNE_INSCRIBER); }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,

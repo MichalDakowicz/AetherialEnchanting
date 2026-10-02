@@ -16,7 +16,10 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.util.ProblemReporter;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
@@ -36,6 +39,8 @@ import aetherial.integrity.AeIntegrity;
 import aetherial.integrity.AeIntegrityGrant;
 import aetherial.library.AeLibrary;
 import aetherial.menu.AltarMenu;
+import aetherial.menu.RuneLayout;
+import aetherial.menu.RuneMenu;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeItems;
 import aetherial.ritual.ExtractionRite;
@@ -54,6 +59,8 @@ public final class RuneGameTests {
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "runes_share_one_carrier_and_remain_inert", RuneGameTests::carriers);
+        AeGameTest.register(event, "rune_inscriber_slots_fit_and_shift_click_routes_carriers", RuneGameTests::menu);
+        AeGameTest.register(event, "rune_inscriber_collision_matches_workstation", RuneGameTests::shape);
         AeGameTest.register(event, "rune_preparation_pays_artifact_once", RuneGameTests::preparation);
         AeGameTest.register(event, "rune_application_consumes_one_carrier_and_exact_currency", RuneGameTests::application);
         AeGameTest.register(event, "rune_application_refusal_preserves_item_currency_and_carrier", RuneGameTests::refusal);
@@ -62,6 +69,51 @@ public final class RuneGameTests {
         AeGameTest.register(event, "upper_artifact_gate_is_paid_only_when_crossed", RuneGameTests::upperGate);
         AeGameTest.register(event, "rune_and_artifact_stock_survive_menu_wire", RuneGameTests::wire);
         AeGameTest.register(event, "anvil_cannot_create_gated_levels_or_apply_rune_powers", RuneGameTests::anvil);
+    }
+
+    private static void menu(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, AeBlocks.RUNE_INSCRIBER.get());
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        RuneMenu menu = new RuneMenu(0, player.getInventory(), helper.absolutePos(pos));
+        require(helper, menu.slots.size() == 38 && RuneLayout.WIDTH <= 320 && RuneLayout.HEIGHT <= 240,
+            "workstation lost slots or exceeded the minimum GUI");
+        for (var slot : menu.slots) {
+            require(helper, slot.x >= 1 && slot.y >= 1 && slot.x + 17 < RuneLayout.WIDTH
+                && slot.y + 17 < RuneLayout.HEIGHT, "slot escaped the visible panel");
+        }
+        require(helper, menu.slots.get(2).y > RuneLayout.INVENTORY_LABEL_Y + 9
+            && menu.slots.get(29).y == RuneLayout.INVENTORY_Y + 58
+            && RuneLayout.STATUS_Y + RuneLayout.STATUS_LINES * 9 < RuneLayout.APPLY_Y,
+            "inventory, hotbar or wrapped refusal overlaps a label/control");
+        ItemStack rune = AeRunes.create(holder(helper, AeEnchantments.STASIS), 1);
+        player.getInventory().setItem(0, rune);
+        player.getInventory().setItem(1, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        require(helper, !menu.quickMoveStack(player, 29).isEmpty() && AeRunes.isPrepared(menu.rune())
+            && menu.target().isEmpty(), "shift-click routed the rune into the equipment slot");
+        require(helper, !menu.quickMoveStack(player, 30).isEmpty() && menu.target().is(Items.DIAMOND_CHESTPLATE),
+            "shift-click did not accept equipment");
+        require(helper, !menu.slots.get(0).mayPlace(menu.rune())
+            && !menu.slots.get(0).mayPlace(new ItemStack(Items.ENCHANTED_BOOK))
+            && !menu.slots.get(1).mayPlace(new ItemStack(Items.DIAMOND_CHESTPLATE)),
+            "visible input rules disagree with their labels");
+        require(helper, !menu.quickMoveStack(player, 0).isEmpty() && !menu.quickMoveStack(player, 1).isEmpty()
+            && menu.target().isEmpty() && menu.rune().isEmpty(), "shift-click did not return both physical inputs");
+        helper.succeed();
+    }
+
+    private static void shape(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        var state = AeBlocks.RUNE_INSCRIBER.get().defaultBlockState();
+        helper.setBlock(pos, state);
+        var collision = state.getCollisionShape(helper.getLevel(), helper.absolutePos(pos));
+        require(helper, !state.canOcclude()
+            && !Shapes.joinIsNotEmpty(collision, Block.box(0, 0, 0, 1, 16, 1), BooleanOp.AND)
+            && !Shapes.joinIsNotEmpty(collision, Block.box(0, 14, 0, 16, 16, 16), BooleanOp.AND)
+            && Shapes.joinIsNotEmpty(collision, Block.box(4, 4, 4, 12, 8, 12), BooleanOp.AND)
+            && Shapes.joinIsNotEmpty(collision, Block.box(2, 12, 2, 14, 14, 14), BooleanOp.AND),
+            "workstation retained invisible cube collision or lost its pillar/tablet");
+        helper.succeed();
     }
 
     private static void carriers(GameTestHelper helper) {

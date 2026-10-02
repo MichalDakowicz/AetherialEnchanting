@@ -26,19 +26,19 @@ public final class RuneMenu extends AbstractContainerMenu {
     public RuneMenu(int id, Inventory inventory, BlockPos pos) {
         super(AeMenus.RUNE_INSCRIBER.get(), id);
         this.access = ContainerLevelAccess.create(inventory.player.level(), pos);
-        this.addSlot(new Slot(this.inputs, 0, 44, 32) {
+        this.addSlot(new Slot(this.inputs, 0, RuneLayout.ITEM_X, RuneLayout.INPUT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return !AeRunes.isRune(stack) && !stack.is(Items.BOOK) && !stack.is(Items.ENCHANTED_BOOK);
             }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
-        this.addSlot(new Slot(this.inputs, 1, 116, 32) {
+        this.addSlot(new Slot(this.inputs, 1, RuneLayout.RUNE_X, RuneLayout.INPUT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return AeRunes.isPrepared(stack) || !AeRunes.convertLegacy(stack).isEmpty();
             }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
-        this.addStandardInventorySlots(inventory, 8, 116);
+        this.addStandardInventorySlots(inventory, RuneLayout.INVENTORY_X, RuneLayout.INVENTORY_Y);
     }
 
     public RuneMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
