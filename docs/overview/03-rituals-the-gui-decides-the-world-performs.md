@@ -4,7 +4,7 @@
 
 [Ritual identities and magical spectacle](../ritual-design/README.md) contains the visual catalogue for
 distinct operation sequences, material behavior and artifact/power motifs. Its
-[initial implementation](../ritual-design/IMPLEMENTATION.md) adds eight task scenes and three power motifs
+[particle implementation](../ritual-design/PARTICLE-IMPLEMENTATION.md) adds eight task scenes and eight power signatures
 to existing staged operations. Proposed recipes and additional staged routes remain candidates; the
 transaction rules below still govern the implementation.
 

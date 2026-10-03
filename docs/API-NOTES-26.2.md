@@ -1644,6 +1644,8 @@ Verified against the cached Minecraft 26.2 sources, NeoForge 26.2.0.63 sources a
 
 ## GeckoLib 5 ritual trace objects
 
+Historical experiment, removed from runtime by the user's 2026-10-03 particle replacement request.
+
 Verified against [official GeckoLib 26.2 sources](https://github.com/bernie-g/geckolib/tree/26.2),
 compilation with the NeoForge 5.5.6 jar and the running headless server:
 
@@ -1676,3 +1678,31 @@ compilation with the NeoForge 5.5.6 jar and the running headless server:
 
 Compilation verifies renderer signatures; the headless server verifies snapshot behavior and dependency
 loading. Native Blockbench checks verify the authored rigs. None of these verifies Minecraft rendering.
+
+## Native colored ritual particles
+
+Verified against the pinned Minecraft 26.2 source jar, NeoForge 26.2.0.63 source jar, compilation and live
+headless registry/codec fixture:
+
+- `DeferredRegister<ParticleType<?>>` attaches to `Registries.PARTICLE_TYPE`. A `ParticleType<T>(false)`
+  implements `codec(): MapCodec<T>` and `streamCodec(): StreamCodec<? super RegistryFriendlyByteBuf, T>`.
+  `ColorParticleOption.codec(type)` and `streamCodec(type)` provide vanilla color serialization.
+  `ColorParticleOption.create(type, int)` accepts packed ARGB; getters expose RGBA as floats.
+  `ParticleTypes.CODEC` dispatches by registered type; the live fixture round-trips both custom types.
+- `RegisterParticleProvidersEvent.registerSpriteSet(ParticleType<T>, ParticleResources.SpriteParticleRegistration<T>)`
+  is a client mod-bus hook. The corresponding `assets/<namespace>/particles/<id>.json` must exist.
+  Texture identifiers such as `aetherial:ritual_spark` resolve under `textures/particle/`; they do not
+  include the old `particle/` prefix inside the JSON identifier.
+- `ParticleProvider<T>.createParticle(T, ClientLevel, double, double, double, double, double, double,
+  RandomSource)` has the new explicit random-source argument. `SingleQuadParticle` takes a
+  `TextureAtlasSprite`; `SpriteSet.get(RandomSource)` selects one. Override `getLayer()` with
+  `SingleQuadParticle.Layer.TRANSLUCENT`, not the older `getRenderType()` path.
+- `SingleQuadParticle` exposes `quadSize`, `alpha`, `roll`, `oRoll`, color setters and normal `Particle`
+  age/lifetime/velocity/friction fields. Its superclass tick moves and interpolates through `xo/yo/zo`.
+  A full-bright particle returns packed light `0xF000F0` from `getLightCoords(float)`.
+- `Level.addParticle(ParticleOptions, x, y, z, vx, vy, vz)` uses the normal local engine. For
+  `ServerLevel.sendParticles(options, x, y, z, 0, vx, vy, vz, 1)`, count zero preserves the supplied
+  velocity; a positive count instead samples a cloud. This lets server outcomes keep planned directions.
+
+The fixture was falsified by changing the custom type's limiter override from false to true; the exact
+new test failed at tick zero before source restore. These checks do not verify Minecraft rendering.

@@ -6,8 +6,8 @@ The mod needs a **Ponder-style setup guide**. This is not polish: a structure wi
 dimming and diminishing returns cannot be explained in prose, and a player who does not understand it will
 build a room that quietly underperforms and blame the mod.
 
-**It is built by extending the structure renderer, not by writing a scene engine.** The mod already needs
-in-world component tethers and a GUI panel for diagnostics. The guide extends that into a **hologram**: "show
+**It is built as an altar-anchored structure renderer, not a scene engine.** Automatic component tethers
+were removed at the user's request on 2026-10-03; diagnostics remain in the GUI. The guide adds a **hologram**: "show
 me a working room" renders a translucent example *around the player's own altar*, and stepping through it
 introduces one component type at a time with a caption.
 
@@ -37,19 +37,16 @@ The in-world hologram launches when the player **sneak-uses the altar while hold
 launches the hologram only; it is not also assigned to toggle or advance it. The reference guide and the hologram
 share the guide's translated content, while how a player advances or dismisses an active hologram remains open.
 
-**Architectural consequence.** The structure renderer is now load-bearing for three separate features —
-diagnostics (tethers), the guide (holograms), and the ritual visuals (beams travelling to components). It
-should be designed once, properly, as a first-class part of the mod rather than grown three times.
+**Architectural consequence, updated 2026-10-03.** Room diagnostics use the GUI survey, the future guide
+uses hologram geometry, and rituals use Minecraft's particle engine. Diagnostic tethers and ritual
+component-to-altar beams are retired; neither is a requirement for the guide renderer.
 
-Use **one altar-anchored client rendering system** for all three. Its inputs are immutable, render-only snapshots:
-an altar origin and component anchors/roles with survey state for diagnostics; guide-step data with ghost-block
-anchors and captions for the hologram; and the active ritual's synced phase and server start tick with its
-component targets for beams. Each consumer produces transient primitives — tethers and pulses, ghost blocks and
-captions, or beams — that go through the same geometry and submission path. A mode may choose its own color,
-opacity, animation style and depth behavior without duplicating geometry or draw submission.
+The guide renderer takes immutable, render-only guide-step snapshots with ghost-block anchors and captions.
+Active rituals separately take the synced task, power motif and server start tick, producing local particles
+around the item. Their particle providers handle tint, motion and fades through the standard engine.
 
-The source owns each visual's lifetime: diagnostic and guide sessions are client-side; active ritual timing and
+The source owns each visual's lifetime: guide sessions are client-side; active ritual timing and
 progress are owned by the server and synchronized for display. The client interpolates ritual visuals from that
-state, and never advances a ritual or decides its outcome. The shared renderer builds and discards draw data as
-the source state changes; it does not scan the world, mutate blocks, or drive gameplay. This is a renderer shared
-by three consumers, not a scripted Ponder scene engine.
+state, and never advances a ritual or decides its outcome. The guide discards draw data as its step changes;
+the particle engine owns each emitted particle's short lifetime. Neither presentation path mutates blocks
+or drives gameplay.

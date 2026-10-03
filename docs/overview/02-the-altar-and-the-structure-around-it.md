@@ -44,11 +44,10 @@ that there is never a point at which a player can be certain they are done.
 
 **Because of those two, feedback is mandatory, not a nicety.** A free-placement structure has no "pattern
 complete" moment, and a structure where contribution varies by obstruction has no way for a player to reason
-about it unaided. So the mod ships **both**:
+about it unaided. The current feedback is:
 
-- **In-world**: looking at the altar, or sneaking near it, makes every component in range show a visible tether
-  or pulse back to it — **dimmed components visibly dimmer**. You diagnose the room by standing in it and
-  looking, which is how you built it. It is also another excuse for magical visuals.
+- **In-world**: automatic purple component tethers were removed at the user's explicit request on
+  2026-10-03. Looking or sneaking near an altar produces no diagnostic particle lines.
 - **In the GUI**: a panel listing what is detected, what each type contributes, and what is still missing for
   the next capability. This answers the question in-world highlighting cannot — *what do I not have yet*.
 
@@ -95,14 +94,14 @@ rather than as a stale number.
 
 So the guarantee is **time**, which nothing can bypass: a survey older than `SurveyCache.MAX_AGE_TICKS` is
 rescanned on the next ask. An explicit `invalidateSurvey()` sits on top of that for callers that *do* know the
-room changed and want it seen at once. The GUI reads a fresh survey when it opens; the in-world tethers scan
-client-side while the player inspects the altar and refresh within 20 ticks. Neither surface currently calls
-`invalidateSurvey()`. **The age is the correctness guarantee; the signal is only responsiveness.** Trusting the
+room changed and want it seen at once. The GUI reads a fresh survey when it opens; the removed in-world
+tethers no longer scan the client world. The GUI does not currently call `invalidateSurvey()`.
+**The age is the correctness guarantee; the signal is only responsiveness.** Trusting the
 signal and treating time as a backstop is the arrangement that looks identical until the day it is wrong.
 
 The signal is deliberately **not yet wired to the block events that do exist**. The GUI takes a fresh reading on
-open and the tethers bound their own staleness to one second, so those events would not improve either surface's
-correctness. If the tethers ever need instant feedback with no gap at all, the honest way to get it is a mixin on
+open, so those events would not improve its current correctness. If future in-world inspection needs
+instant feedback with no gap at all, the honest way to get it is a mixin on
 `Level.setBlock` — which is a real cost and should be paid deliberately, not assumed.
 
 The aggregation itself — turning a list of (component type, position, obstruction factor) into capabilities and

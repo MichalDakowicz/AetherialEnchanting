@@ -10,8 +10,6 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -318,7 +316,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         return true;
     }
 
-    /** Both sides: the server advances the ritual, the client draws its swirl. */
+    /** The server owns work and outcomes; each client draws local, short-lived particle choreography. */
     public static void tick(Level level, BlockPos pos, BlockState state, AltarBlockEntity altar) {
         if (altar.showing == null) {
             return;
@@ -346,6 +344,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
 
     private void conclude(ServerLevel level, ActiveRitual.Conclusion conclusion) {
         ActiveRitual ended = this.ritual;
+        Showing finished = this.showing;
         this.ritual = null;
         this.showing = null;
         if (!this.isRemoved()) {
@@ -355,12 +354,15 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
 
         switch (conclusion) {
             case ActiveRitual.Conclusion.Interrupted(RitualInterruption why) -> {
-                this.burst(level, ParticleTypes.SMOKE, 16, 0.05);
+                aetherial.ritual.RitualParticles.finish(level, this.worldPosition,
+                    finished == null ? RitualScene.GLYPH_LOOM : finished.scene(),
+                    finished == null ? RitualMotif.NONE : finished.motif(),
+                    aetherial.ritual.RitualChoreography.Resolution.INTERRUPTED);
                 this.sound(level, SoundEvents.BEACON_DEACTIVATE, 0.8F, 1.2F);
                 party.ifPresent(player -> player.tell(Component.translatable(why.messageKey())));
             }
             case ActiveRitual.Conclusion.Completed(RiteOutcome outcome) -> {
-                this.show(level, outcome.ending());
+                this.show(level, outcome.ending(), finished);
                 // Made things go to the player. With nobody to take them -- which only a test can arrange, since
                 // the last instalment was charged to them this very tick -- they pop out of the altar rather
                 // than vanish.
@@ -378,21 +380,25 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     /** Section 3: failure is visible. It happens in the world, where the player can see what went wrong. */
-    private void show(ServerLevel level, RiteOutcome.Ending ending) {
+    private void show(ServerLevel level, RiteOutcome.Ending ending, @Nullable Showing finished) {
+        var resolution = switch (ending) {
+            case SUCCEEDED -> aetherial.ritual.RitualChoreography.Resolution.SUCCESS;
+            case FAILED -> aetherial.ritual.RitualChoreography.Resolution.FAILURE;
+            case LOCKED -> aetherial.ritual.RitualChoreography.Resolution.LOCKED;
+        };
+        aetherial.ritual.RitualParticles.finish(level, this.worldPosition,
+            finished == null ? RitualScene.GLYPH_LOOM : finished.scene(),
+            finished == null ? RitualMotif.NONE : finished.motif(), resolution);
         switch (ending) {
             case SUCCEEDED -> {
-                this.burst(level, ParticleTypes.END_ROD, 24, 0.08);
                 this.sound(level, SoundEvents.ENCHANTMENT_TABLE_USE, 1.0F, 1.0F);
             }
             case FAILED -> {
-                this.burst(level, ParticleTypes.LARGE_SMOKE, 20, 0.03);
                 this.sound(level, SoundEvents.FIRE_EXTINGUISH, 1.0F, 0.8F);
             }
             case LOCKED -> {
                 // The harshest outcome in the mod, and section 6 requires it to be legible, so it is made to look
                 // and sound worse than a failure on purpose rather than sharing its smoke.
-                this.burst(level, ParticleTypes.SOUL, 28, 0.04);
-                this.burst(level, ParticleTypes.LARGE_SMOKE, 12, 0.02);
                 this.sound(level, SoundEvents.ELDER_GUARDIAN_CURSE, 0.6F, 0.7F);
             }
         }
@@ -404,11 +410,6 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(),
                 Block.UPDATE_CLIENTS);
         }
-    }
-
-    private void burst(ServerLevel level, ParticleOptions particle, int count, double speed) {
-        level.sendParticles(particle, this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 1.3,
-            this.worldPosition.getZ() + 0.5, count, 0.25, 0.25, 0.25, speed);
     }
 
     private void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) {

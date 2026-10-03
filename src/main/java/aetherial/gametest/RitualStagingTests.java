@@ -79,6 +79,26 @@ public final class RitualStagingTests {
             RitualStagingTests::drawsOfferings);
         AeGameTest.register(event, "staged_ritual_visual_snapshot_syncs_but_is_never_saved", BUDGET,
             RitualStagingTests::visualSnapshot);
+        AeGameTest.register(event, "ritual_colored_particles_have_live_registry_codecs", BUDGET,
+            RitualStagingTests::particleCodecs);
+    }
+
+    private static void particleCodecs(GameTestHelper helper) {
+        for (var type : List.of(aetherial.registry.AeParticles.RITUAL_SPARK.get(),
+                aetherial.registry.AeParticles.RITUAL_GLYPH.get())) {
+            var original = net.minecraft.core.particles.ColorParticleOption.create(type, 0xFF86CDFF);
+            var json = net.minecraft.core.particles.ParticleTypes.CODEC.encodeStart(
+                com.mojang.serialization.JsonOps.INSTANCE, original).getOrThrow();
+            var decoded = net.minecraft.core.particles.ParticleTypes.CODEC.parse(
+                com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+            if (!(decoded instanceof net.minecraft.core.particles.ColorParticleOption color)
+                    || color.getType() != type || color.getAlpha() != 1 || color.getBlue() != 1
+                    || Math.abs(color.getRed() - 134 / 255.0F) > .001 || type.getOverrideLimiter()) {
+                helper.fail(Component.literal("ritual particle lost its registered type, tint or normal particle limiter"));
+                return;
+            }
+        }
+        helper.succeed();
     }
 
     private static void visualSnapshot(GameTestHelper helper) {

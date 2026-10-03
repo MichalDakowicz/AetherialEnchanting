@@ -2,11 +2,12 @@
 
 [Overview](../OVERVIEW.md) · [Ritual rules](../overview/03-rituals-the-gui-decides-the-world-performs.md) · [Components](../overview/14-the-component-roster.md) · [Enchantments](../enchantment-review/CATALOG.md) · [Artifacts](../enchantment-review/04-artifacts.md)
 
-**Status: initial visual implementation, 2026-10-03.** Cellar `318b8fc3`: creative rituals that differ by task,
+**Status: native particle replacement, 2026-10-03.** Cellar `318b8fc3`: creative rituals that differ by task,
 type, materials and artifacts. The follow-up asks for stronger, mostly particle-based magic: flames for
-some enchantments and unusual power surges rather than ordinary lightning. The 2026-10-03 request authorizes
-Blockbench MCP and GeckoLib installation and starting these visuals. The [first implementation slice](IMPLEMENTATION.md)
-adds eight task scenes and three power motifs to existing staged rituals. The broader catalogue and recipe
+some enchantments and unusual power surges rather than ordinary lightning. The user rejected the GeckoLib
+experiment and requested richer Minecraft particles with no purple component-to-altar flashes. The
+[particle replacement](PARTICLE-IMPLEMENTATION.md) provides eight task scenes and eight power signatures.
+The broader catalogue and recipe
 tables remain design candidates; prices, risks, custody and durations are unchanged.
 
 The goal is to recognize a ritual from its movement before reading its name. Pulling a glyph out,
@@ -401,20 +402,21 @@ awakening scenes during paid preparation does not create twelve new crafting rec
 
 Build each scene from three layers: a recognizable silhouette, moving traces that show the work, and a
 brief finish. A dense cloud alone hides all three. Save the biggest emission for one legible beat; the
-rest of the scene should lead the eye from actual sources to the actual destination.
+rest of the scene should lead the eye toward the real item. The current implementation keeps emission local.
 
 - **Open / work / release** are visual phases within an operation's existing duration. They do not insert
   new payments or additional mandatory waiting. Repeated maintenance should stay brisk even if rare
   first preparations eventually receive a longer ceremony; that timing choice is still open.
-- **Material cues survive reduced particles.** The wing span, cage bars, forge mouth, held grains and
-  Rune impression must remain recognizable when decorative sparks are reduced.
+- **Material cues survive reduced particles.** The wing span, ward halos, flame tongues, held grains and
+  Rune impression should remain recognizable when decorative sparks are reduced. Native particles obey
+  the user's particle setting; minimal-particle legibility still needs client review.
 - **Shape and rhythm carry meaning alongside color.** Upward flame, forked charge, closing cage and
   returning thread remain different for players who cannot distinguish their hues. Retain action-bar
   outcome/refusal text; sound and color are supporting channels.
-- **Keep the item and exits visible.** Effects can fill the altar's immediate working space and travel
-  to existing room components, but do not engulf the camera or require forced camera movement.
-- **Use actual scene anchors.** Trails adapt to freely placed components. If a cosmetic arc is broken
-  to keep a wall legible, that does not change the existing obstruction, range or qualification rules.
+- **Keep the item and exits visible.** Effects fill the altar's immediate working space without component
+  lines, camera engulfment or forced camera movement.
+- **Keep presentation truthful.** Local effects never invent physical offerings or change obstruction,
+  range, qualification and payment rules. Component-to-altar trails are removed by the latest request.
 - **Strong flashes stay local and brief.** Avoid repeated full-screen white flashes and continuous
   strobing. A reduced-effects option should lower clutter and remove flash peaks while preserving the act.
 - **Late viewers see the current act.** A player arriving halfway through sees the current weave, cage
@@ -425,14 +427,15 @@ rest of the scene should lead the eye from actual sources to the actual destinat
 
 Existing artifact and Rune art supplies the silhouettes. Any additional project artwork must follow the
 repository's deterministic code-only workflow and native-resolution rules. The first implementation uses
-one native 16x16 trace atlas and code-generated editable rigs.
+five native 16x16 particle sprites generated from code, together with selected vanilla particle families.
 
 ## Selection and later review
 
 The initial visual slice includes Glyph Loom, Living Folio, Unbinding Thread, Borrowed Crown, Crown
 Sundering, Warded Severance, Stitchwork and Sealed Constellation, plus Forge Breath, Arcing's surge and
-Phantom Mantle's wing binding. [Blockbench frames](art/ritual-contact-sheet.png) show the authored traces;
-they do not show Minecraft particles, the real item, room anchors or outcome effects. Four-Voice Convergence,
+Phantom Mantle's wing binding, plus time, soul, growth, cold and Echo signatures. The
+[animated particle motion study](art/particle-motion-study.gif) uses the actual emission planner and
+approximated vanilla physics; Minecraft rendering remains unverified. Four-Voice Convergence,
 staged Rune application, refill, artifact assembly and new economy routes remain pending.
 
 Before expanding beyond this slice, choose:
@@ -446,5 +449,5 @@ Before expanding beyond this slice, choose:
 5. Exact future Tome recipes/yields and XP-to-essence conversion rates, with economy checks before adding rewards.
 6. What reduced-effects controls and default effect density should be reviewed in the rendered client.
 
-The implementation notes record build, unit, gametest and native Blockbench validation. These checks do not
+The implementation notes record build, unit, gametest and deterministic sprite validation. These checks do not
 prove Minecraft visual quality, performance or rendered-client behavior; the client review remains open.

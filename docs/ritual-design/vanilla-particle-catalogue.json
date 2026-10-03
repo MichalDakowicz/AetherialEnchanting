@@ -1,0 +1,1599 @@
+[
+  {
+    "id": "angry_villager",
+    "constant": "ANGRY_VILLAGER",
+    "options": "SimpleParticleType",
+    "provider": "HeartParticle.AngryVillagerProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:angry"
+    ]
+  },
+  {
+    "id": "block",
+    "constant": "BLOCK",
+    "options": "ParticleType<BlockParticleOption>",
+    "provider": "new TerrainParticle.Provider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "block_marker",
+    "constant": "BLOCK_MARKER",
+    "options": "ParticleType<BlockParticleOption>",
+    "provider": "new BlockMarker.Provider()",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "bubble",
+    "constant": "BUBBLE",
+    "options": "SimpleParticleType",
+    "provider": "BubbleParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:bubble"
+    ]
+  },
+  {
+    "id": "sulfur_bubbles",
+    "constant": "SULFUR_BUBBLES",
+    "options": "SimpleParticleType",
+    "provider": "SulfurBubbleParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:bubble_white"
+    ]
+  },
+  {
+    "id": "noxious_gas",
+    "constant": "NOXIOUS_GAS",
+    "options": "SimpleParticleType",
+    "provider": "NoxiousGasParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:noxious_gas_01",
+      "minecraft:noxious_gas_02",
+      "minecraft:noxious_gas_03",
+      "minecraft:noxious_gas_04",
+      "minecraft:noxious_gas_05",
+      "minecraft:noxious_gas_06",
+      "minecraft:noxious_gas_07",
+      "minecraft:noxious_gas_08"
+    ]
+  },
+  {
+    "id": "noxious_gas_cloud",
+    "constant": "NOXIOUS_GAS_CLOUD",
+    "options": "SimpleParticleType",
+    "provider": "new NoxiousGasCloudParticle.Provider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "geyser",
+    "constant": "GEYSER",
+    "options": "ParticleType<GeyserParticleOptions>",
+    "provider": "new GeyserEruptionParticle.Provider()",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "geyser_base",
+    "constant": "GEYSER_BASE",
+    "options": "ParticleType<GeyserBaseParticleOptions>",
+    "provider": "GeyserBaseParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:geyser_base_01",
+      "minecraft:geyser_base_02",
+      "minecraft:geyser_base_03",
+      "minecraft:geyser_base_04",
+      "minecraft:geyser_base_05",
+      "minecraft:geyser_base_06",
+      "minecraft:geyser_base_07",
+      "minecraft:geyser_base_08"
+    ]
+  },
+  {
+    "id": "geyser_poof",
+    "constant": "GEYSER_POOF",
+    "options": "ParticleType<GeyserBaseParticleOptions>",
+    "provider": "GeyserBaseParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:geyser_poof_01",
+      "minecraft:geyser_poof_02",
+      "minecraft:geyser_poof_03",
+      "minecraft:geyser_poof_04",
+      "minecraft:geyser_poof_05",
+      "minecraft:geyser_poof_06",
+      "minecraft:geyser_poof_07",
+      "minecraft:geyser_poof_08"
+    ]
+  },
+  {
+    "id": "geyser_plume",
+    "constant": "GEYSER_PLUME",
+    "options": "ParticleType<GeyserParticleOptions>",
+    "provider": "GeyserPlumeParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:geyser_plume_01",
+      "minecraft:geyser_plume_02",
+      "minecraft:geyser_plume_03",
+      "minecraft:geyser_plume_04",
+      "minecraft:geyser_plume_05",
+      "minecraft:geyser_plume_06",
+      "minecraft:geyser_plume_07",
+      "minecraft:geyser_plume_08"
+    ]
+  },
+  {
+    "id": "cloud",
+    "constant": "CLOUD",
+    "options": "SimpleParticleType",
+    "provider": "PlayerCloudParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "copper_fire_flame",
+    "constant": "COPPER_FIRE_FLAME",
+    "options": "SimpleParticleType",
+    "provider": "FlameParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:copper_fire_flame"
+    ]
+  },
+  {
+    "id": "crit",
+    "constant": "CRIT",
+    "options": "SimpleParticleType",
+    "provider": "CritParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:critical_hit"
+    ]
+  },
+  {
+    "id": "damage_indicator",
+    "constant": "DAMAGE_INDICATOR",
+    "options": "SimpleParticleType",
+    "provider": "CritParticle.DamageIndicatorProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:damage"
+    ]
+  },
+  {
+    "id": "dragon_breath",
+    "constant": "DRAGON_BREATH",
+    "options": "ParticleType<PowerParticleOption>",
+    "provider": "DragonBreathParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_5",
+      "minecraft:generic_6",
+      "minecraft:generic_7"
+    ]
+  },
+  {
+    "id": "dripping_lava",
+    "constant": "DRIPPING_LAVA",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.LavaHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_lava",
+    "constant": "FALLING_LAVA",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.LavaFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "landing_lava",
+    "constant": "LANDING_LAVA",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.LavaLandProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_land"
+    ]
+  },
+  {
+    "id": "dripping_water",
+    "constant": "DRIPPING_WATER",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.WaterHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_water",
+    "constant": "FALLING_WATER",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.WaterFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "dust",
+    "constant": "DUST",
+    "options": "ParticleType<DustParticleOptions>",
+    "provider": "DustParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "dust_color_transition",
+    "constant": "DUST_COLOR_TRANSITION",
+    "options": "ParticleType<DustColorTransitionOptions>",
+    "provider": "DustColorTransitionParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "effect",
+    "constant": "EFFECT",
+    "options": "ParticleType<SpellParticleOption>",
+    "provider": "SpellParticle.InstantProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:effect_7",
+      "minecraft:effect_6",
+      "minecraft:effect_5",
+      "minecraft:effect_4",
+      "minecraft:effect_3",
+      "minecraft:effect_2",
+      "minecraft:effect_1",
+      "minecraft:effect_0"
+    ]
+  },
+  {
+    "id": "elder_guardian",
+    "constant": "ELDER_GUARDIAN",
+    "options": "SimpleParticleType",
+    "provider": "new ElderGuardianParticle.Provider()",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "enchanted_hit",
+    "constant": "ENCHANTED_HIT",
+    "options": "SimpleParticleType",
+    "provider": "CritParticle.MagicProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:enchanted_hit"
+    ]
+  },
+  {
+    "id": "enchant",
+    "constant": "ENCHANT",
+    "options": "SimpleParticleType",
+    "provider": "FlyTowardsPositionParticle.EnchantProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:sga_a",
+      "minecraft:sga_b",
+      "minecraft:sga_c",
+      "minecraft:sga_d",
+      "minecraft:sga_e",
+      "minecraft:sga_f",
+      "minecraft:sga_g",
+      "minecraft:sga_h",
+      "minecraft:sga_i",
+      "minecraft:sga_j",
+      "minecraft:sga_k",
+      "minecraft:sga_l",
+      "minecraft:sga_m",
+      "minecraft:sga_n",
+      "minecraft:sga_o",
+      "minecraft:sga_p",
+      "minecraft:sga_q",
+      "minecraft:sga_r",
+      "minecraft:sga_s",
+      "minecraft:sga_t",
+      "minecraft:sga_u",
+      "minecraft:sga_v",
+      "minecraft:sga_w",
+      "minecraft:sga_x",
+      "minecraft:sga_y",
+      "minecraft:sga_z"
+    ]
+  },
+  {
+    "id": "end_rod",
+    "constant": "END_ROD",
+    "options": "SimpleParticleType",
+    "provider": "EndRodParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glitter_7",
+      "minecraft:glitter_6",
+      "minecraft:glitter_5",
+      "minecraft:glitter_4",
+      "minecraft:glitter_3",
+      "minecraft:glitter_2",
+      "minecraft:glitter_1",
+      "minecraft:glitter_0"
+    ]
+  },
+  {
+    "id": "entity_effect",
+    "constant": "ENTITY_EFFECT",
+    "options": "ParticleType<ColorParticleOption>",
+    "provider": "SpellParticle.MobEffectProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:effect_7",
+      "minecraft:effect_6",
+      "minecraft:effect_5",
+      "minecraft:effect_4",
+      "minecraft:effect_3",
+      "minecraft:effect_2",
+      "minecraft:effect_1",
+      "minecraft:effect_0"
+    ]
+  },
+  {
+    "id": "explosion_emitter",
+    "constant": "EXPLOSION_EMITTER",
+    "options": "SimpleParticleType",
+    "provider": "new HugeExplosionSeedParticle.Provider()",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "explosion",
+    "constant": "EXPLOSION",
+    "options": "SimpleParticleType",
+    "provider": "HugeExplosionParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:explosion_0",
+      "minecraft:explosion_1",
+      "minecraft:explosion_2",
+      "minecraft:explosion_3",
+      "minecraft:explosion_4",
+      "minecraft:explosion_5",
+      "minecraft:explosion_6",
+      "minecraft:explosion_7",
+      "minecraft:explosion_8",
+      "minecraft:explosion_9",
+      "minecraft:explosion_10",
+      "minecraft:explosion_11",
+      "minecraft:explosion_12",
+      "minecraft:explosion_13",
+      "minecraft:explosion_14",
+      "minecraft:explosion_15"
+    ]
+  },
+  {
+    "id": "gust",
+    "constant": "GUST",
+    "options": "SimpleParticleType",
+    "provider": "GustParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:gust_0",
+      "minecraft:gust_1",
+      "minecraft:gust_2",
+      "minecraft:gust_3",
+      "minecraft:gust_4",
+      "minecraft:gust_5",
+      "minecraft:gust_6",
+      "minecraft:gust_7",
+      "minecraft:gust_8",
+      "minecraft:gust_9",
+      "minecraft:gust_10",
+      "minecraft:gust_11"
+    ]
+  },
+  {
+    "id": "small_gust",
+    "constant": "SMALL_GUST",
+    "options": "SimpleParticleType",
+    "provider": "GustParticle.SmallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:small_gust_0",
+      "minecraft:small_gust_1",
+      "minecraft:small_gust_2",
+      "minecraft:small_gust_3",
+      "minecraft:small_gust_4",
+      "minecraft:small_gust_5",
+      "minecraft:small_gust_6"
+    ]
+  },
+  {
+    "id": "gust_emitter_large",
+    "constant": "GUST_EMITTER_LARGE",
+    "options": "SimpleParticleType",
+    "provider": "new GustSeedParticle.Provider(3.0, 7, 0)",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "gust_emitter_small",
+    "constant": "GUST_EMITTER_SMALL",
+    "options": "SimpleParticleType",
+    "provider": "new GustSeedParticle.Provider(1.0, 3, 2)",
+    "override_limiter": true,
+    "textures": []
+  },
+  {
+    "id": "sonic_boom",
+    "constant": "SONIC_BOOM",
+    "options": "SimpleParticleType",
+    "provider": "SonicBoomParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:sonic_boom_0",
+      "minecraft:sonic_boom_1",
+      "minecraft:sonic_boom_2",
+      "minecraft:sonic_boom_3",
+      "minecraft:sonic_boom_4",
+      "minecraft:sonic_boom_5",
+      "minecraft:sonic_boom_6",
+      "minecraft:sonic_boom_7",
+      "minecraft:sonic_boom_8",
+      "minecraft:sonic_boom_9",
+      "minecraft:sonic_boom_10",
+      "minecraft:sonic_boom_11",
+      "minecraft:sonic_boom_12",
+      "minecraft:sonic_boom_13",
+      "minecraft:sonic_boom_14",
+      "minecraft:sonic_boom_15"
+    ]
+  },
+  {
+    "id": "falling_dust",
+    "constant": "FALLING_DUST",
+    "options": "ParticleType<BlockParticleOption>",
+    "provider": "FallingDustParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "firework",
+    "constant": "FIREWORK",
+    "options": "SimpleParticleType",
+    "provider": "FireworkParticles.SparkProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:spark_7",
+      "minecraft:spark_6",
+      "minecraft:spark_5",
+      "minecraft:spark_4",
+      "minecraft:spark_3",
+      "minecraft:spark_2",
+      "minecraft:spark_1",
+      "minecraft:spark_0"
+    ]
+  },
+  {
+    "id": "fishing",
+    "constant": "FISHING",
+    "options": "SimpleParticleType",
+    "provider": "WakeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:splash_0",
+      "minecraft:splash_1",
+      "minecraft:splash_2",
+      "minecraft:splash_3"
+    ]
+  },
+  {
+    "id": "flame",
+    "constant": "FLAME",
+    "options": "SimpleParticleType",
+    "provider": "FlameParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:flame"
+    ]
+  },
+  {
+    "id": "infested",
+    "constant": "INFESTED",
+    "options": "SimpleParticleType",
+    "provider": "SpellParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:infested"
+    ]
+  },
+  {
+    "id": "cherry_leaves",
+    "constant": "CHERRY_LEAVES",
+    "options": "SimpleParticleType",
+    "provider": "FallingLeavesParticle.CherryProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:cherry_0",
+      "minecraft:cherry_1",
+      "minecraft:cherry_2",
+      "minecraft:cherry_3",
+      "minecraft:cherry_4",
+      "minecraft:cherry_5",
+      "minecraft:cherry_6",
+      "minecraft:cherry_7",
+      "minecraft:cherry_8",
+      "minecraft:cherry_9",
+      "minecraft:cherry_10",
+      "minecraft:cherry_11"
+    ]
+  },
+  {
+    "id": "pale_oak_leaves",
+    "constant": "PALE_OAK_LEAVES",
+    "options": "SimpleParticleType",
+    "provider": "FallingLeavesParticle.PaleOakProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:pale_oak_0",
+      "minecraft:pale_oak_1",
+      "minecraft:pale_oak_2",
+      "minecraft:pale_oak_3",
+      "minecraft:pale_oak_4",
+      "minecraft:pale_oak_5",
+      "minecraft:pale_oak_6",
+      "minecraft:pale_oak_7",
+      "minecraft:pale_oak_8",
+      "minecraft:pale_oak_9",
+      "minecraft:pale_oak_10",
+      "minecraft:pale_oak_11"
+    ]
+  },
+  {
+    "id": "tinted_leaves",
+    "constant": "TINTED_LEAVES",
+    "options": "ParticleType<ColorParticleOption>",
+    "provider": "FallingLeavesParticle.TintedLeavesProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:leaf_0",
+      "minecraft:leaf_1",
+      "minecraft:leaf_2",
+      "minecraft:leaf_3",
+      "minecraft:leaf_4",
+      "minecraft:leaf_5",
+      "minecraft:leaf_6",
+      "minecraft:leaf_7",
+      "minecraft:leaf_8",
+      "minecraft:leaf_9",
+      "minecraft:leaf_10",
+      "minecraft:leaf_11"
+    ]
+  },
+  {
+    "id": "sculk_soul",
+    "constant": "SCULK_SOUL",
+    "options": "SimpleParticleType",
+    "provider": "SoulParticle.EmissiveProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:sculk_soul_0",
+      "minecraft:sculk_soul_1",
+      "minecraft:sculk_soul_2",
+      "minecraft:sculk_soul_3",
+      "minecraft:sculk_soul_4",
+      "minecraft:sculk_soul_5",
+      "minecraft:sculk_soul_6",
+      "minecraft:sculk_soul_7",
+      "minecraft:sculk_soul_8",
+      "minecraft:sculk_soul_9",
+      "minecraft:sculk_soul_10"
+    ]
+  },
+  {
+    "id": "sculk_charge",
+    "constant": "SCULK_CHARGE",
+    "options": "ParticleType<SculkChargeParticleOptions>",
+    "provider": "SculkChargeParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:sculk_charge_0",
+      "minecraft:sculk_charge_1",
+      "minecraft:sculk_charge_2",
+      "minecraft:sculk_charge_3",
+      "minecraft:sculk_charge_4",
+      "minecraft:sculk_charge_5",
+      "minecraft:sculk_charge_6"
+    ]
+  },
+  {
+    "id": "sculk_charge_pop",
+    "constant": "SCULK_CHARGE_POP",
+    "options": "SimpleParticleType",
+    "provider": "SculkChargePopParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:sculk_charge_pop_0",
+      "minecraft:sculk_charge_pop_1",
+      "minecraft:sculk_charge_pop_2",
+      "minecraft:sculk_charge_pop_3"
+    ]
+  },
+  {
+    "id": "soul_fire_flame",
+    "constant": "SOUL_FIRE_FLAME",
+    "options": "SimpleParticleType",
+    "provider": "FlameParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:soul_fire_flame"
+    ]
+  },
+  {
+    "id": "soul",
+    "constant": "SOUL",
+    "options": "SimpleParticleType",
+    "provider": "SoulParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:soul_0",
+      "minecraft:soul_1",
+      "minecraft:soul_2",
+      "minecraft:soul_3",
+      "minecraft:soul_4",
+      "minecraft:soul_5",
+      "minecraft:soul_6",
+      "minecraft:soul_7",
+      "minecraft:soul_8",
+      "minecraft:soul_9",
+      "minecraft:soul_10"
+    ]
+  },
+  {
+    "id": "flash",
+    "constant": "FLASH",
+    "options": "ParticleType<ColorParticleOption>",
+    "provider": "FireworkParticles.FlashProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:flash"
+    ]
+  },
+  {
+    "id": "happy_villager",
+    "constant": "HAPPY_VILLAGER",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedTownParticle.HappyVillagerProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glint"
+    ]
+  },
+  {
+    "id": "composter",
+    "constant": "COMPOSTER",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedTownParticle.ComposterFillProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glint"
+    ]
+  },
+  {
+    "id": "heart",
+    "constant": "HEART",
+    "options": "SimpleParticleType",
+    "provider": "HeartParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:heart"
+    ]
+  },
+  {
+    "id": "instant_effect",
+    "constant": "INSTANT_EFFECT",
+    "options": "ParticleType<SpellParticleOption>",
+    "provider": "SpellParticle.InstantProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:spell_7",
+      "minecraft:spell_6",
+      "minecraft:spell_5",
+      "minecraft:spell_4",
+      "minecraft:spell_3",
+      "minecraft:spell_2",
+      "minecraft:spell_1",
+      "minecraft:spell_0"
+    ]
+  },
+  {
+    "id": "item",
+    "constant": "ITEM",
+    "options": "ParticleType<ItemParticleOption>",
+    "provider": "new BreakingItemParticle.Provider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "vibration",
+    "constant": "VIBRATION",
+    "options": "ParticleType<VibrationParticleOption>",
+    "provider": "VibrationSignalParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:vibration"
+    ]
+  },
+  {
+    "id": "trail",
+    "constant": "TRAIL",
+    "options": "ParticleType<TrailParticleOption>",
+    "provider": "TrailParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "pause_mob_growth",
+    "constant": "PAUSE_MOB_GROWTH",
+    "options": "SimpleParticleType",
+    "provider": "SimpleVerticalParticle.PauseMobGrowthProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glint"
+    ]
+  },
+  {
+    "id": "reset_mob_growth",
+    "constant": "RESET_MOB_GROWTH",
+    "options": "SimpleParticleType",
+    "provider": "SimpleVerticalParticle.ResetMobGrowthProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glint"
+    ]
+  },
+  {
+    "id": "item_slime",
+    "constant": "ITEM_SLIME",
+    "options": "SimpleParticleType",
+    "provider": "new BreakingItemParticle.SlimeProvider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "item_cobweb",
+    "constant": "ITEM_COBWEB",
+    "options": "SimpleParticleType",
+    "provider": "new BreakingItemParticle.CobwebProvider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "item_snowball",
+    "constant": "ITEM_SNOWBALL",
+    "options": "SimpleParticleType",
+    "provider": "new BreakingItemParticle.SnowballProvider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "large_smoke",
+    "constant": "LARGE_SMOKE",
+    "options": "SimpleParticleType",
+    "provider": "LargeSmokeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "lava",
+    "constant": "LAVA",
+    "options": "SimpleParticleType",
+    "provider": "LavaParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:lava"
+    ]
+  },
+  {
+    "id": "mycelium",
+    "constant": "MYCELIUM",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedTownParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "note",
+    "constant": "NOTE",
+    "options": "SimpleParticleType",
+    "provider": "NoteParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:note"
+    ]
+  },
+  {
+    "id": "poof",
+    "constant": "POOF",
+    "options": "SimpleParticleType",
+    "provider": "ExplodeParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "portal",
+    "constant": "PORTAL",
+    "options": "SimpleParticleType",
+    "provider": "PortalParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0",
+      "minecraft:generic_1",
+      "minecraft:generic_2",
+      "minecraft:generic_3",
+      "minecraft:generic_4",
+      "minecraft:generic_5",
+      "minecraft:generic_6",
+      "minecraft:generic_7"
+    ]
+  },
+  {
+    "id": "rain",
+    "constant": "RAIN",
+    "options": "SimpleParticleType",
+    "provider": "WaterDropParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:splash_0",
+      "minecraft:splash_1",
+      "minecraft:splash_2",
+      "minecraft:splash_3"
+    ]
+  },
+  {
+    "id": "smoke",
+    "constant": "SMOKE",
+    "options": "SimpleParticleType",
+    "provider": "SmokeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "white_smoke",
+    "constant": "WHITE_SMOKE",
+    "options": "SimpleParticleType",
+    "provider": "WhiteSmokeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "sneeze",
+    "constant": "SNEEZE",
+    "options": "SimpleParticleType",
+    "provider": "PlayerCloudParticle.SneezeProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "spit",
+    "constant": "SPIT",
+    "options": "SimpleParticleType",
+    "provider": "SpitParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "squid_ink",
+    "constant": "SQUID_INK",
+    "options": "SimpleParticleType",
+    "provider": "SquidInkParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "sweep_attack",
+    "constant": "SWEEP_ATTACK",
+    "options": "SimpleParticleType",
+    "provider": "AttackSweepParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:sweep_0",
+      "minecraft:sweep_1",
+      "minecraft:sweep_2",
+      "minecraft:sweep_3",
+      "minecraft:sweep_4",
+      "minecraft:sweep_5",
+      "minecraft:sweep_6",
+      "minecraft:sweep_7"
+    ]
+  },
+  {
+    "id": "totem_of_undying",
+    "constant": "TOTEM_OF_UNDYING",
+    "options": "SimpleParticleType",
+    "provider": "TotemParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glitter_7",
+      "minecraft:glitter_6",
+      "minecraft:glitter_5",
+      "minecraft:glitter_4",
+      "minecraft:glitter_3",
+      "minecraft:glitter_2",
+      "minecraft:glitter_1",
+      "minecraft:glitter_0"
+    ]
+  },
+  {
+    "id": "underwater",
+    "constant": "UNDERWATER",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedParticle.UnderwaterProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "splash",
+    "constant": "SPLASH",
+    "options": "SimpleParticleType",
+    "provider": "SplashParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:splash_0",
+      "minecraft:splash_1",
+      "minecraft:splash_2",
+      "minecraft:splash_3"
+    ]
+  },
+  {
+    "id": "witch",
+    "constant": "WITCH",
+    "options": "SimpleParticleType",
+    "provider": "SpellParticle.WitchProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:spell_7",
+      "minecraft:spell_6",
+      "minecraft:spell_5",
+      "minecraft:spell_4",
+      "minecraft:spell_3",
+      "minecraft:spell_2",
+      "minecraft:spell_1",
+      "minecraft:spell_0"
+    ]
+  },
+  {
+    "id": "bubble_pop",
+    "constant": "BUBBLE_POP",
+    "options": "SimpleParticleType",
+    "provider": "BubblePopParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:bubble_pop_0",
+      "minecraft:bubble_pop_1",
+      "minecraft:bubble_pop_2",
+      "minecraft:bubble_pop_3",
+      "minecraft:bubble_pop_4"
+    ]
+  },
+  {
+    "id": "current_down",
+    "constant": "CURRENT_DOWN",
+    "options": "SimpleParticleType",
+    "provider": "WaterCurrentDownParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:bubble"
+    ]
+  },
+  {
+    "id": "bubble_column_up",
+    "constant": "BUBBLE_COLUMN_UP",
+    "options": "SimpleParticleType",
+    "provider": "BubbleColumnUpParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:bubble"
+    ]
+  },
+  {
+    "id": "nautilus",
+    "constant": "NAUTILUS",
+    "options": "SimpleParticleType",
+    "provider": "FlyTowardsPositionParticle.NautilusProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:nautilus"
+    ]
+  },
+  {
+    "id": "dolphin",
+    "constant": "DOLPHIN",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedTownParticle.DolphinSpeedProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "campfire_cosy_smoke",
+    "constant": "CAMPFIRE_COSY_SMOKE",
+    "options": "SimpleParticleType",
+    "provider": "CampfireSmokeParticle.CosyProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:big_smoke_0",
+      "minecraft:big_smoke_1",
+      "minecraft:big_smoke_2",
+      "minecraft:big_smoke_3",
+      "minecraft:big_smoke_4",
+      "minecraft:big_smoke_5",
+      "minecraft:big_smoke_6",
+      "minecraft:big_smoke_7",
+      "minecraft:big_smoke_8",
+      "minecraft:big_smoke_9",
+      "minecraft:big_smoke_10",
+      "minecraft:big_smoke_11"
+    ]
+  },
+  {
+    "id": "campfire_signal_smoke",
+    "constant": "CAMPFIRE_SIGNAL_SMOKE",
+    "options": "SimpleParticleType",
+    "provider": "CampfireSmokeParticle.SignalProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:big_smoke_0",
+      "minecraft:big_smoke_1",
+      "minecraft:big_smoke_2",
+      "minecraft:big_smoke_3",
+      "minecraft:big_smoke_4",
+      "minecraft:big_smoke_5",
+      "minecraft:big_smoke_6",
+      "minecraft:big_smoke_7",
+      "minecraft:big_smoke_8",
+      "minecraft:big_smoke_9",
+      "minecraft:big_smoke_10",
+      "minecraft:big_smoke_11"
+    ]
+  },
+  {
+    "id": "dripping_honey",
+    "constant": "DRIPPING_HONEY",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.HoneyHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_honey",
+    "constant": "FALLING_HONEY",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.HoneyFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "landing_honey",
+    "constant": "LANDING_HONEY",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.HoneyLandProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_land"
+    ]
+  },
+  {
+    "id": "falling_nectar",
+    "constant": "FALLING_NECTAR",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.NectarFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "falling_spore_blossom",
+    "constant": "FALLING_SPORE_BLOSSOM",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.SporeBlossomFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "ash",
+    "constant": "ASH",
+    "options": "SimpleParticleType",
+    "provider": "AshParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "crimson_spore",
+    "constant": "CRIMSON_SPORE",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedParticle.CrimsonSporeProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "warped_spore",
+    "constant": "WARPED_SPORE",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedParticle.WarpedSporeProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "spore_blossom_air",
+    "constant": "SPORE_BLOSSOM_AIR",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedParticle.SporeBlossomAirProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "dripping_obsidian_tear",
+    "constant": "DRIPPING_OBSIDIAN_TEAR",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.ObsidianTearHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_obsidian_tear",
+    "constant": "FALLING_OBSIDIAN_TEAR",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.ObsidianTearFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "landing_obsidian_tear",
+    "constant": "LANDING_OBSIDIAN_TEAR",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.ObsidianTearLandProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_land"
+    ]
+  },
+  {
+    "id": "reverse_portal",
+    "constant": "REVERSE_PORTAL",
+    "options": "SimpleParticleType",
+    "provider": "ReversePortalParticle.ReversePortalProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0",
+      "minecraft:generic_1",
+      "minecraft:generic_2",
+      "minecraft:generic_3",
+      "minecraft:generic_4",
+      "minecraft:generic_5",
+      "minecraft:generic_6",
+      "minecraft:generic_7"
+    ]
+  },
+  {
+    "id": "white_ash",
+    "constant": "WHITE_ASH",
+    "options": "SimpleParticleType",
+    "provider": "WhiteAshParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "small_flame",
+    "constant": "SMALL_FLAME",
+    "options": "SimpleParticleType",
+    "provider": "FlameParticle.SmallFlameProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:flame"
+    ]
+  },
+  {
+    "id": "snowflake",
+    "constant": "SNOWFLAKE",
+    "options": "SimpleParticleType",
+    "provider": "SnowflakeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "dripping_dripstone_lava",
+    "constant": "DRIPPING_DRIPSTONE_LAVA",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.DripstoneLavaHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_dripstone_lava",
+    "constant": "FALLING_DRIPSTONE_LAVA",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.DripstoneLavaFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "dripping_dripstone_water",
+    "constant": "DRIPPING_DRIPSTONE_WATER",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.DripstoneWaterHangProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_hang"
+    ]
+  },
+  {
+    "id": "falling_dripstone_water",
+    "constant": "FALLING_DRIPSTONE_WATER",
+    "options": "SimpleParticleType",
+    "provider": "DripParticle.DripstoneWaterFallProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:drip_fall"
+    ]
+  },
+  {
+    "id": "glow_squid_ink",
+    "constant": "GLOW_SQUID_INK",
+    "options": "SimpleParticleType",
+    "provider": "SquidInkParticle.GlowInkProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "glow",
+    "constant": "GLOW",
+    "options": "SimpleParticleType",
+    "provider": "GlowParticle.GlowSquidProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:glow"
+    ]
+  },
+  {
+    "id": "wax_on",
+    "constant": "WAX_ON",
+    "options": "SimpleParticleType",
+    "provider": "GlowParticle.WaxOnProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:glow"
+    ]
+  },
+  {
+    "id": "wax_off",
+    "constant": "WAX_OFF",
+    "options": "SimpleParticleType",
+    "provider": "GlowParticle.WaxOffProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:glow"
+    ]
+  },
+  {
+    "id": "electric_spark",
+    "constant": "ELECTRIC_SPARK",
+    "options": "SimpleParticleType",
+    "provider": "GlowParticle.ElectricSparkProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:glow"
+    ]
+  },
+  {
+    "id": "scrape",
+    "constant": "SCRAPE",
+    "options": "SimpleParticleType",
+    "provider": "GlowParticle.ScrapeProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:glow"
+    ]
+  },
+  {
+    "id": "shriek",
+    "constant": "SHRIEK",
+    "options": "ParticleType<ShriekParticleOption>",
+    "provider": "ShriekParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:shriek"
+    ]
+  },
+  {
+    "id": "egg_crack",
+    "constant": "EGG_CRACK",
+    "options": "SimpleParticleType",
+    "provider": "SuspendedTownParticle.EggCrackProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:glint"
+    ]
+  },
+  {
+    "id": "dust_plume",
+    "constant": "DUST_PLUME",
+    "options": "SimpleParticleType",
+    "provider": "DustPlumeParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:generic_7",
+      "minecraft:generic_6",
+      "minecraft:generic_5",
+      "minecraft:generic_4",
+      "minecraft:generic_3",
+      "minecraft:generic_2",
+      "minecraft:generic_1",
+      "minecraft:generic_0"
+    ]
+  },
+  {
+    "id": "trial_spawner_detection",
+    "constant": "TRIAL_SPAWNER_DETECTED_PLAYER",
+    "options": "SimpleParticleType",
+    "provider": "TrialSpawnerDetectionParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:trial_spawner_detection_0",
+      "minecraft:trial_spawner_detection_1",
+      "minecraft:trial_spawner_detection_2",
+      "minecraft:trial_spawner_detection_3",
+      "minecraft:trial_spawner_detection_4"
+    ]
+  },
+  {
+    "id": "trial_spawner_detection_ominous",
+    "constant": "TRIAL_SPAWNER_DETECTED_PLAYER_OMINOUS",
+    "options": "SimpleParticleType",
+    "provider": "TrialSpawnerDetectionParticle.Provider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:trial_spawner_detection_ominous_0",
+      "minecraft:trial_spawner_detection_ominous_1",
+      "minecraft:trial_spawner_detection_ominous_2",
+      "minecraft:trial_spawner_detection_ominous_3",
+      "minecraft:trial_spawner_detection_ominous_4"
+    ]
+  },
+  {
+    "id": "vault_connection",
+    "constant": "VAULT_CONNECTION",
+    "options": "SimpleParticleType",
+    "provider": "FlyTowardsPositionParticle.VaultConnectionProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:vault_connection"
+    ]
+  },
+  {
+    "id": "dust_pillar",
+    "constant": "DUST_PILLAR",
+    "options": "ParticleType<BlockParticleOption>",
+    "provider": "new TerrainParticle.DustPillarProvider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "ominous_spawning",
+    "constant": "OMINOUS_SPAWNING",
+    "options": "SimpleParticleType",
+    "provider": "FlyStraightTowardsParticle.OminousSpawnProvider::new",
+    "override_limiter": true,
+    "textures": [
+      "minecraft:ominous_spawning"
+    ]
+  },
+  {
+    "id": "raid_omen",
+    "constant": "RAID_OMEN",
+    "options": "SimpleParticleType",
+    "provider": "SpellParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:raid_omen"
+    ]
+  },
+  {
+    "id": "trial_omen",
+    "constant": "TRIAL_OMEN",
+    "options": "SimpleParticleType",
+    "provider": "SpellParticle.Provider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:trial_omen"
+    ]
+  },
+  {
+    "id": "block_crumble",
+    "constant": "BLOCK_CRUMBLE",
+    "options": "ParticleType<BlockParticleOption>",
+    "provider": "new TerrainParticle.CrumblingProvider()",
+    "override_limiter": false,
+    "textures": []
+  },
+  {
+    "id": "firefly",
+    "constant": "FIREFLY",
+    "options": "SimpleParticleType",
+    "provider": "FireflyParticle.FireflyProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:firefly"
+    ]
+  },
+  {
+    "id": "sulfur_cube_goo",
+    "constant": "SULFUR_CUBE_GOO",
+    "options": "SimpleParticleType",
+    "provider": "BreakingItemParticle.SulfurCubeProvider::new",
+    "override_limiter": false,
+    "textures": [
+      "minecraft:sulfur_cube_goo"
+    ]
+  }
+]

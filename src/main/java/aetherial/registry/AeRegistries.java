@@ -13,6 +13,7 @@ public final class AeRegistries {
     private AeRegistries() {}
 
     public static void register(IEventBus modBus) {
+        AeParticles.PARTICLES.register(modBus);
         // Before the items, because each block registers its own BlockItem into AeItems.ITEMS as a side effect
         // of being declared. Touching AeBlocks first is what fills the item register with them.
         AeBlocks.BLOCKS.register(modBus);

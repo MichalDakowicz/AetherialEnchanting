@@ -5,10 +5,6 @@ public enum RitualScene {
     GLYPH_LOOM, LIVING_FOLIO, UNBINDING_THREAD, BORROWED_CROWN, CROWN_SUNDERING,
     WARDED_SEVERANCE, STITCHWORK, SEALED_CONSTELLATION;
 
-    public String asset() {
-        return this.name().toLowerCase(java.util.Locale.ROOT);
-    }
-
     public static RitualScene forKind(RitualKind kind) {
         return switch (kind) {
             case EXTRACTION -> UNBINDING_THREAD;
@@ -20,7 +16,4 @@ public enum RitualScene {
         };
     }
 
-    public boolean outward() {
-        return this == UNBINDING_THREAD || this == CROWN_SUNDERING;
-    }
 }

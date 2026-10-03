@@ -4,6 +4,11 @@
 
 ## What is in the repo right now
 
+The 2026-10-03 [particle ritual replacement](ritual-design/PARTICLE-IMPLEMENTATION.md) supersedes older
+in-world tether and ritual visual descriptions below. GeckoLib traces are removed; rituals use native
+particles with eight task scenes and eight power signatures. Automatic purple component tethers are
+removed completely. Earlier tether sections remain historical; GUI room diagnostics remain current.
+
 The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
 carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a
 Rune Inscriber, artifact acquisition/crafting/gates, and the reviewed Stasis, Aim Assist, Soulbound, Ricochet,

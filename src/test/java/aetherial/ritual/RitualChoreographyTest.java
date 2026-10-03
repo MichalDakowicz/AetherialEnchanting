@@ -5,29 +5,22 @@ import org.junit.jupiter.api.Test;
 
 class RitualChoreographyTest {
     @Test
-    void extractionReversesThePhysicalSourcePath() {
-        var source = new RitualChoreography.Point(-3, 0, 7);
-        var item = new RitualChoreography.Point(2, 1.55, 1);
-        assertEquals(source, RitualChoreography.strand(source, item, 0, false, 0));
-        assertEquals(item, RitualChoreography.strand(source, item, 1, false, 0));
-        assertEquals(item, RitualChoreography.strand(source, item, 0, true, 0));
-        var end = RitualChoreography.strand(source, item, 1, true, 0);
-        assertEquals(source.x(), end.x(), 1e-9);
-        assertEquals(source.y(), end.y(), 1e-9);
-        assertEquals(source.z(), end.z(), 1e-9);
-    }
-
-    @Test
-    void everySceneStaysBoundedThroughoutExistingDurations() {
+    void everyTaskAndMotifStaysWithinLocalEmissionBudget() {
         for (var kind : RitualKind.values()) {
             for (var scene : RitualScene.values()) {
-                for (long tick = 0; tick <= kind.durationTicks(); tick++) {
-                    var points = RitualChoreography.frame(scene, kind.progress(tick), tick);
-                    assertTrue(points.size() <= 16, "decorative emission must remain bounded");
-                    for (var point : points) {
-                        assertTrue(Double.isFinite(point.x()) && Double.isFinite(point.y()) && Double.isFinite(point.z()));
-                        assertTrue(Math.abs(point.x()) <= 1 && Math.abs(point.y()) <= 1 && Math.abs(point.z()) <= 1,
-                            "a local trace must leave the room and camera visible");
+                for (var motif : RitualMotif.values()) {
+                    for (long tick = 0; tick < kind.durationTicks(); tick++) {
+                        var plan = RitualChoreography.frame(scene, motif, tick, kind.durationTicks());
+                        assertFalse(plan.isEmpty(), "work remains visible between phase beats");
+                        assertTrue(plan.size() <= RitualChoreography.MAX_PER_TICK);
+                        for (var emission : plan) {
+                            var p = emission.position();
+                            var v = emission.velocity();
+                            assertTrue(Double.isFinite(p.x()) && Double.isFinite(p.y()) && Double.isFinite(p.z()));
+                            assertTrue(Double.isFinite(v.x()) && Double.isFinite(v.y()) && Double.isFinite(v.z()));
+                            assertTrue(Math.sqrt(p.x() * p.x() + p.y() * p.y() + p.z() * p.z()) <= RitualChoreography.REACH,
+                                "emission escaped the item's working space");
+                        }
                     }
                 }
             }
@@ -35,26 +28,46 @@ class RitualChoreographyTest {
     }
 
     @Test
-    void quietAndRiskyWorkHaveDifferentShapesAndDirections() {
-        assertNotEquals(RitualChoreography.frame(RitualScene.GLYPH_LOOM, .5, 30),
-            RitualChoreography.frame(RitualScene.UNBINDING_THREAD, .5, 30));
-        assertFalse(RitualScene.BORROWED_CROWN.outward());
-        assertTrue(RitualScene.CROWN_SUNDERING.outward());
-        assertEquals(RitualMotif.NONE, RitualMotif.forEnchantment("other:unknown"));
+    void staleAndFutureSnapshotsEmitNothing() {
+        assertTrue(RitualChoreography.frame(RitualScene.GLYPH_LOOM, RitualMotif.NONE, -1, 80).isEmpty());
+        assertTrue(RitualChoreography.frame(RitualScene.GLYPH_LOOM, RitualMotif.NONE, 80, 80).isEmpty());
+        assertEquals(RitualChoreography.frame(RitualScene.LIVING_FOLIO, RitualMotif.WINGS, 43, 80),
+            RitualChoreography.frame(RitualScene.LIVING_FOLIO, RitualMotif.WINGS, 43, 80));
     }
 
     @Test
-    void runtimeScenesAndMotifsHavePackagedGeometryAndClips() throws Exception {
-        var assets = new java.util.HashSet<String>();
-        for (var scene : RitualScene.values()) assets.add(scene.asset());
-        for (var motif : RitualMotif.values()) if (motif.asset() != null) assets.add(motif.asset());
-        for (String asset : assets) {
-            for (String resource : new String[]{"geckolib/models/ritual/" + asset + ".geo.json",
-                    "geckolib/animations/ritual/" + asset + ".animation.json"}) {
-                try (var input = getClass().getClassLoader().getResourceAsStream("assets/aetherial/" + resource)) {
-                    assertNotNull(input, "missing runtime resource " + resource);
-                }
+    void extractionPeelsOutwardAndQuietWorkHasDifferentMotion() {
+        var extraction = RitualChoreography.frame(RitualScene.UNBINDING_THREAD, RitualMotif.NONE, 31, 60);
+        assertNotEquals(extraction, RitualChoreography.frame(RitualScene.LIVING_FOLIO, RitualMotif.NONE, 31, 60));
+        assertNotEquals(extraction, RitualChoreography.frame(RitualScene.WARDED_SEVERANCE, RitualMotif.NONE, 31, 60));
+        for (var emission : extraction) {
+            var p = emission.position();
+            var v = emission.velocity();
+            if (p.x() * p.x() + p.z() * p.z() > .09) {
+                assertTrue(p.x() * v.x() + p.z() * v.z() > 0, "peeled glyph must leave the item");
             }
         }
+    }
+
+    @Test
+    void unsuccessfulConclusionsNeverEmitCelebration() {
+        for (var resolution : RitualChoreography.Resolution.values()) {
+            var ending = RitualChoreography.finish(RitualScene.WARDED_SEVERANCE, RitualMotif.SURGE, resolution);
+            assertFalse(ending.isEmpty());
+            boolean celebration = ending.stream().anyMatch(e -> e.brush() == RitualChoreography.Brush.GLYPH);
+            assertEquals(resolution == RitualChoreography.Resolution.SUCCESS, celebration);
+        }
+        assertNotEquals(RitualChoreography.finish(RitualScene.WARDED_SEVERANCE, RitualMotif.NONE,
+                RitualChoreography.Resolution.FAILURE),
+            RitualChoreography.finish(RitualScene.WARDED_SEVERANCE, RitualMotif.NONE,
+                RitualChoreography.Resolution.LOCKED));
+    }
+
+    @Test
+    void unknownPowersUseTaskIdentityWithoutInventedMotifs() {
+        assertEquals(RitualMotif.NONE, RitualMotif.forEnchantment("other:unknown"));
+        assertEquals(RitualMotif.FORGE, RitualMotif.forEnchantment("minecraft:flame"));
+        assertEquals(RitualMotif.SURGE, RitualMotif.forEnchantment("aetherial:arcing"));
+        assertEquals(RitualMotif.WINGS, RitualMotif.forEnchantment("aetherial:phantom_mantle"));
     }
 }
