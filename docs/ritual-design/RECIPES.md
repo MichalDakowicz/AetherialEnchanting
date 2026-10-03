@@ -1,8 +1,8 @@
 # Recipe identities: materials that explain the magic
 
-[Ritual catalogue](README.md) · [Overview](../OVERVIEW.md) · [Enchantment roster](../enchantment-review/CATALOG.md) · [Artifact reference](../enchantment-review/04-artifacts.md)
+[Ritual catalogue](README.md) · [Loadout balance](LOADOUT-BALANCE.md) · [Overview](../OVERVIEW.md) · [Enchantment roster](../enchantment-review/CATALOG.md) · [Artifact reference](../enchantment-review/04-artifacts.md)
 
-**Status: docs-only recipe candidates, 2026-10-02.** Follow-up to Cellar `318b8fc3`: design recipes alongside
+**Status: docs-only recipe candidates, 2026-10-02; balance revised 2026-10-03.** Follow-up to Cellar `318b8fc3`: design recipes alongside
 rituals so items and enchantments do not mostly come from the same materials. The direction is requested;
 the concrete recipes, quantities and balance below are proposals. No gameplay or recipe data is changed.
 
@@ -17,8 +17,9 @@ For a known enchantment outside the core group, use **two thematic offerings, a 
 and any existing first-entry artifact requirement**. The thematic offerings replace the generated gem
 reagents; they are not an additional fee placed on top of lapis, amethyst and diamond. A direct inscription
 uses the existing supported equipment as its target instead of charging for a blank carrier.
-The six reviewed core powers use the separate [complete costly preparations](CORE-RECIPES.md): five Rune
-recipes and Ricochet on a Book, with explicit artifacts, substantial materials and higher preparation currency.
+The six reviewed core powers use separate [complete preparations](CORE-RECIPES.md): five Rune recipes and
+Ricochet on a Book, with explicit artifacts and costs sized for expected equipment copies. Broad-use Renewal
+and Soulbound retain ordinary currency prices; specialist powers keep modest premiums.
 Those core recipes replace their earlier cheap commodity rows and override this ordinary two-offering model.
 
 - Lapis is the fallback writing reagent for enchantments without a selected profile. It need not appear
@@ -65,7 +66,9 @@ bills. The table below covers the **other 35 mod enchantments**. Each row is a l
 proposal for one target, not a complete price. Add the correct
 blank carrier only for fresh carrier preparation; add the existing artifact only when its gate is crossed.
 Rune/Book assignments and exact artifact thresholds remain those in the roster and artifact reference.
-The quantities are editable starting points, not a claim of equal economic value.
+The quantities are editable starting points, not a claim of equal economic value. The
+[loadout review](LOADOUT-BALANCE.md) budgets broad armor/tool effects across repeated copies. These modest
+commodity rows keep linear growth; a broad compatible-item list does not add a rarity surcharge.
 
 Ingredient keys below use vanilla item names with underscores for unambiguous review. A plain key means
 `minecraft:<key>`. `sapling` means any one qualifying vanilla sapling, chosen consistently for that payment.
@@ -179,9 +182,10 @@ only another 4 and 2. Direct III and I → II → III therefore use the same tot
 III still adds the existing Forked Stormstone requirement once. A paid III carrier's application does not
 pay any of that preparation recipe again.
 
-The core recipes use their own costly cumulative material and currency tables; Renewal no longer uses
-the cheap berries/moss pair. Auto-Smelt's ordinary growth remains fuel/blaze powder; Timber's remains
-saplings/string. They do not all turn into diamond recipes at the top. For permitted vanilla over-cap
+The core recipes separate working materials from fixed first-preparation inputs. Their normal I–III
+working materials now grow linearly, with one Stasis totem total; Renewal uses modest prismarine/wax/light
+supplies plus its Vessel. Currency premiums are selected by expected copy count rather than core status.
+Auto-Smelt's ordinary growth remains fuel/blaze powder; Timber's remains saplings/string. They do not all turn into diamond recipes at the top. For permitted vanilla over-cap
 steps, keep the assigned progression Tome and existing Brazier reach; apply material credit to the thematic
 profile as well. Currency rates and the exact growth rule need later balance review against actual supplies.
 
@@ -199,14 +203,16 @@ as an unresolved balance question.
 
 The implemented recipes remain in the artifact reference and the ritual catalogue. This table proposes
 more distinctive alternatives for the **same eight optional crafting routes**, each yielding one finished
-artifact. Three already have a clear identity and keep their recipe; Hunter's Prism also retains its
-purposeful amethyst lens. The other four replace general crystal filler with materials tied to their act.
+artifact. Hunter's Prism, Crimson Chalice and Clockwork Scarab retain their purposeful current ingredients.
+Soul Anchor and Essence Vessel now avoid repeating late-adventure material gates across a full equipment
+set. The other three keep their distinct candidate assembly materials. Revised find rates are in the
+[artifact supply review](LOADOUT-BALANCE.md#artifact-supply-proposals).
 
 | Artifact | Proposed complete recipe → one artifact | Change and matching assembly |
 | --- | --- | --- |
 | Hunter's Prism | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shards | Keep current recipe: the eye, sighting instrument and crystal lens already explain precision |
-| Soul Anchor | 1 Totem of Undying + 1 Echo Shard + 4 Soul Sand | Keep current recipe: a survival symbol catches returning soul traces |
-| Essence Vessel | 1 Heart of the Sea + 1 Ghast Tear + 4 Prismarine Crystals | Replace amethyst with marine facets; a tear fills a shell built around the heart |
+| Soul Anchor | 1 Totem of Undying + 2 Soul Sand + 2 Iron Ingots | A single survival focus catches soul traces inside an iron anchor; no Echo Shard per carried item |
+| Essence Vessel | 1 Nautilus Shell + 1 Ghast Tear + 4 Prismarine Crystals | Marine facets close around a shell reservoir; a tear seals it without a treasure-only Heart of the Sea |
 | Verdant Spindle | 1 Heartwood Resin + 2 Oak Saplings + 2 Honeycomb | Replace amethyst/gold with growth and binding; resin threads wind around sprouting wood and wax holds them |
 | Crimson Chalice | 1 Ghast Tear + 2 Gold Ingots + 4 Nether Wart | Keep current recipe: the gold cup receives a rising alchemical flow |
 | Stormglass | 1 Storm Plume + 2 Glass + 2 Feathers | Replace amethyst with wind-bearing material; a plume and feather current are captured inside glass |

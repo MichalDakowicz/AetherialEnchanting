@@ -7,6 +7,11 @@ findable. Eight artifacts also have optional altar recipes. The 21 listed gates 
 preparation cost; reward probabilities and encounter frequency remain provisional tuning values.
 Cellar `37ced4b4`: artifacts for selected enchantments; all findable, some also craftable.
 
+[Loadout balance candidates](../ritual-design/LOADOUT-BALANCE.md#artifact-supply-proposals) propose revised
+supply for all 20 artifacts and cheaper repeat crafts for Soul Anchor/Essence Vessel. Those 2026-10-03
+proposals remain docs-only; the current implemented acquisition defaults and recipes below are unchanged.
+Behavior, carrier mapping, gate levels and one-use payment stay as reviewed.
+
 This implementation contains **20 final artifacts and three findable special ingredients**. Eight final
 artifacts also have optional recipes. The first six entries follow the core powers from strongest to
 weakest. Later entries follow the highest-ranked enchantment they serve. One shared artifact serves
