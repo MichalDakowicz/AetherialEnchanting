@@ -4,11 +4,6 @@ package aetherial.ritual;
 public final class RitualPresentation {
     public static final double REST_HEIGHT = 1.18;
     public static final double LIFT = 1.05;
-    public static final int INFUSION_TICKS = 18;
-    public static final int SEAL_TICKS = 6;
-    public static final int RETURN_TICKS = 32;
-    public static final int ENDING_TICKS = INFUSION_TICKS + SEAL_TICKS + RETURN_TICKS;
-    private static final int SPIN_DOWN_TICKS = 12;
 
     public record Pose(double height, double rotationOffset) {}
 
@@ -24,17 +19,18 @@ public final class RitualPresentation {
         return duration <= 0 ? 0 : .03 * ticks * ticks / duration;
     }
 
-    public static double endingSpin(double elapsed, double workedElapsed, int duration) {
+    public static double endingSpin(double elapsed, double workedElapsed, int duration, RitualTiming timing) {
         double velocity = duration <= 0 ? 0 : .06 * Math.clamp(workedElapsed / duration, 0, 1);
-        double p = Math.clamp(elapsed / SPIN_DOWN_TICKS, 0, 1);
+        int spinDown = Math.max(6, timing.returnTicks() / 3);
+        double p = Math.clamp(elapsed / spinDown, 0, 1);
         // Integrating the falling rate prevents the angle reset that used to accompany the last tick.
-        return velocity * SPIN_DOWN_TICKS * (p - p * p / 2);
+        return velocity * spinDown * (p - p * p / 2);
     }
 
     public static double endingLift(double elapsed, double workedElapsed, int duration, double initialLift,
-                                    boolean succeeded) {
-        double hold = succeeded ? INFUSION_TICKS + SEAL_TICKS : 0;
-        return workLift(workedElapsed, duration, initialLift) * (1 - smooth((elapsed - hold) / RETURN_TICKS));
+                                    boolean succeeded, RitualTiming timing) {
+        double hold = succeeded ? timing.infusionTicks() + timing.sealTicks() : 0;
+        return workLift(workedElapsed, duration, initialLift) * (1 - smooth((elapsed - hold) / timing.returnTicks()));
     }
 
     public static Pose idle(double now, double rotationOffset) {
@@ -46,9 +42,9 @@ public final class RitualPresentation {
     }
 
     public static Pose ending(double now, double elapsed, double workedElapsed, int duration, double initialLift,
-                              boolean succeeded, double rotationOffset) {
-        return pose(now, endingLift(elapsed, workedElapsed, duration, initialLift, succeeded),
-            rotationOffset + endingSpin(elapsed, workedElapsed, duration));
+                              boolean succeeded, double rotationOffset, RitualTiming timing) {
+        return pose(now, endingLift(elapsed, workedElapsed, duration, initialLift, succeeded, timing),
+            rotationOffset + endingSpin(elapsed, workedElapsed, duration, timing));
     }
 
     private static Pose pose(double now, double lift, double rotationOffset) {

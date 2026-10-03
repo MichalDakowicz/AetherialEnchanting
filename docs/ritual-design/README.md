@@ -9,8 +9,11 @@ experiment and requested richer Minecraft particles with no purple component-to-
 [particle replacement](PARTICLE-IMPLEMENTATION.md) provides eight task scenes and eight power signatures.
 The [infusion finale](PARTICLE-FINALE.md) raises the item higher, draws successful energy into it and
 returns it slowly to the altar after sealing. Failed and interrupted work dissipate without claiming success.
+The [tier timing](TIER-TIMING.md) scales the full successful sequence from 2.6s for Standard to 6.4s for
+Aetherial, 8.3s for over-level work and 12s for the six core powers.
 The broader catalogue and recipe
-tables remain design candidates; prices, risks, custody and durations are unchanged.
+tables remain design candidates; prices, risks and custody are unchanged. Duration now follows the
+selected enchantment's importance.
 
 The goal is to recognize a ritual from its movement before reading its name. Pulling a glyph out,
 weaving one in, breaking a curse and awakening a relic should look like different acts. Individual powers
@@ -24,9 +27,11 @@ to the server. Currency is paid at checkpoints. Interruption leaves already spen
 untaken resources available. Walking away or taking damage does not interrupt the work.
 
 The current `RitualKind` contains six staged operations: extraction, over-cap extraction, curse removal,
-inscription, the fourth enchanting offer, and repair. Its provisional durations are respectively 3, 5, 5,
-4, 2 and 3 seconds. Current presentation shares higher rising/spinning items, task-specific particle work,
-and a server-reported infusion/return finale. The visual return does not delay the operation's result.
+inscription, the fourth enchanting offer, and repair. Enchantment-bearing rites use a frozen tier timing:
+1.2s of Standard work, 3.6s of Aetherial work, 5s of over-level work and 8s of core work, followed by their
+scaled infusion/return. Repair keeps 3s of work. Current presentation shares higher rising/spinning items,
+task-specific particle work, and a server-reported finale. The visual return does not delay the result
+past the selected work deadline.
 The catalogue below proposes richer identities, not fourteen new gameplay operations.
 
 Rune application at the standalone Rune Inscriber, artifact assembly and integrity refill already exist,

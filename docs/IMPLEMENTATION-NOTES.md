@@ -10,6 +10,9 @@ particles with eight task scenes and eight power signatures. Automatic purple co
 removed completely. Earlier tether sections remain historical; GUI room diagnostics remain current.
 The [infusion follow-up](ritual-design/PARTICLE-FINALE.md) adds a higher item pose, inward energy,
 sealing and a slow return, with actual server outcomes and unchanged transaction timing.
+The subsequent [tier timing](ritual-design/TIER-TIMING.md) supersedes uniform operation durations:
+Standard sequences are 2.6s, Aetherial 6.4s, over-level 8.3s and the six core powers 12s. Selected profiles
+drive payment/work deadlines and the full finale; total prices, risks and custody remain unchanged.
 
 The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
 carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a

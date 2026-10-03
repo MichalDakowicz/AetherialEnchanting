@@ -32,9 +32,11 @@ public final class RitualChoreography {
         };
     }
 
-    public static List<Emission> frame(RitualScene scene, RitualMotif motif, long elapsed, int duration) {
-        if (elapsed < 0 || elapsed >= duration || duration <= 0) return List.of();
-        double p = (double) elapsed / duration;
+    public static List<Emission> frame(RitualScene scene, RitualMotif motif, long actualElapsed, int duration) {
+        if (actualElapsed < 0 || actualElapsed >= duration || duration <= 0) return List.of();
+        double p = (double) actualElapsed / duration;
+        // Stretch the choreography with its tier, rather than replaying the same short loop more often.
+        long elapsed = Math.round(actualElapsed * 80.0 / duration);
         double spin = elapsed * .11;
         List<Emission> out = new ArrayList<>();
         // Short overlapping fades keep the opening seal continuous instead of blinking on spaced ticks.
@@ -231,11 +233,12 @@ public final class RitualChoreography {
     }
 
     public static List<Emission> finish(RitualScene scene, RitualMotif motif, Resolution result) {
-        return endingFrame(scene, motif, result, 0);
+        return endingFrame(scene, motif, result, RitualTiming.STANDARD, 0);
     }
 
-    public static List<Emission> endingFrame(RitualScene scene, RitualMotif motif, Resolution result, long elapsed) {
-        if (elapsed < 0 || elapsed >= RitualPresentation.ENDING_TICKS) return List.of();
+    public static List<Emission> endingFrame(RitualScene scene, RitualMotif motif, Resolution result,
+                                            RitualTiming timing, long elapsed) {
+        if (elapsed < 0 || elapsed >= timing.endingTicks()) return List.of();
         List<Emission> out = new ArrayList<>();
         int tint = switch (motif) {
             case FORGE -> HEAT;
@@ -245,8 +248,8 @@ public final class RitualChoreography {
             default -> color(scene);
         };
         if (result == Resolution.SUCCESS) {
-            if (elapsed < RitualPresentation.INFUSION_TICKS) {
-                double p = elapsed / (double) RitualPresentation.INFUSION_TICKS;
+            if (elapsed < timing.infusionTicks()) {
+                double p = elapsed / (double) timing.infusionTicks();
                 for (int arm = 0; arm < 6; arm++) {
                     for (int tail = 0; tail < 4; tail++) {
                         double a = arm * Math.PI / 3 + elapsed * .19 - tail * .10;
@@ -264,13 +267,13 @@ public final class RitualChoreography {
                             -Math.sin(a) * r / 12, tint);
                     }
                 }
-            } else if (elapsed < RitualPresentation.INFUSION_TICKS + RitualPresentation.SEAL_TICKS) {
-                double p = (elapsed - RitualPresentation.INFUSION_TICKS) / (double) RitualPresentation.SEAL_TICKS;
+            } else if (elapsed < timing.infusionTicks() + timing.sealTicks()) {
+                double p = (elapsed - timing.infusionTicks()) / (double) timing.sealTicks();
                 ring(out, 20, .22 * (1 - p) + .025, 0, elapsed * .2, tint, -.025);
                 ring(out, 12, .12, .12 * (1 - p), -elapsed * .2, GOLD, -.012);
             } else {
-                double remaining = 1 - (elapsed - RitualPresentation.INFUSION_TICKS - RitualPresentation.SEAL_TICKS)
-                    / (double) RitualPresentation.RETURN_TICKS;
+                double remaining = 1 - (elapsed - timing.infusionTicks() - timing.sealTicks())
+                    / (double) timing.returnTicks();
                 int count = (int) Math.ceil(remaining * 12);
                 // A small, fading wake accompanies descent instead of leaving another broad cloud behind.
                 ring(out, count, .06 + remaining * .11, .05, elapsed * .15, tint, -.005);

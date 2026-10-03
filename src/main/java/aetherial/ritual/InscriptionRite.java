@@ -48,6 +48,11 @@ public final class InscriptionRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.of(this.enchantment, this.level);
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }

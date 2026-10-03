@@ -13,7 +13,8 @@ OUT = ROOT / "build/particle-preview"
 OUT.mkdir(parents=True, exist_ok=True)
 source = ROOT / "src/main/java/aetherial/ritual"
 subprocess.run(["javac", "-d", str(OUT), *[str(source / (n + ".java")) for n in
-    ("RitualKind", "RitualScene", "RitualMotif", "RitualChoreography", "RitualPresentation")], str(ROOT / "tools/RitualParticlePreview.java")], check=True)
+    ("RitualKind", "RitualScene", "RitualMotif", "RitualChoreography", "RitualPresentation", "RitualTiming")],
+    str(source.parent / "enchant/EnchantmentProfile.java"), str(ROOT / "tools/RitualParticlePreview.java")], check=True)
 data = json.loads(subprocess.check_output(["java", "-cp", str(OUT), "RitualParticlePreview"]))
 sprites = {}
 vanilla = {"FLAME": "flame", "SOUL_FIRE": "soul_fire_flame", "SOUL": "sculk_soul_0", "SMOKE": "generic_0",
@@ -63,7 +64,8 @@ def frame(tick, normalized=False):
         draw = ImageDraw.Draw(tile)
         cx, cy = 180, 140
         now = int(scene["duration"] * .55) if normalized else tick
-        draw.text((cx - 165, cy - 140), titles[i], fill="#edf4ff")
+        total = (scene["duration"] + scene["infusion"] + scene["seal"] + scene["return"]) / 20
+        draw.text((cx - 165, cy - 140), f"{titles[i]} ({total:g}s)", fill="#edf4ff")
         draw.polygon([(cx - 60, cy + 108), (cx, cy + 84), (cx + 60, cy + 108), (cx, cy + 133)], fill="#425264")
         draw.polygon([(cx - 60, cy + 108), (cx, cy + 133), (cx, cy + 159), (cx - 60, cy + 135)], fill="#273747")
         draw.polygon([(cx, cy + 133), (cx + 60, cy + 108), (cx + 60, cy + 135), (cx, cy + 159)], fill="#344657")
@@ -115,9 +117,22 @@ for full in frames:
     highlights.append(strip)
 highlights[0].save(ART / "particle-highlights.gif", save_all=True, append_images=highlights[1:], duration=100, loop=0, disposal=2)
 finale = Image.new("RGB", (1440, CARD_HEIGHT + 30), "#111923")
-for j, tick in enumerate((84, 98, 120, 140)):
+example = data[8]
+work, infusion, seal, descent = (example[k] for k in ("duration", "infusion", "seal", "return"))
+for j, tick in enumerate((work + 4, work + infusion, work + infusion + seal + descent // 2,
+                          work + infusion + seal + descent + 4)):
     finale.paste(highlights[tick // 2].crop((0, 0, 360, CARD_HEIGHT)), (j * 360, 0))
 ImageDraw.Draw(finale).text((16, CARD_HEIGHT + 12),
     "Infusion / seal / descent / settled. Java pose and emission plans; Minecraft rendering still needs review.", fill="#92b1ca")
 finale.save(ART / "particle-finale-study.png")
+comparison = []
+for full in frames:
+    strip = Image.new("RGB", (1440, CARD_HEIGHT + 30), "#111923")
+    for j, index in enumerate((0, 9, 3, 10)):
+        x, y = (index % 3) * 360, (index // 3) * CARD_HEIGHT
+        strip.paste(full.crop((x, y, x + 360, y + CARD_HEIGHT)), (j * 360, 0))
+    ImageDraw.Draw(strip).text((16, CARD_HEIGHT + 12),
+        "Standard 2.6s / Aetherial 6.4s / over-level 8.3s / core 12s. Minecraft physics approximated.", fill="#92b1ca")
+    comparison.append(strip)
+comparison[0].save(ART / "particle-tier-timing.gif", save_all=True, append_images=comparison[1:], duration=100, loop=0, disposal=2)
 print(f"Rendered {len(data)} particle motion studies from actual Java emission plans; vanilla physics approximated")

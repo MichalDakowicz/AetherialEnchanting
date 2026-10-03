@@ -25,6 +25,10 @@ import aetherial.structure.ComponentRole;
 public interface AltarRite {
     RitualKind kind();
 
+    default RitualTiming timing() {
+        return RitualTiming.forKind(this.kind());
+    }
+
     /** The full price, fixed at the commit. */
     RitualCost cost();
 

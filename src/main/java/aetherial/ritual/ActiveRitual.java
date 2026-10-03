@@ -48,6 +48,8 @@ public final class ActiveRitual {
 
     private final long startedAt;
 
+    private final RitualTiming timing;
+
     private RitualCost paid = RitualCost.FREE;
 
     public ActiveRitual(AltarRite rite, RitualParty.Resolver payer, ItemStack worked, long startedAt) {
@@ -55,6 +57,8 @@ public final class ActiveRitual {
         this.payer = payer;
         this.snapshot = worked.copy();
         this.startedAt = startedAt;
+        // A registry reload cannot retime a paid operation or disagree with the presentation sent at commit.
+        this.timing = rite.timing();
     }
 
     public AltarRite rite() {
@@ -67,6 +71,10 @@ public final class ActiveRitual {
 
     public long startedAt() {
         return this.startedAt;
+    }
+
+    public RitualTiming timing() {
+        return this.timing;
     }
 
     /** What has been taken so far. */
@@ -82,8 +90,7 @@ public final class ActiveRitual {
     /** Advances one tick. Empty while it is still running. */
     public Optional<Conclusion> tick(ServerLevel level, AltarBlockEntity altar) {
         long elapsed = level.getGameTime() - this.startedAt;
-        RitualKind kind = this.rite.kind();
-        if (!kind.isCheckpoint(elapsed)) {
+        if (!this.timing.isCheckpoint(elapsed)) {
             return Optional.empty();
         }
 
@@ -106,7 +113,7 @@ public final class ActiveRitual {
             return interrupted(broken.get());
         }
 
-        RitualCost instalment = this.rite.cost().owedBy(elapsed, kind.durationTicks()).minus(this.paid);
+        RitualCost instalment = this.rite.cost().owedBy(elapsed, this.timing.workTicks()).minus(this.paid);
         // Skipped when nothing is owed this checkpoint rather than asking for zero: a zero spend on a real player
         // still writes and re-syncs the attachment, once per checkpoint, for nothing.
         boolean owesPurse = instalment.essence() > 0 || instalment.experience() > 0;
@@ -116,7 +123,7 @@ public final class ActiveRitual {
         this.rite.consume(level, altar, instalment);
         this.paid = this.paid.plus(instalment);
 
-        if (kind.isFinished(elapsed)) {
+        if (this.timing.isFinished(elapsed)) {
             return Optional.of(new Conclusion.Completed(this.rite.complete(level, altar, party.get())));
         }
         return Optional.empty();

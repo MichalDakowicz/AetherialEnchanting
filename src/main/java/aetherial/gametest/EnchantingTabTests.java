@@ -202,7 +202,8 @@ public final class EnchantingTabTests {
         if (!altar(helper).ritualRunning() || enchanted(helper)) {
             helper.fail(Component.literal("the fourth offer did not begin a rite, or landed at once"));
         }
-        helper.runAfterDelay(aetherial.ritual.RitualKind.ENCHANTING.durationTicks() + 15, () -> {
+        int ritualDuration = altar(helper).showing().timing().workTicks();
+        helper.runAfterDelay(ritualDuration + 15, () -> {
             try {
                 ItemStack item = altar(helper).item();
                 for (EnchantmentInstance instance : shown) {
@@ -238,7 +239,8 @@ public final class EnchantingTabTests {
                 helper.setBlock(brazier, Blocks.AIR);
             }
         });
-        helper.runAfterDelay(aetherial.ritual.RitualKind.ENCHANTING.durationTicks() + 15, () -> {
+        int ritualDuration = altar(helper).showing().timing().workTicks();
+        helper.runAfterDelay(ritualDuration + 15, () -> {
             try {
                 if (enchanted(helper) || altar(helper).ritualRunning()) {
                     helper.fail(Component.literal("the rite went on without its Brazier"));

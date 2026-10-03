@@ -57,6 +57,7 @@ import aetherial.ritual.RitualScene;
 import aetherial.ritual.RitualMotif;
 import aetherial.ritual.RitualChoreography;
 import aetherial.ritual.RitualPresentation;
+import aetherial.ritual.RitualTiming;
 import aetherial.structure.AltarScan;
 import aetherial.structure.ComponentRole;
 import aetherial.structure.RoomSurvey;
@@ -102,7 +103,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
      * <p>Server side it mirrors {@link #ritual}; client side it is all there is, arriving on the block update.
      */
     public record Showing(RitualKind kind, long startedAt, RitualScene scene, RitualMotif motif,
-                          List<BlockPos> sources, double initialLift) {
+                          List<BlockPos> sources, double initialLift, RitualTiming timing) {
         public Showing {
             sources = sources.stream().limit(12).map(BlockPos::immutable).toList();
         }
@@ -225,7 +226,8 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
                     enumNamed(RitualScene.class, input.getStringOr("ritual_scene", ""), RitualScene.forKind(kind)),
                     enumNamed(RitualMotif.class, input.getStringOr("ritual_motif", ""), RitualMotif.NONE),
                     input.read("ritual_sources", BlockPos.CODEC.listOf()).orElse(List.of()),
-                    input.read("ritual_lift_from", Codec.DOUBLE).orElse(0.0)))
+                    input.read("ritual_lift_from", Codec.DOUBLE).orElse(0.0),
+                    enumNamed(RitualTiming.class, input.getStringOr("ritual_timing", ""), RitualTiming.forKind(kind))))
                 .orElse(null);
             this.rotationOffset = input.read("ritual_rotation", Codec.DOUBLE).orElse(0.0);
             this.ending = snapshot == null ? null : input.getString("ritual_resolution")
@@ -291,6 +293,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             tag.putString("ritual_scene", snapshot.scene().name());
             tag.putString("ritual_motif", snapshot.motif().name());
             tag.putDouble("ritual_lift_from", snapshot.initialLift());
+            tag.putString("ritual_timing", snapshot.timing().name());
             BlockPos.CODEC.listOf().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, snapshot.sources())
                 .result().ifPresent(sources -> tag.put("ritual_sources", sources));
         }
@@ -318,14 +321,14 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
     /** Uses a server clock on both sides, so late viewers seek the finale instead of replaying its opening. */
     public RitualPresentation.Pose presentation(double now) {
         if (this.showing != null) {
-            return RitualPresentation.work(now, now - this.showing.startedAt(), this.showing.kind().durationTicks(),
+            return RitualPresentation.work(now, now - this.showing.startedAt(), this.showing.timing().workTicks(),
                 this.showing.initialLift(), this.rotationOffset);
         }
         if (this.ending != null) {
             Showing work = this.ending.showing();
             return RitualPresentation.ending(now, now - this.ending.resolvedAt(),
-                this.ending.resolvedAt() - work.startedAt(), work.kind().durationTicks(), work.initialLift(),
-                this.ending.resolution() == RitualChoreography.Resolution.SUCCESS, this.rotationOffset);
+                this.ending.resolvedAt() - work.startedAt(), work.timing().workTicks(), work.initialLift(),
+                this.ending.resolution() == RitualChoreography.Resolution.SUCCESS, this.rotationOffset, work.timing());
         }
         return RitualPresentation.idle(now, this.rotationOffset);
     }
@@ -353,14 +356,14 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             Showing work = this.ending.showing();
             double elapsed = level.getGameTime() - this.ending.resolvedAt();
             double worked = this.ending.resolvedAt() - work.startedAt();
-            initialLift = RitualPresentation.endingLift(elapsed, worked, work.kind().durationTicks(), work.initialLift(),
-                this.ending.resolution() == RitualChoreography.Resolution.SUCCESS);
-            this.rotationOffset += RitualPresentation.endingSpin(elapsed, worked, work.kind().durationTicks());
+            initialLift = RitualPresentation.endingLift(elapsed, worked, work.timing().workTicks(), work.initialLift(),
+                this.ending.resolution() == RitualChoreography.Resolution.SUCCESS, work.timing());
+            this.rotationOffset += RitualPresentation.endingSpin(elapsed, worked, work.timing().workTicks(), work.timing());
         }
         this.ending = null;
         this.ritual = new ActiveRitual(rite, payer, this.item(), level.getGameTime());
         this.showing = new Showing(rite.kind(), level.getGameTime(), rite.scene(), rite.motif(),
-            rite.visualSources(level, this), initialLift);
+            rite.visualSources(level, this), initialLift, this.ritual.timing());
         for (ServerPlayer viewer : level.players()) {
             if (viewer.containerMenu instanceof AltarMenu menu && menu.isAt(this.getBlockPos())) {
                 viewer.closeContainer();
@@ -380,7 +383,8 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             if (altar.ritual != null) {
                 altar.ritual.tick(server, altar).ifPresent(conclusion -> altar.conclude(server, conclusion));
             }
-            if (altar.ending != null && level.getGameTime() - altar.ending.resolvedAt() >= RitualPresentation.ENDING_TICKS) {
+            if (altar.ending != null
+                    && level.getGameTime() - altar.ending.resolvedAt() >= altar.ending.showing().timing().endingTicks()) {
                 altar.clearEnding(level.getGameTime());
                 altar.sync();
             }
@@ -393,7 +397,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         if (this.ending == null) return;
         Showing work = this.ending.showing();
         this.rotationOffset += RitualPresentation.endingSpin(now - this.ending.resolvedAt(),
-            this.ending.resolvedAt() - work.startedAt(), work.kind().durationTicks());
+            this.ending.resolvedAt() - work.startedAt(), work.timing().workTicks(), work.timing());
         this.ending = null;
     }
 
@@ -422,7 +426,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         };
         if (finished != null) {
             this.rotationOffset += RitualPresentation.workSpin(level.getGameTime() - finished.startedAt(),
-                finished.kind().durationTicks());
+                finished.timing().workTicks());
             this.ending = new Ending(finished, level.getGameTime(), resolution);
         }
         this.ritual = null;

@@ -54,7 +54,8 @@ are unchanged. The opening seal, work movement and gathering beat fit existing d
 claims success: the server alone sends the conclusion. The [infusion finale](PARTICLE-FINALE.md) draws
 successful energy into the raised item, seals it, then eases it back to the altar with a fading wake.
 Failure draws smoke inward; interruption lets smoke rise; a permanent lock draws soul particles inward.
-Existing outcome sounds, costs, custody and rolls remain unchanged.
+Existing outcome sounds, costs, custody and rolls remain unchanged. [Tier timing](TIER-TIMING.md)
+now scales work and its finale by the selected enchantment's importance.
 
 Purple structure tethers are removed, including their client listener and world scan. Active rituals emit
 no component-to-altar paths. Retained source-position snapshot data is unused by particle emission. GUI
@@ -62,8 +63,8 @@ room diagnostics remain available; idle in-world pulses are retired by the expli
 
 The planner caps emission at 96 particles per tick, with initial positions within 1.8 blocks of the item.
 The item rises 1.05 blocks above its idle center early in the ritual; the shared pose places particles
-at that same center. Its finite render bound includes the full climb. Success adds 18 ticks of infusion,
-6 ticks of sealing and 32 ticks of descent after the existing transaction deadline. Rotation carries
+at that same center. Its finite render bound includes the full climb. Success adds a tier-scaled infusion,
+seal and descent after the selected work deadline. Rotation carries
 through all transitions, so the item no longer resets its height or angle when work resolves.
 Custom particles have no gravity/collision. Minecraft particle settings and engine limits still apply.
 These bounds are not a rendered-client performance measurement.
@@ -87,7 +88,8 @@ not a Minecraft screenshot. Preview source is kept in `tools/`.
 The live registry fixture round-trips both particle types/tints through vanilla's particle codec and
 checks their limiter. Falsification deliberately changed the limiter; that exact fixture failed on tick
 zero. Source was restored in a finally block. Final `gradlew build runGameTestServer` passes:
-**579 unit tests and 380 required gametests**, including the [infusion follow-up](PARTICLE-FINALE.md).
+**583 unit tests and 382 required gametests**, including the [infusion follow-up](PARTICLE-FINALE.md)
+and [tier timing](TIER-TIMING.md).
 Five sprites and both particle definitions regenerate
 byte-for-byte; the full catalogue matches every pinned vanilla registration. The built jar contains the
 new particle assets and no GeckoLib assets or required dependency.

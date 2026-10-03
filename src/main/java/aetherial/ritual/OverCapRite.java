@@ -43,6 +43,11 @@ public final class OverCapRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return RitualTiming.OVER_LEVEL.longer(AeRitualTiming.selection(this.chosen));
+    }
+
+    @Override
     public RitualMotif motif() {
         return this.chosen.size() == 1
             ? RitualMotif.forEnchantment(this.chosen.getFirst().enchantment().unwrapKey().orElseThrow().identifier().toString())

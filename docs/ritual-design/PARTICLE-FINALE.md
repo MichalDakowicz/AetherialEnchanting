@@ -1,5 +1,9 @@
 # Infusion and return finale
 
+The subsequent [tier timing](TIER-TIMING.md) scales this finale and the preceding work by enchantment
+importance. The universal durations in the original plan below are historical; the shared pose and
+server-reported outcome rules remain current.
+
 ## Change plan — 2026-10-03
 
 - Goal: resolve the user's abrupt-ending report by drawing the ritual into the worked item, sealing it,
@@ -25,14 +29,14 @@ chat authorizes this implementation. The transaction rules in the ritual overvie
 
 Every successful staged operation now finishes with six inward streams of motif-colored sparks and glyphs.
 Sparks reach the item's center in six ticks, before their nine-tick fade ends. A tight seal closes around
-the item, then a diminishing wake follows its smooth 32-tick return. The item rises early and holds 1.05
+the item, then a diminishing wake follows its tier-scaled smooth return. The item rises early and holds 1.05
 blocks above its old idle center: approximately 2.23 blocks above the altar's block origin. Item rotation
 decelerates continuously instead of jumping back to the idle clock.
 
 `RitualPresentation` is the single game-free pose clock for the item renderer and particle bridge.
 `AltarBlockEntity.Ending` records the real result, original work and resolution time; update tags let late
-viewers seek the current ending without restarting it. The server stops active work on the same deadline
-as before. The visual tail cannot repeat payments or results. Removing/replacing the worked item retires
+viewers seek the current ending without restarting it. The server stops active work on the selected
+profile's work deadline. The visual tail cannot repeat payments or results. Removing/replacing the worked item retires
 its tail; immediately starting another ritual carries its current lift and rotation into the new opening.
 All presentation state is excluded from saves. A finite expanded render bound prevents the higher item
 from disappearing when only the altar block is outside the camera view.
@@ -47,7 +51,8 @@ Regenerate with `tools/render_ritual_particles.py` using Java 25 and Python/Pill
 
 ## Verification
 
-`gradlew build runGameTestServer` passes **579 unit tests and 380 required gametests**. New checks cover
+Initial finale verification passed **579 unit tests and 380 required gametests**. The subsequent
+[tier timing verification](TIER-TIMING.md) includes scaled deadlines and all finale profiles. New checks cover
 continuous lift/angle transitions, early interruptions, item-centered inward travel, tapering emissions,
 late-viewer reconstruction, actual-result timing, unchanged result custody, finale cleanup and disk omission.
 Falsification omitted the synced outcome and forced an interruption to report success. Exactly the two

@@ -6,11 +6,11 @@ import org.junit.jupiter.api.Test;
 class RitualChoreographyTest {
     @Test
     void everyTaskAndMotifStaysWithinLocalEmissionBudget() {
-        for (var kind : RitualKind.values()) {
+        for (var timing : RitualTiming.values()) {
             for (var scene : RitualScene.values()) {
                 for (var motif : RitualMotif.values()) {
-                    for (long tick = 0; tick < kind.durationTicks(); tick++) {
-                        var plan = RitualChoreography.frame(scene, motif, tick, kind.durationTicks());
+                    for (long tick = 0; tick < timing.workTicks(); tick++) {
+                        var plan = RitualChoreography.frame(scene, motif, tick, timing.workTicks());
                         assertFalse(plan.isEmpty(), "work remains visible between phase beats");
                         assertTrue(plan.size() <= RitualChoreography.MAX_PER_TICK);
                         for (var emission : plan) {
@@ -68,26 +68,31 @@ class RitualChoreographyTest {
         double travel = (1 - Math.pow(.96, 6)) / .04;
         for (var scene : RitualScene.values()) {
             for (var motif : RitualMotif.values()) {
-                for (int tick = 0; tick < RitualPresentation.ENDING_TICKS; tick++) {
-                    var plan = RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, tick);
-                    assertFalse(plan.isEmpty(), "success must visibly continue through the return");
-                    assertTrue(plan.size() <= RitualChoreography.MAX_PER_TICK);
-                    for (var e : plan) {
-                        var p = e.position();
-                        var v = e.velocity();
-                        assertTrue(Math.sqrt(p.x() * p.x() + p.y() * p.y() + p.z() * p.z()) <= RitualChoreography.REACH);
-                        if (tick < RitualPresentation.INFUSION_TICKS && e.brush() == RitualChoreography.Brush.SPARK) {
-                            assertTrue(p.x() * v.x() + p.y() * v.y() + p.z() * v.z() < 0,
-                                "infusion energy must move into item");
-                            assertEquals(0, p.x() + v.x() * travel, 1e-9);
-                            assertEquals(0, p.y() + v.y() * travel, 1e-9);
-                            assertEquals(0, p.z() + v.z() * travel, 1e-9);
+                for (var timing : RitualTiming.values()) {
+                    for (int tick = 0; tick < timing.endingTicks(); tick++) {
+                        var plan = RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, timing, tick);
+                        assertFalse(plan.isEmpty(), "success must visibly continue through the return");
+                        assertTrue(plan.size() <= RitualChoreography.MAX_PER_TICK);
+                        for (var e : plan) {
+                            var p = e.position();
+                            var v = e.velocity();
+                            assertTrue(Math.sqrt(p.x() * p.x() + p.y() * p.y() + p.z() * p.z()) <= RitualChoreography.REACH);
+                            if (tick < timing.infusionTicks() && e.brush() == RitualChoreography.Brush.SPARK) {
+                                assertTrue(p.x() * v.x() + p.y() * v.y() + p.z() * v.z() < 0,
+                                    "infusion energy must move into item");
+                                assertEquals(0, p.x() + v.x() * travel, 1e-9);
+                                assertEquals(0, p.y() + v.y() * travel, 1e-9);
+                                assertEquals(0, p.z() + v.z() * travel, 1e-9);
+                            }
                         }
                     }
+                    assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS,
+                            timing, timing.endingTicks() - 1).size()
+                        < RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS,
+                            timing, timing.infusionTicks() + timing.sealTicks()).size());
+                    assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS,
+                        timing, timing.endingTicks()).isEmpty());
                 }
-                assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 55).size()
-                    < RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 24).size());
-                assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 56).isEmpty());
             }
         }
     }
@@ -96,13 +101,13 @@ class RitualChoreographyTest {
     void failedEndingsDissipateWithoutInfusionOrLateReplay() {
         for (var result : RitualChoreography.Resolution.values()) {
             if (result == RitualChoreography.Resolution.SUCCESS) continue;
-            for (int tick = 0; tick < RitualPresentation.ENDING_TICKS; tick++) {
-                assertTrue(RitualChoreography.endingFrame(RitualScene.GLYPH_LOOM, RitualMotif.WINGS, result, tick)
+            for (int tick = 0; tick < RitualTiming.CORE.endingTicks(); tick++) {
+                assertTrue(RitualChoreography.endingFrame(RitualScene.GLYPH_LOOM, RitualMotif.WINGS, result, RitualTiming.CORE, tick)
                     .stream().allMatch(e -> e.brush() == RitualChoreography.Brush.SMOKE || e.brush() == RitualChoreography.Brush.SOUL));
             }
         }
         assertTrue(RitualChoreography.endingFrame(RitualScene.GLYPH_LOOM, RitualMotif.NONE,
-            RitualChoreography.Resolution.SUCCESS, -1).isEmpty());
+            RitualChoreography.Resolution.SUCCESS, RitualTiming.CORE, -1).isEmpty());
     }
 
     @Test

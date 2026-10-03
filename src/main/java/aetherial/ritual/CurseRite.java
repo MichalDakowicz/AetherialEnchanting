@@ -40,6 +40,11 @@ public final class CurseRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.selection(this.chosen);
+    }
+
+    @Override
     public RitualCost cost() {
         return RitualCost.of(CurseRemoval.ESSENCE, CurseRemoval.EXPERIENCE);
     }

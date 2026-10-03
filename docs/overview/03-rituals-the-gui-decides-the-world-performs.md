@@ -51,16 +51,21 @@ charged. A ritual is **never saved**; one cut short by a restart ends as an inte
 risk and the Obelisk count are fixed when the ritual begins. Removing decoration mid-ritual does not stop it,
 because ambience unlocks nothing, and does not change a roll already promised.
 
-Checkpoints are every ten ticks. Durations are provisional, in `RitualKind`: three seconds for an extraction, four
-for an inscription, five for the two gambles so the roll can be watched. **Ambience does not shorten them yet** —
+Checkpoints are every ten ticks and on the exact selected deadline, even when it is between checkpoints.
+`RitualTiming` freezes the chosen enchantment's profile: 1.2s of Standard work, 3.6s of Aetherial work,
+5s above the ordinary maximum, and 8s for the six reviewed core powers. Mixed selections choose their
+longest profile; unrelated enchantments on the item do not extend it. Repair keeps 3s of work.
+**Ambience does not shorten them yet** —
 "faster" is one of its three jobs in section 14, but whether those are one number or three is still-open 15.
 In the world: the item rises 1.05 blocks above its idle pose and spins through distinct particle scenes.
-After the server resolves success, energy visibly enters the item for 18 ticks, seals for 6 ticks, then
-the item eases down over 32 ticks with a fading wake. Failed or interrupted work dissipates and lowers
+After the server resolves success, energy visibly enters the item, seals, then
+the item eases down with a fading wake. The full work/infusion/return sequence lasts 2.6s for Standard,
+6.4s for Aetherial, 8.3s for over-level work and 12s for core powers. Failed or interrupted work dissipates and lowers
 without a successful infusion; a lock retains souls and the elder guardian's curse. The worked item and
 particles share one pose clock, including for late viewers. Purple component-to-altar paths remain removed.
-The [finale implementation](../ritual-design/PARTICLE-FINALE.md) is runtime presentation only: results,
-costs, custody and menu availability still resolve at the existing transaction deadline.
+The [finale implementation](../ritual-design/PARTICLE-FINALE.md) and [tier timing](../ritual-design/TIER-TIMING.md)
+share the server's selected clock: the original total price is paid across its work, results and menu
+access resolve at its deadline, and the remaining tail is presentation only.
 
 **Repair is a separate altar page.** It accepts any damaged item, plus the distinct wing wear on a Phantom
 Mantle chestplate. The player selects the item or wing pool, puts ordinary repair materials on nearby pedestals

@@ -19,10 +19,10 @@ public final class RitualParticles {
         var ending = entity.ending();
         var plan = showing != null
             ? RitualChoreography.frame(showing.scene(), showing.motif(), level.getGameTime() - showing.startedAt(),
-                showing.kind().durationTicks())
+                showing.timing().workTicks())
             : ending != null
                 ? RitualChoreography.endingFrame(ending.showing().scene(), ending.showing().motif(), ending.resolution(),
-                    level.getGameTime() - ending.resolvedAt())
+                    ending.showing().timing(), level.getGameTime() - ending.resolvedAt())
                 : java.util.List.<RitualChoreography.Emission>of();
         double height = entity.presentation(level.getGameTime()).height();
         for (var emission : plan) {

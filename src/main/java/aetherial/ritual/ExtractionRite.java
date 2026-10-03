@@ -36,6 +36,11 @@ public final class ExtractionRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.selection(this.chosen);
+    }
+
+    @Override
     public RitualMotif motif() {
         return this.chosen.size() == 1
             ? RitualMotif.forEnchantment(this.chosen.getFirst().enchantment().unwrapKey().orElseThrow().identifier().toString())
