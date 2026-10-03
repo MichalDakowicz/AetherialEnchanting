@@ -13,6 +13,11 @@ extract or inject, and commits — then **the GUI closes and the ritual runs in 
 the item floating and turning, light travelling between pedestals, the enchantment visibly leaving one object
 and entering another.
 
+**Creative altar actions are free** (2026-10-03): essence, XP, materials, artifacts, elytra and blank
+carriers are waived. Item/room restrictions, normal ritual timing and outcome rules still apply.
+Creative shelf inscription keeps its stored carrier; item and wing repair fully restore the chosen
+pool without material stock. See [Creative behavior and verification](../CREATIVE-ALTAR.md).
+
 This is a structural decision, not a cosmetic one, and it constrains the implementation:
 
 - An operation is **staged over ticks with server-authoritative progress that clients render**. It is not an

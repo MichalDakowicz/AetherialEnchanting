@@ -204,7 +204,9 @@ public final class AeInscription {
 
         InscriptionCost.Price price = price(target, enchantment, level, source);
         String artifact = source == Source.CRAFT ? artifactFor(target, enchantment, level) : null;
-        if (artifact != null && offerings.artifacts().getOrDefault(artifact, 0) < 1) return Verdict.NEEDS_ARTIFACT;
+        if (!purse.isFree() && artifact != null && offerings.artifacts().getOrDefault(artifact, 0) < 1) {
+            return Verdict.NEEDS_ARTIFACT;
+        }
         if (source == Source.LIBRARY) {
             if (current != 0) return Verdict.ALREADY_AT_LEVEL;
             if (!library.contains(AeLibrary.entryOf(enchantment, level))) return Verdict.NOT_IN_LIBRARY;
@@ -216,8 +218,8 @@ public final class AeInscription {
                     + (artifact != null ? 1 : 0)) {
                 return Verdict.NEEDS_PEDESTALS;
             }
-            if (!offerings.covers(price.ingredients())) return Verdict.NEEDS_INGREDIENTS;
-            if (mantle && offerings.elytra() < 1) return Verdict.NEEDS_ELYTRA;
+            if (!purse.isFree() && !offerings.covers(price.ingredients())) return Verdict.NEEDS_INGREDIENTS;
+            if (!purse.isFree() && mantle && offerings.elytra() < 1) return Verdict.NEEDS_ELYTRA;
         }
 
         if (purse.essence() < price.essence() || purse.experiencePoints() < price.experience()) {
@@ -243,12 +245,12 @@ public final class AeInscription {
         if (!purse.take(price.essence(), price.experience())) {
             return new Result(Verdict.NEEDS_CURRENCY, ItemStack.EMPTY);
         }
-        if (source == Source.CRAFT) {
+        if (!purse.isFree() && source == Source.CRAFT) {
             InscriptionCost.Ingredients needed = price.ingredients();
             consumeOfferings(level, altar.getBlockPos(),
                 needed.lapis(), needed.amethyst(), needed.diamonds(), needed.tomes());
         }
-        return complete(level, altar, target, enchantment, requestedLevel, source);
+        return complete(level, altar, target, enchantment, requestedLevel, source, purse.isFree());
     }
 
     /**
@@ -263,13 +265,21 @@ public final class AeInscription {
      */
     public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack target,
                                   Holder<Enchantment> enchantment, int requestedLevel, Source source) {
+        return complete(level, altar, target, enchantment, requestedLevel, source, false);
+    }
+
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack target,
+                                  Holder<Enchantment> enchantment, int requestedLevel, Source source, boolean free) {
         String artifact = source == Source.CRAFT ? artifactFor(target, enchantment, requestedLevel) : null;
-        if (artifact != null) consume(pedestals(level, altar.getBlockPos()), aetherial.artifact.AeArtifacts.item(artifact), 1);
+        if (!free && artifact != null) {
+            consume(pedestals(level, altar.getBlockPos()), aetherial.artifact.AeArtifacts.item(artifact), 1);
+        }
         ItemStack transport = ItemStack.EMPTY;
         if (source == Source.LIBRARY) {
             // A validated take on this server tick cannot fail without a second writer changing the shelf
             // inside the purse call. Keep that invariant explicit rather than silently minting a copy.
-            transport = altar.takeBook(level, AeLibrary.entryOf(enchantment, requestedLevel));
+            var entry = AeLibrary.entryOf(enchantment, requestedLevel);
+            transport = free ? altar.copyBook(level, entry) : altar.takeBook(level, entry);
             if (transport.isEmpty()) {
                 throw new IllegalStateException("library changed during an inscription");
             }
@@ -277,8 +287,8 @@ public final class AeInscription {
         ItemStack output = writeResult(level.registryAccess(), target, enchantment, requestedLevel);
         if (enchantment.is(AeEnchantments.PHANTOM_MANTLE)) {
             if (source == Source.CRAFT) {
-                ItemStack consumed = consumeElytra(level, altar.getBlockPos());
-                AePhantomMantle.bind(output, consumed.getDamageValue());
+                ItemStack elytra = free ? offeredElytra(level, altar.getBlockPos()) : consumeElytra(level, altar.getBlockPos());
+                AePhantomMantle.bind(output, elytra.getDamageValue());
             } else {
                 if (!transport.has(aetherial.registry.AeDataComponents.PHANTOM_GLIDER_WEAR)) {
                     throw new IllegalStateException("a Phantom Mantle library book has no bonded elytra");
@@ -291,7 +301,7 @@ public final class AeInscription {
         // stacks rather than re-derived from the level, so it follows whatever writeResult actually did -- an
         // item that could not be sealed (already unbreakable, not damageable) keeps its Mending.
         AeSealStrip.Outcome mending = !AeUnbreakable.isSealedByAltar(target) && AeUnbreakable.isSealedByAltar(output)
-            ? AeSealStrip.onSeal(level, altar, output)
+            ? AeSealStrip.onSeal(level, altar, output, free)
             : AeSealStrip.Outcome.NONE;
         return new Result(Verdict.ALLOWED, output, mending);
     }
@@ -322,6 +332,13 @@ public final class AeInscription {
             }
         }
         throw new IllegalStateException("validated elytra disappeared during Phantom Mantle inscription");
+    }
+
+    private static ItemStack offeredElytra(Level level, BlockPos altar) {
+        // Preserve a displayed glider's wear without spending it; an absent Creative ingredient starts fresh.
+        return pedestals(level, altar).stream().map(PedestalBlockEntity::offering)
+            .filter(stack -> stack.is(Items.ELYTRA)).findFirst().map(stack -> stack.copyWithCount(1))
+            .orElseGet(() -> new ItemStack(Items.ELYTRA));
     }
 
     private static ItemStack writeResult(RegistryAccess access, ItemStack target,

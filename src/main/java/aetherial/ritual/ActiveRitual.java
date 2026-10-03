@@ -113,14 +113,15 @@ public final class ActiveRitual {
             return interrupted(broken.get());
         }
 
-        RitualCost instalment = this.rite.cost().owedBy(elapsed, this.timing.workTicks()).minus(this.paid);
+        RitualCost instalment = pockets.isFree() ? RitualCost.FREE
+            : this.rite.cost().owedBy(elapsed, this.timing.workTicks()).minus(this.paid);
         // Skipped when nothing is owed this checkpoint rather than asking for zero: a zero spend on a real player
         // still writes and re-syncs the attachment, once per checkpoint, for nothing.
         boolean owesPurse = instalment.essence() > 0 || instalment.experience() > 0;
         if (owesPurse && !pockets.take(instalment.essence(), instalment.experience())) {
             return interrupted(RitualInterruption.CANNOT_PAY);
         }
-        this.rite.consume(level, altar, instalment);
+        if (!pockets.isFree()) this.rite.consume(level, altar, instalment);
         this.paid = this.paid.plus(instalment);
 
         if (this.timing.isFinished(elapsed)) {
@@ -136,6 +137,8 @@ public final class ActiveRitual {
      * afford the rest of it</i> without the verdict learning that rituals are paid in parts.
      */
     private Purse credited(Purse pockets) {
+        // Keep the resource waiver through revalidation; a large read-only balance only covers currencies.
+        if (pockets.isFree()) return Purse.free();
         return Purse.readOnly(
             saturatingAdd(pockets.essence(), this.paid.essence()),
             saturatingAdd(pockets.experiencePoints(), this.paid.experience()));

@@ -722,11 +722,15 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
      * component-preserving copies, and every extra copy is paid for by one ordinary book in Book Storage.
      */
     public boolean fileAll(ServerLevel level, List<ItemStack> books) {
+        return this.fileAll(level, books, false);
+    }
+
+    public boolean fileAll(ServerLevel level, List<ItemStack> books, boolean free) {
         if (books.isEmpty() || books.stream().anyMatch(book -> !ShelfBlockEntity.isPhysicalBook(book))) {
             return false;
         }
 
-        int blanks = books.size() - 1;
+        int blanks = free ? 0 : books.size() - 1;
         List<ShelfBlockEntity> shelves = this.shelves(level);
         if (this.blankBooks(level) < blanks
                 || shelves.stream().mapToInt(ShelfBlockEntity::room).sum() < books.size()) {
@@ -829,6 +833,15 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             if (!book.isEmpty()) {
                 return book;
             }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** Creative inscription retains the actual carrier and all its components on the shelf. */
+    public ItemStack copyBook(ServerLevel level, LibraryEntry entry) {
+        for (ShelfBlockEntity shelf : this.shelves(level)) {
+            ItemStack book = shelf.copyBook(entry);
+            if (!book.isEmpty()) return book;
         }
         return ItemStack.EMPTY;
     }

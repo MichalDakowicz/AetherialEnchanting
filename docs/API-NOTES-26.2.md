@@ -734,6 +734,9 @@ raw keys.
   Vanilla gets away with one slot only because its client uses the seed for the galactic text alone.
 - **`Player.onEnchantmentPerformed(stack, levels)` is the only way to move the enchantment seed** from outside
   `Player` (the field is protected). With `levels = 0` it is a pure reseed, which is what a reroll wants.
+- **`onEnchantmentPerformed` always calls `giveExperienceLevels(-levels)`, including Creative** (verified
+  2026-10-03 against pinned `Player.java`). It does not test `hasInfiniteMaterials()`. Altar offers must
+  pass zero for Creative while still calling it to reseed; skipping the lapis/level preflight alone is insufficient.
 - **`Player.hasInfiniteMaterials()` is `abilities.instabuild`.** `makeMockServerPlayerInLevel` overrides
   `gameMode()` to creative but its abilities come from the server's default mode, so a test that needs a paying
   player sets `getAbilities().instabuild = false` to be sure.

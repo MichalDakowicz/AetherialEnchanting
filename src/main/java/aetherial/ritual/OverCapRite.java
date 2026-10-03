@@ -75,7 +75,7 @@ public final class OverCapRite implements AltarRite {
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeExtraction.Candidate candidate = this.chosen.getFirst();
         AeOverCapExtraction.Result result =
-            AeOverCapExtraction.complete(level, altar, altar.item(), candidate, this.failureChance);
+            AeOverCapExtraction.complete(level, altar, altar.item(), candidate, this.failureChance, party.purse().isFree());
         if (!result.succeeded()) {
             return RiteOutcome.failed("message.aetherial.ritual.failed");
         }

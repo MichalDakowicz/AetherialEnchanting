@@ -113,8 +113,8 @@ public final class AeCurseRemoval {
     public static CurseVerdict.Price priceOf(Purse purse, List<AeExtraction.Candidate> chosen) {
         int rituals = chosen.size();
         return new CurseVerdict.Price(
-            purse.essence(), CurseRemoval.ESSENCE * rituals,
-            purse.experiencePoints(), CurseRemoval.EXPERIENCE * rituals);
+            purse.essence(), purse.isFree() ? 0 : CurseRemoval.ESSENCE * rituals,
+            purse.experiencePoints(), purse.isFree() ? 0 : CurseRemoval.EXPERIENCE * rituals);
     }
 
     /** Whether the altar will attempt it, and why not. */
@@ -129,7 +129,7 @@ public final class AeCurseRemoval {
             fate,
             room.steps(ComponentRole.WARDING_OBELISK),
             Math.max(0, altar.libraryCapacity(level) - library.size()),
-            altar.blankBooks(level),
+            purse.isFree() ? chosen.size() : altar.blankBooks(level),
             priceOf(purse, chosen));
     }
 
@@ -154,7 +154,7 @@ public final class AeCurseRemoval {
         if (!purse.take(CurseRemoval.ESSENCE, CurseRemoval.EXPERIENCE)) {
             return Result.refused(CurseVerdict.NOT_ENOUGH_ESSENCE);
         }
-        return complete(level, altar, stack, candidate, fate, obeliskSteps);
+        return complete(level, altar, stack, candidate, fate, obeliskSteps, purse.isFree());
     }
 
     /**
@@ -172,6 +172,11 @@ public final class AeCurseRemoval {
      */
     public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
                                   AeExtraction.Candidate candidate, CurseFate fate, int obeliskSteps) {
+        return complete(level, altar, stack, candidate, fate, obeliskSteps, false);
+    }
+
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                  AeExtraction.Candidate candidate, CurseFate fate, int obeliskSteps, boolean free) {
         if (RitualRisk.fails(CurseRemoval.failureChance(obeliskSteps), AeRitualDice.of(level).getAsDouble())) {
             // The second roll, and only here. A lock is a failure that held rather than an outcome of its own,
             // which is what makes "very small" true by construction -- the unconditional odds are the product
@@ -213,7 +218,7 @@ public final class AeCurseRemoval {
         ItemStack minted = fate == CurseFate.TO_BOOK
             ? EnchantmentHelper.createBook(new EnchantmentInstance(candidate.enchantment(), candidate.level()))
             : ItemStack.EMPTY;
-        if (!minted.isEmpty() && !altar.consumeBlankBooks(level, 1)) {
+        if (!free && !minted.isEmpty() && !altar.consumeBlankBooks(level, 1)) {
             throw new IllegalStateException("blank book disappeared during one curse removal");
         }
         return new Result(CurseVerdict.ALLOWED, true, true, false, minted);

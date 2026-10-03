@@ -247,7 +247,7 @@ public final class RuneGameTests {
         storage.insert(new ItemStack(AeItems.RUNE.get(), 2));
         var verdict = AeExtraction.verdict(helper.getLevel(), altar, purse, chest, chosen);
         require(helper, verdict.allowed(), "mixed carrier extraction was refused: " + verdict);
-        var result = new ExtractionRite(chosen).complete(helper.getLevel(), altar, null);
+        var result = new ExtractionRite(chosen).complete(helper.getLevel(), altar, new TestParty(purse));
         long runes = result.handOver().stream().filter(AeRunes::isPrepared).count();
         long books = result.handOver().stream().filter(stack -> stack.is(Items.ENCHANTED_BOOK)).count();
         ItemStack extracted = result.handOver().stream().filter(AeRunes::isPrepared).findFirst().orElse(ItemStack.EMPTY);

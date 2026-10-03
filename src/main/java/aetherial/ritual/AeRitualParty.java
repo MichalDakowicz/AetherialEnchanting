@@ -30,7 +30,7 @@ public final class AeRitualParty {
         return new RitualParty() {
             @Override
             public Purse purse() {
-                return AePurse.of(player);
+                return AePurse.forAltar(player);
             }
 
             @Override

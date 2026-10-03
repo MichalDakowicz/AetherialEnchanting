@@ -92,19 +92,27 @@ public final class AeSealStrip {
      * <p>The item arrives already sealed. Nothing else is charged here: the seal's rite paid for itself.
      */
     public static Outcome onSeal(ServerLevel level, AltarBlockEntity altar, ItemStack sealed) {
+        return onSeal(level, altar, sealed, false);
+    }
+
+    public static Outcome onSeal(ServerLevel level, AltarBlockEntity altar, ItemStack sealed, boolean free) {
         Optional<Holder<Enchantment>> mending = mending(sealed);
         if (mending.isEmpty() || !AeUnbreakable.isSealedByAltar(sealed)) {
             return Outcome.NONE;
         }
-        MendingFiling filing = MendingFiling.atSeal(altar.blankBooks(level), roomLeft(level, altar));
-        return filing.files() && strip(level, altar, sealed, mending.get()) ? Outcome.FILED : Outcome.OWED;
+        MendingFiling filing = MendingFiling.atSeal(free ? 1 : altar.blankBooks(level), roomLeft(level, altar));
+        return filing.files() && strip(level, altar, sealed, mending.get(), free) ? Outcome.FILED : Outcome.OWED;
     }
 
     /** The free removal's verdict against this room, for the server and for a test. */
     public static MendingFiling removalVerdict(ServerLevel level, AltarBlockEntity altar, ItemStack stack) {
+        return removalVerdict(level, altar, stack, false);
+    }
+
+    public static MendingFiling removalVerdict(ServerLevel level, AltarBlockEntity altar, ItemStack stack, boolean free) {
         Optional<Holder<Enchantment>> mending = mending(stack);
         return MendingFiling.removal(mending.isPresent() && isOwed(stack, mending.get()),
-            AeExtraction.allowance(altar.survey(level)), altar.blankBooks(level), roomLeft(level, altar));
+            AeExtraction.allowance(altar.survey(level)), free ? 1 : altar.blankBooks(level), roomLeft(level, altar));
     }
 
     /**
@@ -113,11 +121,15 @@ public final class AeSealStrip {
      * @return the verdict. Anything but {@link MendingFiling#FILES} leaves the item and the room exactly as they were.
      */
     public static MendingFiling fileOwed(ServerLevel level, AltarBlockEntity altar, ItemStack stack) {
-        MendingFiling verdict = removalVerdict(level, altar, stack);
+        return fileOwed(level, altar, stack, false);
+    }
+
+    public static MendingFiling fileOwed(ServerLevel level, AltarBlockEntity altar, ItemStack stack, boolean free) {
+        MendingFiling verdict = removalVerdict(level, altar, stack, free);
         if (!verdict.files()) {
             return verdict;
         }
-        return strip(level, altar, stack, mending(stack).orElseThrow()) ? MendingFiling.FILES : MendingFiling.LIBRARY_FULL;
+        return strip(level, altar, stack, mending(stack).orElseThrow(), free) ? MendingFiling.FILES : MendingFiling.LIBRARY_FULL;
     }
 
     private static int roomLeft(ServerLevel level, AltarBlockEntity altar) {
@@ -129,13 +141,13 @@ public final class AeSealStrip {
      * vanished between the verdict and here leaves Mending exactly where it was, with nothing spent.
      */
     private static boolean strip(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
-                                 Holder<Enchantment> mending) {
+                                 Holder<Enchantment> mending, boolean free) {
         ItemEnchantments carried = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         LibraryEntry entry = AeLibrary.entryOf(mending, carried.getLevel(mending));
         if (!altar.file(level, entry)) {
             return false;
         }
-        if (!altar.consumeBlankBooks(level, 1)) {
+        if (!free && !altar.consumeBlankBooks(level, 1)) {
             altar.take(level, entry);
             return false;
         }

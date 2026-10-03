@@ -65,7 +65,7 @@ public final class CurseRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeCurseRemoval.Result result = AeCurseRemoval.complete(level, altar, altar.item(),
-            this.chosen.getFirst(), this.fate, this.obeliskSteps);
+            this.chosen.getFirst(), this.fate, this.obeliskSteps, party.purse().isFree());
 
         // A lock dirties the item as surely as a success does: nothing came off, but something was written.
         if (result.succeeded() || result.locked()) {

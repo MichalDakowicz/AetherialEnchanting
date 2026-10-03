@@ -16,6 +16,15 @@ import aetherial.essence.AeEssence;
 public final class AePurse {
     private AePurse() {}
 
+    /** Keep Creative's altar exemption out of unrelated spending surfaces and attachment reads. */
+    public static Purse forAltar(ServerPlayer player) {
+        return player.hasInfiniteMaterials() ? Purse.free() : of(player);
+    }
+
+    public static Purse readingAltar(Player player) {
+        return player.hasInfiniteMaterials() ? Purse.free() : reading(player);
+    }
+
     /**
      * The spending purse. Takes a {@link ServerPlayer} for the same reason {@code AeEssence}'s writes do: a
      * client-side spend has to be a compile error rather than a desync.

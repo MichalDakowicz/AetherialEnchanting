@@ -85,7 +85,7 @@ public final class InscriptionRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeInscription.Result result =
-            AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source);
+            AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source, party.purse().isFree());
         altar.itemContainer().setItem(0, result.output());
         return RiteOutcome.succeeded(switch (result.mending()) {
             case NONE -> "message.aetherial.inscription.succeeded";

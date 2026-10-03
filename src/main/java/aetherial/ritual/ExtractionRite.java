@@ -67,7 +67,7 @@ public final class ExtractionRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         int bondedWear = AePhantomMantle.wear(altar.item());
-        AeExtraction.complete(level, altar, altar.item(), this.chosen);
+        AeExtraction.complete(level, altar, altar.item(), this.chosen, party.purse().isFree());
         altar.itemContainer().setChanged();
         List<ItemStack> books = this.chosen.stream()
             .map(candidate -> {

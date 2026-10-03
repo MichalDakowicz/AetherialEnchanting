@@ -147,7 +147,7 @@ public final class AeExtraction {
             !stack.isEmpty(),
             choiceOf(candidates(stack), chosen),
             allowance(altar.survey(level)),
-            altar.blankCarriers(level, chosen),
+            purse.isFree() ? chosen.size() : altar.blankCarriers(level, chosen),
             priceOf(purse, chosen));
     }
 
@@ -174,8 +174,8 @@ public final class AeExtraction {
     public static ExtractionVerdict.Price priceOf(Purse purse, List<Candidate> chosen) {
         int[] levels = chosen.stream().mapToInt(Candidate::level).toArray();
         return new ExtractionVerdict.Price(
-            purse.essence(), ExtractionCost.essenceForAll(levels),
-            purse.experiencePoints(), experienceFor(chosen));
+            purse.essence(), purse.isFree() ? 0 : ExtractionCost.essenceForAll(levels),
+            purse.experiencePoints(), purse.isFree() ? 0 : experienceFor(chosen));
     }
 
     /** Only aetherial-tier rows charge XP; shared by the verdict, server payment and screen. */
@@ -206,7 +206,7 @@ public final class AeExtraction {
 
         // Recheck the mutable room resource immediately before taking payment. A second altar may have used a
         // book after the screen rendered its snapshot; that must be a free refusal, not a paid surprise.
-        if (altar.blankCarriers(level, chosen) < chosen.size()) {
+        if (!purse.isFree() && altar.blankCarriers(level, chosen) < chosen.size()) {
             return ExtractionVerdict.NEEDS_BLANK_BOOKS;
         }
 
@@ -216,7 +216,7 @@ public final class AeExtraction {
         if (!purse.take(essenceCost, experienceCost)) {
             return ExtractionVerdict.NOT_ENOUGH_ESSENCE;
         }
-        complete(level, altar, stack, chosen);
+        complete(level, altar, stack, chosen, purse.isFree());
         return ExtractionVerdict.ALLOWED;
     }
 
@@ -230,7 +230,12 @@ public final class AeExtraction {
      */
     public static void complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
                                 List<Candidate> chosen) {
-        if (!altar.consumeBlankCarriers(level, chosen)) {
+        complete(level, altar, stack, chosen, false);
+    }
+
+    public static void complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                List<Candidate> chosen, boolean free) {
+        if (!free && !altar.consumeBlankCarriers(level, chosen)) {
             throw new IllegalStateException("blank books disappeared during one extraction");
         }
 

@@ -233,6 +233,16 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
 
     /** Removes and returns the original stack so its non-enchantment components survive withdrawal. */
     public ItemStack takeBook(LibraryEntry entry) {
+        int slot = this.bookSlot(entry);
+        return slot < 0 ? ItemStack.EMPTY : this.books.removeItem(slot, 1);
+    }
+
+    public ItemStack copyBook(LibraryEntry entry) {
+        int slot = this.bookSlot(entry);
+        return slot < 0 ? ItemStack.EMPTY : this.books.getItem(slot).copyWithCount(1);
+    }
+
+    private int bookSlot(LibraryEntry entry) {
         this.materializeLegacy();
         for (int slot = 0; slot < this.books.getContainerSize(); slot++) {
             ItemStack book = this.books.getItem(slot);
@@ -242,10 +252,10 @@ public class ShelfBlockEntity extends BlockEntity implements Container, MenuProv
             ItemEnchantments enchantments = aetherial.rune.AeRunes.enchantments(book);
             Holder<Enchantment> enchantment = enchantments.keySet().iterator().next();
             if (AeLibrary.entryOf(enchantment, enchantments.getLevel(enchantment)).equals(entry)) {
-                return this.books.removeItem(slot, 1);
+                return slot;
             }
         }
-        return ItemStack.EMPTY;
+        return -1;
     }
 
     /** Removes one exact physical copy, used to roll back an all-or-nothing room filing. */

@@ -541,13 +541,13 @@ public class AltarMenu extends AbstractContainerMenu {
     public AeInscription.Verdict inscriptionVerdict(Holder<Enchantment> enchantment, int level,
                                                     AeInscription.Source source, Player player) {
         return AeInscription.check(this.registries, this.input(), enchantment, level, source,
-            this.room, this.offerings(), this.library, AePurse.reading(player));
+            this.room, this.offerings(), this.library, AePurse.readingAltar(player));
     }
 
     /** Preview from positions found on open; pedestal block entities and the player's purse are read live. */
     public AeAltarRepair.Quote repairQuote(AeAltarRepair.Pool pool, Player player) {
         return AeAltarRepair.quote(player.level(), this.registries, this.input(), pool,
-            AePurse.reading(player), this.pedestalPositions);
+            AePurse.readingAltar(player), this.pedestalPositions);
     }
 
     /** What is in the altar's slot right now. Correct on both sides — slots are synced. */
@@ -641,7 +641,8 @@ public class AltarMenu extends AbstractContainerMenu {
             this.access.execute((level, pos) -> {
                 if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)
                         || altar.ritualRunning() || !altar.item().isEmpty()) return;
-                var result = aetherial.artifact.AeArtifactCrafting.craft(server, altar, recipes.get(index).id());
+                var result = aetherial.artifact.AeArtifactCrafting.craft(server, altar, recipes.get(index).id(),
+                    serverPlayer.hasInfiniteMaterials());
                 if (result.succeeded()) altar.itemContainer().setItem(0, result.output());
                 else serverPlayer.sendSystemMessage(Component.translatable("message.aetherial.artifact.needs_ingredients"));
             });
@@ -657,7 +658,7 @@ public class AltarMenu extends AbstractContainerMenu {
                 if (!(level instanceof ServerLevel serverLevel)
                         || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return;
                 AeAltarRepair.Quote quote = AeAltarRepair.quote(level, pos, this.registries,
-                    altar.item(), pool, AePurse.of(serverPlayer));
+                    altar.item(), pool, AePurse.forAltar(serverPlayer));
                 if (quote.allowed()) {
                     altar.beginRitual(serverLevel, new RepairRite(quote), AeRitualParty.of(serverPlayer));
                 }
@@ -709,7 +710,7 @@ public class AltarMenu extends AbstractContainerMenu {
 
             ItemStack stack = this.input();
             List<AeExtraction.Candidate> chosen = this.chosen(buttonId);
-            Purse purse = AePurse.of(serverPlayer);
+            Purse purse = AePurse.forAltar(serverPlayer);
 
             AltarRite rite;
             if (chosen.stream().anyMatch(AeExtraction.Candidate::curse)) {
@@ -755,12 +756,12 @@ public class AltarMenu extends AbstractContainerMenu {
                     || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar) || altar.ritualRunning()) {
                 return;
             }
-            var filing = AeSealStrip.fileOwed(level, altar, this.input());
+            var filing = AeSealStrip.fileOwed(level, altar, this.input(), player.hasInfiniteMaterials());
             if (!filing.files()) {
                 player.sendSystemMessage(Component.translatable(filing.messageKey()), true);
                 return;
             }
-            this.blankBooks = Math.max(0, this.blankBooks - 1);
+            if (!player.hasInfiniteMaterials()) this.blankBooks = Math.max(0, this.blankBooks - 1);
             this.library = this.library.add(AeLibrary.entryOf(owed.enchantment(), owed.level()), Integer.MAX_VALUE)
                 .orElseThrow();
             this.librarySize++;
@@ -821,7 +822,8 @@ public class AltarMenu extends AbstractContainerMenu {
                 return;
             }
 
-            player.onEnchantmentPerformed(item, levels);
+            // 26.2 always subtracts this argument, even in Creative; reseeding still needs the call.
+            player.onEnchantmentPerformed(item, free ? 0 : levels);
             ItemStack result = item.getItem().applyEnchantments(item, chosen);
             AeIntegrityGrant.ensureFor(level.registryAccess(), result);
             this.input.setItem(INPUT_SLOT, result);
@@ -843,7 +845,7 @@ public class AltarMenu extends AbstractContainerMenu {
      */
     private void beginFourth(ServerLevel level, AltarBlockEntity altar, ServerPlayer player,
                              List<EnchantmentInstance> chosen, int levels, int lapisCost, boolean free) {
-        Purse purse = AePurse.of(player);
+        Purse purse = AePurse.forAltar(player);
         String refusal = null;
         if (!free && purse.essence() < EnchantingTab.FOURTH_ESSENCE) {
             refusal = "message.aetherial.enchanting.needs_essence";
@@ -929,7 +931,7 @@ public class AltarMenu extends AbstractContainerMenu {
             if (!(world instanceof ServerLevel level)
                     || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar)) return;
             AeOfferingPreparation.Result result = AeOfferingPreparation.prepare(level, altar, this.input(),
-                this.inscriptionCatalog.get(catalogIndex), requestedLevel);
+                this.inscriptionCatalog.get(catalogIndex), requestedLevel, player.hasInfiniteMaterials());
             player.sendSystemMessage(Component.translatable("message.aetherial.preparation."
                 + result.name().toLowerCase(java.util.Locale.ROOT)), true);
             if (result == AeOfferingPreparation.Result.LAUNCHED) player.closeContainer();
@@ -952,7 +954,7 @@ public class AltarMenu extends AbstractContainerMenu {
                 return;
             }
             Holder<Enchantment> enchantment = catalog.get(catalogIndex);
-            AeInscription.Verdict verdict = AeInscription.verdict(levelWorld, altar, AePurse.of(player),
+            AeInscription.Verdict verdict = AeInscription.verdict(levelWorld, altar, AePurse.forAltar(player),
                 this.input(), enchantment, level, source);
             if (!verdict.allowed()) {
                 player.sendSystemMessage(Component.translatable("gui.aetherial.altar.inscription.refused."
@@ -1037,8 +1039,8 @@ public class AltarMenu extends AbstractContainerMenu {
             if (splitBooks.isEmpty()) {
                 return false;
             }
-            int blanksNeeded = splitBooks.size() - 1;
-            if (!altar.fileAll(level, splitBooks.stream().map(FiledBook::stack).toList())) {
+            int blanksNeeded = player.hasInfiniteMaterials() ? 0 : splitBooks.size() - 1;
+            if (!altar.fileAll(level, splitBooks.stream().map(FiledBook::stack).toList(), player.hasInfiniteMaterials())) {
                 player.sendSystemMessage(Component.translatable(altar.blankBooks(level) < blanksNeeded
                     ? "gui.aetherial.altar.refused.needs_blank_books" : "message.aetherial.library.full"));
                 return false;

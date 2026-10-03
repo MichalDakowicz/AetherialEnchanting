@@ -13,6 +13,9 @@ sealing and a slow return, with actual server outcomes and unchanged transaction
 The subsequent [tier timing](ritual-design/TIER-TIMING.md) supersedes uniform operation durations:
 Standard sequences are 2.6s, Aetherial 6.4s, over-level 8.3s and the six core powers 12s. Selected profiles
 drive payment/work deadlines and the full finale; total prices, risks and custody remain unchanged.
+The [Creative altar follow-up](CREATIVE-ALTAR.md) waives all altar currency/material charges in Creative,
+including carriers, artifacts and elytra. Normal timing and room/item restrictions remain; Survival
+prices are unchanged. It also fixes vanilla-style offers deducting levels despite Creative preflight.
 
 The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
 carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a

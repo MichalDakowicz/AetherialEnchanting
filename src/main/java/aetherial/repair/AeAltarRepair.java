@@ -69,6 +69,8 @@ public final class AeAltarRepair {
 
         if (positions.isEmpty()) return refused(Verdict.NEEDS_PEDESTAL, pool, materialHint(target, pool));
 
+        if (purse.isFree()) return new Quote(Verdict.READY, pool, wear, 0, List.of(), materialHint(target, pool));
+
         List<Use> uses = new ArrayList<>();
         int remaining = wear;
         ItemStack material = ItemStack.EMPTY;
@@ -118,6 +120,7 @@ public final class AeAltarRepair {
     /** A committed quote keeps its material identity and count; later additions do not change its price. */
     public static boolean materialsStillPresent(Level level, BlockPos altar, Quote quote) {
         List<BlockPos> positions = AltarScan.componentsOf(level, altar, ComponentRole.PEDESTAL);
+        if (positions.isEmpty()) return false;
         for (Use use : quote.uses()) {
             if (!positions.contains(use.pos())
                     || !(level.getBlockEntity(use.pos()) instanceof PedestalBlockEntity pedestal)
