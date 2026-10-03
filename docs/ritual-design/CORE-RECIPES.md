@@ -17,14 +17,14 @@ They have different jobs and neither substitutes for the other.
 The [reviewed core powers](../enchantment-review/01-core-powers.md) and
 [artifact authority](../enchantment-review/04-artifacts.md) define this exact mapping:
 
-| Power | Carrier to prepare | Final artifact consumed on fresh preparation | Levels / supported target |
-| --- | --- | --- | --- |
-| Phantom Mantle | 1 blank Rune | 1 Skybound Heart | I; chestplates |
-| Stasis | 1 blank Rune | 1 Still Hourglass | I–III; chestplates and elytra |
-| Aim Assist | 1 blank Rune | 1 Hunter's Prism | I–III; bows and crossbows |
-| Soulbound | 1 blank Rune | 1 Soul Anchor | I; supported Vanishing-enchantable items |
-| Ricochet | 1 ordinary Book | 1 Rebound Core | I–III; bows and crossbows |
-| Renewal | 1 blank Rune | 1 Essence Vessel | I–III; durability-enchantable items |
+| Power          | Carrier to prepare | Final artifact consumed on fresh preparation | Levels / supported target                |
+| -------------- | ------------------ | -------------------------------------------- | ---------------------------------------- |
+| Phantom Mantle | 1 blank Rune       | 1 Skybound Heart                             | I; chestplates                           |
+| Stasis         | 1 blank Rune       | 1 Still Hourglass                            | I–III; chestplates and elytra            |
+| Aim Assist     | 1 blank Rune       | 1 Hunter's Prism                             | I–III; bows and crossbows                |
+| Soulbound      | 1 blank Rune       | 1 Soul Anchor                                | I; supported Vanishing-enchantable items |
+| Ricochet       | 1 ordinary Book    | 1 Rebound Core                               | I–III; bows and crossbows                |
+| Renewal        | 1 blank Rune       | 1 Essence Vessel                             | I–III; durability-enchantable items      |
 
 - Prepare the five Rune powers at the altar on their physical Rune carrier. A Rune power cannot be
   crafted onto a Book or directly onto equipment there. Apply its prepared Rune at the separate Rune Inscriber.
@@ -54,14 +54,14 @@ above; the remaining materials are additional inputs to the power itself, not a 
 construction bill. A found artifact and a crafted artifact satisfy the same final-artifact slot.
 Vanilla ingredient keys mean `minecraft:<key>`; named artifacts use the existing registered items.
 
-| Power | Physical carrier and artifact | Additional consumed materials at I | Proposed essence / XP preparation multiplier |
-| --- | --- | --- | --- |
-| Phantom Mantle | 1 blank Rune + 1 Skybound Heart | 1 `elytra` + 1 `netherite_ingot` + 8 `diamond` + 32 `phantom_membrane` + 16 `string` + 8 `end_rod` | ×10 |
-| Stasis | 1 blank Rune + 1 Still Hourglass | 1 `totem_of_undying` + 4 `echo_shard` + 4 `gold_block` + 16 `sand` + 2 `clock` | ×8 |
-| Aim Assist | 1 blank Rune + 1 Hunter's Prism | 16 `arrow` + 16 `amethyst_shard` + 4 `ender_pearl` + 4 `diamond` | ×6 |
-| Soulbound | 1 blank Rune + 1 Soul Anchor | 1 `netherite_ingot` + 8 `crying_obsidian` + 8 `ghast_tear` + 32 `soul_sand` + 4 `iron_chain` | ×8 |
-| Ricochet | 1 ordinary Book + 1 Rebound Core | 16 `slime_ball` + 4 `breeze_rod` + 2 `diamond` + 4 `iron_block` | ×6 |
-| Renewal | 1 blank Rune + 1 Essence Vessel | 1 `heart_of_the_sea` + 4 `ghast_tear` + 8 `honeycomb` + 2 `gold_block` + 16 `glow_berries` | ×8 |
+| Power          | Physical carrier and artifact    | Additional consumed materials at I                                                                 | Proposed essence / XP preparation multiplier |
+| -------------- | -------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Phantom Mantle | 1 blank Rune + 1 Skybound Heart  | 1 `elytra` + 1 `netherite_ingot` + 8 `diamond` + 8 `phantom_membrane` + 8 `string` + 2 `end_rod`   | ×10                                          |
+| Stasis         | 1 blank Rune + 1 Still Hourglass | 1 `totem_of_undying` + 2 `echo_shard` + 4 `gold_block` + 4 `sand` + 2 `clock`                      | ×8                                           |
+| Aim Assist     | 1 blank Rune + 1 Hunter's Prism  | 16 `arrow` + 16 `amethyst_shard` + 4 `ender_pearl` + 4 `diamond`                                   | ×6                                           |
+| Soulbound      | 1 blank Rune + 1 Soul Anchor     | 1 `netherite_ingot` + 4 `crying_obsidian` + 2 `ghast_tear` + 4 `soul_sand` + 1 `iron_chain`        | ×8                                           |
+| Ricochet       | 1 ordinary Book + 1 Rebound Core | 4 `slime_ball` + 2 `breeze_rod` + 2 `diamond` + 2 `iron_block`                                     | ×6                                           |
+| Renewal        | 1 blank Rune + 1 Essence Vessel  | 1 `heart_of_the_sea` + 2 `ghast_tear` + 4 `honeycomb` + 2 `gold_block` + 8 `glow_berries`          | ×8                                           |
 
 Apply each multiplier to that power's current fresh-preparation essence and XP formula, after its existing
 rarity and level calculation. Both currencies remain point-based internally and displayed under the existing
@@ -107,11 +107,11 @@ existing separate membrane/essence operation; it does not repay this preparation
 Phantom Mantle and Soulbound remain single-level. Do not multiply their recipes into invented II/III tiers.
 For the four I–III powers, use this proposed **cumulative additional-material scale**:
 
-| Requested level | Total additional-material factor | Carrier / artifact for a fresh preparation | Additional-material bill when upgrading a paid preparation |
-| --- | --- | --- | --- |
-| I | ×1 | 1 matching blank carrier + 1 named artifact | Fresh I uses its listed additional materials |
-| II | ×2 | 1 matching blank carrier + 1 named artifact | I → II pays another ×1 of the level-I additional materials; no new carrier/artifact |
-| III | ×4 | 1 matching blank carrier + 1 named artifact | II → III pays another ×2; I → III pays another ×3; no new carrier/artifact |
+| Requested level | Total additional-material factor | Carrier / artifact for a fresh preparation  | Additional-material bill when upgrading a paid preparation                          |
+| --------------- | -------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| I               | ×1                               | 1 matching blank carrier + 1 named artifact | Fresh I uses its listed additional materials                                        |
+| II              | ×2                               | 1 matching blank carrier + 1 named artifact | I → II pays another ×1 of the level-I additional materials; no new carrier/artifact |
+| III             | ×4                               | 1 matching blank carrier + 1 named artifact | II → III pays another ×2; I → III pays another ×3; no new carrier/artifact          |
 
 This replaces the ordinary catalogue's linear material rule **for these four core powers only**. Apply the
 factor to the additional-material vector, never to the carrier or artifact count. Currency remains the
@@ -119,16 +119,21 @@ existing cumulative level formula multiplied by the listed core premium; an upgr
 between its target and current cumulative preparation prices. Direct III and staged I → II → III therefore
 cost the same total materials and preparation currency when starting from the same blank target.
 
-Concrete fresh III totals, each still with just one matching carrier and one named artifact:
+Concrete fresh II and III totals, derived from the level-I inputs above. Each still uses one matching
+carrier and one named artifact:
 
-| Power III | Additional materials |
-| --- | --- |
-| Stasis III | 4 `totem_of_undying` + 16 `echo_shard` + 16 `gold_block` + 64 `sand` + 8 `clock` |
-| Aim Assist III | 64 `arrow` + 64 `amethyst_shard` + 16 `ender_pearl` + 16 `diamond` |
-| Ricochet III | 64 `slime_ball` + 16 `breeze_rod` + 8 `diamond` + 16 `iron_block` |
-| Renewal III | 4 `heart_of_the_sea` + 16 `ghast_tear` + 32 `honeycomb` + 8 `gold_block` + 64 `glow_berries` |
+| Power / level  | Additional materials                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| Stasis II      | 2 `totem_of_undying` + 4 `echo_shard` + 8 `gold_block` + 8 `sand` + 4 `clock`               |
+| Aim Assist II  | 32 `arrow` + 32 `amethyst_shard` + 8 `ender_pearl` + 8 `diamond`                            |
+| Ricochet II    | 8 `slime_ball` + 4 `breeze_rod` + 4 `diamond` + 4 `iron_block`                              |
+| Renewal II     | 2 `heart_of_the_sea` + 4 `ghast_tear` + 8 `honeycomb` + 4 `gold_block` + 16 `glow_berries`  |
+| Stasis III     | 4 `totem_of_undying` + 8 `echo_shard` + 16 `gold_block` + 16 `sand` + 8 `clock`             |
+| Aim Assist III | 64 `arrow` + 64 `amethyst_shard` + 16 `ender_pearl` + 16 `diamond`                          |
+| Ricochet III   | 16 `slime_ball` + 8 `breeze_rod` + 8 `diamond` + 8 `iron_block`                             |
+| Renewal III    | 4 `heart_of_the_sea` + 8 `ghast_tear` + 16 `honeycomb` + 8 `gold_block` + 32 `glow_berries` |
 
-A paid Stasis I Rune upgrading to II pays another totem, four Echo Shards, four gold blocks, sixteen sand
+A paid Stasis I Rune upgrading to II pays another totem, two Echo Shards, four gold blocks, four sand
 and two clocks, plus the quoted preparation-currency difference. It pays no Still Hourglass and no blank Rune.
 A fresh Stasis II Rune pays the ×2 totals, one Still Hourglass and one blank Rune. This difference makes the
 artifact a first-entry focus instead of a repeatedly charged level token.
