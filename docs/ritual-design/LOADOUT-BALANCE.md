@@ -15,14 +15,14 @@ slot; Renewal and Soulbound can justify separate copies on armor, weapons and wo
 loadout as the budget, then allow extra copies to cost the same per item. The copy counts below are tuning
 benchmarks, not restrictions on legal targets or a requirement to enchant every supported item.
 
-| Power | Supported equipment | Copies to budget for | Cost direction |
-| --- | --- | --- | --- |
-| Phantom Mantle | Chestplates | 1 main chestplate | Physical wings and End discovery already carry the progression cost; modest diamond reinforcement |
-| Stasis | Chestplates and elytra | 1 main chest item; sometimes 2 alternatives | One survival focus per preparation, modest level growth; no escalating totem stack |
-| Aim Assist | Bows and crossbows | 1–2 ranged weapons | Moderate precision supplies and an attainable Prism |
-| Soulbound | Supported Vanishing-enchantable items | 6–10 selected carried items | No netherite or Echo Shard per protected item; the Anchor carries its survival investment |
-| Ricochet | Bows and crossbows | 1–2 ranged weapons | Renewable rebound materials and a repeatable combat artifact |
-| Renewal | Durability-enchantable items | 8–12 armor pieces, weapons and tools across a working set | Renewable ordinary supplies, a renewable Vessel craft and no extra core currency premium |
+| Power          | Supported equipment                   | Copies to budget for                                      | Cost direction                                                                                    |
+| -------------- | ------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Phantom Mantle | Chestplates                           | 1 main chestplate                                         | Physical wings and End discovery already carry the progression cost; modest diamond reinforcement |
+| Stasis         | Chestplates and elytra                | 1 main chest item; sometimes 2 alternatives               | One survival focus per preparation, modest level growth; no escalating totem stack                |
+| Aim Assist     | Bows and crossbows                    | 1–2 ranged weapons                                        | Moderate precision supplies and an attainable Prism                                               |
+| Soulbound      | Supported Vanishing-enchantable items | 6–10 selected carried items                               | No netherite or Echo Shard per protected item; the Anchor carries its survival investment         |
+| Ricochet       | Bows and crossbows                    | 1–2 ranged weapons                                        | Renewable rebound materials and a repeatable combat artifact                                      |
+| Renewal        | Durability-enchantable items          | 8–12 armor pieces, weapons and tools across a working set | Renewable ordinary supplies, a renewable Vessel craft and no extra core currency premium          |
 
 Count only items on which the player wants the effect. Renewal repairs the enchanted item's existing
 integrity while it is held or worn; one Renewal chestplate does not maintain every tool. It does not repair
@@ -65,15 +65,15 @@ Use four armor pieces plus a sword, pickaxe, axe, shovel and hoe as a concrete n
 budget example for a player who wants integrity maintenance on that set, not a mandatory build. Each copy
 still needs its own Rune and Vessel; one already paid Rune cannot supply nine simultaneous enchantments.
 
-| Payment | One fresh Renewal III | Nine fresh copies |
-| --- | --- | --- |
-| Carrier and artifact | 1 blank Rune + 1 Essence Vessel | 9 blank Runes + 9 Essence Vessels |
-| Additional preparation materials | 6 Prismarine Shards + 6 Honeycomb + 12 Glow Berries + 6 Gold Nuggets | 54 Prismarine Shards + 54 Honeycomb + 108 Glow Berries + 54 Gold Nuggets |
-| If all Vessels are crafted | 1 Nautilus Shell + 1 Ghast Tear + 4 Prismarine Crystals | 9 Nautilus Shells + 9 Ghast Tears + 36 Prismarine Crystals |
-| If all blank Runes are crafted | 1 Calcite + 1 Amethyst Shard | 9 Calcite + 9 Amethyst Shards |
-| Preparation currency | 168 essence + 224 XP points | 1,512 essence + 2,016 XP points |
-| Existing Rune application currency | 144 essence + 108 XP points | 1,296 essence + 972 XP points |
-| Preparation plus application currency | 312 essence + 332 XP points | 2,808 essence + 2,988 XP points |
+| Payment                               | One fresh Renewal III                                                | Nine fresh copies                                                        |
+| ------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Carrier and artifact                  | 1 blank Rune + 1 Essence Vessel                                      | 9 blank Runes + 9 Essence Vessels                                        |
+| Additional preparation materials      | 6 Prismarine Shards + 6 Honeycomb + 12 Glow Berries + 6 Gold Nuggets | 54 Prismarine Shards + 54 Honeycomb + 108 Glow Berries + 54 Gold Nuggets |
+| If all Vessels are crafted            | 1 Nautilus Shell + 1 Ghast Tear + 4 Prismarine Crystals              | 9 Nautilus Shells + 9 Ghast Tears + 36 Prismarine Crystals               |
+| If all blank Runes are crafted        | 1 Calcite + 1 Amethyst Shard                                         | 9 Calcite + 9 Amethyst Shards                                            |
+| Preparation currency                  | 168 essence + 224 XP points                                          | 1,512 essence + 2,016 XP points                                          |
+| Existing Rune application currency    | 144 essence + 108 XP points                                          | 1,296 essence + 972 XP points                                            |
+| Preparation plus application currency | 312 essence + 332 XP points                                          | 2,808 essence + 2,988 XP points                                          |
 
 Found finished Vessels replace the optional construction row, one for one. Existing owned blank Runes
 likewise need no new blank-carrier craft. The equipment itself and later operating essence are separate.
@@ -106,28 +106,28 @@ The current column cites the [implemented artifact reference](../enchantment-rev
 [encounter defaults](../enchantment-review/implementation-artifacts.md). Proposed rates are starting values
 for later playtests. Copies count per enchantment: a Spindle spent on Timber cannot also pay Harvester.
 
-| Artifact / use | Copies to budget for | Current direct-find default | Proposed direct-find default |
-| --- | --- | --- | --- |
-| Skybound Heart / Phantom Mantle | 1 | Drifting Reliquary: 1/128 outer End chunk trials | 1/64 trials; one guaranteed Heart per valid unclaimed reliquary |
-| Still Hourglass / Stasis | 1–2 | Silent Reliquary: 1/24 Overworld chunk trials before city scan | 1/12 trials before the same Ancient City scan; one guaranteed Hourglass |
-| Hunter's Prism / Aim Assist | 1–2 | 1% per eligible Shulker death | 6% finished Prism; separate 12% Seeker's Eye outcome in the same pool |
-| Soul Anchor / Soulbound | 6–10 | 3% per eligible Evoker death | 20% finished Anchor; the revised optional craft remains the reliable repeat route |
-| Rebound Core / Ricochet | 1–2 | 8% per eligible Breeze death | 18% finished Core, in the shared Breeze artifact pool |
-| Essence Vessel / Renewal | 8–12 | 8% per qualifying buried-treasure chest | 35% finished Vessel; renewable optional shell/tear/crystal craft for the remaining set |
-| Nullstone / Grounding IV | 6–10 | Quiet Monolith: 1/1024 Overworld chunk trials before cavern scan | 1/96 trials before the same cavern/open-space search; one guaranteed Nullstone |
-| Deepcore Geode / Vein Mining | 2–3 | Buried Reliquary: 1/32 Overworld chunk trials before mineshaft scan | 1/12 trials before the same mineshaft scan; one guaranteed Geode |
-| Verdant Spindle / Timber V and Harvester III | 2–3 combined | 8% per qualifying mansion chest | 20% finished Spindle; Ancient Root ingredient trials rise from 1/96 to 1/32 old-growth chunks |
-| Crimson Chalice / Siphon III | 1–2 | 8% per qualifying mansion chest | 15% finished Chalice; retain the Ghast Tear/gold/wart craft |
-| Forked Stormstone / Arcing III | 1–2 | 4% per eligible Breeze death | 10% finished Stormstone, in the shared Breeze artifact pool |
-| Usurper's Coin / Pilfer III | 1–2 | 5% per eligible Ravager death | 12% finished Coin; retain actual-kill-only access |
-| Stormglass / Airborn II–IV | 1–2 | 1% per eligible Phantom death | 6% finished Stormglass; separate 12% Storm Plume outcome in the same pool |
-| Rift Pearl / Pearlshot | 1–2 | 2% per eligible Enderman death | 5% finished Pearl; keep the ordinary per-shot pearl expense separate |
-| Echo Bell / Echo III | 1–2 | Resonant Chime: 1/32 Overworld chunk trials before geode scan | 1/16 trials before the same geode scan; one guaranteed Bell |
-| Horizon Dial / Longreach III | 1 | 6% per qualifying stronghold-library chest | 40% finished Dial; a scarce library should offer a credible one-helmet reward |
-| Clockwork Scarab / Autoloader II | 1–3 crossbows | 8% per qualifying Trial Chamber chest | 20% finished Scarab; retain the renewable rod/copper/redstone craft |
-| Emberheart / Cinderline | 1 | 5% per eligible large Magma Cube death | 10% finished Emberheart; medium/small descendants still do not roll |
-| Abyssal Iris / Vision II | 1 | 3% per eligible Guardian death | 8% finished Iris; renewable ordinary Guardians remain the source |
-| Furnace Ember / Auto-Smelt | 1–3 tools | 5% per eligible Blaze death | 12% finished Ember; renewable supply supports separate working tools |
+| Artifact / use                               | Copies to budget for | Current direct-find default                                         | Proposed direct-find default                                                                  |
+| -------------------------------------------- | -------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Skybound Heart / Phantom Mantle              | 1                    | Drifting Reliquary: 1/128 outer End chunk trials                    | 1/64 trials; one guaranteed Heart per valid unclaimed reliquary                               |
+| Still Hourglass / Stasis                     | 1–2                  | Silent Reliquary: 1/24 Overworld chunk trials before city scan      | 1/12 trials before the same Ancient City scan; one guaranteed Hourglass                       |
+| Hunter's Prism / Aim Assist                  | 1–2                  | 1% per eligible Shulker death                                       | 6% finished Prism; separate 12% Seeker's Eye outcome in the same pool                         |
+| Soul Anchor / Soulbound                      | 6–10                 | 3% per eligible Evoker death                                        | 20% finished Anchor; the revised optional craft remains the reliable repeat route             |
+| Rebound Core / Ricochet                      | 1–2                  | 8% per eligible Breeze death                                        | 18% finished Core, in the shared Breeze artifact pool                                         |
+| Essence Vessel / Renewal                     | 8–12                 | 8% per qualifying buried-treasure chest                             | 35% finished Vessel; renewable optional shell/tear/crystal craft for the remaining set        |
+| Nullstone / Grounding IV                     | 6–10                 | Quiet Monolith: 1/1024 Overworld chunk trials before cavern scan    | 1/96 trials before the same cavern/open-space search; one guaranteed Nullstone                |
+| Deepcore Geode / Vein Mining                 | 2–3                  | Buried Reliquary: 1/32 Overworld chunk trials before mineshaft scan | 1/12 trials before the same mineshaft scan; one guaranteed Geode                              |
+| Verdant Spindle / Timber V and Harvester III | 2–3 combined         | 8% per qualifying mansion chest                                     | 20% finished Spindle; Ancient Root ingredient trials rise from 1/96 to 1/32 old-growth chunks |
+| Crimson Chalice / Siphon III                 | 1–2                  | 8% per qualifying mansion chest                                     | 15% finished Chalice; retain the Ghast Tear/gold/wart craft                                   |
+| Forked Stormstone / Arcing III               | 1–2                  | 4% per eligible Breeze death                                        | 10% finished Stormstone, in the shared Breeze artifact pool                                   |
+| Usurper's Coin / Pilfer III                  | 1–2                  | 5% per eligible Ravager death                                       | 12% finished Coin; retain actual-kill-only access                                             |
+| Stormglass / Airborn II–IV                   | 1–2                  | 1% per eligible Phantom death                                       | 6% finished Stormglass; separate 12% Storm Plume outcome in the same pool                     |
+| Rift Pearl / Pearlshot                       | 1–2                  | 2% per eligible Enderman death                                      | 5% finished Pearl; keep the ordinary per-shot pearl expense separate                          |
+| Echo Bell / Echo III                         | 1–2                  | Resonant Chime: 1/32 Overworld chunk trials before geode scan       | 1/16 trials before the same geode scan; one guaranteed Bell                                   |
+| Horizon Dial / Longreach III                 | 1                    | 6% per qualifying stronghold-library chest                          | 40% finished Dial; a scarce library should offer a credible one-helmet reward                 |
+| Clockwork Scarab / Autoloader II             | 1–3 crossbows        | 8% per qualifying Trial Chamber chest                               | 20% finished Scarab; retain the renewable rod/copper/redstone craft                           |
+| Emberheart / Cinderline                      | 1                    | 5% per eligible large Magma Cube death                              | 10% finished Emberheart; medium/small descendants still do not roll                           |
+| Abyssal Iris / Vision II                     | 1                    | 3% per eligible Guardian death                                      | 8% finished Iris; renewable ordinary Guardians remain the source                              |
+| Furnace Ember / Auto-Smelt                   | 1–3 tools            | 5% per eligible Blaze death                                         | 12% finished Ember; renewable supply supports separate working tools                          |
 
 Encounter denominators are **selection trials**, not the probability of a reward in every chunk or a
 guaranteed number per structure. The existing biome, structure, block and open-space checks can reject a

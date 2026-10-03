@@ -50,15 +50,15 @@ Preserve these rules throughout any later selection:
 
 Use these design fields when adding a candidate. They describe the experience, not a proposed code API.
 
-| Field | What must be different or explicit |
-| --- | --- |
-| Task | Create, transfer, separate, purge, deepen, restore, assemble or convert |
-| Source and destination | Which real object supplies the substance and where the result goes |
-| Material role | Carrier, ordinary reagent, sacrificial repair material, progression Tome or final artifact |
-| Motion | Write, peel, braid, compress, drain, stitch, orbit, pulse, refract or fold |
-| Shape | Page, thread, crown, cage, vein, wings, lens, hourglass, roots or aperture |
-| Rhythm | Continuous flow, alternating voices, repeated pulses, held silence or one release |
-| Resolution | What visibly finishes, what remains on a failed roll, and how an interruption unwinds |
+| Field                  | What must be different or explicit                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| Task                   | Create, transfer, separate, purge, deepen, restore, assemble or convert                    |
+| Source and destination | Which real object supplies the substance and where the result goes                         |
+| Material role          | Carrier, ordinary reagent, sacrificial repair material, progression Tome or final artifact |
+| Motion                 | Write, peel, braid, compress, drain, stitch, orbit, pulse, refract or fold                 |
+| Shape                  | Page, thread, crown, cage, vein, wings, lens, hourglass, roots or aperture                 |
+| Rhythm                 | Continuous flow, alternating voices, repeated pulses, held silence or one release          |
+| Resolution             | What visibly finishes, what remains on a failed roll, and how an interruption unwinds      |
 
 An operation supplies the main verb; the chosen power supplies the motif; actual materials supply the
 visible source. An artifact is the focal offering when one is genuinely being paid. A multi-enchantment
@@ -69,22 +69,22 @@ item displays only the glyphs involved in the selected work, so unrelated powers
 Names below are working titles. Existing operations get proposed scenes; existing instant actions get
 possible staged variants; planned routes get sketches rather than approved recipes.
 
-| ID / working title | Task and type | Actual inputs or proposed material basis | Components / artifact role | Distinguishing action | Status |
-| --- | --- | --- | --- | --- | --- |
-| R01 — Glyph Loom | Fresh inscription or ordinary upgrade; creation | Current rarity/level recipe: lapis, then amethyst/diamond where priced; Rune powers use Rune carriers, other powers use Books or supported gear | Pedestals; existing artifact gate when crossed | Separate reagent threads weave the selected glyph onto the target | Scene for existing inscription |
-| R02 — Living Folio | Apply a physical Book-carried library copy; transfer | One prepared shelf Book and current transfer currency; no fresh inscription reagents | Actual source shelf; no second artifact; Runes go through R08 | A page-like glyph ribbon opens between shelf and target, then closes onto the target | Scene for existing shelf application |
-| R03 — Unbinding Thread | Ordinary extraction; separation | Current currency and blank carriers matching the selected enchantments | Unbinding Stones; no artifact returned | Selected glyphs peel away from the item into separate receiving carriers | Scene for existing extraction |
-| R04 — Borrowed Crown | Inscribe the next over-cap level; deepening | Current incremental recipe, assigned Tome tier, essence and XP | Pedestals and sufficient Brazier reach; only already selected artifact gates | Fire builds a strained crown above the existing glyph, then compresses into one added level | Scene for existing over-cap inscription |
-| R05 — Crown Sundering | Extract one over-cap enchantment; risky separation | Current extraction currency and matching blank carrier, spent only as current rules require | Unbinding Stone and sufficient Brazier reach | A taut crown is drawn outward in sections, holding until the final roll | Scene for existing over-cap extraction |
-| R06 — Warded Severance | Curse removal; containment, relocation or destruction | Current essence/XP; blank Book or free shelf destination when selected | Warding Obelisks; curses remain artifact-free | A ward cage confines the resisting glyph; the chosen destination determines its exit | Scene for existing curse removal |
-| R07 — Four-Voice Convergence | Curated otherwise-exclusive combination; reconciliation | Ordinary inscription recipe and currency; no extra convergence surcharge | Four qualifying Pedestals; existing coexistence rules | Two opposing glyph paths meet through four alternating voices | Scene modifier for existing inscription |
-| R08 — Vein Impression | Apply a prepared Rune; physical transfer | Prepared Rune, supported gear and current transfer payment | Standalone Rune Inscriber; no room requirement or second artifact | The tablet's vein brightens and its glyph presses into the equipment like a luminous imprint | Proposed staging of existing Rune application |
-| R09 — Brazier Wellspring | Integrity refill; replenishment | Current essence payment; no added rare artifact or consumable | Existing Brazier qualification | Liquid light enters a visible reservoir around the item, filling rather than rebuilding it | Proposed staging of existing refill |
-| R10 — Stitchwork | Item or bonded-wing repair; restoration | Real repair materials or allowed sacrificial items; phantom membranes for wings; current essence price | Nearby material Pedestals; no artifact fee | Moving seams stitch the selected damaged surface shut | Scene for existing repair |
-| R11 — Sealed Constellation | Fourth enchanting offer; discovery | Current lapis, essence and XP price | Existing room power and Brazier rules | A small constellation resolves into exactly the enchantments already shown in the offer | Scene for existing two-second rite |
-| R12 — Relic Awakening | One of eight optional artifact recipes; assembly | Exact recipe materials from the artifact reference | Real offering Pedestals; output is the selected artifact | Components assemble around one recognizable relic silhouette | Proposed staging of existing artifact craft |
-| R13 — Essence Distillation | XP into personal essence; conversion | XP; amethyst is a possible catalyst, not an approved extra cost | Altar; no rare artifact proposed for basic upkeep | Green motes separate into violet essence, visibly changing one resource into another | Planned route; rate, materials and staging open |
-| R14 — Crystal Foliation | Refine or craft progression Tomes; crystallization | Book, working-name Tome crystal, tier-dependent rare materials and XP for the altar craft route | Altar; no new boss or find-only artifact gate | Crystal plates flatten into pages and bind around the book's spine | Planned routes; recipes, yields and tier costs open |
+| ID / working title           | Task and type                                           | Actual inputs or proposed material basis                                                                                                        | Components / artifact role                                                   | Distinguishing action                                                                        | Status                                              |
+| ---------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| R01 — Glyph Loom             | Fresh inscription or ordinary upgrade; creation         | Current rarity/level recipe: lapis, then amethyst/diamond where priced; Rune powers use Rune carriers, other powers use Books or supported gear | Pedestals; existing artifact gate when crossed                               | Separate reagent threads weave the selected glyph onto the target                            | Scene for existing inscription                      |
+| R02 — Living Folio           | Apply a physical Book-carried library copy; transfer    | One prepared shelf Book and current transfer currency; no fresh inscription reagents                                                            | Actual source shelf; no second artifact; Runes go through R08                | A page-like glyph ribbon opens between shelf and target, then closes onto the target         | Scene for existing shelf application                |
+| R03 — Unbinding Thread       | Ordinary extraction; separation                         | Current currency and blank carriers matching the selected enchantments                                                                          | Unbinding Stones; no artifact returned                                       | Selected glyphs peel away from the item into separate receiving carriers                     | Scene for existing extraction                       |
+| R04 — Borrowed Crown         | Inscribe the next over-cap level; deepening             | Current incremental recipe, assigned Tome tier, essence and XP                                                                                  | Pedestals and sufficient Brazier reach; only already selected artifact gates | Fire builds a strained crown above the existing glyph, then compresses into one added level  | Scene for existing over-cap inscription             |
+| R05 — Crown Sundering        | Extract one over-cap enchantment; risky separation      | Current extraction currency and matching blank carrier, spent only as current rules require                                                     | Unbinding Stone and sufficient Brazier reach                                 | A taut crown is drawn outward in sections, holding until the final roll                      | Scene for existing over-cap extraction              |
+| R06 — Warded Severance       | Curse removal; containment, relocation or destruction   | Current essence/XP; blank Book or free shelf destination when selected                                                                          | Warding Obelisks; curses remain artifact-free                                | A ward cage confines the resisting glyph; the chosen destination determines its exit         | Scene for existing curse removal                    |
+| R07 — Four-Voice Convergence | Curated otherwise-exclusive combination; reconciliation | Ordinary inscription recipe and currency; no extra convergence surcharge                                                                        | Four qualifying Pedestals; existing coexistence rules                        | Two opposing glyph paths meet through four alternating voices                                | Scene modifier for existing inscription             |
+| R08 — Vein Impression        | Apply a prepared Rune; physical transfer                | Prepared Rune, supported gear and current transfer payment                                                                                      | Standalone Rune Inscriber; no room requirement or second artifact            | The tablet's vein brightens and its glyph presses into the equipment like a luminous imprint | Proposed staging of existing Rune application       |
+| R09 — Brazier Wellspring     | Integrity refill; replenishment                         | Current essence payment; no added rare artifact or consumable                                                                                   | Existing Brazier qualification                                               | Liquid light enters a visible reservoir around the item, filling rather than rebuilding it   | Proposed staging of existing refill                 |
+| R10 — Stitchwork             | Item or bonded-wing repair; restoration                 | Real repair materials or allowed sacrificial items; phantom membranes for wings; current essence price                                          | Nearby material Pedestals; no artifact fee                                   | Moving seams stitch the selected damaged surface shut                                        | Scene for existing repair                           |
+| R11 — Sealed Constellation   | Fourth enchanting offer; discovery                      | Current lapis, essence and XP price                                                                                                             | Existing room power and Brazier rules                                        | A small constellation resolves into exactly the enchantments already shown in the offer      | Scene for existing two-second rite                  |
+| R12 — Relic Awakening        | One of eight optional artifact recipes; assembly        | Exact recipe materials from the artifact reference                                                                                              | Real offering Pedestals; output is the selected artifact                     | Components assemble around one recognizable relic silhouette                                 | Proposed staging of existing artifact craft         |
+| R13 — Essence Distillation   | XP into personal essence; conversion                    | XP; amethyst is a possible catalyst, not an approved extra cost                                                                                 | Altar; no rare artifact proposed for basic upkeep                            | Green motes separate into violet essence, visibly changing one resource into another         | Planned route; rate, materials and staging open     |
+| R14 — Crystal Foliation      | Refine or craft progression Tomes; crystallization      | Book, working-name Tome crystal, tier-dependent rare materials and XP for the altar craft route                                                 | Altar; no new boss or find-only artifact gate                                | Crystal plates flatten into pages and bind around the book's spine                           | Planned routes; recipes, yields and tier costs open |
 
 ### R01 — Glyph Loom
 
@@ -247,32 +247,32 @@ Gate levels are repeated for orientation; [the artifact reference](../enchantmen
 owns their requirements. Below a gate, or during a paid carrier's transfer/extraction, the power can use
 its motif without displaying a nonexistent artifact offering or charging another one.
 
-| Power | Existing artifact / first-entry gate | Proposed shape and action |
-| --- | --- | --- |
-| Phantom Mantle | Skybound Heart / I; original bond also consumes an elytra | The elytra unfolds into two broad luminous wings; the heart's pulse draws each wing root into the chestplate or prepared Rune |
-| Stasis | Still Hourglass / I–III | A ring of falling grains stops halfway down; two rings turn in opposite directions until one held beat releases them |
-| Aim Assist | Hunter's Prism / I–III | Several wandering rays refract through one lens into a single aligned path and a tiny target glyph |
-| Soulbound | Soul Anchor / I | Pale chains descend toward an imagined depth, reverse, and knot tightly around the item's glyph without attaching to a real player entity |
-| Ricochet | Rebound Core / I–III | A bright bead rebounds between three short-lived planes; the last rebound collapses into the target |
-| Renewal | Essence Vessel / I–III | A small reservoir wells up inside an open glyph, sending slow recurring pulses through its outline before it seals |
-| Grounding | Nullstone / IV only | Erratic charge paths are drawn downward into still concentric lines; the scene ends with deliberate quiet rather than a burst |
-| Vein Mining | Deepcore Geode / I–III | A floating geode outline opens; branching mineral veins connect fragment outlines and converge along the tool's working edge |
-| Timber | Verdant Spindle / V only | One trunk-like filament grows upward and forks into a tall canopy, then winds down onto the axe |
-| Siphon | Crimson Chalice / III only | Red light beads rise against gravity into a chalice outline, spill inward, and pulse through the weapon glyph |
-| Arcing | Forked Stormstone / III only | Forked paths charge between actual sources and the weapon in staggered surges; each fork disappears before the next pulse |
-| Pilfer | Usurper's Coin / III only | The coin outline spins edge-on, casting displaced item-shaped shadows that fold into a single grasping glyph |
-| Airborn | Stormglass / II–IV only | A translucent dome lifts above the boots; curved wind ribbons rise under it and leave a hovering open ring |
-| Pearlshot | Rift Pearl / I | Two offset apertures fold through each other; a pearl-shaped trace crosses their narrow throat into the weapon |
-| Echo | Echo Bell / III only | One sharp pulse becomes successive delayed rings, each smaller and nearer the weapon; the last ring meets its origin |
-| Harvester | Verdant Spindle / III only | Low root lines spread into an orderly field of tiny crop outlines, then gather inward along the hoe |
-| Longreach | Horizon Dial / III only | The dial draws a long horizontal horizon; its far end folds back toward the helmet so distance visibly contracts |
-| Suspend | None; all levels artifact-free | Falling motes stop in a loose hanging arc above the target, then settle gently into the glyph without a storm or crown |
-| Autoloader | Clockwork Scarab / II only | Copper-like segments click into a small rotating mechanism; a visual bolt follows one closed feed path into the crossbow |
-| Cinderline | Emberheart / I | A dark molten-looking basin hangs in the air; a fiery fishing-line trace sinks into it and reels one ember into the rod |
-| Vision | Abyssal Iris / II only | A concentric eye opens through layers of drifting murk; a narrow clear cone rotates once before folding into the helmet |
-| Auto-Smelt | Furnace Ember / I | Ore-shaped shadows pass through a tight furnace mouth and emerge as bright ingot-like strokes along the tool |
-| Double Hook | None; all levels artifact-free | One line separates into two moving loops and closes as two distinct hooks; no artifact or guaranteed gameplay proc is suggested |
-| Recall | None; all levels artifact-free | A curved arrow trace leaves the target, turns outside a loose ring, and returns along a different path to the same glyph |
+| Power          | Existing artifact / first-entry gate                      | Proposed shape and action                                                                                                                 |
+| -------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Phantom Mantle | Skybound Heart / I; original bond also consumes an elytra | The elytra unfolds into two broad luminous wings; the heart's pulse draws each wing root into the chestplate or prepared Rune             |
+| Stasis         | Still Hourglass / I–III                                   | A ring of falling grains stops halfway down; two rings turn in opposite directions until one held beat releases them                      |
+| Aim Assist     | Hunter's Prism / I–III                                    | Several wandering rays refract through one lens into a single aligned path and a tiny target glyph                                        |
+| Soulbound      | Soul Anchor / I                                           | Pale chains descend toward an imagined depth, reverse, and knot tightly around the item's glyph without attaching to a real player entity |
+| Ricochet       | Rebound Core / I–III                                      | A bright bead rebounds between three short-lived planes; the last rebound collapses into the target                                       |
+| Renewal        | Essence Vessel / I–III                                    | A small reservoir wells up inside an open glyph, sending slow recurring pulses through its outline before it seals                        |
+| Grounding      | Nullstone / IV only                                       | Erratic charge paths are drawn downward into still concentric lines; the scene ends with deliberate quiet rather than a burst             |
+| Vein Mining    | Deepcore Geode / I–III                                    | A floating geode outline opens; branching mineral veins connect fragment outlines and converge along the tool's working edge              |
+| Timber         | Verdant Spindle / V only                                  | One trunk-like filament grows upward and forks into a tall canopy, then winds down onto the axe                                           |
+| Siphon         | Crimson Chalice / III only                                | Red light beads rise against gravity into a chalice outline, spill inward, and pulse through the weapon glyph                             |
+| Arcing         | Forked Stormstone / III only                              | Forked paths charge between actual sources and the weapon in staggered surges; each fork disappears before the next pulse                 |
+| Pilfer         | Usurper's Coin / III only                                 | The coin outline spins edge-on, casting displaced item-shaped shadows that fold into a single grasping glyph                              |
+| Airborn        | Stormglass / II–IV only                                   | A translucent dome lifts above the boots; curved wind ribbons rise under it and leave a hovering open ring                                |
+| Pearlshot      | Rift Pearl / I                                            | Two offset apertures fold through each other; a pearl-shaped trace crosses their narrow throat into the weapon                            |
+| Echo           | Echo Bell / III only                                      | One sharp pulse becomes successive delayed rings, each smaller and nearer the weapon; the last ring meets its origin                      |
+| Harvester      | Verdant Spindle / III only                                | Low root lines spread into an orderly field of tiny crop outlines, then gather inward along the hoe                                       |
+| Longreach      | Horizon Dial / III only                                   | The dial draws a long horizontal horizon; its far end folds back toward the helmet so distance visibly contracts                          |
+| Suspend        | None; all levels artifact-free                            | Falling motes stop in a loose hanging arc above the target, then settle gently into the glyph without a storm or crown                    |
+| Autoloader     | Clockwork Scarab / II only                                | Copper-like segments click into a small rotating mechanism; a visual bolt follows one closed feed path into the crossbow                  |
+| Cinderline     | Emberheart / I                                            | A dark molten-looking basin hangs in the air; a fiery fishing-line trace sinks into it and reels one ember into the rod                   |
+| Vision         | Abyssal Iris / II only                                    | A concentric eye opens through layers of drifting murk; a narrow clear cone rotates once before folding into the helmet                   |
+| Auto-Smelt     | Furnace Ember / I                                         | Ore-shaped shadows pass through a tight furnace mouth and emerge as bright ingot-like strokes along the tool                              |
+| Double Hook    | None; all levels artifact-free                            | One line separates into two moving loops and closes as two distinct hooks; no artifact or guaranteed gameplay proc is suggested           |
+| Recall         | None; all levels artifact-free                            | A curved arrow trace leaves the target, turns outside a loose ring, and returns along a different path to the same glyph                  |
 
 ### Wing binding, held time and soul knots
 
@@ -330,18 +330,18 @@ These Book-carried powers keep their existing altar access and artifact-free pre
 be smaller without sharing one anonymous glyph shower. Each motif fits inside Glyph Loom or Living Folio;
 none introduces new effects, materials, backlash or promotion to an Aetherial category.
 
-| Standard power | Proposed motif |
-| --- | --- |
-| Windbreaker | Parallel wind ribbons comb smoothly across a usable wing outline, then converge into its glyph |
-| Pullback | One bowstring-shaped arc stretches slowly, holds, then releases a single taut stroke into the bow |
-| Rocketeer | A brief upward plume climbs behind a folded wing trace; it suggests launch without consuming a rocket during preparation |
-| Bubblestream | A single arrow trace passes through several translucent bubbles while retaining one clean straight path |
-| Replanter | A tiny seed-shaped mote drops into a low root outline; one new shoot closes into the target's glyph |
-| Wrangler | A broad loop tightens and pulls one distant light bead inward along a fishing-line trace |
-| Landmark | A dotted trajectory draws itself outward and marks its endpoint before folding back into the weapon |
-| Highstep | Two low ledge outlines rise in sequence beneath boot traces and flatten into the soles |
-| Climber | A short vertical ladder of light advances upward beside the boots one rung at a time |
-| Furrow | Small ground-like tiles turn over in a compact ordered patch, then fold into the hoe |
+| Standard power | Proposed motif                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Windbreaker    | Parallel wind ribbons comb smoothly across a usable wing outline, then converge into its glyph                           |
+| Pullback       | One bowstring-shaped arc stretches slowly, holds, then releases a single taut stroke into the bow                        |
+| Rocketeer      | A brief upward plume climbs behind a folded wing trace; it suggests launch without consuming a rocket during preparation |
+| Bubblestream   | A single arrow trace passes through several translucent bubbles while retaining one clean straight path                  |
+| Replanter      | A tiny seed-shaped mote drops into a low root outline; one new shoot closes into the target's glyph                      |
+| Wrangler       | A broad loop tightens and pulls one distant light bead inward along a fishing-line trace                                 |
+| Landmark       | A dotted trajectory draws itself outward and marks its endpoint before folding back into the weapon                      |
+| Highstep       | Two low ledge outlines rise in sequence beneath boot traces and flatten into the soles                                   |
+| Climber        | A short vertical ladder of light advances upward beside the boots one rung at a time                                     |
+| Furrow         | Small ground-like tiles turn over in a compact ordered patch, then fold into the hoe                                     |
 
 Curse inscription can use inward versions of the same knots that Warded Severance pulls outward:
 Fragility closes fine cracks over a surface; Slippery Hands loosens a grip-shaped loop; The Risen folds an
@@ -360,15 +360,15 @@ offering only while it exists or is reserved, and its paid fraction only when ac
 If later recipe design adds thematic variants, the following are **possible ingredients**, not approved
 requirements, counts, substitutes or extra fees. Generic registered-enchantment support must remain available.
 
-| Family | Possible future material direction | Ritual job | Constraint to preserve |
-| --- | --- | --- | --- |
-| Forge / flame | Blaze powder, magma cream or coal | Fuel an inward forge breath or maintain an ember tide | Never replace find-only Furnace Ember or Emberheart with ordinary crafting supplies |
-| Wind / surge | Copper or redstone; Breeze Rod where its source fits | Form conductive paths or a visible wind channel | Forked Stormstone remains find-only; Storm Plume retains its existing separate discovery role |
-| Tide / sight | Prismarine or glass | Part murk, refract a lens or form a water-like shell | Abyssal Iris retains its existing Vision II gate; visual water never fills the room |
-| Growth | Seeds, saplings, moss or existing Heartwood Resin | Distinguish a low cultivated field from a tall branching canopy | Timber V and Harvester III retain their shared Verdant Spindle gate; no mandatory new artifact |
-| Echo / soul | Echo Shard, soul sand or Ghast Tear where already appropriate | Hold a delayed pulse or tighten a descending knot | Do not spend health, summon mobs or silently rewrite Soul Anchor's recipe |
-| Frost / ward | Snow or packed ice | Grow faceted frost outward, then close a protective surface | Cosmetic cold does not freeze water or create a new ritual risk |
-| Reach / rift | Ender Pearl or chorus-themed materials | Stretch distance or fold two apertures together | Do not turn a Rift Pearl or Horizon Dial into an ordinary ingredient substitute |
+| Family        | Possible future material direction                            | Ritual job                                                      | Constraint to preserve                                                                         |
+| ------------- | ------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Forge / flame | Blaze powder, magma cream or coal                             | Fuel an inward forge breath or maintain an ember tide           | Never replace find-only Furnace Ember or Emberheart with ordinary crafting supplies            |
+| Wind / surge  | Copper or redstone; Breeze Rod where its source fits          | Form conductive paths or a visible wind channel                 | Forked Stormstone remains find-only; Storm Plume retains its existing separate discovery role  |
+| Tide / sight  | Prismarine or glass                                           | Part murk, refract a lens or form a water-like shell            | Abyssal Iris retains its existing Vision II gate; visual water never fills the room            |
+| Growth        | Seeds, saplings, moss or existing Heartwood Resin             | Distinguish a low cultivated field from a tall branching canopy | Timber V and Harvester III retain their shared Verdant Spindle gate; no mandatory new artifact |
+| Echo / soul   | Echo Shard, soul sand or Ghast Tear where already appropriate | Hold a delayed pulse or tighten a descending knot               | Do not spend health, summon mobs or silently rewrite Soul Anchor's recipe                      |
+| Frost / ward  | Snow or packed ice                                            | Grow faceted frost outward, then close a protective surface     | Cosmetic cold does not freeze water or create a new ritual risk                                |
+| Reach / rift  | Ender Pearl or chorus-themed materials                        | Stretch distance or fold two apertures together                 | Do not turn a Rift Pearl or Horizon Dial into an ordinary ingredient substitute                |
 
 Choose whether thematic ingredients replace part of the common recipe, add optional variants, or remain
 visual associations before changing any costs. Prices, auto-preparation and the four current Ritual Storage
@@ -380,16 +380,16 @@ Recipes below repeat the implemented alternatives exactly. They are **assembly i
 enchantment-preparation costs. The artifact reference remains the recipe authority. A staged assembly scene
 would be new presentation and transaction work; the current recipe and output stay unchanged for now.
 
-| Artifact | Current optional recipe → one artifact | Proposed assembly |
-| --- | --- | --- |
-| Hunter's Prism | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shards | The spyglass outline telescopes open; two crystalline planes close around the eye; wandering rays become one focused beam |
-| Soul Anchor | 1 Totem of Undying + 1 Echo Shard + 4 Soul Sand | Four pale streams descend through a totem outline; the shard catches their delayed echoes; returning strands knot into an anchor |
-| Essence Vessel | 1 Heart of the Sea + 1 Ghast Tear + 4 Amethyst Shards | Four facets form an empty bowl around a floating heart; the tear descends through it, leaving a contained luminous reservoir |
-| Verdant Spindle | 1 Heartwood Resin + 2 Amethyst Shards + 2 Gold Ingots | Resin stretches into a turning thread; paired gold outlines form its ends; crystalline teeth comb the thread into the spindle |
-| Crimson Chalice | 1 Ghast Tear + 2 Gold Ingots + 4 Nether Wart | Two gold crescents form the cup; four red streams climb into it; the suspended tear sends one slow pulse through the finished chalice |
-| Stormglass | 1 Storm Plume + 2 Glass + 2 Amethyst Shards | The plume whips a small vortex; two glass planes enclose it; amethyst fixes its edges while the storm keeps turning inside |
-| Echo Bell | 1 Echo Shard + 1 Bell + 2 Amethyst Shards | The bell outline sounds once; the shard answers late; two crystal paths catch the answering ring and fold it into the bell's rim |
-| Clockwork Scarab | 1 Breeze Rod + 4 Copper Ingots + 4 Redstone Dust | Copper segments assemble around a turning axle; four red traces close one circuit; the scarab folds its legs with a mechanical click |
+| Artifact         | Current optional recipe → one artifact                | Proposed assembly                                                                                                                     |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Hunter's Prism   | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shards       | The spyglass outline telescopes open; two crystalline planes close around the eye; wandering rays become one focused beam             |
+| Soul Anchor      | 1 Totem of Undying + 1 Echo Shard + 4 Soul Sand       | Four pale streams descend through a totem outline; the shard catches their delayed echoes; returning strands knot into an anchor      |
+| Essence Vessel   | 1 Heart of the Sea + 1 Ghast Tear + 4 Amethyst Shards | Four facets form an empty bowl around a floating heart; the tear descends through it, leaving a contained luminous reservoir          |
+| Verdant Spindle  | 1 Heartwood Resin + 2 Amethyst Shards + 2 Gold Ingots | Resin stretches into a turning thread; paired gold outlines form its ends; crystalline teeth comb the thread into the spindle         |
+| Crimson Chalice  | 1 Ghast Tear + 2 Gold Ingots + 4 Nether Wart          | Two gold crescents form the cup; four red streams climb into it; the suspended tear sends one slow pulse through the finished chalice |
+| Stormglass       | 1 Storm Plume + 2 Glass + 2 Amethyst Shards           | The plume whips a small vortex; two glass planes enclose it; amethyst fixes its edges while the storm keeps turning inside            |
+| Echo Bell        | 1 Echo Shard + 1 Bell + 2 Amethyst Shards             | The bell outline sounds once; the shard answers late; two crystal paths catch the answering ring and fold it into the bell's rim      |
+| Clockwork Scarab | 1 Breeze Rod + 4 Copper Ingots + 4 Redstone Dust      | Copper segments assemble around a turning axle; four red traces close one circuit; the scarab folds its legs with a mechanical click  |
 
 Skybound Heart, Still Hourglass, Rebound Core, Nullstone, Deepcore Geode, Forked Stormstone, Usurper's Coin,
 Rift Pearl, Horizon Dial, Emberheart, Abyssal Iris and Furnace Ember remain find-only. Giving them memorable

@@ -43,18 +43,18 @@ reinterpret it. Essence and XP pricing, exact target levels, compatibility and r
 
 ## Material families and their ritual work
 
-| Family | Material vocabulary | What the ingredients do in the scene |
-| --- | --- | --- |
-| Edge and force | Flint, iron, quartz, bone, bamboo | Form edges, brace a strike or extend a shaft |
-| Tension and return | String, slime, leads, pistons, arrows | Stretch, recoil, retrieve or close a feed loop |
-| Charge and machinery | Copper, redstone, lightning rods, hoppers | Complete a circuit, pulse a path or assemble a mechanism |
-| Heat and processing | Coal, charcoal, blaze powder, magma cream | Fuel a forge, sustain an ember tide or protect against heat |
-| Wind and motion | Feathers, leather, rabbit hide, Breeze Rods | Spread a wing, cushion a step or lift a current |
-| Water and clarity | Glass, bottles, kelp, prismarine, fish | Hold air, part murk, streamline a flow or focus a lens |
-| Growth and preservation | Seeds, saplings, bone meal, moss, honeycomb | Branch, cultivate, propagate or bind without tearing |
-| Resonance and soul | Amethyst, note blocks, soul sand, bones, rotten flesh | Hold a note, return an echo or anchor a departing trace |
-| Place and distance | Paper, compasses, pearls, shells | Mark an endpoint, contract distance or fold a route home |
-| Restraint and corruption | Iron chains, cobwebs, ink, fermented spider eyes | Bind, cloud, weaken or force a pattern past its safe shape |
+| Family                   | Material vocabulary                                   | What the ingredients do in the scene                        |
+| ------------------------ | ----------------------------------------------------- | ----------------------------------------------------------- |
+| Edge and force           | Flint, iron, quartz, bone, bamboo                     | Form edges, brace a strike or extend a shaft                |
+| Tension and return       | String, slime, leads, pistons, arrows                 | Stretch, recoil, retrieve or close a feed loop              |
+| Charge and machinery     | Copper, redstone, lightning rods, hoppers             | Complete a circuit, pulse a path or assemble a mechanism    |
+| Heat and processing      | Coal, charcoal, blaze powder, magma cream             | Fuel a forge, sustain an ember tide or protect against heat |
+| Wind and motion          | Feathers, leather, rabbit hide, Breeze Rods           | Spread a wing, cushion a step or lift a current             |
+| Water and clarity        | Glass, bottles, kelp, prismarine, fish                | Hold air, part murk, streamline a flow or focus a lens      |
+| Growth and preservation  | Seeds, saplings, bone meal, moss, honeycomb           | Branch, cultivate, propagate or bind without tearing        |
+| Resonance and soul       | Amethyst, note blocks, soul sand, bones, rotten flesh | Hold a note, return an echo or anchor a departing trace     |
+| Place and distance       | Paper, compasses, pearls, shells                      | Mark an endpoint, contract distance or fold a route home    |
+| Restraint and corruption | Iron chains, cobwebs, ink, fermented spider eyes      | Bind, cloud, weaken or force a pattern past its safe shape  |
 
 Geode stone remains the room's construction language. That does not require every effect performed inside
 the room to consume the same geode minerals.
@@ -73,43 +73,43 @@ commodity rows keep linear growth; a broad compatible-item list does not add a r
 Ingredient keys below use vanilla item names with underscores for unambiguous review. A plain key means
 `minecraft:<key>`. `sapling` means any one qualifying vanilla sapling, chosen consistently for that payment.
 
-| Enchantment | Offering A | Offering B | Transformation performed by the ritual |
-| --- | --- | --- | --- |
-| Grounding | 4 `clay_ball` | 2 `copper_ingot` | Charge moves through copper paths and dissipates into still, earthy rings |
-| Vein Mining | 4 `flint` | 2 `raw_iron` | Mineral fragments connect into a branching vein along the tool's edge |
-| Timber | 2 `sapling` | 2 `string` | Two growing branches are wound into one tall canopy pattern |
-| Siphon | 4 `nether_wart` | 2 `fermented_spider_eye` | An alchemical flow reverses direction and climbs into the weapon's chalice-shaped glyph |
-| Arcing | 4 `redstone` | 2 `copper_ingot` | Copper paths close; red pulses build into staggered forked discharges |
-| Pilfer | 2 `gold_ingot` | 2 `leather` | A purse-like outline closes around displaced loot shadows |
-| Airborn | 4 `feather` | 2 `glass` | Wind lifts a transparent dome above the receiving glyph |
-| Pearlshot | 2 `ender_pearl` | 2 `string` | Two apertures fold around a taut projectile path |
-| Echo | 4 `amethyst_shard` | 2 `note_block` | A played pulse returns late through the crystal and meets its source |
-| Harvester | 4 `wheat_seeds` | 2 `bone_meal` | A low field sprouts in an ordered wave and gathers into the hoe |
-| Longreach | 4 `glass` | 1 `compass` | A distant sight line folds back onto the helmet's glyph |
-| Suspend | 4 `string` | 2 `feather` | A loose hanging arc catches falling feather traces and holds them aloft |
-| Autoloader | 1 `hopper` | 2 `redstone` | A small feed loop assembles and advances a visual bolt into the crossbow |
-| Windbreaker | 4 `feather` | 2 `leather` | A wing-like surface is combed into smooth parallel wind ribbons |
-| Cinderline | 2 `magma_cream` | 2 `string` | A heat-resistant line sinks through an ember tide and retrieves a glowing knot |
-| Vision | 2 `ink_sac` | 4 `glass` | Murk gathers around a lens, then parts to reveal a clear cone |
-| Pullback | 4 `string` | 2 `bone` | A braced string arc stretches, holds and releases one taut stroke |
-| Rocketeer | 2 `gunpowder` | 2 `paper` | A folded plume opens behind a wing trace; ordinary rocket use later remains unchanged |
-| Bubblestream | 2 `glass_bottle` | 2 `dried_kelp` | Trapped air forms bubbles around one straight underwater arrow path |
-| Auto-Smelt | 4 `coal` | 2 `blaze_powder` | Fuel draws mineral shadows through a forge mouth into bright processed strokes |
-| Replanter | 2 `wheat_seeds` | 2 `honeycomb` | Wax holds a seed pattern intact as it passes into a new shoot |
-| Double Hook | 4 `string` | 2 `iron_nugget` | One line separates into two loops and forms two distinct metal hooks |
-| Wrangler | 4 `string` | 2 `iron_ingot` | A weighted loop pulls a distant light bead inward under visible tension |
-| Recall | 4 `arrow` | 2 `slime_ball` | An arrow trace stretches away, rebounds and returns along a curved path |
-| Landmark | 2 `paper` | 1 `compass` | A path writes itself across a map-like plane and marks its endpoint |
-| Highstep | 4 `leather` | 2 `rabbit_hide` | Flexible layers stack into two short ledges beneath the boots |
-| Climber | 2 `vine` | 4 `string` | A vertical braid forms rung by rung and settles beside the boot glyph |
-| Furrow | 4 `flint` | 2 `dirt` | Small ground tiles turn beneath a sharp shallow edge, then fold into the hoe |
-| Fragility | 4 `glass` | 2 `sand` | A suspended surface develops fine cracks that close into the curse glyph |
-| Burden | 4 `raw_iron` | 2 `iron_chain` | A low heavy knot drags its binding strands downward |
-| Slippery Hands | 2 `slime_ball` | 2 `ink_sac` | A darkened grip-shaped loop loses its hold and slides around the target |
-| Volatility | 2 `gunpowder` | 2 `blaze_powder` | An unstable ember compresses inside the glyph without a real explosion |
-| Dusk | 2 `glow_ink_sac` | 2 `phantom_membrane` | A luminous surface turns halfway into a night-colored veil |
-| The Risen | 4 `rotten_flesh` | 2 `soul_soil` | An incomplete departing shadow returns and folds into the curse |
-| Overreach | 4 `bamboo` | 2 `redstone` | A straight trace extends one beat beyond its intended endpoint |
+| Enchantment    | Offering A           | Offering B               | Transformation performed by the ritual                                                                                                    |
+| -------------- | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Grounding      | 4 `clay_ball`        | 2 `copper_ingot`         | Charge moves through copper paths and dissipates into still, earthy rings                                                                 |
+| Vein Mining    | 4 `flint`            | 2 `raw_iron`             | Mineral fragments connect into a branching vein along the tool's edge                                                                     |
+| Timber         | 2 `sapling`          | 2 `string`               | Two growing branches are wound into one tall canopy pattern                                                                               |
+| Siphon         | 4 `nether_wart`      | 2 `fermented_spider_eye` | An alchemical flow reverses direction and climbs into the weapon's chalice-shaped glyph                                                   |
+| Arcing         | 4 `redstone`         | 2 `copper_ingot`         | Copper paths close; red pulses build into staggered forked discharges                                                                     |
+| Pilfer         | 2 `gold_ingot`       | 2 `leather`              | A purse-like outline closes around displaced loot shadows                                                                                 |
+| Airborn        | 4 `feather`          | 2 `glass`                | Wind lifts a transparent dome above the receiving glyph                                                                                   |
+| Pearlshot      | 2 `ender_pearl`      | 2 `string`               | Two apertures fold around a taut projectile path                                                                                          |
+| Echo           | 4 `amethyst_shard`   | 2 `note_block`           | A played pulse returns late through the crystal and meets its source                                                                      |
+| Harvester      | 4 `wheat_seeds`      | 2 `bone_meal`            | A low field sprouts in an ordered wave and gathers into the hoe                                                                           |
+| Longreach      | 4 `glass`            | 1 `compass`              | A distant sight line folds back onto the helmet's glyph                                                                                   |
+| Suspend        | 4 `string`           | 2 `feather`              | A loose hanging arc catches falling feather traces and holds them aloft                                                                   |
+| Autoloader     | 1 `hopper`           | 2 `redstone`             | A small feed loop assembles and advances a visual bolt into the crossbow                                                                  |
+| Windbreaker    | 4 `feather`          | 2 `leather`              | A wing-like surface is combed into smooth parallel wind ribbons                                                                           |
+| Cinderline     | 2 `magma_cream`      | 2 `string`               | A heat-resistant line sinks through an ember tide and retrieves a glowing knot                                                            |
+| Vision         | 2 `ink_sac`          | 4 `glass`                | Murk gathers around a lens, then parts to reveal a clear cone                                                                             |
+| Pullback       | 4 `string`           | 2 `bone`                 | A braced string arc stretches, holds and releases one taut stroke                                                                         |
+| Rocketeer      | 2 `gunpowder`        | 2 `paper`                | A folded plume opens behind a wing trace; ordinary rocket use later remains unchanged                                                     |
+| Bubblestream   | 2 `glass_bottle`     | 2 `dried_kelp`           | Trapped air forms bubbles around one straight underwater arrow path                                                                       |
+| Auto-Smelt     | 4 `coal`             | 2 `blaze_powder`         | Fuel draws mineral shadows through a forge mouth into bright processed strokes                                                            |
+| Replanter      | 2 `wheat_seeds`      | 2 `honeycomb`            | Wax holds a seed pattern intact as it passes into a new shoot                                                                             |
+| Double Hook    | 4 `string`           | 2 `iron_nugget`          | One line separates into two loops and forms two distinct metal hooks                                                                      |
+| Wrangler       | 4 `string`           | 2 `iron_ingot`           | A weighted loop pulls a distant light bead inward under visible tension                                                                   |
+| Recall         | 4 `arrow`            | 2 `slime_ball`           | An arrow trace stretches away, rebounds and returns along a curved path                                                                   |
+| Landmark       | 2 `paper`            | 1 `compass`              | A path writes itself across a map-like plane and marks its endpoint                                                                       |
+| Highstep       | 4 `leather`          | 2 `rabbit_hide`          | Flexible layers stack into two short ledges beneath the boots                                                                             |
+| Climber        | 2 `vine`             | 4 `string`               | A vertical braid forms rung by rung and settles beside the boot glyph                                                                     |
+| Furrow         | 4 `flint`            | 2 `dirt`                 | Small ground tiles turn beneath a sharp shallow edge, then fold into the hoe                                                              |
+| Fragility      | 4 `glass`            | 2 `sand`                 | A suspended surface develops fine cracks that close into the curse glyph                                                                  |
+| Burden         | 4 `raw_iron`         | 2 `iron_chain`           | A low heavy knot drags its binding strands downward                                                                                       |
+| Slippery Hands | 2 `slime_ball`       | 2 `ink_sac`              | A darkened grip-shaped loop loses its hold and slides around the target                                                                   |
+| Volatility     | 2 `gunpowder`        | 2 `blaze_powder`         | An unstable ember compresses inside the glyph without a real explosion                                                                    |
+| Dusk           | 2 `glow_ink_sac`     | 2 `phantom_membrane`     | A luminous surface turns halfway into a night-colored veil                                                                                |
+| The Risen      | 4 `rotten_flesh`     | 2 `soul_soil`            | An incomplete departing shadow returns and folds into the curse                                                                           |
+| Overreach      | 4 `bamboo`           | 2 `redstone`             | A straight trace extends one beat beyond its intended endpoint                                                                            |
 
 These supply recipes for the existing powers only. Open future enchantment names in the intake list do not
 receive guessed effects or recipes from their names.
@@ -120,51 +120,51 @@ Coverage is checked against `Enchantments.java` in the pinned Minecraft 26.2 sou
 altar preparation ingredients, not changes to vanilla table generation, anvil behavior, effects or ceilings.
 Existing over-cap Tome and Brazier requirements still apply where the mod permits an upgrade.
 
-| Enchantment key | Offering A | Offering B | Recipe identity |
-| --- | --- | --- | --- |
-| `protection` | 4 `leather` | 2 `iron_ingot` | A flexible inner shell gains a firm outer brace |
-| `fire_protection` | 2 `magma_cream` | 2 `leather` | A cool protective skin separates from an outward ember layer |
-| `feather_falling` | 4 `feather` | 2 `rabbit_hide` | Falling traces settle into soft layers under the boots |
-| `blast_protection` | 4 `sand` | 2 `iron_ingot` | Loose particles absorb a short pulse behind a rigid shield outline |
-| `projectile_protection` | 4 `flint` | 2 `leather` | Sharp incoming traces turn aside from a woven receiving surface |
-| `respiration` | 2 `pufferfish` | 2 `glass_bottle` | Trapped bubbles form a breathing ring around the helmet |
-| `aqua_affinity` | 4 `dried_kelp` | 2 `clay_ball` | Submerged earthy strokes become clear, deliberate working paths |
-| `thorns` | 4 `cactus` | 2 `bone` | Small points grow outward along the equipment outline |
-| `depth_strider` | 4 `dried_kelp` | 2 `prismarine_shard` | A flowing trail parts neatly around moving boot traces |
-| `frost_walker` | 4 `snowball` | 2 `packed_ice` | Facets grow outward beneath the boots and gather into the glyph |
-| `binding_curse` | 2 `iron_chain` | 2 `cobweb` | A fine web is cinched into a closed restraint |
-| `soul_speed` | 4 `soul_sand` | 2 `gold_nugget` | Pale footstep traces race along a thin golden path |
-| `swift_sneak` | 4 `white_wool` | 2 `rabbit_hide` | Footstep rings disappear into soft layers instead of radiating outward |
-| `sharpness` | 4 `flint` | 2 `iron_nugget` | Small edge fragments align into one clean cutting line |
-| `smite` | 4 `bone` | 2 `gold_nugget` | Pale skeletal traces break against a bright strike-shaped glyph |
-| `bane_of_arthropods` | 4 `spider_eye` | 2 `fermented_spider_eye` | A branching insect-like pattern contracts under an alchemical pulse |
-| `knockback` | 2 `slime_ball` | 2 `piston` | A spring-like plane compresses and pushes one trace outward |
-| `fire_aspect` | 2 `blaze_powder` | 2 `charcoal` | A controlled ember line climbs along the weapon's edge |
-| `looting` | 2 `gold_ingot` | 2 `emerald` | Small reward-like facets collect around a striking glyph |
-| `sweeping_edge` | 4 `bamboo` | 2 `iron_ingot` | A long flexible stroke fans into a shallow cutting arc |
-| `efficiency` | 4 `redstone` | 2 `raw_iron` | Repeated tool strokes align into a quicker ordered rhythm |
-| `silk_touch` | 4 `string` | 2 `honeycomb` | A delicate surface is lifted whole inside a wax-held web |
-| `unbreaking` | 4 `obsidian` | 2 `iron_ingot` | Dark fragments close into an intact braced shell |
-| `fortune` | 2 `emerald` | 2 `raw_gold` | A mineral pattern divides into several bright yield-like facets |
-| `power` | 4 `flint` | 2 `bone` | A braced arrow trace gathers into a stronger central stroke |
-| `punch` | 2 `slime_ball` | 2 `brick` | A dense impact bead compresses against a springy surface and becomes an arrow glyph |
-| `flame` | 2 `blaze_powder` | 4 `feather` | One burning arrow trace passes between feather-shaped flights |
-| `infinity` | 4 `arrow` | 1 `ender_pearl` | An arrow path closes through a folded loop instead of ending |
-| `luck_of_the_sea` | 1 `rabbit_foot` | 2 `nautilus_shell` | A spiral shell opens into a small favorable-current pattern |
-| `lure` | 4 `wheat` | 2 `cod` | Small drifting food traces draw inward along a fishing line |
-| `loyalty` | 1 `compass` | 2 `nautilus_shell` | A spiral path finds its marked origin and returns there |
-| `impaling` | 4 `prismarine_shard` | 2 `flint` | Several narrow points align into one aquatic strike |
-| `riptide` | 4 `prismarine_crystals` | 2 `feather` | A water-like helix tightens into a lifting current |
-| `channeling` | 1 `lightning_rod` | 2 `quartz` | Charge gathers at one conductive tip before a local visual discharge |
-| `multishot` | 6 `arrow` | 2 `tripwire_hook` | One tensioned path splits into three distinct outgoing traces |
-| `quick_charge` | 4 `redstone` | 2 `string` | A repeated pulse closes a short tension loop more quickly |
-| `piercing` | 2 `iron_ingot` | 4 `quartz` | A fine hard point passes through several thin visual planes |
-| `density` | 4 `raw_iron` | 2 `obsidian` | Heavy fragments compress into a downward-facing impact glyph |
-| `breach` | 4 `quartz` | 2 `fermented_spider_eye` | A rigid shell opens at an alchemically weakened seam |
-| `wind_burst` | 2 `breeze_rod` | 2 `gunpowder` | A compressed current expands into one broad air ring |
-| `lunge` | 4 `bamboo` | 2 `slime_ball` | A long trace compresses and springs straight forward |
-| `mending` | 2 `honeycomb` | 2 `glow_berries` | Living light travels through wax-held seams and closes them |
-| `vanishing_curse` | 2 `gunpowder` | 2 `ink_sac` | A dark item outline breaks into fading smoke-like fragments |
+| Enchantment key         | Offering A              | Offering B               | Recipe identity                                                                     |
+| ----------------------- | ----------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `protection`            | 4 `leather`             | 2 `iron_ingot`           | A flexible inner shell gains a firm outer brace                                     |
+| `fire_protection`       | 2 `magma_cream`         | 2 `leather`              | A cool protective skin separates from an outward ember layer                        |
+| `feather_falling`       | 4 `feather`             | 2 `rabbit_hide`          | Falling traces settle into soft layers under the boots                              |
+| `blast_protection`      | 4 `sand`                | 2 `iron_ingot`           | Loose particles absorb a short pulse behind a rigid shield outline                  |
+| `projectile_protection` | 4 `flint`               | 2 `leather`              | Sharp incoming traces turn aside from a woven receiving surface                     |
+| `respiration`           | 2 `pufferfish`          | 2 `glass_bottle`         | Trapped bubbles form a breathing ring around the helmet                             |
+| `aqua_affinity`         | 4 `dried_kelp`          | 2 `clay_ball`            | Submerged earthy strokes become clear, deliberate working paths                     |
+| `thorns`                | 4 `cactus`              | 2 `bone`                 | Small points grow outward along the equipment outline                               |
+| `depth_strider`         | 4 `dried_kelp`          | 2 `prismarine_shard`     | A flowing trail parts neatly around moving boot traces                              |
+| `frost_walker`          | 4 `snowball`            | 2 `packed_ice`           | Facets grow outward beneath the boots and gather into the glyph                     |
+| `binding_curse`         | 2 `iron_chain`          | 2 `cobweb`               | A fine web is cinched into a closed restraint                                       |
+| `soul_speed`            | 4 `soul_sand`           | 2 `gold_nugget`          | Pale footstep traces race along a thin golden path                                  |
+| `swift_sneak`           | 4 `white_wool`          | 2 `rabbit_hide`          | Footstep rings disappear into soft layers instead of radiating outward              |
+| `sharpness`             | 4 `flint`               | 2 `iron_nugget`          | Small edge fragments align into one clean cutting line                              |
+| `smite`                 | 4 `bone`                | 2 `gold_nugget`          | Pale skeletal traces break against a bright strike-shaped glyph                     |
+| `bane_of_arthropods`    | 4 `spider_eye`          | 2 `fermented_spider_eye` | A branching insect-like pattern contracts under an alchemical pulse                 |
+| `knockback`             | 2 `slime_ball`          | 2 `piston`               | A spring-like plane compresses and pushes one trace outward                         |
+| `fire_aspect`           | 2 `blaze_powder`        | 2 `charcoal`             | A controlled ember line climbs along the weapon's edge                              |
+| `looting`               | 2 `gold_ingot`          | 2 `emerald`              | Small reward-like facets collect around a striking glyph                            |
+| `sweeping_edge`         | 4 `bamboo`              | 2 `iron_ingot`           | A long flexible stroke fans into a shallow cutting arc                              |
+| `efficiency`            | 4 `redstone`            | 2 `raw_iron`             | Repeated tool strokes align into a quicker ordered rhythm                           |
+| `silk_touch`            | 4 `string`              | 2 `honeycomb`            | A delicate surface is lifted whole inside a wax-held web                            |
+| `unbreaking`            | 4 `obsidian`            | 2 `iron_ingot`           | Dark fragments close into an intact braced shell                                    |
+| `fortune`               | 2 `emerald`             | 2 `raw_gold`             | A mineral pattern divides into several bright yield-like facets                     |
+| `power`                 | 4 `flint`               | 2 `bone`                 | A braced arrow trace gathers into a stronger central stroke                         |
+| `punch`                 | 2 `slime_ball`          | 2 `brick`                | A dense impact bead compresses against a springy surface and becomes an arrow glyph |
+| `flame`                 | 2 `blaze_powder`        | 4 `feather`              | One burning arrow trace passes between feather-shaped flights                       |
+| `infinity`              | 4 `arrow`               | 1 `ender_pearl`          | An arrow path closes through a folded loop instead of ending                        |
+| `luck_of_the_sea`       | 1 `rabbit_foot`         | 2 `nautilus_shell`       | A spiral shell opens into a small favorable-current pattern                         |
+| `lure`                  | 4 `wheat`               | 2 `cod`                  | Small drifting food traces draw inward along a fishing line                         |
+| `loyalty`               | 1 `compass`             | 2 `nautilus_shell`       | A spiral path finds its marked origin and returns there                             |
+| `impaling`              | 4 `prismarine_shard`    | 2 `flint`                | Several narrow points align into one aquatic strike                                 |
+| `riptide`               | 4 `prismarine_crystals` | 2 `feather`              | A water-like helix tightens into a lifting current                                  |
+| `channeling`            | 1 `lightning_rod`       | 2 `quartz`               | Charge gathers at one conductive tip before a local visual discharge                |
+| `multishot`             | 6 `arrow`               | 2 `tripwire_hook`        | One tensioned path splits into three distinct outgoing traces                       |
+| `quick_charge`          | 4 `redstone`            | 2 `string`               | A repeated pulse closes a short tension loop more quickly                           |
+| `piercing`              | 2 `iron_ingot`          | 4 `quartz`               | A fine hard point passes through several thin visual planes                         |
+| `density`               | 4 `raw_iron`            | 2 `obsidian`             | Heavy fragments compress into a downward-facing impact glyph                        |
+| `breach`                | 4 `quartz`              | 2 `fermented_spider_eye` | A rigid shell opens at an alchemically weakened seam                                |
+| `wind_burst`            | 2 `breeze_rod`          | 2 `gunpowder`            | A compressed current expands into one broad air ring                                |
+| `lunge`                 | 4 `bamboo`              | 2 `slime_ball`           | A long trace compresses and springs straight forward                                |
+| `mending`               | 2 `honeycomb`           | 2 `glow_berries`         | Living light travels through wax-held seams and closes them                         |
+| `vanishing_curse`       | 2 `gunpowder`           | 2 `ink_sac`              | A dark item outline breaks into fading smoke-like fragments                         |
 
 The arrows, reward facets, fire and discharge above are presentation only. Preparation consumes the listed
 offerings; it does not create ammunition, loot, real lightning, free repair or any extra enchantment effect.
@@ -208,16 +208,16 @@ Soul Anchor and Essence Vessel now avoid repeating late-adventure material gates
 set. The other three keep their distinct candidate assembly materials. Revised find rates are in the
 [artifact supply review](LOADOUT-BALANCE.md#artifact-supply-proposals).
 
-| Artifact | Proposed complete recipe → one artifact | Change and matching assembly |
-| --- | --- | --- |
-| Hunter's Prism | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shards | Keep current recipe: the eye, sighting instrument and crystal lens already explain precision |
-| Soul Anchor | 1 Totem of Undying + 2 Soul Sand + 2 Iron Ingots | A single survival focus catches soul traces inside an iron anchor; no Echo Shard per carried item |
-| Essence Vessel | 1 Nautilus Shell + 1 Ghast Tear + 4 Prismarine Crystals | Marine facets close around a shell reservoir; a tear seals it without a treasure-only Heart of the Sea |
-| Verdant Spindle | 1 Heartwood Resin + 2 Oak Saplings + 2 Honeycomb | Replace amethyst/gold with growth and binding; resin threads wind around sprouting wood and wax holds them |
-| Crimson Chalice | 1 Ghast Tear + 2 Gold Ingots + 4 Nether Wart | Keep current recipe: the gold cup receives a rising alchemical flow |
-| Stormglass | 1 Storm Plume + 2 Glass + 2 Feathers | Replace amethyst with wind-bearing material; a plume and feather current are captured inside glass |
-| Echo Bell | 1 Echo Shard + 1 Bell + 4 Copper Ingots | Replace amethyst with resonant metal; a delayed note returns through a copper rim |
-| Clockwork Scarab | 1 Breeze Rod + 4 Copper Ingots + 4 Redstone Dust | Keep current recipe: motion, metal and circuit assemble a small mechanism |
+| Artifact         | Proposed complete recipe → one artifact                   | Change and matching assembly                                                                               |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Hunter's Prism   | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shards           | Keep current recipe: the eye, sighting instrument and crystal lens already explain precision               |
+| Soul Anchor      | 1 Totem of Undying + 2 Soul Sand + 2 Iron Ingots          | A single survival focus catches soul traces inside an iron anchor; no Echo Shard per carried item          |
+| Essence Vessel   | 1 Nautilus Shell + 1 Ghast Tear + 4 Prismarine Crystals   | Marine facets close around a shell reservoir; a tear seals it without a treasure-only Heart of the Sea     |
+| Verdant Spindle  | 1 Heartwood Resin + 2 Oak Saplings + 2 Honeycomb          | Replace amethyst/gold with growth and binding; resin threads wind around sprouting wood and wax holds them |
+| Crimson Chalice  | 1 Ghast Tear + 2 Gold Ingots + 4 Nether Wart              | Keep current recipe: the gold cup receives a rising alchemical flow                                        |
+| Stormglass       | 1 Storm Plume + 2 Glass + 2 Feathers                      | Replace amethyst with wind-bearing material; a plume and feather current are captured inside glass         |
+| Echo Bell        | 1 Echo Shard + 1 Bell + 4 Copper Ingots                   | Replace amethyst with resonant metal; a delayed note returns through a copper rim                          |
+| Clockwork Scarab | 1 Breeze Rod + 4 Copper Ingots + 4 Redstone Dust          | Keep current recipe: motion, metal and circuit assemble a small mechanism                                  |
 
 Oak saplings above make the proposed Spindle recipe concrete; allowing other saplings would be an explicit
 equivalent-slot choice, not a source or output change. All three special ingredients keep their existing
@@ -234,29 +234,29 @@ Differentiate the working core while retaining the established calcite/smooth-ba
 language. These are item-recipe directions, not new selected crafting grids or replacement cost tables.
 The altar's existing expensive four-diamond core and the user's amethyst Brazier direction remain references.
 
-| Item / block | Proposed recipe direction | Why its materials differ |
-| --- | --- | --- |
-| Aetherial Altar | Retain the existing enchanting table, four diamonds and geode supports | The central workstation is the major investment; diamonds are not every glyph's universal fuel |
-| Unbinding Stone | Retain geode supports and its current diamond cost; consider a shears component in place of a support slot | A physical separating tool explains its outward thread-pulling work |
-| Pedestal | Keep inexpensive calcite/basalt with an amethyst offering surface; retain two output | This is a reusable holder, so its recipe does not need an enchantment's unique ingredients |
-| Aetherial Shelf | Keep books and wood as the bulk, with modest amethyst accents | Library capacity comes from actual books and furniture |
-| Brazier | Keep the current amethyst, campfire, netherrack and stone direction | The user selected amethyst rather than copper; the fire bed explains its heat and maintenance role |
-| Warding Obelisk | Retain stone, obsidian and the current diamond cost; consider an iron-chain binding core | Containment differs from Unbinding's cutting tool even with a shared stone shell |
-| Book Storage | Keep a chest, books, wood and a small amethyst link | Physical carrier storage is ordinary furniture rather than a gem-heavy machine |
-| Ritual Storage | Keep the chest, iron and basalt direction; consider a hopper-related supply component | The materials explain an offering bin and future supply handling, not a source of free ingredients |
-| Rune Inscriber | Keep a geode body and diamond work surface; consider redstone in the working mechanism | A precise pressing/imprinting station differs from the altar's general enchanting core |
-| Blank Rune | Retain 1 calcite + 1 amethyst shard | A standardized physical tablet can have one common blank recipe while the powers written onto it vary |
-| Guidebook | Consider 1 ordinary book + 1 ink sac + 1 paper | A written reference should remain approachable rather than require a rare ritual find |
-| Bottle of Essence | Retain find/trade access; no ordinary cheap-material crafting substitute selected | The contents represent essence earned or obtained, not free currency from glass |
+| Item / block      | Proposed recipe direction                                                                                  | Why its materials differ                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Aetherial Altar   | Retain the existing enchanting table, four diamonds and geode supports                                     | The central workstation is the major investment; diamonds are not every glyph's universal fuel        |
+| Unbinding Stone   | Retain geode supports and its current diamond cost; consider a shears component in place of a support slot | A physical separating tool explains its outward thread-pulling work                                   |
+| Pedestal          | Keep inexpensive calcite/basalt with an amethyst offering surface; retain two output                       | This is a reusable holder, so its recipe does not need an enchantment's unique ingredients            |
+| Aetherial Shelf   | Keep books and wood as the bulk, with modest amethyst accents                                              | Library capacity comes from actual books and furniture                                                |
+| Brazier           | Keep the current amethyst, campfire, netherrack and stone direction                                        | The user selected amethyst rather than copper; the fire bed explains its heat and maintenance role    |
+| Warding Obelisk   | Retain stone, obsidian and the current diamond cost; consider an iron-chain binding core                   | Containment differs from Unbinding's cutting tool even with a shared stone shell                      |
+| Book Storage      | Keep a chest, books, wood and a small amethyst link                                                        | Physical carrier storage is ordinary furniture rather than a gem-heavy machine                        |
+| Ritual Storage    | Keep the chest, iron and basalt direction; consider a hopper-related supply component                      | The materials explain an offering bin and future supply handling, not a source of free ingredients    |
+| Rune Inscriber    | Keep a geode body and diamond work surface; consider redstone in the working mechanism                     | A precise pressing/imprinting station differs from the altar's general enchanting core                |
+| Blank Rune        | Retain 1 calcite + 1 amethyst shard                                                                        | A standardized physical tablet can have one common blank recipe while the powers written onto it vary |
+| Guidebook         | Consider 1 ordinary book + 1 ink sac + 1 paper                                                             | A written reference should remain approachable rather than require a rare ritual find                 |
+| Bottle of Essence | Retain find/trade access; no ordinary cheap-material crafting substitute selected                          | The contents represent essence earned or obtained, not free currency from glass                       |
 
 Tome tiers are a separate progression item family. Their names and crystal unit remain working labels.
 For an XP-based altar craft, possible **one-Tome material profiles** are:
 
-| Working tier | Draft materials for one Tome, plus separately priced XP | Scene identity |
-| --- | --- | --- |
-| I | 1 ordinary book + 2 Tome crystals + 4 lapis | Blue strokes flatten simple crystal pages around the book |
-| II | 1 ordinary book + 4 Tome crystals + 1 Nautilus Shell + 4 Prismarine Shards | A shell's nested spiral orders a deeper crystalline page fan |
-| III | 1 ordinary book + 8 Tome crystals + 1 Echo Shard + 2 Blaze Rods | A delayed resonance holds heated crystal plates as they close into a codex |
+| Working tier | Draft materials for one Tome, plus separately priced XP                    | Scene identity                                                             |
+| ------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| I            | 1 ordinary book + 2 Tome crystals + 4 lapis                                | Blue strokes flatten simple crystal pages around the book                  |
+| II           | 1 ordinary book + 4 Tome crystals + 1 Nautilus Shell + 4 Prismarine Shards | A shell's nested spiral orders a deeper crystalline page fan               |
+| III          | 1 ordinary book + 8 Tome crystals + 1 Echo Shard + 2 Blaze Rods            | A delayed resonance holds heated crystal plates as they close into a codex |
 
 These are proposed altar-craft profiles, not ordinary shaped crafting-table recipes. XP prices and the
 meaning of one crystal unit are unresolved. Each tier must still be available through structure loot,
