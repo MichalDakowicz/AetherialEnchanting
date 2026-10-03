@@ -7,7 +7,8 @@ import java.util.List;
 public final class RitualChoreography {
     public static final int MAX_PER_TICK = 96;
     public static final double REACH = 1.8;
-    public enum Brush { SPARK, GLYPH, ENCHANT, FLAME, SOUL_FIRE, SOUL, SMOKE, ELECTRIC, SCULK_POP, WAX, SCRAPE, SNOW, SPORE }
+    public enum Brush { SPARK, GLYPH, ENCHANT, FLAME, SOUL_FIRE, SOUL, SMOKE, ELECTRIC, SCULK_POP,
+        WAX, SCRAPE, SNOW, SPORE, CRIT, HEART, COMPOSTER, SPLASH, NAUTILUS, ASH }
     public enum Resolution { SUCCESS, FAILURE, LOCKED, INTERRUPTED }
     public enum Phase { IGNITION, WORK, GATHERING }
     public record Point(double x, double y, double z) {}
@@ -40,7 +41,8 @@ public final class RitualChoreography {
         double spin = elapsed * .11;
         List<Emission> out = new ArrayList<>();
         // Short overlapping fades keep the opening seal continuous instead of blinking on spaced ticks.
-        if (p < .23) ring(out, 24, 1.25 - .35 * p / .23, -.85, spin * .25, color(scene), 0);
+        int tint = motif == RitualMotif.NONE ? color(scene) : motif.color();
+        if (p < .23) ring(out, 24, 1.25 - .35 * p / .23, -.85, spin * .25, tint, 0);
         double gather = Math.clamp((p - .78) / .22, 0, 1);
         double radius = .85 * (1 - gather * .7);
         switch (scene) {
@@ -139,7 +141,17 @@ public final class RitualChoreography {
                     Math.cos(spin) * .7, .8, Math.sin(spin) * .7, GOLD);
             }
         }
-        if (p > .18) motif(out, motif, elapsed, gather);
+        if (motif != RitualMotif.NONE) {
+            // The task remains legible underneath the power; equal-strength generic braids hid its identity.
+            List<Emission> support = new ArrayList<>();
+            for (int i = 0; i < out.size(); i += 2) {
+                var e = out.get(i);
+                if (e.brush() != Brush.SPARK && e.brush() != Brush.GLYPH) continue;
+                support.add(new Emission(e.brush(), e.position(), e.velocity(), muted(tint)));
+            }
+            out = support;
+            if (p > .12) out.addAll(EnchantmentEffects.frame(motif, elapsed));
+        }
         // Gathering focuses the working space; only the synced server outcome starts successful infusion.
         if (gather > 0) {
             double scale = 1 - gather * .45;
@@ -147,124 +159,63 @@ public final class RitualChoreography {
                 new Point(e.position().x() * scale, e.position().y() * scale, e.position().z() * scale),
                 new Point(e.velocity().x() * (1 - gather), e.velocity().y() * (1 - gather),
                     e.velocity().z() * (1 - gather)), e.color()));
-            ring(out, 16, .85 * (1 - gather) + .18, .35 * (1 - gather), spin, color(scene), -.015);
+            ring(out, 16, .85 * (1 - gather) + .18, .35 * (1 - gather), spin, tint, -.015);
         }
         if (out.size() > MAX_PER_TICK) throw new IllegalStateException("ritual emission budget exceeded");
         return List.copyOf(out);
-    }
-
-    private static void motif(List<Emission> out, RitualMotif motif, long tick, double gather) {
-        double spin = tick * .14;
-        switch (motif) {
-            case NONE -> {}
-            case FORGE -> {
-                for (int i = 0; i < 5; i++) {
-                    double a = spin + i * Math.PI * 2 / 5;
-                    emit(out, Brush.SPARK, Math.cos(a) * .8, -.5, Math.sin(a) * .8,
-                        -Math.sin(a) * .025, .04, Math.cos(a) * .025, HEAT);
-                    if (tick % 2 == 0) emit(out, Brush.FLAME, Math.cos(a) * .75, -.65, Math.sin(a) * .75, 0, .04, 0, HEAT);
-                }
-                if (tick % 4 == 0) emit(out, Brush.WAX, 0, -.2, 0, 0, .2, 0, HEAT);
-            }
-            case SURGE -> {
-                ring(out, 8, .65, -.35, -spin, WARD, 0);
-                int beat = (int) (tick % 18);
-                if (beat < 9) {
-                    double a = (beat / 3) * Math.PI * 2 / 3 + spin * .15;
-                    for (int i = 0; i < 12; i++) {
-                        double t = i / 11.0;
-                        double r = .2 + t * 1.1;
-                        double kink = i % 2 == 0 ? -.065 : .065;
-                        emit(out, Brush.SPARK, Math.cos(a) * r + Math.sin(a) * kink,
-                            -.3 + t * .9, Math.sin(a) * r - Math.cos(a) * kink, 0, .005, 0, WARD);
-                    }
-                    if (beat % 3 == 0) emit(out, Brush.ELECTRIC, Math.cos(a) * 1.3, .6, Math.sin(a) * 1.3, 0, .03, 0, WARD);
-                }
-            }
-            case WINGS -> {
-                double spread = 1 - gather * .7;
-                for (int side : new int[]{-1, 1}) {
-                    for (int i = 0; i < 9; i++) {
-                        double t = i / 8.0;
-                        emit(out, Brush.SPARK, side * (.2 + t * 1.3) * spread,
-                            .1 + Math.sin(t * Math.PI) * .55, -.15 + t * .3, side * .01, -.006, 0, BLUE);
-                    }
-                    if (tick % 5 == 0) emit(out, Brush.SNOW, side * 1.25 * spread, .15, .1, side * .015, .012, 0, BLUE);
-                }
-            }
-            case STILLNESS -> {
-                for (int i = 0; i < 6; i++) {
-                    double a = i * Math.PI / 3;
-                    double r = .95 * (1 - gather * .65);
-                    // Held grains have exactly zero velocity. Other ritual traces continue around them.
-                    emit(out, Brush.SPARK, Math.cos(a) * r, .75 - gather * .3, Math.sin(a) * r, 0, 0, 0, GOLD);
-                    if (tick % 6 == 0) emit(out, Brush.GLYPH, Math.cos(a) * r, .75 - gather * .3, Math.sin(a) * r, 0, 0, 0, GOLD);
-                }
-            }
-            case SOUL -> {
-                for (int i = 0; i < 12; i++) {
-                    double a = spin + i * Math.PI / 6;
-                    emit(out, Brush.SPARK, Math.cos(a) * .35, Math.sin(a * 2) * .65,
-                        Math.sin(a) * .35, 0, .015, 0, WARD);
-                }
-                if (tick % 5 == 0) emit(out, Brush.SOUL, 0, -.6, 0, 0, .035, 0, WARD);
-            }
-            case VERDANT -> {
-                for (int i = 0; i < 10; i++) {
-                    double a = spin * .5 + i * Math.PI / 5;
-                    emit(out, Brush.SPARK, Math.cos(a) * .5, -.55 + i * .09,
-                        Math.sin(a) * .5, 0, .018, 0, 0xB2F28F);
-                }
-                if (tick % 5 == 0) emit(out, Brush.SPORE, Math.cos(spin) * .6, -.5, Math.sin(spin) * .6, 0, .02, 0, 0xB2F28F);
-            }
-            case FROST -> {
-                for (int i = 0; i < 6; i++) {
-                    double a = i * Math.PI / 3 + spin * .1;
-                    emit(out, Brush.SPARK, Math.cos(a), -.35, Math.sin(a), 0, .006, 0, BLUE);
-                }
-                if (tick % 3 == 0) emit(out, Brush.SNOW, Math.cos(spin) * .7, .8, Math.sin(spin) * .7, 0, -.015, 0, BLUE);
-            }
-            case ECHO -> {
-                double wave = (tick % 28) / 28.0;
-                ring(out, 10, .2 + wave, .05, spin * .15, BLUE, .012);
-                ring(out, 10, .15 + ((tick + 14) % 28) / 28.0, .25, -spin * .15, GOLD, .012);
-            }
-        }
     }
 
     public static List<Emission> finish(RitualScene scene, RitualMotif motif, Resolution result) {
         return endingFrame(scene, motif, result, RitualTiming.STANDARD, 0);
     }
 
+    public static List<Emission> frame(RitualScene scene, List<RitualMotif> motifs, long elapsed, int duration) {
+        return frame(scene, RitualMotif.active(motifs, duration > 0 ? elapsed / (double) duration : 0), elapsed, duration);
+    }
+
+    public static List<Emission> endingFrame(RitualScene scene, List<RitualMotif> motifs, Resolution result,
+                                            RitualTiming timing, long elapsed) {
+        double p = Math.clamp(elapsed / (double) timing.infusionTicks(), 0, 1);
+        // Cycle the same committed powers during infusion, then retain the final signature for descent.
+        return endingFrame(scene, RitualMotif.active(motifs, .18 + p * .60), result, timing, elapsed);
+    }
+
     public static List<Emission> endingFrame(RitualScene scene, RitualMotif motif, Resolution result,
                                             RitualTiming timing, long elapsed) {
         if (elapsed < 0 || elapsed >= timing.endingTicks()) return List.of();
         List<Emission> out = new ArrayList<>();
-        int tint = switch (motif) {
-            case FORGE -> HEAT;
-            case SURGE, SOUL -> WARD;
-            case WINGS, FROST, ECHO -> BLUE;
-            case VERDANT -> 0xB2F28F;
-            default -> color(scene);
-        };
+        int tint = motif == RitualMotif.NONE ? color(scene) : motif.color();
         if (result == Resolution.SUCCESS) {
             if (elapsed < timing.infusionTicks()) {
                 double p = elapsed / (double) timing.infusionTicks();
-                for (int arm = 0; arm < 6; arm++) {
-                    for (int tail = 0; tail < 4; tail++) {
-                        double a = arm * Math.PI / 3 + elapsed * .19 - tail * .10;
-                        double r = (.85 - p * .55) - tail * .055;
-                        double x = Math.cos(a) * r, y = Math.sin(a * 2) * r * .55, z = Math.sin(a) * r;
-                        // The spark's .96 drag reaches the item in six ticks, before its nine-tick fade ends.
-                        double travel = (1 - Math.pow(.96, 6)) / .04;
+                if (motif != RitualMotif.NONE) {
+                    double scale = 1 - p * .65;
+                    double travel = (1 - Math.pow(.96, 6)) / .04;
+                    for (var e : EnchantmentEffects.frame(motif, 80 + elapsed)) {
+                        if (e.brush() != Brush.SPARK) continue;
+                        var source = e.position();
+                        double x = source.x() * scale, y = source.y() * scale, z = source.z() * scale;
+                        if (x * x + y * y + z * z < 1e-12) y = .025;
                         emit(out, Brush.SPARK, x, y, z, -x / travel, -y / travel, -z / travel, tint);
                     }
-                    if (elapsed % 3 == 0) {
-                        double a = arm * Math.PI / 3 - elapsed * .12;
-                        double r = .4 * (1 - p) + .08;
-                        emit(out, Brush.GLYPH, Math.cos(a) * r, Math.sin(a * 2) * r,
-                            Math.sin(a) * r, -Math.cos(a) * r / 12, -Math.sin(a * 2) * r / 12,
-                            -Math.sin(a) * r / 12, tint);
+                    glyphs(out, elapsed, .35 * (1 - p) + .06, tint);
+                } else {
+                    for (int arm = 0; arm < 6; arm++) {
+                        for (int tail = 0; tail < 4; tail++) {
+                            double a = arm * Math.PI / 3 + elapsed * .19 - tail * .10;
+                            double r = (.85 - p * .55) - tail * .055;
+                            double x = Math.cos(a) * r, y = Math.sin(a * 2) * r * .55, z = Math.sin(a) * r;
+                            // The spark's .96 drag reaches the item in six ticks, before its nine-tick fade ends.
+                            double travel = (1 - Math.pow(.96, 6)) / .04;
+                            emit(out, Brush.SPARK, x, y, z, -x / travel, -y / travel, -z / travel, tint);
+                        }
+                        if (elapsed % 3 == 0) {
+                            double a = arm * Math.PI / 3 - elapsed * .12;
+                            double r = .4 * (1 - p) + .08;
+                            emit(out, Brush.GLYPH, Math.cos(a) * r, Math.sin(a * 2) * r,
+                                Math.sin(a) * r, -Math.cos(a) * r / 12, -Math.sin(a * 2) * r / 12,
+                                -Math.sin(a) * r / 12, tint);
+                        }
                     }
                 }
             } else if (elapsed < timing.infusionTicks() + timing.sealTicks()) {
@@ -298,6 +249,10 @@ public final class RitualChoreography {
             emit(out, Brush.GLYPH, Math.cos(a) * r, .1, Math.sin(a) * r,
                 -Math.sin(a) * .018, .008, Math.cos(a) * .018, color);
         }
+    }
+
+    private static int muted(int tint) {
+        return (((tint >> 16 & 255) * 2 / 5) << 16) | (((tint >> 8 & 255) * 2 / 5) << 8) | (tint & 255) * 2 / 5;
     }
 
     private static void ring(List<Emission> out, int count, double r, double y, double spin, int color, double radial) {

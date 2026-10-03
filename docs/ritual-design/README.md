@@ -6,7 +6,9 @@
 type, materials and artifacts. The follow-up asks for stronger, mostly particle-based magic: flames for
 some enchantments and unusual power surges rather than ordinary lightning. The user rejected the GeckoLib
 experiment and requested richer Minecraft particles with no purple component-to-altar flashes. The
-[particle replacement](PARTICLE-IMPLEMENTATION.md) provides eight task scenes and eight power signatures.
+[particle replacement](PARTICLE-IMPLEMENTATION.md) provides eight task scenes. The
+[enchantment identities](ENCHANTMENT-EFFECTS.md) give all 84 shipped powers distinct particle motion,
+including flame coils for Fire Aspect and a ward shell for Protection; mixed work cycles selected powers.
 The [infusion finale](PARTICLE-FINALE.md) raises the item higher, draws successful energy into it and
 returns it slowly to the altar after sealing. Failed and interrupted work dissipate without claiming success.
 The [tier timing](TIER-TIMING.md) scales the full successful sequence from 2.6s for Standard to 6.4s for

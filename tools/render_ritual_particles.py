@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import math
 import subprocess
+import sys
 import zipfile
 from PIL import Image, ImageDraw
 
@@ -13,12 +14,18 @@ OUT = ROOT / "build/particle-preview"
 OUT.mkdir(parents=True, exist_ok=True)
 source = ROOT / "src/main/java/aetherial/ritual"
 subprocess.run(["javac", "-d", str(OUT), *[str(source / (n + ".java")) for n in
-    ("RitualKind", "RitualScene", "RitualMotif", "RitualChoreography", "RitualPresentation", "RitualTiming")],
+    ("RitualKind", "RitualScene", "RitualMotif", "EnchantmentEffects", "RitualChoreography", "RitualPresentation", "RitualTiming")],
     str(source.parent / "enchant/EnchantmentProfile.java"), str(ROOT / "tools/RitualParticlePreview.java")], check=True)
-data = json.loads(subprocess.check_output(["java", "-cp", str(OUT), "RitualParticlePreview"]))
+identities = "--enchantments" in sys.argv
+data = json.loads(subprocess.check_output(["java", "-cp", str(OUT), "RitualParticlePreview",
+    *(["enchantments"] if identities else [])]))
 sprites = {}
 vanilla = {"FLAME": "flame", "SOUL_FIRE": "soul_fire_flame", "SOUL": "sculk_soul_0", "SMOKE": "generic_0",
            "ELECTRIC": "glow", "SCULK_POP": "sculk_charge_pop_0", "WAX": "glow", "SCRAPE": "glow", "SNOW": "generic_0", "ENCHANT": "sga_a", "SPORE": "generic_0"}
+for brush, definition in {"CRIT": "crit", "HEART": "heart", "COMPOSTER": "composter", "SPLASH": "splash",
+                          "NAUTILUS": "nautilus", "ASH": "ash"}.items():
+    with zipfile.ZipFile(ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.jar") as jar:
+        vanilla[brush] = json.loads(jar.read(f"assets/minecraft/particles/{definition}.json"))["textures"][0].split(":")[-1]
 with zipfile.ZipFile(ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.jar") as jar:
     for brush, filename in vanilla.items():
         path = f"assets/minecraft/textures/particle/{filename}.png"
@@ -33,10 +40,16 @@ sprites["SPARK"] = Image.open(ROOT / "src/main/resources/assets/aetherial/textur
 sprites["GLYPH"] = Image.open(ROOT / "src/main/resources/assets/aetherial/textures/particle/ritual_glyph_0.png").convert("RGBA")
 lifetimes = {"SPARK": 9, "GLYPH": 22, "ENCHANT": 28, "FLAME": 22, "SOUL_FIRE": 22,
              "SOUL": 18, "SMOKE": 18, "ELECTRIC": 3, "SCULK_POP": 8, "WAX": 24, "SCRAPE": 24, "SNOW": 24, "SPORE": 24}
+lifetimes.update(CRIT=8, HEART=16, COMPOSTER=8, SPLASH=18, NAUTILUS=28, ASH=24)
 sizes = {"SPARK": 16, "GLYPH": 32, "SMOKE": 32, "SOUL": 32}
 titles = ["Glyph Loom", "Living Folio", "Unbinding Thread", "Borrowed Crown", "Crown Sundering",
           "Warded Severance", "Stitchwork", "Sealed Constellation", "Forge Breath", "Arcing charge", "Phantom wing binding",
           "Stasis held grains", "Soulbound soul knot", "Renewal growth", "Frost Walker crystals", "Echo delayed rings"]
+if identities:
+    titles = ["Fire Aspect: flame coil", "Protection: ward shell", "Fire Protection: ember barrier",
+              "Sharpness: blade arcs", "Mending: repair stitches", "Frost Walker: ice spokes",
+              "Channeling: falling charge", "Arcing: branching charge", "Phantom Mantle: wings",
+              "Stasis: held clock", "Soulbound: soul knot", "Renewal: living roots"]
 cache = {}
 CARD_HEIGHT = 360
 
@@ -78,7 +91,7 @@ def frame(tick, normalized=False):
             for brush, color, x, y, z, vx, vy, vz in scene["frames"][birth]:
                 if age >= lifetimes[brush]:
                     continue
-                if brush == "ENCHANT":
+                if brush in ("ENCHANT", "NAUTILUS"):
                     fraction = 1 - age / lifetimes[brush]
                     x, y, z = x + vx * fraction, y + vy * fraction - (1 - fraction)**4 * 1.2, z + vz * fraction
                 else:
@@ -97,16 +110,29 @@ def frame(tick, normalized=False):
                   else "settled")
         draw.text((cx - 165, cy + 185), status, fill="#92b1ca")
         sheet.alpha_composite(tile, ((i % 3) * 360, (i // 3) * CARD_HEIGHT))
-    bottom = sheet.height - 100
-    draw = ImageDraw.Draw(sheet)
-    draw.text((390, bottom), "Motion study from Java emission plans", fill="#edf4ff")
-    draw.text((390, bottom + 20), "Vanilla physics approximated", fill="#92b1ca")
-    draw.text((390, bottom + 40), "Minecraft rendering still needs review", fill="#92b1ca")
+    if not identities:
+        bottom = sheet.height - 100
+        draw = ImageDraw.Draw(sheet)
+        draw.text((390, bottom), "Motion study from Java emission plans", fill="#edf4ff")
+        draw.text((390, bottom + 20), "Vanilla physics approximated", fill="#92b1ca")
+        draw.text((390, bottom + 40), "Minecraft rendering still needs review", fill="#92b1ca")
+    else:
+        footer = Image.new("RGBA", (sheet.width, sheet.height + 30), "#111923")
+        footer.alpha_composite(sheet)
+        ImageDraw.Draw(footer).text((16, sheet.height + 10),
+            "Actual Java emission plans; vanilla physics approximated. Minecraft rendering still needs review.", fill="#92b1ca")
+        sheet = footer
     return sheet.convert("RGB")
 
-frame(0, True).save(ART / "particle-motion-study.png")
+prefix = "enchantment-effects" if identities else "particle-motion-study"
+frame(0, True).save(ART / f"{prefix}.png")
 frames = [frame(t) for t in range(0, max(len(scene["frames"]) for scene in data), 2)]
-frames[0].save(ART / "particle-motion-study.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
+frames[0].save(ART / f"{prefix}.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
+if identities:
+    frame(30).save(OUT / "enchantment-infusion.png")
+    frame(44).save(OUT / "enchantment-return.png")
+    print(f"Rendered {len(data)} enchantment identities from actual Java plans; vanilla physics approximated")
+    sys.exit(0)
 highlights = []
 for full in frames:
     strip = Image.new("RGB", (1080, CARD_HEIGHT + 30), "#111923")

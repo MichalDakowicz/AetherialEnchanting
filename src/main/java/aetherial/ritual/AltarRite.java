@@ -67,6 +67,10 @@ public interface AltarRite {
         return RitualMotif.NONE;
     }
 
+    default java.util.List<RitualMotif> motifs() {
+        return java.util.List.of(this.motif());
+    }
+
     /** The server chooses anchors once; clients never rescan or invent source components. */
     default java.util.List<net.minecraft.core.BlockPos> visualSources(ServerLevel level, AltarBlockEntity altar) {
         return aetherial.structure.AltarScan.componentsOf(level, altar.getBlockPos(), this.focus())

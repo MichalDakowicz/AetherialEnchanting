@@ -1710,6 +1710,19 @@ headless registry/codec fixture:
 The fixture was falsified by changing the custom type's limiter override from false to true; the exact
 new test failed at tick zero before source restore. These checks do not verify Minecraft rendering.
 
+Additional enchantment-signature accents, checked against the pinned 26.2 source and compiled bridge:
+`ParticleTypes.CRIT`, `HEART`, `COMPOSTER`, `SPLASH`, `NAUTILUS` and `ASH` are simple particle types.
+`ParticleResources` registers Crit, Heart, SuspendedTown/ComposterFill, Splash, FlyTowardsPosition/Nautilus
+and Ash providers respectively. Nautilus auxiliary values are target offsets, not ordinary velocities;
+water splash uses its own falling motion. These are sparse material accents; custom sparks own precise
+paths and inward infusion. The preview approximates native lifetimes and motion.
+
+`HolderLookup.RegistryLookup.listElements()` exposes registered enchantment holders and
+`Holder.Reference.key().identifier()` supplies the ID; the live coverage fixture finds 43 vanilla and
+41 mod powers. `Codec.STRING.listOf()` carries committed motif names through update tags using the same
+`NbtOps`/`ValueInput.read` path as source positions. Disk saves omit the list, and legacy single-motif
+updates remain readable. Headless fixtures verify reconstruction, not actual client packet delivery.
+
 ## Raised altar item visibility and finale snapshots
 
 Verified against the pinned Minecraft 26.2 and NeoForge 26.2.0.63 sources while adding the infusion finale:

@@ -102,11 +102,14 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
      *
      * <p>Server side it mirrors {@link #ritual}; client side it is all there is, arriving on the block update.
      */
-    public record Showing(RitualKind kind, long startedAt, RitualScene scene, RitualMotif motif,
+    public record Showing(RitualKind kind, long startedAt, RitualScene scene, List<RitualMotif> motifs,
                           List<BlockPos> sources, double initialLift, RitualTiming timing) {
         public Showing {
+            motifs = motifs.stream().limit(12).toList();
             sources = sources.stream().limit(12).map(BlockPos::immutable).toList();
         }
+
+        public RitualMotif motif() { return this.motifs.stream().findFirst().orElse(RitualMotif.NONE); }
     }
 
     public record Ending(Showing showing, long resolvedAt, RitualChoreography.Resolution resolution) {}
@@ -224,7 +227,11 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
                 .flatMap(AltarBlockEntity::kindNamed)
                 .map(kind -> new Showing(kind, input.getLongOr("ritual_started", 0L),
                     enumNamed(RitualScene.class, input.getStringOr("ritual_scene", ""), RitualScene.forKind(kind)),
-                    enumNamed(RitualMotif.class, input.getStringOr("ritual_motif", ""), RitualMotif.NONE),
+                    input.read("ritual_motifs", Codec.STRING.listOf())
+                        .map(names -> names.stream().limit(12)
+                            .map(name -> enumNamed(RitualMotif.class, name, RitualMotif.NONE)).toList())
+                        .orElseGet(() -> List.of(enumNamed(RitualMotif.class,
+                            input.getStringOr("ritual_motif", ""), RitualMotif.NONE))),
                     input.read("ritual_sources", BlockPos.CODEC.listOf()).orElse(List.of()),
                     input.read("ritual_lift_from", Codec.DOUBLE).orElse(0.0),
                     enumNamed(RitualTiming.class, input.getStringOr("ritual_timing", ""), RitualTiming.forKind(kind))))
@@ -292,6 +299,9 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
             tag.putLong("ritual_started", snapshot.startedAt());
             tag.putString("ritual_scene", snapshot.scene().name());
             tag.putString("ritual_motif", snapshot.motif().name());
+            Codec.STRING.listOf().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE,
+                snapshot.motifs().stream().map(Enum::name).toList()).result()
+                .ifPresent(motifs -> tag.put("ritual_motifs", motifs));
             tag.putDouble("ritual_lift_from", snapshot.initialLift());
             tag.putString("ritual_timing", snapshot.timing().name());
             BlockPos.CODEC.listOf().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, snapshot.sources())
@@ -362,7 +372,7 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         }
         this.ending = null;
         this.ritual = new ActiveRitual(rite, payer, this.item(), level.getGameTime());
-        this.showing = new Showing(rite.kind(), level.getGameTime(), rite.scene(), rite.motif(),
+        this.showing = new Showing(rite.kind(), level.getGameTime(), rite.scene(), rite.motifs(),
             rite.visualSources(level, this), initialLift, this.ritual.timing());
         for (ServerPlayer viewer : level.players()) {
             if (viewer.containerMenu instanceof AltarMenu menu && menu.isAt(this.getBlockPos())) {

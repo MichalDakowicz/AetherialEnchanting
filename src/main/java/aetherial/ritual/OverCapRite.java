@@ -49,9 +49,13 @@ public final class OverCapRite implements AltarRite {
 
     @Override
     public RitualMotif motif() {
-        return this.chosen.size() == 1
-            ? RitualMotif.forEnchantment(this.chosen.getFirst().enchantment().unwrapKey().orElseThrow().identifier().toString())
-            : RitualMotif.NONE;
+        return this.motifs().stream().findFirst().orElse(RitualMotif.NONE);
+    }
+
+    @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.chosen.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
     }
 
     @Override

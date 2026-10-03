@@ -48,8 +48,9 @@ Both providers use Minecraft's normal particle engine and respect its limiter.
 | Stitchwork | A light needle crosses successive seams |
 | Sealed Constellation | Five orbiting heads leave light tails |
 
-Eight power signatures add heat, charge, wings, held time, soul knots, growth, frost and delayed Echo rings.
-Mappings are in `RitualMotif`; unknown powers keep their task identity. Recipes and artifact requirements
+[Enchantment identities](ENCHANTMENT-EFFECTS.md) now give all 84 shipped powers distinct geometry and
+movement, including separate Fire Aspect, Protection and Fire Protection signatures. Mixed selections
+cycle actual selected powers. Mappings are in `RitualMotif`; unknown powers keep their task identity. Recipes and artifact requirements
 are unchanged. The opening seal, work movement and gathering beat fit existing durations. Gathering never
 claims success: the server alone sends the conclusion. The [infusion finale](PARTICLE-FINALE.md) draws
 successful energy into the raised item, seals it, then eases it back to the altar with a fading wake.

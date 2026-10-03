@@ -18,10 +18,10 @@ public final class RitualParticles {
         var showing = entity.showing();
         var ending = entity.ending();
         var plan = showing != null
-            ? RitualChoreography.frame(showing.scene(), showing.motif(), level.getGameTime() - showing.startedAt(),
+            ? RitualChoreography.frame(showing.scene(), showing.motifs(), level.getGameTime() - showing.startedAt(),
                 showing.timing().workTicks())
             : ending != null
-                ? RitualChoreography.endingFrame(ending.showing().scene(), ending.showing().motif(), ending.resolution(),
+                ? RitualChoreography.endingFrame(ending.showing().scene(), ending.showing().motifs(), ending.resolution(),
                     ending.showing().timing(), level.getGameTime() - ending.resolvedAt())
                 : java.util.List.<RitualChoreography.Emission>of();
         double height = entity.presentation(level.getGameTime()).height();
@@ -60,6 +60,12 @@ public final class RitualParticles {
             case SCRAPE -> ParticleTypes.SCRAPE;
             case SNOW -> ParticleTypes.SNOWFLAKE;
             case SPORE -> ParticleTypes.SPORE_BLOSSOM_AIR;
+            case CRIT -> ParticleTypes.CRIT;
+            case HEART -> ParticleTypes.HEART;
+            case COMPOSTER -> ParticleTypes.COMPOSTER;
+            case SPLASH -> ParticleTypes.SPLASH;
+            case NAUTILUS -> ParticleTypes.NAUTILUS;
+            case ASH -> ParticleTypes.ASH;
         };
     }
 }

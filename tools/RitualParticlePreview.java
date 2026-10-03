@@ -19,11 +19,19 @@ public final class RitualParticlePreview {
             RitualTiming.CORE, RitualTiming.CORE, RitualTiming.CORE, RitualTiming.STANDARD, RitualTiming.AETHERIAL};
         RitualMotif[] motifs = {RitualMotif.FORGE, RitualMotif.SURGE, RitualMotif.WINGS, RitualMotif.STILLNESS,
             RitualMotif.SOUL, RitualMotif.VERDANT, RitualMotif.FROST, RitualMotif.ECHO};
-        for (int i = 0; i < scenes.length; i++) {
+        boolean identities = args.length > 0 && args[0].equals("enchantments");
+        RitualMotif[] showcase = {RitualMotif.FIRE_ASPECT, RitualMotif.PROTECTION, RitualMotif.FIRE_PROTECTION,
+            RitualMotif.SHARPNESS, RitualMotif.MENDING, RitualMotif.FROST, RitualMotif.CHANNELING,
+            RitualMotif.SURGE, RitualMotif.WINGS, RitualMotif.STILLNESS, RitualMotif.SOUL, RitualMotif.VERDANT};
+        RitualTiming[] showcaseTiming = {RitualTiming.STANDARD, RitualTiming.STANDARD, RitualTiming.STANDARD,
+            RitualTiming.STANDARD, RitualTiming.STANDARD, RitualTiming.STANDARD, RitualTiming.STANDARD,
+            RitualTiming.AETHERIAL, RitualTiming.CORE, RitualTiming.CORE, RitualTiming.CORE, RitualTiming.CORE};
+        int count = identities ? showcase.length : scenes.length;
+        for (int i = 0; i < count; i++) {
             if (i > 0) System.out.print(",");
-            var scene = RitualScene.valueOf(scenes[i]);
-            var motif = i >= 8 ? motifs[i - 8] : RitualMotif.NONE;
-            var timing = timings[i];
+            var scene = identities ? RitualScene.GLYPH_LOOM : RitualScene.valueOf(scenes[i]);
+            var motif = identities ? showcase[i] : i >= 8 ? motifs[i - 8] : RitualMotif.NONE;
+            var timing = identities ? showcaseTiming[i] : timings[i];
             int duration = timing.workTicks();
             int end = timing.totalTicks() + 12;
             System.out.printf("{\"scene\":\"%s\",\"motif\":\"%s\",\"timing\":\"%s\",\"duration\":%d,\"frames\":[",

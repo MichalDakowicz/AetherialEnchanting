@@ -45,6 +45,12 @@ public final class CurseRite implements AltarRite {
     }
 
     @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.chosen.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return RitualCost.of(CurseRemoval.ESSENCE, CurseRemoval.EXPERIENCE);
     }

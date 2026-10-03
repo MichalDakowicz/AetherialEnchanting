@@ -113,8 +113,57 @@ class RitualChoreographyTest {
     @Test
     void unknownPowersUseTaskIdentityWithoutInventedMotifs() {
         assertEquals(RitualMotif.NONE, RitualMotif.forEnchantment("other:unknown"));
-        assertEquals(RitualMotif.FORGE, RitualMotif.forEnchantment("minecraft:flame"));
+        assertEquals(RitualMotif.FLAME, RitualMotif.forEnchantment("minecraft:flame"));
         assertEquals(RitualMotif.SURGE, RitualMotif.forEnchantment("aetherial:arcing"));
         assertEquals(RitualMotif.WINGS, RitualMotif.forEnchantment("aetherial:phantom_mantle"));
+    }
+
+    @Test
+    void everyShippedPowerHasItsOwnGeometryWithoutDependingOnTint() {
+        var signatures = new java.util.HashMap<java.util.List<RitualChoreography.Emission>, RitualMotif>();
+        for (var motif : RitualMotif.values()) {
+            if (motif == RitualMotif.NONE) continue;
+            var signature = new java.util.ArrayList<RitualChoreography.Emission>();
+            for (long tick : new long[]{19, 39, 63}) {
+                EnchantmentEffects.frame(motif, tick).stream().filter(e -> e.brush() == RitualChoreography.Brush.SPARK)
+                    .map(e -> new RitualChoreography.Emission(e.brush(), e.position(), e.velocity(), 0))
+                    .forEach(signature::add);
+            }
+            assertFalse(signature.isEmpty(), motif.name());
+            assertNull(signatures.put(signature, motif), motif + " repeats another power's geometry");
+            assertEquals(motif, RitualMotif.forEnchantment(motif.id()));
+        }
+        assertEquals(84, signatures.size());
+    }
+
+    @Test
+    void fireAspectBurnsWhileProtectionBuildsAnUnmovingShell() {
+        var fire = RitualChoreography.frame(RitualScene.GLYPH_LOOM, RitualMotif.FIRE_ASPECT, 8, 24);
+        var protection = RitualChoreography.frame(RitualScene.GLYPH_LOOM, RitualMotif.PROTECTION, 8, 24);
+        assertTrue(fire.stream().anyMatch(e -> e.brush() == RitualChoreography.Brush.FLAME));
+        assertFalse(protection.stream().anyMatch(e -> e.brush() == RitualChoreography.Brush.FLAME));
+        for (var scene : RitualScene.values()) {
+            assertFalse(RitualChoreography.frame(scene, RitualMotif.PROTECTION, 8, 24).stream()
+                .anyMatch(e -> e.brush() == RitualChoreography.Brush.FLAME), scene.name());
+        }
+        assertTrue(EnchantmentEffects.frame(RitualMotif.PROTECTION, 27).stream()
+            .allMatch(e -> e.velocity().equals(new RitualChoreography.Point(0, 0, 0))));
+        assertTrue(EnchantmentEffects.frame(RitualMotif.FIRE_PROTECTION, 27).stream()
+            .allMatch(e -> e.position().x() * e.velocity().x() + e.position().z() * e.velocity().z() > 0));
+    }
+
+    @Test
+    void mixedSelectionVisitsEveryPowerOnTheSameClockAndDoesNotLoseUnknownSlots() {
+        var motifs = RitualMotif.selection(java.util.List.of("minecraft:sharpness", "minecraft:fire_aspect",
+            "minecraft:sharpness", "other:unknown"));
+        assertEquals(java.util.List.of(RitualMotif.FIRE_ASPECT, RitualMotif.SHARPNESS, RitualMotif.NONE), motifs);
+        var seen = new java.util.HashSet<RitualMotif>();
+        for (int tick = 0; tick < 24; tick++) {
+            seen.add(RitualMotif.active(motifs, tick / 24.0));
+            assertFalse(RitualChoreography.frame(RitualScene.GLYPH_LOOM, motifs, tick, 24).isEmpty());
+        }
+        assertEquals(java.util.Set.copyOf(motifs), seen);
+        assertEquals(RitualMotif.NONE, RitualMotif.active(java.util.List.of(), .5));
+        assertEquals(RitualMotif.NONE, RitualMotif.active(motifs, 1));
     }
 }

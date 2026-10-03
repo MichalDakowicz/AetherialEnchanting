@@ -56,6 +56,12 @@ public final class EnchantingRite implements AltarRite {
     }
 
     @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.offer.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }
