@@ -15,15 +15,15 @@ public final class ArtifactRewardPool {
         Map.entry("guardian", new String[] {"abyssal_iris"}),
         Map.entry("blaze", new String[] {"furnace_ember"}));
     private static final Map<String, double[]> LIMITS = Map.ofEntries(
-        Map.entry("shulker", new double[] {.01, .06}),
-        Map.entry("evoker", new double[] {.03}),
-        Map.entry("breeze", new double[] {.08, .12}),
-        Map.entry("ravager", new double[] {.05}),
-        Map.entry("phantom", new double[] {.01, .06}),
-        Map.entry("enderman", new double[] {.02}),
-        Map.entry("magma_cube", new double[] {.05}),
-        Map.entry("guardian", new double[] {.03}),
-        Map.entry("blaze", new double[] {.05}));
+        Map.entry("shulker", new double[] {.06, .18}),
+        Map.entry("evoker", new double[] {.20}),
+        Map.entry("breeze", new double[] {.18, .28}),
+        Map.entry("ravager", new double[] {.12}),
+        Map.entry("phantom", new double[] {.06, .18}),
+        Map.entry("enderman", new double[] {.05}),
+        Map.entry("magma_cube", new double[] {.10}),
+        Map.entry("guardian", new double[] {.08}),
+        Map.entry("blaze", new double[] {.12}));
 
     private ArtifactRewardPool() {}
 

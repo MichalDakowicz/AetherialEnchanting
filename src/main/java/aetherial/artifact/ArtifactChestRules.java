@@ -13,16 +13,16 @@ public final class ArtifactChestRules {
     public static List<Chance> entries(String table) {
         return switch (table) {
             case "chests/buried_treasure" -> List.of(
-                new Chance("essence_vessel", .08), new Chance("rune:renewal", .005));
+                new Chance("essence_vessel", .35), new Chance("rune:renewal", .005));
             case "chests/woodland_mansion" -> List.of(
-                new Chance("verdant_spindle", .08), new Chance("crimson_chalice", .08),
+                new Chance("verdant_spindle", .20), new Chance("crimson_chalice", .15),
                 new Chance("rune:soulbound", .005));
             case "chests/ancient_city" -> List.of(new Chance("rune:stasis", .005));
             case "chests/end_city_treasure" -> List.of(
                 new Chance("rune:phantom_mantle", .005), new Chance("rune:aim_assist", .005));
-            case "chests/stronghold_library" -> List.of(new Chance("horizon_dial", .06));
+            case "chests/stronghold_library" -> List.of(new Chance("horizon_dial", .40));
             default -> table.startsWith("chests/trial_chambers/")
-                ? List.of(new Chance("clockwork_scarab", .08)) : List.of();
+                ? List.of(new Chance("clockwork_scarab", .20)) : List.of();
         };
     }
 

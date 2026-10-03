@@ -1618,3 +1618,26 @@ installed `jei-26.2-neoforge-30.25.0.177.jar` public signatures with `javap`:
   The isolated regression fixture constructs the shipped `SubtypeRegistration`, `SubtypeManager`, and
   `StackHelper`, calls the actual plugin, and checks the real creative catalogue. Reflection keeps private
   JEI library classes out of the main compile dependency. The normal gameplay suite contains no JEI jar.
+
+## Artifact acquisition regression fixtures
+
+Verified against the cached Minecraft 26.2 sources, NeoForge 26.2.0.63 sources and bus 8.0.5 sources:
+
+- Vanilla entity constants live on `EntityTypes`; `EntityType<T>.create(Level, EntitySpawnReason)`
+  constructs the typed fixture. `MagmaCube.setSize(int, boolean)` configures its large/split phases.
+- `LivingEntity.die(DamageSource)` captures death loot and fires `LivingDropsEvent` even when vanilla
+  drops are empty. `LivingDropsEvent(LivingEntity, DamageSource, Collection<ItemEntity>, boolean)`
+  supplies the mutable drops. `setLastHurtByMob(LivingEntity)` establishes remembered kill credit;
+  `getKillCredit()` returns the remembered player/mob separately from the killing damage source.
+- `IEventBus.addListener(EventPriority, Consumer<T>)` and `unregister(Object)` permit scoped fixture
+  listeners. A HIGHEST listener can seed only the active victim's final artifact draw; LOWEST observes
+  the actual reward and cancels fixture item spawning. Both listeners are removed in `finally`.
+- `LivingEntity.captureDrops(Collection<ItemEntity>)` captures ordinary pre-death
+  `dropFromLootTable(ServerLevel, DamageSource, boolean, ResourceKey<LootTable>)` rolls. This is the same
+  vanilla table path used by Pilfer and does not fire the actual-death reward event.
+- `RandomizableContainer.setLootTable(ResourceKey<LootTable>, long)` sets pending chest loot.
+  `RandomizableContainerBlockEntity.createMenu(int, Inventory, Player)` unpacks it, and
+  `RandomizableContainer.unpackLootTable(Player)` clears the table before filling the inventory.
+  `BlockEntity.saveWithoutMetadata(HolderLookup.Provider)` and `loadWithComponents(ValueInput)`
+  round-trip an emptied chest without restoring that pending table. `ChestBlockEntity(BlockPos,
+  BlockState)` plus `setLevel(Level)` supplies the live server fixture without placing a world block.

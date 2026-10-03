@@ -28,7 +28,8 @@ the reference supersede older design prose for their subjects; implementation di
 separately. The [artifact reference](enchantment-review/04-artifacts.md) is the current design review:
 20 directly findable relics, eight optional crafting recipes, world loot entities, rare mob drops, chest
 finds, and selected enchantment/rune gates.
-Its sources, recipes, rarity, and consumption are proposals; gameplay is unchanged.
+Its direct find routes, acquisition rates, eight existing recipes and one-use gates are implemented.
+Further optional recipe revisions remain separate proposals.
 
 ## Ritual design candidates
 
@@ -43,8 +44,9 @@ replace the generic gem mix in this candidate design; current implemented recipe
 [Core preparations](ritual-design/CORE-RECIPES.md) gives the six powers complete carrier/artifact bills,
 moderate working materials and credited upgrades. Five powers retain Runes; Ricochet retains its Book.
 [Loadout balance](ritual-design/LOADOUT-BALANCE.md) scales costs by expected equipment copies, including a
-nine-item Renewal III budget and revised rarity proposals for all 20 artifacts. Broad maintenance and
-protection avoid repeated late-adventure material costs. All these changes remain docs-only proposals.
+nine-item Renewal III budget and acquisition balance for all 20 artifacts. The acquisition rates are
+implemented in the artifact reference; enchantment costs and optional crafting-recipe revisions remain
+docs-only proposals. Their broad maintenance/protection budgets avoid repeated late-adventure material costs.
 
 ---
 

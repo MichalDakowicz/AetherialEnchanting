@@ -30,6 +30,7 @@ public final class ArtifactGameTests {
     private ArtifactGameTests() {}
 
     public static void register(RegisterGameTestsEvent event) {
+        ArtifactAcquisitionGameTests.register(event);
         AeGameTest.register(event, "artifact_relic_claim_survives_save_and_refuses_second_claim",
             ArtifactGameTests::persistentClaim);
         AeGameTest.register(event, "artifact_altar_recipes_refuse_without_payment_and_consume_exactly",
@@ -46,7 +47,18 @@ public final class ArtifactGameTests {
             String reward = AeArtifactEncounters.REWARDS[kind];
             AeRelicEntity relic = new AeRelicEntity(AeArtifactEncounters.RELIC.get(), level);
             relic.setKind(kind);
+            TagValueOutput unclaimed = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+                level.registryAccess());
+            relic.saveWithoutId(unclaimed);
+            relic.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(),
+                unclaimed.buildResult()));
+            if (relic.claimed() || relic.kind() != kind
+                    || relic.hurtServer(level, level.damageSources().playerAttack(first), 100)) {
+                helper.fail(Component.literal("unclaimed relic reload or damage changed its claim: " + reward));
+            }
             relic.interact(first, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            relic.interact(first, InteractionHand.OFF_HAND, Vec3.ZERO);
+            relic.interact(second, InteractionHand.MAIN_HAND, Vec3.ZERO);
             if (!relic.claimed() || first.getInventory().countItem(AeArtifacts.item(reward)) != 1) {
                 helper.fail(Component.literal("first relic claim did not award exactly one " + reward));
             }
@@ -55,7 +67,11 @@ public final class ArtifactGameTests {
             AeRelicEntity reloaded = new AeRelicEntity(AeArtifactEncounters.RELIC.get(), level);
             reloaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
             reloaded.interact(second, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            reloaded.hurtServer(level, level.damageSources().playerAttack(first), 100);
+            reloaded.interact(first, InteractionHand.MAIN_HAND, Vec3.ZERO);
             if (!reloaded.claimed() || reloaded.kind() != kind
+                    || reloaded.isRemoved() || reloaded.getCustomName() == null
+                    || !reloaded.getCustomName().getString().equals(AeArtifactEncounters.NAMES[kind] + " (Depleted)")
                     || first.getInventory().countItem(AeArtifacts.item(reward)) != 1
                     || second.getInventory().countItem(AeArtifacts.item(reward)) != 0) {
                 helper.fail(Component.literal("saved relic paid another player after reload: " + reward));
@@ -109,11 +125,19 @@ public final class ArtifactGameTests {
             .withParameter(LootContextParams.ORIGIN,
                 Vec3.atCenterOf(helper.absolutePos(new BlockPos(0, 1, 0))))
             .create(LootContextParamSets.CHEST);
-        int treasure = count(helper, params, "chests/buried_treasure", "essence_vessel");
+        for (String[] route : new String[][] {
+                {"chests/buried_treasure", "essence_vessel"},
+                {"chests/woodland_mansion", "verdant_spindle"},
+                {"chests/woodland_mansion", "crimson_chalice"},
+                {"chests/stronghold_library", "horizon_dial"},
+                {"chests/trial_chambers/reward", "clockwork_scarab"}}) {
+            if (count(helper, params, route[0], route[1]) <= 0) {
+                helper.fail(Component.literal("real chest loot modifier missing: " + route[1]));
+            }
+        }
         int unrelated = count(helper, params, "chests/village/village_fisher", "essence_vessel");
-        if (treasure <= 0 || unrelated != 0) {
-            helper.fail(Component.literal("real chest loot modifier missing or leaking: buried="
-                + treasure + ", unrelated=" + unrelated));
+        if (unrelated != 0) {
+            helper.fail(Component.literal("real chest loot modifier leaked into unrelated chest"));
         }
         helper.succeed();
     }

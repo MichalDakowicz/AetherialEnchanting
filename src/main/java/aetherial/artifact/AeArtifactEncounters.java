@@ -80,7 +80,7 @@ public final class AeArtifactEncounters {
 
     private static void discover(ServerLevel level, int chunkX, int chunkZ) {
         if (level.dimension().equals(Level.END) && Math.max(Math.abs(chunkX), Math.abs(chunkZ)) >= 64) {
-            if (selected(level.getSeed(), chunkX, chunkZ, 0, 128)) {
+            if (ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 0)) {
                 int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (y > 45) spawn(level, 0, new BlockPos(x, y + 7, z));
@@ -92,30 +92,21 @@ public final class AeArtifactEncounters {
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         BlockPos surface = new BlockPos(x, top, z);
         String biome = level.getBiome(surface).unwrapKey().map(key -> key.identifier().getPath()).orElse("");
-        if (biome.startsWith("old_growth_") && selected(level.getSeed(), chunkX, chunkZ, 4, 96)) {
+        if (biome.startsWith("old_growth_") && ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 4)) {
             spawn(level, 4, surface);
         }
-        if (selected(level.getSeed(), chunkX, chunkZ, 1, 24)) {
+        if (ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 1)) {
             searchFor(level, chunkX, chunkZ, 1, -54, -22);
         }
-        if (selected(level.getSeed(), chunkX, chunkZ, 2, 1024)) {
+        if (ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 2)) {
             searchFor(level, chunkX, chunkZ, 2, -48, -18);
         }
-        if (selected(level.getSeed(), chunkX, chunkZ, 3, 32)) {
+        if (ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 3)) {
             searchFor(level, chunkX, chunkZ, 3, -48, 48);
         }
-        if (selected(level.getSeed(), chunkX, chunkZ, 5, 32)) {
+        if (ArtifactEncounterRules.selected(level.getSeed(), chunkX, chunkZ, 5)) {
             searchFor(level, chunkX, chunkZ, 5, -48, 48);
         }
-    }
-
-    private static boolean selected(long seed, int x, int z, int kind, int denominator) {
-        long mixed = seed ^ (x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL)
-            ^ (kind * 0x165667B19E3779F9L);
-        mixed ^= mixed >>> 33;
-        mixed *= 0xff51afd7ed558ccdL;
-        mixed ^= mixed >>> 33;
-        return Long.remainderUnsigned(mixed, denominator) == 0;
     }
 
     private static void searchFor(ServerLevel level, int chunkX, int chunkZ, int kind, int minY, int maxY) {

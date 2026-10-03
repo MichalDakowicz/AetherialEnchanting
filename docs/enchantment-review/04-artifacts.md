@@ -7,10 +7,11 @@ findable. Eight artifacts also have optional altar recipes. The 21 listed gates 
 preparation cost; reward probabilities and encounter frequency remain provisional tuning values.
 Cellar `37ced4b4`: artifacts for selected enchantments; all findable, some also craftable.
 
-[Loadout balance candidates](../ritual-design/LOADOUT-BALANCE.md#artifact-supply-proposals) propose revised
-supply for all 20 artifacts and cheaper repeat crafts for Soul Anchor/Essence Vessel. Those 2026-10-03
-proposals remain docs-only; the current implemented acquisition defaults and recipes below are unchanged.
-Behavior, carrier mapping, gate levels and one-use payment stay as reviewed.
+[Loadout balance](../ritual-design/LOADOUT-BALANCE.md#artifact-supply-proposals) supplied the acquisition
+rates implemented on 2026-10-03, recorded below. Its enchantment costs and optional artifact recipe
+revisions remain docs-only candidates. The eight implemented recipes below still apply, including the
+Echo Shard in Soul Anchor and Heart of the Sea in Essence Vessel. Behavior, carrier mapping, gate levels
+and one-use payment stay as reviewed.
 
 This implementation contains **20 final artifacts and three findable special ingredients**. Eight final
 artifacts also have optional recipes. The first six entries follow the core powers from strongest to
@@ -99,35 +100,35 @@ so newly added IDs appear between older ones.
 | --- | -------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------- |
 | A01 | [Skybound Heart](#a01--skybound-heart)       | Drifting Reliquary above an outer End island                      | Rare world encounter; one guaranteed heart per unclaimed reliquary                       | No                     |
 | A02 | [Still Hourglass](#a02--still-hourglass)     | Silent Reliquary in an Ancient City                  | Rare world encounter; one guaranteed hourglass per unclaimed reliquary                   | No                     |
-| A03 | [Hunter's Prism](#a03--hunters-prism)        | Rare finished-artifact drop from a player-credited Shulker death  | 1% Hunter's Prism per eligible death; mutually exclusive with the 5% Seeker's Eye reward | Yes; recipe in profile |
-| A04 | [Soul Anchor](#a04--soul-anchor)             | Rare finished-artifact drop from a player-credited Evoker death   | 3% per eligible Evoker death, provisional                                                | Yes; recipe in profile |
-| A05 | [Rebound Core](#a05--rebound-core)           | Rare Breeze drop from a player-credited death                     | Provisional 8% per eligible Breeze death                                                 | No                     |
-| A06 | [Essence Vessel](#a06--essence-vessel)       | Rare finished artifact in buried-treasure chest loot              | 8% per qualifying treasure chest, provisional                                            | Yes; recipe in profile |
+| A03 | [Hunter's Prism](#a03--hunters-prism)        | Rare finished-artifact drop from a player-credited Shulker death  | 6% Hunter's Prism per eligible death; mutually exclusive with the 12% Seeker's Eye reward | Yes; recipe in profile |
+| A04 | [Soul Anchor](#a04--soul-anchor)             | Rare finished-artifact drop from a player-credited Evoker death   | 20% per eligible Evoker death, provisional                                                | Yes; recipe in profile |
+| A05 | [Rebound Core](#a05--rebound-core)           | Rare Breeze drop from a player-credited death                     | Provisional 18% per eligible Breeze death                                                 | No                     |
+| A06 | [Essence Vessel](#a06--essence-vessel)       | Rare finished artifact in buried-treasure chest loot              | 35% per qualifying treasure chest, provisional                                            | Yes; recipe in profile |
 | A07 | [Nullstone](#a07--nullstone)                 | Quiet Monolith loot entity in a deep cavern                       | Rare world encounter; one guaranteed stone per unclaimed monolith                        | No                     |
 | A08 | [Deepcore Geode](#a08--deepcore-geode)       | Buried Reliquary beside an abandoned mineshaft                    | Rare world encounter; one guaranteed geode per unclaimed reliquary                       | No                     |
-| A09 | [Verdant Spindle](#a09--verdant-spindle)     | Rare finished artifact in Woodland Mansion chest loot             | 8% per qualifying mansion chest, provisional                                             | Yes; recipe in profile |
-| A12 | [Crimson Chalice](#a12--crimson-chalice)     | Rare finished artifact in Woodland Mansion chest loot             | 8% per qualifying mansion chest, provisional                                             | Yes; recipe in profile |
-| A13 | [Forked Stormstone](#a13--forked-stormstone) | Rare finished-artifact drop from a player-credited Breeze death   | 4% per eligible Breeze death; separate result in the same pool as Rebound Core           | No                     |
-| A14 | [Usurper's Coin](#a14--usurpers-coin)        | Rare finished-artifact drop from a player-credited Ravager death  | 5% per eligible Ravager death, provisional                                               | No                     |
-| A10 | [Stormglass](#a10--stormglass)               | Rare finished-artifact drop from a player-credited Phantom death  | 1% Stormglass per eligible death; mutually exclusive with the 5% Storm Plume reward      | Yes; recipe in profile |
-| A15 | [Rift Pearl](#a15--rift-pearl)               | Rare finished-artifact drop from a player-credited Enderman death | 2% per eligible Enderman death, provisional                                              | No                     |
+| A09 | [Verdant Spindle](#a09--verdant-spindle)     | Rare finished artifact in Woodland Mansion chest loot             | 20% per qualifying mansion chest, provisional                                             | Yes; recipe in profile |
+| A12 | [Crimson Chalice](#a12--crimson-chalice)     | Rare finished artifact in Woodland Mansion chest loot             | 15% per qualifying mansion chest, provisional                                             | Yes; recipe in profile |
+| A13 | [Forked Stormstone](#a13--forked-stormstone) | Rare finished-artifact drop from a player-credited Breeze death   | 10% per eligible Breeze death; separate result in the same pool as Rebound Core           | No                     |
+| A14 | [Usurper's Coin](#a14--usurpers-coin)        | Rare finished-artifact drop from a player-credited Ravager death  | 12% per eligible Ravager death, provisional                                               | No                     |
+| A10 | [Stormglass](#a10--stormglass)               | Rare finished-artifact drop from a player-credited Phantom death  | 6% Stormglass per eligible death; mutually exclusive with the 12% Storm Plume reward      | Yes; recipe in profile |
+| A15 | [Rift Pearl](#a15--rift-pearl)               | Rare finished-artifact drop from a player-credited Enderman death | 5% per eligible Enderman death, provisional                                              | No                     |
 | A16 | [Echo Bell](#a16--echo-bell)                 | Resonant Chime loot entity inside an amethyst-geode cavern        | Rare world encounter; one guaranteed finished bell per unclaimed chime                   | Yes; recipe in profile |
-| A17 | [Horizon Dial](#a17--horizon-dial)           | Rare finished artifact in stronghold-library chest loot           | 6% per qualifying library chest, provisional                                             | No                     |
-| A18 | [Clockwork Scarab](#a18--clockwork-scarab)   | Rare finished artifact in Trial Chamber chest loot                | 8% per qualifying chamber chest, provisional                                             | Yes; recipe in profile |
-| A11 | [Emberheart](#a11--emberheart)               | Rare drop from a player-credited large Magma Cube death           | Provisional 5% per eligible large Magma Cube death                                       | No                     |
-| A19 | [Abyssal Iris](#a19--abyssal-iris)           | Rare finished-artifact drop from a player-credited Guardian death | 3% per eligible Guardian death, provisional                                              | No                     |
-| A20 | [Furnace Ember](#a20--furnace-ember)         | Rare finished-artifact drop from a player-credited Blaze death    | 5% per eligible Blaze death, provisional                                                 | No                     |
+| A17 | [Horizon Dial](#a17--horizon-dial)           | Rare finished artifact in stronghold-library chest loot           | 40% per qualifying library chest, provisional                                             | No                     |
+| A18 | [Clockwork Scarab](#a18--clockwork-scarab)   | Rare finished artifact in Trial Chamber chest loot                | 20% per qualifying chamber chest, provisional                                             | Yes; recipe in profile |
+| A11 | [Emberheart](#a11--emberheart)               | Rare drop from a player-credited large Magma Cube death           | Provisional 10% per eligible large Magma Cube death                                       | No                     |
+| A19 | [Abyssal Iris](#a19--abyssal-iris)           | Rare finished-artifact drop from a player-credited Guardian death | 8% per eligible Guardian death, provisional                                              | No                     |
+| A20 | [Furnace Ember](#a20--furnace-ember)         | Rare finished-artifact drop from a player-credited Blaze death    | 12% per eligible Blaze death, provisional                                                 | No                     |
 
 ## Special ingredients
 
 | ID  | Ingredient      | Source                                          | Chance / availability                                        | Crafted artifact |
 | --- | --------------- | ----------------------------------------------- | ------------------------------------------------------------ | ---------------- |
-| M01 | Seeker's Eye    | Player-credited Shulker death                   | 5%, provisional                                              | Hunter's Prism   |
-| M02 | Heartwood Resin | Ancient Root loot entity in an old-growth grove | Guaranteed once per unclaimed root; encounter frequency open | Verdant Spindle  |
-| M03 | Storm Plume     | Player-credited Phantom death                   | 5%, provisional                                              | Stormglass       |
+| M01 | Seeker's Eye    | Player-credited Shulker death                   | 12%; exclusive with Hunter's Prism                           | Hunter's Prism   |
+| M02 | Heartwood Resin | Ancient Root loot entity in an old-growth grove | Guaranteed once per unclaimed root; 1/32 eligible chunk trials | Verdant Spindle  |
+| M03 | Storm Plume     | Player-credited Phantom death                   | 12%; exclusive with Stormglass                               | Stormglass       |
 
-All three special ingredients are findable. Seeker's Eye and Storm Plume retain their 5% death
-chances and now share their mob's rare pool with the finished artifact; a death cannot award both.
+All three special ingredients are findable. Seeker's Eye and Storm Plume each have a 12% absolute death
+chance and share their mob's rare pool with the finished artifact; a death cannot award both.
 Heartwood Resin remains guaranteed once from an unclaimed Ancient Root. Ingredient discovery remains
 an alternate crafting route, alongside direct finds of the final artifacts.
 
@@ -140,15 +141,15 @@ chance yields none of these rare rewards. Ordinary mob loot is separate and rema
 
 | Eligible player-credited death | Rare-pool outcomes                      | No rare reward |
 | ------------------------------ | --------------------------------------- | -------------- |
-| Shulker                        | Hunter's Prism: 1%; Seeker's Eye: 5%    | 94%            |
-| Evoker                         | Soul Anchor: 3%                         | 97%            |
-| Breeze                         | Rebound Core: 8%; Forked Stormstone: 4% | 88%            |
-| Phantom                        | Stormglass: 1%; Storm Plume: 5%         | 94%            |
-| Large Magma Cube               | Emberheart: 5%                          | 95%            |
-| Ravager                        | Usurper's Coin: 5%                      | 95%            |
-| Enderman                       | Rift Pearl: 2%                          | 98%            |
-| Guardian                       | Abyssal Iris: 3%                        | 97%            |
-| Blaze                          | Furnace Ember: 5%                       | 95%            |
+| Shulker                        | Hunter's Prism: 6%; Seeker's Eye: 12%   | 82%            |
+| Evoker                         | Soul Anchor: 20%                        | 80%            |
+| Breeze                         | Rebound Core: 18%; Forked Stormstone: 10% | 72%          |
+| Phantom                        | Stormglass: 6%; Storm Plume: 12%        | 82%            |
+| Large Magma Cube               | Emberheart: 10%                         | 90%            |
+| Ravager                        | Usurper's Coin: 12%                     | 88%            |
+| Enderman                       | Rift Pearl: 5%                          | 95%            |
+| Guardian                       | Abyssal Iris: 8%                        | 92%            |
+| Blaze                          | Furnace Ember: 12%                      | 88%            |
 
 Artifact reward chances are absolute and ignore Looting. Artifact drops are actual-death-only,
 subject to the Pilfer, The Risen, and Magma Cube exclusions below.
@@ -159,9 +160,27 @@ chests. The Clockwork Scarab chest route does not require a Vault or an Ominous 
 claiming rules apply; reopening, moving, or reloading a chest grants no extra rare roll. Where two artifacts
 share a chest family, their rolls are independent; the one-outcome limit applies to mob pools.
 
-World encounter frequency uses the provisional new-chunk defaults recorded in
-[implementation notes](implementation-artifacts.md). Finding an unclaimed listed loot entity gives its stated reward
-with no second random reward roll. A guaranteed reward per encounter is separate from encounter rarity.
+Implemented first-generation chest draws are 35% Essence Vessel in buried treasure, independent 20%
+Verdant Spindle and 15% Crimson Chalice in mansions, 40% Horizon Dial in stronghold libraries, and 20%
+Clockwork Scarab in the existing `minecraft:chests/trial_chambers/` table family. Prepared Rune draws
+remain separate at 0.5% each: Renewal in buried treasure, Soulbound in mansions, Stasis in Ancient Cities,
+and Phantom Mantle/Aim Assist in End-city treasure.
+
+World encounters use these deterministic selection trials in newly generated chunks only:
+
+| Encounter | Trial rate and eligibility before placement search | One shared reward |
+| --- | --- | --- |
+| Drifting Reliquary | 1/64 outer End chunks | Skybound Heart |
+| Silent Reliquary | 1/12 Overworld chunks before Ancient City scan | Still Hourglass |
+| Quiet Monolith | 1/96 Overworld chunks before deep cavern scan | Nullstone |
+| Buried Reliquary | 1/12 Overworld chunks before mineshaft scan | Deepcore Geode |
+| Ancient Root | 1/32 old-growth chunks | Heartwood Resin |
+| Resonant Chime | 1/16 Overworld chunks before geode scan | Echo Bell |
+
+These are selection rates, not guaranteed spawn densities. Existing biome, structure, indicator-block,
+height and open-space checks can reject a selected chunk; placement details are in
+[implementation notes](implementation-artifacts.md). Every valid unclaimed relic awards exactly one
+listed item with no second reward roll. A guaranteed reward per encounter is separate from encounter rarity.
 
 ## A01 — Skybound Heart
 
@@ -205,7 +224,7 @@ Time held in the glass fits the fatal-hit reprieve. It pays for preparing Stasis
 | Used for    | Aim Assist                                                                               |
 | Acquisition | Find; optional altar craft                                                               |
 | Find route  | Rare finished-artifact drop from a player-credited Shulker death                         |
-| Find rarity | 1% Hunter's Prism per eligible death; mutually exclusive with the 5% Seeker's Eye reward |
+| Find rarity | 6% Hunter's Prism per eligible death; mutually exclusive with the 12% Seeker's Eye reward |
 | Recipe      | 1 Seeker's Eye + 1 Spyglass + 2 Amethyst Shard → 1 Hunter's Prism                        |
 | Use         | 1 consumed per new gated enchant/carrier                                          |
 | Status      | Implemented; category and carrier assignments stay as documented                   |
@@ -224,7 +243,7 @@ A defeated Shulker can also drop the finished Hunter's Prism directly. Finding t
 | Used for    | Soulbound                                                              |
 | Acquisition | Find; optional altar craft                                             |
 | Find route  | Rare finished-artifact drop from a player-credited Evoker death        |
-| Find rarity | 3% per eligible Evoker death, provisional                              |
+| Find rarity | 20% per eligible Evoker death, provisional                              |
 | Recipe      | 1 Totem of Undying + 1 Echo Shard + 4 Soul Sand → 1 Soul Anchor        |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -243,7 +262,7 @@ An Evoker can rarely leave a finished Soul Anchor. It is usable as found; crafti
 | Used for    | Ricochet                                                               |
 | Acquisition | Find only                                                              |
 | Find route  | Rare Breeze drop from a player-credited death                          |
-| Find rarity | Provisional 8% per eligible Breeze death                               |
+| Find rarity | Provisional 18% per eligible Breeze death                               |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -260,7 +279,7 @@ The core stores a redirect, fitting the impact-to-new-target mechanic. Ricochet 
 | Used for    | Renewal                                                                 |
 | Acquisition | Find; optional altar craft                                              |
 | Find route  | Rare finished artifact in buried-treasure chest loot                    |
-| Find rarity | 8% per qualifying treasure chest, provisional                           |
+| Find rarity | 35% per qualifying treasure chest, provisional                           |
 | Recipe      | 1 Heart of the Sea + 1 Ghast Tear + 4 Amethyst Shard → 1 Essence Vessel |
 | Use         | 1 consumed per new gated enchant/carrier                         |
 | Status      | Implemented; category and carrier assignments stay as documented  |
@@ -313,7 +332,7 @@ The geode ties connected-ore harvesting to an underground expedition. All Vein M
 | Used for    | Timber, Harvester                                                       |
 | Acquisition | Find; optional altar craft                                              |
 | Find route  | Rare finished artifact in Woodland Mansion chest loot                   |
-| Find rarity | 8% per qualifying mansion chest, provisional                            |
+| Find rarity | 20% per qualifying mansion chest, provisional                            |
 | Recipe      | 1 Heartwood Resin + 2 Amethyst Shard + 2 Gold Ingot → 1 Verdant Spindle |
 | Use         | 1 consumed per new gated enchant/carrier                         |
 | Status      | Implemented; category and carrier assignments stay as documented  |
@@ -332,7 +351,7 @@ Woodland Mansion treasure can also contain a finished Verdant Spindle. Ancient R
 | Used for    | Siphon                                                                 |
 | Acquisition | Find; optional altar craft                                             |
 | Find route  | Rare finished artifact in Woodland Mansion chest loot                  |
-| Find rarity | 8% per qualifying mansion chest, provisional                           |
+| Find rarity | 15% per qualifying mansion chest, provisional                           |
 | Recipe      | 1 Ghast Tear + 2 Gold Ingot + 4 Nether Wart → 1 Crimson Chalice        |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -349,7 +368,7 @@ It is required for Siphon III only. Levels I–II remain artifact-free. It gates
 | Used for    | Arcing                                                                         |
 | Acquisition | Find only                                                                      |
 | Find route  | Rare finished-artifact drop from a player-credited Breeze death                |
-| Find rarity | 4% per eligible Breeze death; separate result in the same pool as Rebound Core |
+| Find rarity | 10% per eligible Breeze death; separate result in the same pool as Rebound Core |
 | Recipe      | None; only the listed discovery/drop route                                     |
 | Use         | 1 consumed per new gated enchant/carrier                                |
 | Status      | Implemented; category and carrier assignments stay as documented         |
@@ -366,7 +385,7 @@ It is required for Arcing III only, where one hit can reach three additional mob
 | Used for    | Pilfer                                                                 |
 | Acquisition | Find only                                                              |
 | Find route  | Rare finished-artifact drop from a player-credited Ravager death       |
-| Find rarity | 5% per eligible Ravager death, provisional                             |
+| Find rarity | 12% per eligible Ravager death, provisional                             |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -383,7 +402,7 @@ It is required for Pilfer III only, including its sweep-target rolls. Levels I�
 | Used for    | Airborn                                                                             |
 | Acquisition | Find; optional altar craft                                                          |
 | Find route  | Rare finished-artifact drop from a player-credited Phantom death                    |
-| Find rarity | 1% Stormglass per eligible death; mutually exclusive with the 5% Storm Plume reward |
+| Find rarity | 6% Stormglass per eligible death; mutually exclusive with the 12% Storm Plume reward |
 | Recipe      | 1 Storm Plume + 2 Glass + 2 Amethyst Shard → 1 Stormglass                           |
 | Use         | 1 consumed per new gated enchant/carrier                                     |
 | Status      | Implemented; category and carrier assignments stay as documented              |
@@ -402,7 +421,7 @@ A Phantom can also drop finished Stormglass directly. The final artifact and plu
 | Used for    | Pearlshot                                                              |
 | Acquisition | Find only                                                              |
 | Find route  | Rare finished-artifact drop from a player-credited Enderman death      |
-| Find rarity | 2% per eligible Enderman death, provisional                            |
+| Find rarity | 5% per eligible Enderman death, provisional                            |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -436,7 +455,7 @@ It is required for Echo III only. Levels I–II remain artifact-free. Its theme 
 | Used for    | Longreach                                                              |
 | Acquisition | Find only                                                              |
 | Find route  | Rare finished artifact in stronghold-library chest loot                |
-| Find rarity | 6% per qualifying library chest, provisional                           |
+| Find rarity | 40% per qualifying library chest, provisional                           |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -453,7 +472,7 @@ It is required for Longreach III only. Levels I–II remain artifact-free. The h
 | Used for    | Autoloader                                                             |
 | Acquisition | Find; optional altar craft                                             |
 | Find route  | Rare finished artifact in Trial Chamber chest loot                     |
-| Find rarity | 8% per qualifying chamber chest, provisional                           |
+| Find rarity | 20% per qualifying chamber chest, provisional                           |
 | Recipe      | 1 Breeze Rod + 4 Copper Ingot + 4 Redstone Dust → 1 Clockwork Scarab   |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -470,7 +489,7 @@ It is required for Autoloader II only, where inventory charging frees the player
 | Used for    | Cinderline                                                             |
 | Acquisition | Find only                                                              |
 | Find route  | Rare drop from a player-credited large Magma Cube death                |
-| Find rarity | Provisional 5% per eligible large Magma Cube death                     |
+| Find rarity | Provisional 10% per eligible large Magma Cube death                     |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -487,7 +506,7 @@ Require a Nether combat trip before opening lava fishing's resource route. The r
 | Used for    | Vision                                                                 |
 | Acquisition | Find only                                                              |
 | Find route  | Rare finished-artifact drop from a player-credited Guardian death      |
-| Find rarity | 3% per eligible Guardian death, provisional                            |
+| Find rarity | 8% per eligible Guardian death, provisional                            |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |
@@ -504,7 +523,7 @@ It is required for Vision II only. Level I remains artifact-free. Underwater far
 | Used for    | Auto-Smelt                                                             |
 | Acquisition | Find only                                                              |
 | Find route  | Rare finished-artifact drop from a player-credited Blaze death         |
-| Find rarity | 5% per eligible Blaze death, provisional                               |
+| Find rarity | 12% per eligible Blaze death, provisional                               |
 | Recipe      | None; only the listed discovery/drop route                             |
 | Use         | 1 consumed per new gated enchant/carrier                        |
 | Status      | Implemented; category and carrier assignments stay as documented |

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,22 +14,78 @@ import org.junit.jupiter.api.Test;
 class ArtifactRulesTest {
     @Test
     void sharedPoolsHaveExclusiveBoundaryAndRejectUncreditedKills() {
-        assertEquals("hunters_prism", ArtifactRewardPool.reward("shulker", 0, true, false, .009999));
-        assertEquals("seekers_eye", ArtifactRewardPool.reward("shulker", 0, true, false, .01));
-        assertNull(ArtifactRewardPool.reward("shulker", 0, true, false, .06));
-        assertEquals("rebound_core", ArtifactRewardPool.reward("breeze", 0, true, false, .079999));
-        assertEquals("forked_stormstone", ArtifactRewardPool.reward("breeze", 0, true, false, .08));
-        assertNull(ArtifactRewardPool.reward("breeze", 0, false, false, 0));
-        assertNull(ArtifactRewardPool.reward("breeze", 0, true, true, 0));
-        assertEquals("stormglass", ArtifactRewardPool.reward("phantom", 0, true, false, .009));
-        assertEquals("storm_plume", ArtifactRewardPool.reward("phantom", 0, true, false, .01));
+        sharedBoundary("shulker", "hunters_prism", .06, "seekers_eye", .18);
+        sharedBoundary("breeze", "rebound_core", .18, "forked_stormstone", .28);
+        sharedBoundary("phantom", "stormglass", .06, "storm_plume", .18);
+    }
+
+    private static void sharedBoundary(String mob, String first, double boundary, String second, double end) {
+        assertEquals(first, ArtifactRewardPool.reward(mob, 0, true, false, 0));
+        assertEquals(first, ArtifactRewardPool.reward(mob, 0, true, false, Math.nextDown(boundary)));
+        assertEquals(second, ArtifactRewardPool.reward(mob, 0, true, false, boundary));
+        assertEquals(second, ArtifactRewardPool.reward(mob, 0, true, false, Math.nextDown(end)));
+        assertNull(ArtifactRewardPool.reward(mob, 0, true, false, end));
+        assertNull(ArtifactRewardPool.reward(mob, 0, true, false, Math.nextUp(end)));
+    }
+
+    @Test
+    void allMobProbabilitiesAreAbsoluteSharesOfOneUniformDraw() {
+        Map<String, Map<String, Integer>> expected = Map.ofEntries(
+            Map.entry("shulker", Map.of("hunters_prism", 600, "seekers_eye", 1200)),
+            Map.entry("evoker", Map.of("soul_anchor", 2000)),
+            Map.entry("breeze", Map.of("rebound_core", 1800, "forked_stormstone", 1000)),
+            Map.entry("ravager", Map.of("usurpers_coin", 1200)),
+            Map.entry("phantom", Map.of("stormglass", 600, "storm_plume", 1200)),
+            Map.entry("enderman", Map.of("rift_pearl", 500)),
+            Map.entry("magma_cube", Map.of("emberheart", 1000)),
+            Map.entry("guardian", Map.of("abyssal_iris", 800)),
+            Map.entry("blaze", Map.of("furnace_ember", 1200)));
+        expected.forEach((mob, shares) -> {
+            Map<String, Integer> counts = new HashMap<>();
+            int misses = 0;
+            for (int i = 0; i < 10_000; i++) {
+                String reward = ArtifactRewardPool.reward(mob, 4, true, false, (i + .5) / 10_000);
+                if (reward == null) misses++;
+                else counts.merge(reward, 1, Integer::sum);
+            }
+            assertEquals(shares, counts, mob);
+            assertEquals(10_000 - shares.values().stream().mapToInt(Integer::intValue).sum(), misses, mob);
+        });
+    }
+
+    @Test
+    void singleOutcomePoolsExcludeTheirUpperBoundary() {
+        Map<String, Double> chances = Map.of("evoker", .20, "ravager", .12, "enderman", .05,
+            "magma_cube", .10, "guardian", .08, "blaze", .12);
+        chances.forEach((mob, chance) -> {
+            String reward = ArtifactRewardPool.reward(mob, 4, true, false, 0);
+            assertTrue(reward != null, mob);
+            assertEquals(reward, ArtifactRewardPool.reward(mob, 4, true, false, Math.nextDown(chance)), mob);
+            assertNull(ArtifactRewardPool.reward(mob, 4, true, false, chance), mob);
+        });
+    }
+
+    @Test
+    void everyMobPoolRequiresPlayerCreditAndExcludesReturnedMobs() {
+        for (String mob : List.of("shulker", "evoker", "breeze", "ravager", "phantom", "enderman",
+                "magma_cube", "guardian", "blaze")) {
+            assertNull(ArtifactRewardPool.reward(mob, 4, false, false, 0), mob);
+            assertNull(ArtifactRewardPool.reward(mob, 4, true, true, 0), mob);
+            assertNull(ArtifactRewardPool.reward(mob, 4, true, false, -Double.MIN_VALUE), mob);
+            assertNull(ArtifactRewardPool.reward(mob, 4, true, false, 1), mob);
+        }
+        for (String mob : List.of("elder_guardian", "slime", "zombie", "pig", "wither", "ender_dragon")) {
+            assertNull(ArtifactRewardPool.reward(mob, 4, true, false, 0), mob);
+        }
     }
 
     @Test
     void onlyLargeMagmaPhaseRolls() {
-        assertNull(ArtifactRewardPool.reward("magma_cube", 3, true, false, 0));
-        assertEquals("emberheart", ArtifactRewardPool.reward("magma_cube", 4, true, false, .049999));
-        assertNull(ArtifactRewardPool.reward("magma_cube", 4, true, false, .05));
+        for (int size = 0; size < 4; size++) {
+            assertNull(ArtifactRewardPool.reward("magma_cube", size, true, false, 0));
+        }
+        assertEquals("emberheart", ArtifactRewardPool.reward("magma_cube", 4, true, false, Math.nextDown(.10)));
+        assertNull(ArtifactRewardPool.reward("magma_cube", 4, true, false, .10));
     }
 
     @Test
@@ -62,6 +119,63 @@ class ArtifactRulesTest {
         assertTrue(ArtifactChestRules.roll("entities/shulker", () -> {
             throw new AssertionError("unqualified loot should never roll");
         }).isEmpty());
+    }
+
+    @Test
+    void chestProbabilitiesAndPreparedRuneChancesMatchAuthorizedRates() {
+        Map<String, List<ArtifactChestRules.Chance>> expected = Map.of(
+            "chests/buried_treasure", List.of(new ArtifactChestRules.Chance("essence_vessel", .35),
+                new ArtifactChestRules.Chance("rune:renewal", .005)),
+            "chests/woodland_mansion", List.of(new ArtifactChestRules.Chance("verdant_spindle", .20),
+                new ArtifactChestRules.Chance("crimson_chalice", .15),
+                new ArtifactChestRules.Chance("rune:soulbound", .005)),
+            "chests/stronghold_library", List.of(new ArtifactChestRules.Chance("horizon_dial", .40)),
+            "chests/trial_chambers/reward", List.of(new ArtifactChestRules.Chance("clockwork_scarab", .20)),
+            "chests/ancient_city", List.of(new ArtifactChestRules.Chance("rune:stasis", .005)),
+            "chests/end_city_treasure", List.of(new ArtifactChestRules.Chance("rune:phantom_mantle", .005),
+                new ArtifactChestRules.Chance("rune:aim_assist", .005)));
+        expected.forEach((table, entries) -> {
+            assertEquals(entries, ArtifactChestRules.entries(table), table);
+            for (int target = 0; target < entries.size(); target++) {
+                int chosen = target;
+                ArtifactChestRules.Chance entry = entries.get(chosen);
+                AtomicInteger draws = new AtomicInteger();
+                assertEquals(List.of(entry.reward()), ArtifactChestRules.roll(table,
+                    () -> draws.getAndIncrement() == chosen ? Math.nextDown(entry.probability()) : 1), table);
+                assertEquals(entries.size(), draws.get(), table);
+                draws.set(0);
+                assertTrue(ArtifactChestRules.roll(table,
+                    () -> draws.getAndIncrement() == chosen ? entry.probability() : 1).isEmpty(), table);
+            }
+        });
+    }
+
+    @Test
+    void mansionDrawsAreIndependentAndCanAwardBothArtifactsWithoutRune() {
+        assertEquals(List.of("verdant_spindle", "crimson_chalice"),
+            ArtifactChestRules.roll("chests/woodland_mansion", () -> .10));
+        AtomicInteger draws = new AtomicInteger();
+        double[] values = {.20, .149, .005};
+        assertEquals(List.of("crimson_chalice"), ArtifactChestRules.roll("chests/woodland_mansion",
+            () -> values[draws.getAndIncrement()]));
+        assertEquals(3, draws.get());
+    }
+
+    @Test
+    void chestTableFiltersKeepAllTrialChestPathsAndExcludeOtherSources() {
+        for (String suffix : List.of("reward", "reward_ominous", "supply", "corridor", "entrance",
+                "intersection", "intersection_barrel")) {
+            assertEquals(List.of("clockwork_scarab"),
+                ArtifactChestRules.roll("chests/trial_chambers/" + suffix, () -> 0));
+        }
+        for (String table : List.of("chests/simple_dungeon", "chests/stronghold_corridor",
+                "chests/stronghold_crossing", "chests/ancient_city_ice_box", "chests/trial_chambers",
+                "spawners/trial_chamber/items_to_drop_when_ominous", "entities/breeze",
+                "gameplay/fishing", "chests/village/village_fisher")) {
+            assertTrue(ArtifactChestRules.roll(table, () -> {
+                throw new AssertionError("unqualified table rolled: " + table);
+            }).isEmpty());
+        }
     }
 
     @Test
