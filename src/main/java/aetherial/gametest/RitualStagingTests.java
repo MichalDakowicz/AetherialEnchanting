@@ -77,6 +77,37 @@ public final class RitualStagingTests {
             RitualStagingTests::altarBroken);
         AeGameTest.register(event, "staged_inscription_draws_offerings_as_it_goes", BUDGET,
             RitualStagingTests::drawsOfferings);
+        AeGameTest.register(event, "staged_ritual_visual_snapshot_syncs_but_is_never_saved", BUDGET,
+            RitualStagingTests::visualSnapshot);
+    }
+
+    private static void visualSnapshot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        var showing = altar.showing();
+        if (showing == null || showing.scene() != aetherial.ritual.RitualScene.UNBINDING_THREAD
+                || !showing.sources().contains(helper.absolutePos(STONE))) {
+            helper.fail(Component.literal("extraction presentation lost its real source or outward scene"));
+            return;
+        }
+        var loaded = new AltarBlockEntity(altar.getBlockPos(), altar.getBlockState());
+        loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), altar.getUpdateTag(level.registryAccess())));
+        if (!showing.equals(loaded.showing())) {
+            helper.fail(Component.literal("a late viewer cannot reconstruct the current ritual from its update tag"));
+            return;
+        }
+        var saved = altar.saveCustomOnly(level.registryAccess());
+        loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        if (loaded.ritualRunning() || saved.contains("ritual_scene") || saved.contains("ritual_sources")) {
+            helper.fail(Component.literal("a restart replayed visual state or resumed an unsaved ritual"));
+            return;
+        }
+        helper.succeed();
     }
 
     /** Halfway through, part of the price is gone and the item is untouched; at the end, all of it and the book. */

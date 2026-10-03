@@ -2,9 +2,11 @@
 
 ## 3. Rituals: the GUI decides, the world performs
 
-[Ritual identities and magical spectacle](../ritual-design/README.md) contains docs-only candidates for
-distinct operation sequences, material behavior and artifact/power motifs. Those candidates preserve
-the rules below and do not authorize implementation or change current gameplay.
+[Ritual identities and magical spectacle](../ritual-design/README.md) contains the visual catalogue for
+distinct operation sequences, material behavior and artifact/power motifs. Its
+[initial implementation](../ritual-design/IMPLEMENTATION.md) adds eight task scenes and three power motifs
+to existing staged operations. Proposed recipes and additional staged routes remain candidates; the
+transaction rules below still govern the implementation.
 
 **The GUI is for the decision. The world is for the drama.** The player opens the altar, chooses what to
 extract or inject, and commits — then **the GUI closes and the ritual runs in the world over several seconds**:

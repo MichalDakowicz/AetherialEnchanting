@@ -31,9 +31,11 @@ public class AltarItemRenderer implements BlockEntityRenderer<AltarBlockEntity, 
         float phase;
         /** How far through a ritual the altar is, or zero when none is running. */
         float ritual;
+        RitualTraceRenderer.Frames traces;
     }
 
     private final ItemModelResolver items;
+    private final RitualTraceRenderer traces = new RitualTraceRenderer();
 
     public AltarItemRenderer(BlockEntityRendererProvider.Context context) {
         this.items = context.itemModelResolver();
@@ -49,13 +51,14 @@ public class AltarItemRenderer implements BlockEntityRenderer<AltarBlockEntity, 
                                    Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(altar, state, partialTicks, cameraPosition, breakProgress);
         state.occupied = !altar.item().isEmpty();
+        state.traces = this.traces.extract(altar, partialTicks);
         double now = altar.getLevel().getGameTime() + partialTicks;
         AltarBlockEntity.Showing showing = altar.showing();
         state.ritual = showing == null ? 0.0F : showing.kind().progress(now - showing.startedAt());
         // The spin accelerates with the square of progress, so the phase is its integral rather than a rate
         // times the clock -- a rate that jumped would make the item snap round when a ritual began.
         double spun = showing == null ? 0.0
-            : Math.pow(state.ritual, 3) * showing.kind().durationTicks() * 0.25;
+            : Math.pow(state.ritual, 3) * showing.kind().durationTicks() * 0.045;
         state.phase = (float) (now * 0.04 + spun);
         if (state.occupied) {
             this.items.updateForTopItem(state.item, altar.item(), ItemDisplayContext.FIXED,
@@ -67,6 +70,15 @@ public class AltarItemRenderer implements BlockEntityRenderer<AltarBlockEntity, 
 
     @Override
     public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.traces != null) {
+            poseStack.pushPose();
+            poseStack.translate(.5, 1.55, .5);
+            this.traces.performRenderPass(state.traces.operation(), poseStack, collector, camera);
+            if (state.traces.motif() != null) {
+                this.traces.performRenderPass(state.traces.motif(), poseStack, collector, camera);
+            }
+            poseStack.popPose();
+        }
         if (!state.occupied) return;
         poseStack.pushPose();
         double rise = 0.45 * Math.sin(state.ritual * Math.PI / 2);

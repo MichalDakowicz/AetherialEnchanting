@@ -6,7 +6,7 @@ verified while building this mod is written down _here_ rather than committed in
 below into the shared notebook when you are actually working in VanillaStorage — until then it lives where it
 was found.
 
-Everything here was read out of the decompiled sources or the NeoForge sources jar in the shared Gradle cache,
+Everything here was read out of the decompiled sources, NeoForge sources jar or cited third-party source,
 and then confirmed by compiling against it. None of it is remembered.
 
 ## Static custom block models and shapes
@@ -1641,3 +1641,38 @@ Verified against the cached Minecraft 26.2 sources, NeoForge 26.2.0.63 sources a
   `BlockEntity.saveWithoutMetadata(HolderLookup.Provider)` and `loadWithComponents(ValueInput)`
   round-trip an emptied chest without restoring that pending table. `ChestBlockEntity(BlockPos,
   BlockState)` plus `setLevel(Level)` supplies the live server fixture without placing a world block.
+
+## GeckoLib 5 ritual trace objects
+
+Verified against [official GeckoLib 26.2 sources](https://github.com/bernie-g/geckolib/tree/26.2),
+compilation with the NeoForge 5.5.6 jar and the running headless server:
+
+- The namespace is `com.geckolib`. Modrinth release `IEGPh4CJ` contains
+  `geckolib-neoforge-26.2-5.5.6.jar`; the Maven version label `5.5.6` alone selected a Forge artifact.
+- `GeckoLibResources` loads `geckolib/models` and `geckolib/animations`, strips those prefixes and the
+  supported file suffixes for cache identifiers. `GeoModel.getModelResource(GeoRenderState)` and
+  `getAnimationResource(T)` therefore return truncated identifiers such as `aetherial:ritual/glyph_loom`.
+  `getTextureResource(GeoRenderState)` still returns the full `textures/...png` identifier.
+- `GeoObjectRenderer<T, O, R>` accepts a `GeoModel<T>` and supports ordinary render-only `GeoAnimatable`
+  instances. `GeoAnimatable` requires `registerControllers(AnimatableManager.ControllerRegistrar)` and
+  `getAnimatableInstanceCache()`. `GeckoLibUtil.createInstanceCache(animatable, false)` creates an
+  `InstancedAnimatableInstanceCache`; independent objects can each use instance ID zero without mixing work.
+- `fillRenderState(T, O, R, float)` calls `addRenderData` before extracting animation controller state.
+  Override `addRenderData` for custom `DataTicket` values and `DataTickets.TICK`. Call
+  `performRenderPass(R, PoseStack, SubmitNodeCollector, CameraRenderState)` with the captured state during
+  block-entity submission. `GeoObjectRenderer.adjustRenderPose(RenderPassInfo<R>)` normally adds
+  `(0.5, 0.51, 0.5)`; the altar already supplies its working origin and overrides that translation.
+- `AnimationController(String, int, AnimationStateHandler<T>)` accepts zero transition ticks.
+  `RawAnimation.begin().thenPlayAndHold(String)` selects a named holding clip. The protected
+  `initializeNewAnimation(T, GeoRenderState, GeoModel<T>, double, int)` creates `timeline`, `timelineTime`
+  and `animationPoint`. The initial ritual seek sets timeline time from the server-derived normalized clock
+  and recreates the point with `timeline.createAnimationPoint(...)`. Later controller progression uses
+  differences in render-state age divided by twenty. `GeoRenderState.getAnimatableAge()` returns
+  `DataTickets.TICK` directly; `AnimationProcessor.extractControllerStates(...)` does not rewrite that age.
+  This initialization hook is internal API and must be rechecked before upgrading GeckoLib.
+- `BlockPos.CODEC.listOf()` encodes and decodes a capped source-position snapshot through `NbtOps.INSTANCE`
+  and `ValueInput.read`. `getUpdateTag(HolderLookup.Provider)` can include those render-only fields while
+  `saveAdditional(ValueOutput)` omits them. The staging gametest verifies both paths separately.
+
+Compilation verifies renderer signatures; the headless server verifies snapshot behavior and dependency
+loading. Native Blockbench checks verify the authored rigs. None of these verifies Minecraft rendering.

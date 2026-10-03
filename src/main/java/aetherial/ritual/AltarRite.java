@@ -54,4 +54,18 @@ public interface AltarRite {
 
     /** Which components the light streams from while it runs — the ones doing the work. */
     ComponentRole focus();
+
+    default RitualScene scene() {
+        return RitualScene.forKind(this.kind());
+    }
+
+    default RitualMotif motif() {
+        return RitualMotif.NONE;
+    }
+
+    /** The server chooses anchors once; clients never rescan or invent source components. */
+    default java.util.List<net.minecraft.core.BlockPos> visualSources(ServerLevel level, AltarBlockEntity altar) {
+        return aetherial.structure.AltarScan.componentsOf(level, altar.getBlockPos(), this.focus())
+            .stream().limit(12).toList();
+    }
 }

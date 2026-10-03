@@ -1,16 +1,12 @@
 package aetherial.ritual;
 
-import java.util.List;
 import java.util.Optional;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.extract.Purse;
-import aetherial.structure.AltarScan;
 
 /**
  * A ritual in progress at one altar: section 3's <i>staged over ticks with server-authoritative progress</i>.
@@ -53,9 +49,6 @@ public final class ActiveRitual {
     private final long startedAt;
 
     private RitualCost paid = RitualCost.FREE;
-
-    /** Where the light streams from, found once. A component removed later stops the ritual anyway. */
-    private List<BlockPos> sources;
 
     public ActiveRitual(AltarRite rite, RitualParty.Resolver payer, ItemStack worked, long startedAt) {
         this.rite = rite;
@@ -126,7 +119,6 @@ public final class ActiveRitual {
         if (kind.isFinished(elapsed)) {
             return Optional.of(new Conclusion.Completed(this.rite.complete(level, altar, party.get())));
         }
-        this.stream(level, altar.getBlockPos());
         return Optional.empty();
     }
 
@@ -140,32 +132,6 @@ public final class ActiveRitual {
         return Purse.readOnly(
             saturatingAdd(pockets.essence(), this.paid.essence()),
             saturatingAdd(pockets.experiencePoints(), this.paid.experience()));
-    }
-
-    /**
-     * Light travelling from the working components to the item, at every checkpoint.
-     *
-     * <p>{@code ENCHANT} sent with a count of zero is one particle whose offsets are its velocity, and vanilla's
-     * enchant particle flies from its origin plus that velocity <i>to</i> its origin — the same trick the
-     * enchanting table uses to pull glyphs off its bookshelves. So each is spawned at the item, aimed back at the
-     * component it is meant to have come from.
-     */
-    private void stream(ServerLevel level, BlockPos altar) {
-        if (this.sources == null) {
-            this.sources = AltarScan.componentsOf(level, altar, this.rite.focus());
-        }
-        double x = altar.getX() + 0.5;
-        double y = altar.getY() + 1.4;
-        double z = altar.getZ() + 0.5;
-        for (BlockPos source : this.sources) {
-            for (int i = 0; i < 4; i++) {
-                level.sendParticles(ParticleTypes.ENCHANT, x, y, z, 0,
-                    source.getX() + 0.5 - x + level.getRandom().nextFloat() - 0.5,
-                    source.getY() + 1.0 - y,
-                    source.getZ() + 0.5 - z + level.getRandom().nextFloat() - 0.5,
-                    1.0);
-            }
-        }
     }
 
     private static Optional<Conclusion> interrupted(RitualInterruption why) {

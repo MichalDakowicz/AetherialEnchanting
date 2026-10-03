@@ -2,10 +2,12 @@
 
 [Overview](../OVERVIEW.md) · [Ritual rules](../overview/03-rituals-the-gui-decides-the-world-performs.md) · [Components](../overview/14-the-component-roster.md) · [Enchantments](../enchantment-review/CATALOG.md) · [Artifacts](../enchantment-review/04-artifacts.md)
 
-**Status: design candidates only, 2026-10-02.** Cellar `318b8fc3`: creative rituals that differ by task,
+**Status: initial visual implementation, 2026-10-03.** Cellar `318b8fc3`: creative rituals that differ by task,
 type, materials and artifacts. The follow-up asks for stronger, mostly particle-based magic: flames for
-some enchantments and unusual power surges rather than ordinary lightning. The current request authorizes
-ideas and documentation only. Nothing here changes gameplay, recipes, prices, timing or rendering.
+some enchantments and unusual power surges rather than ordinary lightning. The 2026-10-03 request authorizes
+Blockbench MCP and GeckoLib installation and starting these visuals. The [first implementation slice](IMPLEMENTATION.md)
+adds eight task scenes and three power motifs to existing staged rituals. The broader catalogue and recipe
+tables remain design candidates; prices, risks, custody and durations are unchanged.
 
 The goal is to recognize a ritual from its movement before reading its name. Pulling a glyph out,
 weaving one in, breaking a curse and awakening a relic should look like different acts. Individual powers
@@ -422,16 +424,18 @@ rest of the scene should lead the eye from actual sources to the actual destinat
   No visual can decide success or suggest that a deterministic operation secretly rolled against the player.
 
 Existing artifact and Rune art supplies the silhouettes. Any additional project artwork must follow the
-repository's deterministic code-only workflow and native-resolution rules. This design adds no textures.
+repository's deterministic code-only workflow and native-resolution rules. The first implementation uses
+one native 16x16 trace atlas and code-generated editable rigs.
 
 ## Selection and later review
 
-An initial visual slice could compare Glyph Loom, Unbinding Thread, Warded Severance, one flame rite,
-Arcing's surge and Phantom Mantle's wing binding. Together they test incoming versus outgoing work,
-containment, heat, charge and physical transformation. This is a proposed review set, not authorization
-to build it. Staged Rune application, refill, artifact assembly and new economy routes remain separate scopes.
+The initial visual slice includes Glyph Loom, Living Folio, Unbinding Thread, Borrowed Crown, Crown
+Sundering, Warded Severance, Stitchwork and Sealed Constellation, plus Forge Breath, Arcing's surge and
+Phantom Mantle's wing binding. [Blockbench frames](art/ritual-contact-sheet.png) show the authored traces;
+they do not show Minecraft particles, the real item, room anchors or outcome effects. Four-Voice Convergence,
+staged Rune application, refill, artifact assembly and new economy routes remain pending.
 
-Before implementation, choose:
+Before expanding beyond this slice, choose:
 
 1. Which working titles and scene identities to keep, merge or replace.
 2. Whether first-time artifact preparation gets more ceremony than repeated work, and whether that changes duration.
@@ -442,5 +446,5 @@ Before implementation, choose:
 5. Exact future Tome recipes/yields and XP-to-essence conversion rates, with economy checks before adding rewards.
 6. What reduced-effects controls and default effect density should be reviewed in the rendered client.
 
-Documentation validation checks coverage, links and consistency with the reviewed carriers, gates, recipes
-and ritual rules. It does not prove visual quality, performance or rendered-client behavior.
+The implementation notes record build, unit, gametest and native Blockbench validation. These checks do not
+prove Minecraft visual quality, performance or rendered-client behavior; the client review remains open.
