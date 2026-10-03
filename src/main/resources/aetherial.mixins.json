@@ -54,6 +54,7 @@
   ],
   "client": [
     "ItemModelResolverMantleMixin",
+    "ItemStackRenderStateAccessor",
     "LocalPlayerRocketeerMixin",
     "LightmapRenderStateExtractorMixin",
     "MinecraftAimAssistMixin",

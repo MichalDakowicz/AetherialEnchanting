@@ -38,6 +38,8 @@ The separate Rune Inscriber applies its rune carrier to a chestplate.
 Chestplates carrying Phantom Mantle automatically receive a combined inventory icon generated from the
 chestplate's inventory texture with an elytra layer **underneath**. The visible wing layer makes the
 enchantment easier to identify without replacing the chestplate's own appearance.
+The wing underlay omits its first visible horizontal pixel row and sits one native 16x16 pixel lower.
+Both healthy and exhausted wings use this alignment; the chestplate remains in its normal position.
 
 ### Implementation
 

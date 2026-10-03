@@ -1,5 +1,22 @@
 # 26.2 API facts verified in this repo
 
+## Phantom Mantle inventory underlay geometry
+
+Verified against pinned NeoForge 26.2.0.63 sources for the inventory alignment change:
+
+- `ItemStackRenderState` owns private `activeLayerCount` and `LayerRenderState[] layers`; a client-only
+  accessor can select precisely the layers appended by the Elytra resolver before the chestplate resolves.
+- `LayerRenderState.prepareQuadList()` returns its mutable per-render list; `setExtents(Supplier<Vector3fc[]>)`
+  updates bounds. Baked quad records and their vertex vectors are shared model data and must be copied.
+- `BakedQuad` stores four `Vector3fc` positions, four packed UVs, direction, material, baked normals and
+  baked colors. `UVPair.pack`, `unpackU` and `unpackV` use two packed float bit patterns.
+- `ItemModelGenerator` extrudes sprites between model Z 7.5/16 and 8.5/16 with axis-aligned faces. Front
+  faces span Y 0..1 and full sprite UVs; source texture rows increase while model Y decreases.
+- `SpriteContents.getUniqueFrames()` and `isTransparent(frame, x, y)` expose alpha occupancy; find the first
+  visible row over all frames. Both pinned Elytra sprites are 16x16 and start at row 2.
+- GUI generated items have no GUI transform override in the pinned parent. Subtracting 1/16 from copied
+  model Y moves the wing art down one native inventory pixel without moving the foreground chestplate.
+
 **The workspace notebook is `../VanillaStorage/docs/API-NOTES-26.2.md`, and it stays the place to _read_.**
 This file is the other half of the rule in the workspace `CLAUDE.md`: a session works in one repo, so a fact
 verified while building this mod is written down _here_ rather than committed into a sibling. Fold anything
