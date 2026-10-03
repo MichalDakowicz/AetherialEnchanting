@@ -64,6 +64,48 @@ class RitualChoreographyTest {
     }
 
     @Test
+    void successStreamsReachItemBeforeSparkFadeAndTaperDuringReturn() {
+        double travel = (1 - Math.pow(.96, 6)) / .04;
+        for (var scene : RitualScene.values()) {
+            for (var motif : RitualMotif.values()) {
+                for (int tick = 0; tick < RitualPresentation.ENDING_TICKS; tick++) {
+                    var plan = RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, tick);
+                    assertFalse(plan.isEmpty(), "success must visibly continue through the return");
+                    assertTrue(plan.size() <= RitualChoreography.MAX_PER_TICK);
+                    for (var e : plan) {
+                        var p = e.position();
+                        var v = e.velocity();
+                        assertTrue(Math.sqrt(p.x() * p.x() + p.y() * p.y() + p.z() * p.z()) <= RitualChoreography.REACH);
+                        if (tick < RitualPresentation.INFUSION_TICKS && e.brush() == RitualChoreography.Brush.SPARK) {
+                            assertTrue(p.x() * v.x() + p.y() * v.y() + p.z() * v.z() < 0,
+                                "infusion energy must move into item");
+                            assertEquals(0, p.x() + v.x() * travel, 1e-9);
+                            assertEquals(0, p.y() + v.y() * travel, 1e-9);
+                            assertEquals(0, p.z() + v.z() * travel, 1e-9);
+                        }
+                    }
+                }
+                assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 55).size()
+                    < RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 24).size());
+                assertTrue(RitualChoreography.endingFrame(scene, motif, RitualChoreography.Resolution.SUCCESS, 56).isEmpty());
+            }
+        }
+    }
+
+    @Test
+    void failedEndingsDissipateWithoutInfusionOrLateReplay() {
+        for (var result : RitualChoreography.Resolution.values()) {
+            if (result == RitualChoreography.Resolution.SUCCESS) continue;
+            for (int tick = 0; tick < RitualPresentation.ENDING_TICKS; tick++) {
+                assertTrue(RitualChoreography.endingFrame(RitualScene.GLYPH_LOOM, RitualMotif.WINGS, result, tick)
+                    .stream().allMatch(e -> e.brush() == RitualChoreography.Brush.SMOKE || e.brush() == RitualChoreography.Brush.SOUL));
+            }
+        }
+        assertTrue(RitualChoreography.endingFrame(RitualScene.GLYPH_LOOM, RitualMotif.NONE,
+            RitualChoreography.Resolution.SUCCESS, -1).isEmpty());
+    }
+
+    @Test
     void unknownPowersUseTaskIdentityWithoutInventedMotifs() {
         assertEquals(RitualMotif.NONE, RitualMotif.forEnchantment("other:unknown"));
         assertEquals(RitualMotif.FORGE, RitualMotif.forEnchantment("minecraft:flame"));

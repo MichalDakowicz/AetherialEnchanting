@@ -138,8 +138,15 @@ public final class RitualChoreography {
             }
         }
         if (p > .18) motif(out, motif, elapsed, gather);
-        // Gathering prepares the release. Only a server conclusion may claim success.
-        if (gather > 0) ring(out, 16, .85 * (1 - gather) + .12, .35 + gather * .35, spin, color(scene), -.01);
+        // Gathering focuses the working space; only the synced server outcome starts successful infusion.
+        if (gather > 0) {
+            double scale = 1 - gather * .45;
+            out.replaceAll(e -> new Emission(e.brush(),
+                new Point(e.position().x() * scale, e.position().y() * scale, e.position().z() * scale),
+                new Point(e.velocity().x() * (1 - gather), e.velocity().y() * (1 - gather),
+                    e.velocity().z() * (1 - gather)), e.color()));
+            ring(out, 16, .85 * (1 - gather) + .18, .35 * (1 - gather), spin, color(scene), -.015);
+        }
         if (out.size() > MAX_PER_TICK) throw new IllegalStateException("ritual emission budget exceeded");
         return List.copyOf(out);
     }
@@ -224,6 +231,11 @@ public final class RitualChoreography {
     }
 
     public static List<Emission> finish(RitualScene scene, RitualMotif motif, Resolution result) {
+        return endingFrame(scene, motif, result, 0);
+    }
+
+    public static List<Emission> endingFrame(RitualScene scene, RitualMotif motif, Resolution result, long elapsed) {
+        if (elapsed < 0 || elapsed >= RitualPresentation.ENDING_TICKS) return List.of();
         List<Emission> out = new ArrayList<>();
         int tint = switch (motif) {
             case FORGE -> HEAT;
@@ -233,25 +245,46 @@ public final class RitualChoreography {
             default -> color(scene);
         };
         if (result == Resolution.SUCCESS) {
-            for (int i = 0; i < 48; i++) {
-                double a = i * Math.PI / 24;
-                double r = i % 2 == 0 ? .3 : .55;
-                emit(out, Brush.SPARK, Math.cos(a) * r, .1 + (i % 3) * .08, Math.sin(a) * r,
-                    Math.cos(a) * .09, .035 + (i % 3) * .012, Math.sin(a) * .09, tint);
-            }
-            for (int i = 0; i < 8; i++) {
-                double a = i * Math.PI / 4;
-                emit(out, Brush.GLYPH, Math.cos(a) * .4, .2, Math.sin(a) * .4,
-                    Math.cos(a) * .025, .04, Math.sin(a) * .025, tint);
+            if (elapsed < RitualPresentation.INFUSION_TICKS) {
+                double p = elapsed / (double) RitualPresentation.INFUSION_TICKS;
+                for (int arm = 0; arm < 6; arm++) {
+                    for (int tail = 0; tail < 4; tail++) {
+                        double a = arm * Math.PI / 3 + elapsed * .19 - tail * .10;
+                        double r = (.85 - p * .55) - tail * .055;
+                        double x = Math.cos(a) * r, y = Math.sin(a * 2) * r * .55, z = Math.sin(a) * r;
+                        // The spark's .96 drag reaches the item in six ticks, before its nine-tick fade ends.
+                        double travel = (1 - Math.pow(.96, 6)) / .04;
+                        emit(out, Brush.SPARK, x, y, z, -x / travel, -y / travel, -z / travel, tint);
+                    }
+                    if (elapsed % 3 == 0) {
+                        double a = arm * Math.PI / 3 - elapsed * .12;
+                        double r = .4 * (1 - p) + .08;
+                        emit(out, Brush.GLYPH, Math.cos(a) * r, Math.sin(a * 2) * r,
+                            Math.sin(a) * r, -Math.cos(a) * r / 12, -Math.sin(a * 2) * r / 12,
+                            -Math.sin(a) * r / 12, tint);
+                    }
+                }
+            } else if (elapsed < RitualPresentation.INFUSION_TICKS + RitualPresentation.SEAL_TICKS) {
+                double p = (elapsed - RitualPresentation.INFUSION_TICKS) / (double) RitualPresentation.SEAL_TICKS;
+                ring(out, 20, .22 * (1 - p) + .025, 0, elapsed * .2, tint, -.025);
+                ring(out, 12, .12, .12 * (1 - p), -elapsed * .2, GOLD, -.012);
+            } else {
+                double remaining = 1 - (elapsed - RitualPresentation.INFUSION_TICKS - RitualPresentation.SEAL_TICKS)
+                    / (double) RitualPresentation.RETURN_TICKS;
+                int count = (int) Math.ceil(remaining * 12);
+                // A small, fading wake accompanies descent instead of leaving another broad cloud behind.
+                ring(out, count, .06 + remaining * .11, .05, elapsed * .15, tint, -.005);
             }
         } else {
-            for (int i = 0; i < 16; i++) {
+            if (elapsed >= 12 || elapsed % 3 != 0) return List.of();
+            for (int i = 0; i < 16 - elapsed; i++) {
                 double a = i * Math.PI / 8;
                 Brush brush = result == Resolution.LOCKED ? Brush.SOUL : Brush.SMOKE;
                 emit(out, brush, Math.cos(a) * .45, -.1, Math.sin(a) * .45,
                     -Math.cos(a) * .015, result == Resolution.INTERRUPTED ? .015 : -.005, -Math.sin(a) * .015, tint);
             }
         }
+        if (out.size() > MAX_PER_TICK) throw new IllegalStateException("ritual ending emission budget exceeded");
         return List.copyOf(out);
     }
 

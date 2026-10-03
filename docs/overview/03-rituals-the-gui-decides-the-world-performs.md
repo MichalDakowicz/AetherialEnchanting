@@ -54,9 +54,13 @@ because ambience unlocks nothing, and does not change a roll already promised.
 Checkpoints are every ten ticks. Durations are provisional, in `RitualKind`: three seconds for an extraction, four
 for an inscription, five for the two gambles so the roll can be watched. **Ambience does not shorten them yet** —
 "faster" is one of its three jobs in section 14, but whether those are one number or three is still-open 15.
-In the world: the item rises and spins up, light streams from the working components at each checkpoint, and the
-end is a burst — light for a success, smoke for a failure, souls and the elder guardian's curse for a lock. The
-action-bar lines stay alongside, because nothing of this has been seen in a client yet.
+In the world: the item rises 1.05 blocks above its idle pose and spins through distinct particle scenes.
+After the server resolves success, energy visibly enters the item for 18 ticks, seals for 6 ticks, then
+the item eases down over 32 ticks with a fading wake. Failed or interrupted work dissipates and lowers
+without a successful infusion; a lock retains souls and the elder guardian's curse. The worked item and
+particles share one pose clock, including for late viewers. Purple component-to-altar paths remain removed.
+The [finale implementation](../ritual-design/PARTICLE-FINALE.md) is runtime presentation only: results,
+costs, custody and menu availability still resolve at the existing transaction deadline.
 
 **Repair is a separate altar page.** It accepts any damaged item, plus the distinct wing wear on a Phantom
 Mantle chestplate. The player selects the item or wing pool, puts ordinary repair materials on nearby pedestals

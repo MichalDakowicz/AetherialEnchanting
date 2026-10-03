@@ -8,6 +8,8 @@ The 2026-10-03 [particle ritual replacement](ritual-design/PARTICLE-IMPLEMENTATI
 in-world tether and ritual visual descriptions below. GeckoLib traces are removed; rituals use native
 particles with eight task scenes and eight power signatures. Automatic purple component tethers are
 removed completely. Earlier tether sections remain historical; GUI room diagnostics remain current.
+The [infusion follow-up](ritual-design/PARTICLE-FINALE.md) adds a higher item pose, inward energy,
+sealing and a slow return, with actual server outcomes and unchanged transaction timing.
 
 The 2026-10-02 [reviewed implementation](enchantment-review/IMPLEMENTATION.md) supersedes the older power,
 carrier and classification descriptions below. It adds effect-based categories, five Rune carriers and a
@@ -1669,3 +1671,10 @@ chestplates and collision landing cannot start gliding. Disabling resume failed 
 Bypassing wing eligibility failed the unusable-wing case and plain-chestplate regression. Production
 code was restored before the final checks. Client transition feel and multiplayer prediction remain
 untested in a rendered session.
+## Particle ritual infusion follow-up — 2026-10-03
+
+The [infusion finale](ritual-design/PARTICLE-FINALE.md) replaces the abrupt ritual pose reset with
+server-synced inward energy, sealing and an eased return. The item now lifts 1.05 blocks above idle,
+and particles share its pose. Failed and interrupted work dissipate and return without successful
+infusion. Prices, deadlines, item custody and menu access are unchanged. Finale/rotation state is
+update-only, omitted from saves, and does not rerun completed work. Rendered Minecraft review remains manual.

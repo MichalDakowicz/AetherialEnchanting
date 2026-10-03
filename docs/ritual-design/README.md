@@ -7,6 +7,8 @@ type, materials and artifacts. The follow-up asks for stronger, mostly particle-
 some enchantments and unusual power surges rather than ordinary lightning. The user rejected the GeckoLib
 experiment and requested richer Minecraft particles with no purple component-to-altar flashes. The
 [particle replacement](PARTICLE-IMPLEMENTATION.md) provides eight task scenes and eight power signatures.
+The [infusion finale](PARTICLE-FINALE.md) raises the item higher, draws successful energy into it and
+returns it slowly to the altar after sealing. Failed and interrupted work dissipate without claiming success.
 The broader catalogue and recipe
 tables remain design candidates; prices, risks, custody and durations are unchanged.
 
@@ -23,7 +25,8 @@ untaken resources available. Walking away or taking damage does not interrupt th
 
 The current `RitualKind` contains six staged operations: extraction, over-cap extraction, curse removal,
 inscription, the fourth enchanting offer, and repair. Its provisional durations are respectively 3, 5, 5,
-4, 2 and 3 seconds. Current presentation shares rising/spinning items and incoming enchant-particle streams.
+4, 2 and 3 seconds. Current presentation shares higher rising/spinning items, task-specific particle work,
+and a server-reported infusion/return finale. The visual return does not delay the operation's result.
 The catalogue below proposes richer identities, not fourteen new gameplay operations.
 
 Rune application at the standalone Rune Inscriber, artifact assembly and integrity refill already exist,

@@ -13,7 +13,7 @@ OUT = ROOT / "build/particle-preview"
 OUT.mkdir(parents=True, exist_ok=True)
 source = ROOT / "src/main/java/aetherial/ritual"
 subprocess.run(["javac", "-d", str(OUT), *[str(source / (n + ".java")) for n in
-    ("RitualKind", "RitualScene", "RitualMotif", "RitualChoreography")], str(ROOT / "tools/RitualParticlePreview.java")], check=True)
+    ("RitualKind", "RitualScene", "RitualMotif", "RitualChoreography", "RitualPresentation")], str(ROOT / "tools/RitualParticlePreview.java")], check=True)
 data = json.loads(subprocess.check_output(["java", "-cp", str(OUT), "RitualParticlePreview"]))
 sprites = {}
 vanilla = {"FLAME": "flame", "SOUL_FIRE": "soul_fire_flame", "SOUL": "sculk_soul_0", "SMOKE": "generic_0",
@@ -37,6 +37,7 @@ titles = ["Glyph Loom", "Living Folio", "Unbinding Thread", "Borrowed Crown", "C
           "Warded Severance", "Stitchwork", "Sealed Constellation", "Forge Breath", "Arcing charge", "Phantom wing binding",
           "Stasis held grains", "Soulbound soul knot", "Renewal growth", "Frost Walker crystals", "Echo delayed rings"]
 cache = {}
+CARD_HEIGHT = 360
 
 def sprite(brush, color, age):
     # Integer scaling preserves the native pixel edges; opacity models the custom provider's overlapping fade.
@@ -56,18 +57,21 @@ def sprite(brush, color, age):
     return cache[key]
 
 def frame(tick, normalized=False):
-    sheet = Image.new("RGBA", (360 * 3, 330 * math.ceil(len(data) / 3)), "#111923")
-    draw = ImageDraw.Draw(sheet)
+    sheet = Image.new("RGBA", (360 * 3, CARD_HEIGHT * math.ceil(len(data) / 3)), "#111923")
     for i, scene in enumerate(data):
-        cx, cy = (i % 3) * 360 + 180, (i // 3) * 330 + 155
+        tile = Image.new("RGBA", (360, CARD_HEIGHT), "#111923")
+        draw = ImageDraw.Draw(tile)
+        cx, cy = 180, 140
         now = int(scene["duration"] * .55) if normalized else tick
         draw.text((cx - 165, cy - 140), titles[i], fill="#edf4ff")
-        draw.polygon([(cx - 60, cy + 79), (cx, cy + 55), (cx + 60, cy + 79), (cx, cy + 104)], fill="#425264")
-        draw.polygon([(cx - 60, cy + 79), (cx, cy + 104), (cx, cy + 130), (cx - 60, cy + 106)], fill="#273747")
-        draw.polygon([(cx, cy + 104), (cx + 60, cy + 79), (cx + 60, cy + 106), (cx, cy + 130)], fill="#344657")
-        sheet.alpha_composite(item, (cx - 16, cy - 16))
+        draw.polygon([(cx - 60, cy + 108), (cx, cy + 84), (cx + 60, cy + 108), (cx, cy + 133)], fill="#425264")
+        draw.polygon([(cx - 60, cy + 108), (cx, cy + 133), (cx, cy + 159), (cx - 60, cy + 135)], fill="#273747")
+        draw.polygon([(cx, cy + 133), (cx + 60, cy + 108), (cx + 60, cy + 135), (cx, cy + 159)], fill="#344657")
+        height, _ = scene["poses"][min(now, len(scene["poses"]) - 1)]
+        item_y = cy + (2.23 - height) * 73
+        tile.alpha_composite(item, (cx - 16, round(item_y - 16)))
         particles = []
-        for birth in range(max(0, now - 32), min(now + 1, scene["duration"] + 1)):
+        for birth in range(max(0, now - 32), min(now + 1, len(scene["frames"]))):
             age = now - birth
             for brush, color, x, y, z, vx, vy, vz in scene["frames"][birth]:
                 if age >= lifetimes[brush]:
@@ -78,29 +82,42 @@ def frame(tick, normalized=False):
                 else:
                     drag = (1 - .96**age) / .04
                     x, y, z = x + vx * drag, y + vy * drag, z + vz * drag
-                px, py = cx + (x - z) * 57, cy - y * 73 + (x + z) * 17
+                birth_height = scene["poses"][birth][0]
+                px, py = cx + (x - z) * 57, cy + (2.23 - birth_height - y) * 73 + (x + z) * 17
                 particles.append((x + z, px, py, brush, color, age))
         for _, px, py, brush, color, age in sorted(particles):
             image = sprite(brush, color, age)
-            sheet.alpha_composite(image, (round(px - image.width / 2), round(py - image.height / 2)))
-        status = "gather / work / release" if now <= scene["duration"] else "server success release"
-        draw.text((cx - 165, cy + 155), status, fill="#92b1ca")
+            tile.alpha_composite(image, (round(px - image.width / 2), round(py - image.height / 2)))
+        ended = now - scene["duration"]
+        status = ("raise / work / gather" if ended < 0 else "infusing item" if ended < scene["infusion"]
+                  else "sealing item" if ended < scene["infusion"] + scene["seal"]
+                  else "lowering onto altar" if ended < scene["infusion"] + scene["seal"] + scene["return"]
+                  else "settled")
+        draw.text((cx - 165, cy + 185), status, fill="#92b1ca")
+        sheet.alpha_composite(tile, ((i % 3) * 360, (i // 3) * CARD_HEIGHT))
     bottom = sheet.height - 100
+    draw = ImageDraw.Draw(sheet)
     draw.text((390, bottom), "Motion study from Java emission plans", fill="#edf4ff")
     draw.text((390, bottom + 20), "Vanilla physics approximated", fill="#92b1ca")
     draw.text((390, bottom + 40), "Minecraft rendering still needs review", fill="#92b1ca")
     return sheet.convert("RGB")
 
 frame(0, True).save(ART / "particle-motion-study.png")
-frames = [frame(t) for t in range(0, 125, 2)]
+frames = [frame(t) for t in range(0, max(len(scene["frames"]) for scene in data), 2)]
 frames[0].save(ART / "particle-motion-study.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
 highlights = []
 for full in frames:
-    strip = Image.new("RGB", (1080, 360), "#111923")
+    strip = Image.new("RGB", (1080, CARD_HEIGHT + 30), "#111923")
     for j, index in enumerate((8, 9, 10)):
-        x, y = (index % 3) * 360, (index // 3) * 330
-        strip.paste(full.crop((x, y, x + 360, y + 330)), (j * 360, 0))
-    ImageDraw.Draw(strip).text((16, 342), "Code motion study; vanilla physics approximated. Minecraft rendering still needs review.", fill="#92b1ca")
+        x, y = (index % 3) * 360, (index // 3) * CARD_HEIGHT
+        strip.paste(full.crop((x, y, x + 360, y + CARD_HEIGHT)), (j * 360, 0))
+    ImageDraw.Draw(strip).text((16, CARD_HEIGHT + 12), "Code motion study; vanilla physics approximated. Minecraft rendering still needs review.", fill="#92b1ca")
     highlights.append(strip)
 highlights[0].save(ART / "particle-highlights.gif", save_all=True, append_images=highlights[1:], duration=100, loop=0, disposal=2)
+finale = Image.new("RGB", (1440, CARD_HEIGHT + 30), "#111923")
+for j, tick in enumerate((84, 98, 120, 140)):
+    finale.paste(highlights[tick // 2].crop((0, 0, 360, CARD_HEIGHT)), (j * 360, 0))
+ImageDraw.Draw(finale).text((16, CARD_HEIGHT + 12),
+    "Infusion / seal / descent / settled. Java pose and emission plans; Minecraft rendering still needs review.", fill="#92b1ca")
+finale.save(ART / "particle-finale-study.png")
 print(f"Rendered {len(data)} particle motion studies from actual Java emission plans; vanilla physics approximated")

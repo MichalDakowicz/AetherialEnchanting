@@ -81,6 +81,81 @@ public final class RitualStagingTests {
             RitualStagingTests::visualSnapshot);
         AeGameTest.register(event, "ritual_colored_particles_have_live_registry_codecs", BUDGET,
             RitualStagingTests::particleCodecs);
+        AeGameTest.register(event, "ritual_finale_syncs_actual_result_and_returns_without_repeating_work", BUDGET,
+            RitualStagingTests::finaleSnapshot);
+        AeGameTest.register(event, "interrupted_ritual_returns_from_current_height_without_successful_infusion", BUDGET,
+            RitualStagingTests::interruptedFinale);
+    }
+
+    private static void finaleSnapshot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        var work = altar.showing();
+        int duration = RitualKind.EXTRACTION.durationTicks();
+        helper.runAfterDelay(duration + 2, () -> {
+            var ending = altar.ending();
+            if (ending == null || ending.resolution() != aetherial.ritual.RitualChoreography.Resolution.SUCCESS
+                    || !ending.showing().equals(work) || ending.resolvedAt() != work.startedAt() + duration
+                    || altar.ritualRunning() || altar.ritual() != null || party.received().size() != 1) {
+                helper.fail(Component.literal("successful ritual lost its actual-result finale or repeated live work"));
+                return;
+            }
+            var loaded = new AltarBlockEntity(altar.getBlockPos(), altar.getBlockState());
+            loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), altar.getUpdateTag(level.registryAccess())));
+            double now = level.getGameTime() + .5;
+            if (!ending.equals(loaded.ending()) || loaded.ritualRunning()
+                    || !altar.presentation(now).equals(loaded.presentation(now)) || loaded.presentation(now).height() < 2.15) {
+                helper.fail(Component.literal("late viewer lost infusion pose or reconstructed finale as running work"));
+                return;
+            }
+            var saved = altar.saveCustomOnly(level.registryAccess());
+            loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+            if (loaded.ending() != null || saved.contains("ritual_resolution") || saved.contains("ritual_rotation")) {
+                helper.fail(Component.literal("a restart replayed the unsaved infusion finale"));
+            }
+        });
+        helper.runAfterDelay(duration + aetherial.ritual.RitualPresentation.ENDING_TICKS + 3, () -> {
+            if (altar.ending() != null || altar.ritualRunning() || party.received().size() != 1
+                    || sharpnessOn(helper, altar.item()) != 0 || altar.presentation(level.getGameTime()).height() > 1.23) {
+                helper.fail(Component.literal("finale did not settle or changed completed item custody"));
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void interruptedFinale(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        helper.runAfterDelay(12, () -> helper.setBlock(STONE, Blocks.AIR));
+        helper.runAfterDelay(25, () -> {
+            var ending = altar.ending();
+            if (ending == null || ending.resolution() != aetherial.ritual.RitualChoreography.Resolution.INTERRUPTED
+                    || altar.ritualRunning() || sharpnessOn(helper, altar.item()) != 3 || !party.received().isEmpty()) {
+                helper.fail(Component.literal("interrupted ritual played a successful infusion or changed its item"));
+                return;
+            }
+            var work = ending.showing();
+            double now = level.getGameTime();
+            double elapsed = now - ending.resolvedAt();
+            double expectedLift = aetherial.ritual.RitualPresentation.endingLift(elapsed,
+                ending.resolvedAt() - work.startedAt(), work.kind().durationTicks(), work.initialLift(), false);
+            double expectedHeight = aetherial.ritual.RitualPresentation.REST_HEIGHT
+                + aetherial.ritual.RitualPresentation.LIFT * expectedLift + Math.sin(now * .08) * (.045 - .02 * expectedLift);
+            if (Math.abs(altar.presentation(now).height() - expectedHeight) > 1e-9) {
+                helper.fail(Component.literal("interruption snapped to idle instead of returning from its current height"));
+                return;
+            }
+            helper.succeed();
+        });
     }
 
     private static void particleCodecs(GameTestHelper helper) {

@@ -1706,3 +1706,17 @@ headless registry/codec fixture:
 
 The fixture was falsified by changing the custom type's limiter override from false to true; the exact
 new test failed at tick zero before source restore. These checks do not verify Minecraft rendering.
+
+## Raised altar item visibility and finale snapshots
+
+Verified against the pinned Minecraft 26.2 and NeoForge 26.2.0.63 sources while adding the infusion finale:
+
+- `BlockEntityRenderer<T, S>` extends NeoForge's `IBlockEntityRendererExtension<T>`.
+  `getRenderBoundingBox(T)` defaults to the unit cube at the block position. The patched
+  `BlockEntityRenderDispatcher.tryExtractRenderState(..., Frustum)` checks that box before extracting
+  render state. Override it to include the raised item; `shouldRenderOffScreen()` is not necessary.
+- `AABB(BlockPos)`, `expandTowards(double, double, double)` and `inflate(double, double, double)` supply
+  the finite expanded bound. Particles retain their own engine bounds.
+- `CompoundTag.putDouble(String, double)` plus `ValueInput.read(String, Codec.DOUBLE)` carries the
+  runtime lift/rotation through an update tag. Finale fields are deliberately excluded from
+  `saveAdditional`; the live staged fixture checks late-viewer reconstruction and disk omission separately.

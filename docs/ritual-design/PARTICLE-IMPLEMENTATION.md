@@ -51,8 +51,9 @@ Both providers use Minecraft's normal particle engine and respect its limiter.
 Eight power signatures add heat, charge, wings, held time, soul knots, growth, frost and delayed Echo rings.
 Mappings are in `RitualMotif`; unknown powers keep their task identity. Recipes and artifact requirements
 are unchanged. The opening seal, work movement and gathering beat fit existing durations. Gathering never
-claims success: the server alone sends the conclusion. Success releases an outward sparkle/sigil ring;
-failure draws smoke inward; interruption lets smoke rise; a permanent lock draws soul particles inward.
+claims success: the server alone sends the conclusion. The [infusion finale](PARTICLE-FINALE.md) draws
+successful energy into the raised item, seals it, then eases it back to the altar with a fading wake.
+Failure draws smoke inward; interruption lets smoke rise; a permanent lock draws soul particles inward.
 Existing outcome sounds, costs, custody and rolls remain unchanged.
 
 Purple structure tethers are removed, including their client listener and world scan. Active rituals emit
@@ -60,6 +61,10 @@ no component-to-altar paths. Retained source-position snapshot data is unused by
 room diagnostics remain available; idle in-world pulses are retired by the explicit user request.
 
 The planner caps emission at 96 particles per tick, with initial positions within 1.8 blocks of the item.
+The item rises 1.05 blocks above its idle center early in the ritual; the shared pose places particles
+at that same center. Its finite render bound includes the full climb. Success adds 18 ticks of infusion,
+6 ticks of sealing and 32 ticks of descent after the existing transaction deadline. Rotation carries
+through all transitions, so the item no longer resets its height or angle when work resolves.
 Custom particles have no gravity/collision. Minecraft particle settings and engine limits still apply.
 These bounds are not a rendered-client performance measurement.
 
@@ -82,10 +87,12 @@ not a Minecraft screenshot. Preview source is kept in `tools/`.
 The live registry fixture round-trips both particle types/tints through vanilla's particle codec and
 checks their limiter. Falsification deliberately changed the limiter; that exact fixture failed on tick
 zero. Source was restored in a finally block. Final `gradlew build runGameTestServer` passes:
-**573 unit tests and 378 required gametests**. Five sprites and both particle definitions regenerate
+**579 unit tests and 380 required gametests**, including the [infusion follow-up](PARTICLE-FINALE.md).
+Five sprites and both particle definitions regenerate
 byte-for-byte; the full catalogue matches every pinned vanilla registration. The built jar contains the
 new particle assets and no GeckoLib assets or required dependency.
 
-Minecraft review remains required: silhouettes, fire/charge/wing/time/soul signatures, minimal particles,
+Minecraft review remains required: infusion reaching the item, gentle return, high-item visibility,
+silhouettes, fire/charge/wing/time/soul signatures, minimal particles,
 concurrent altars, arrival halfway through, all outcomes, item readability and absence of purple lines
 when inspecting an idle altar. The motion study cannot prove frame cost, occlusion or final visual quality.
