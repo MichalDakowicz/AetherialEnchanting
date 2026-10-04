@@ -59,7 +59,9 @@ public final class FrostbiteTests {
             && frostbite.value().isSupportedItem(new ItemStack(Items.DIAMOND_AXE))
             && !frostbite.value().isSupportedItem(new ItemStack(Items.DIAMOND_PICKAXE)), "Frostbite tool support changed");
         check(helper, !Enchantment.areCompatible(frostbite, registry.getOrThrow(Enchantments.FIRE_ASPECT))
-            && !Enchantment.areCompatible(frostbite, registry.getOrThrow(Enchantments.FLAME)), "Fire enchantments combined with Frostbite");
+            && !Enchantment.areCompatible(frostbite, registry.getOrThrow(Enchantments.FLAME))
+            && !Enchantment.areCompatible(frostbite, registry.getOrThrow(AeEnchantments.LIGHTNING_STRIKE)),
+            "Fire enchantments combined with Frostbite");
         check(helper, Enchantment.areCompatible(frostbite, registry.getOrThrow(AeEnchantments.ECHO)),
             "Frostbite rejected non-fire powers");
         helper.succeed();

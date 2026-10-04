@@ -62,7 +62,8 @@ within three blocks. Allies and bosses are excluded from shards; bosses can only
 Server config controls all numbers. Freeze stops voluntary horizontal movement and jumping while
 gravity remains active. Transient modifiers sync movement and expire without changing ordinary effects.
 Nested Echo, Arcing and shard damage cannot proc Frostbite or generate secondary power/Pilfer procs.
-Fire Aspect and Flame are incompatible through a datapack enchantment tag, which packs may extend.
+Fire Aspect, Flame and Lightning Strike are incompatible through a datapack enchantment tag, which packs may extend.
+Lightning Strike belongs in this set because vanilla lightning ignites its victims.
 Its ritual draws upright ice splinters, distinct from Frost Walker's ground crystal.
 
 ## Lightning Strike — f399529e
