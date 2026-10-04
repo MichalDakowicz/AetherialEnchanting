@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.stable_footing": "Stable Footing",
+  "enchantment.aetherial.stable_footing.desc": "Worn boots add 25/50/75 percentage points of knockback resistance. Stacks with armor up to full resistance. No backlash.",
   "enchantment.aetherial.insight": "Insight",
   "enchantment.aetherial.insight.desc": "Direct sword and axe kills with at least 90% attack charge grant 25/50/75% extra mob XP. Extra XP also yields essence at the ordinary rate. Secondary kills and weak attacks gain no bonus. Server-configurable. No backlash.",
   "enchantment.aetherial.stonecrusher": "Stonecrusher",

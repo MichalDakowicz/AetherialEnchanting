@@ -89,3 +89,10 @@ fractional rounding. The existing essence source converts the increased XP total
 the extra XP with essence. Server config controls the bonus fractions. Primary-hit weapon and charge
 are captured before inventory listeners can change them. Sweeps, secondary power damage, weak hits,
 nonfatal hits and zero-XP mobs gain nothing. Its ritual draws a rising green experience spiral.
+
+## Stable Footing — 597834ab
+
+Three-level Standard Book for boots; altar-only, no backlash or over-cap levels.
+Worn boots add 25/50/75 percentage points of knockback resistance. This uses vanilla's equipment
+attribute effect, stacking with netherite and other armor up to the native 1.0 cap. Removing the boots
+removes the contribution. Its ritual draws wide planted armored footprints.

@@ -212,6 +212,10 @@ public final class EnchantmentEffects {
                     z = Math.sin(outline) * (.42 - v * .06) + side * Math.sin(spin) * .12 * v;
                     y = -.6 + v * .07;
                     vy = v == 0 ? .025 : .008;
+                    if (v == 3) {
+                        // Wide, motionless soles with descending sparks suggest planted armored feet.
+                        z = Math.sin(outline) * .44; y = -.64; vy = -.015;
+                    }
                 }
                 case STAIRS, LADDER -> {
                     if (motif.shape() == Shape.STAIRS) {

@@ -124,6 +124,7 @@ public final class AeGameTests {
         LightningStrikeTests.register(event);
         StonecrusherTests.register(event);
         InsightTests.register(event);
+        StableFootingTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
