@@ -36,3 +36,10 @@ Its ritual draws a small flame contained inside a closed hearth ring.
 
 The headless fixture temporarily enables fire ticks outside player range and restores the shared rule;
 an ordinary-fire control must burn adjacent wool, proving the tame-fire assertion is meaningful.
+
+## Powderstep — 7f668624
+
+Single-level Standard Book for boots; altar-only, no backlash or over-cap levels.
+Worn enchanted boots receive the same powder-snow collision eligibility as leather boots.
+Standing above snow supports the wearer; crouching still permits descent. Falling and freezing rules
+remain vanilla, so this adds no freezing immunity. Its ritual draws wide snowy footprints.

@@ -1,0 +1,13 @@
+# Powderstep implementation plan
+
+Goal: implement Cellar `7f668624` as a single-level Standard Book enchantment for boots, available through the altar only, with no backlash. Worn Powderstep boots must use vanilla leather-boot powder-snow collision behavior: support a wearer above powder snow, allow crouch descent, and add no freezing immunity.
+
+Branch base: `feat/cellar-enchantments`, with concurrent enchantment work already in the shared checkout. The Cellar entry's answered choice and `docs/overview/09-new-enchantments.md` govern acquisition and collision behavior; `docs/DEVELOPMENT.md` and the pinned 26.2 sources govern the API and test loop.
+
+Scoped files for this delegated change: `build/intake-wip/powderstep/src/main/java/aetherial/mixin/PowderSnowPowderstepMixin.java`, `build/intake-wip/powderstep/src/main/java/aetherial/gametest/PowderstepTests.java`, and this plan. The Java files are staged under the ignored build directory so the main agent can integrate and build one feature at a time. No separate `AePowderstep` helper is needed. The main agent owns `AeEnchantments`, the mixin configuration, test registration, language, data generation, build, Cellar settlement, and commit.
+
+Validation: compile and run `runGameTestServer` after shared integration. Tests should exercise `PowderSnowBlock.canEntityWalkOnPowderSnow` and the real powder-snow collision shape for ordinary boots, leather boots, and different Powderstep boots while standing and crouching; verify only the feet slot works and inspect the loaded enchantment's level, supported items, slots, and acquisition tags. Falsify the behavior tests by temporarily disabling the mixin's Powderstep return and confirm the dedicated test fails, then restore it. The main agent runs the Gradle checks in the shared checkout.
+
+Intended commit: `Add Powderstep leather-boot snow traversal` after the main agent completes integration and validation.
+
+Pinned-source signatures verified in `build/moddev/artifacts/minecraft-patched-26.2.0.63-sources.jar`: `PowderSnowBlock.canEntityWalkOnPowderSnow(Entity)` is static and its `getCollisionShape(BlockState, BlockGetter, BlockPos, CollisionContext)` calls that gate before checking `context.isAbove(...)` and `!context.isDescending()`. `CollisionContext.of(Entity)` builds an `EntityCollisionContext`; `Entity.isDescending()` delegates to `isShiftKeyDown()`. `EnchantmentHelper.getItemEnchantmentLevel` is deprecated by the NeoForge patch in favor of `ItemStack.getEnchantmentLevel(Holder<Enchantment>)` for gameplay. `Enchantment.matchingSlot(EquipmentSlot)` reads the definition's slots. `LivingEntity.canFreeze()` retains the base freeze behavior unless an armor item has `ItemTags.FREEZE_IMMUNE_WEARABLES`.

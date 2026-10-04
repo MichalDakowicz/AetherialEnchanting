@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.powderstep": "Powderstep",
+  "enchantment.aetherial.powderstep.desc": "Worn boots walk on powder snow like leather boots. Crouch to descend. Adds no freezing immunity. No backlash.",
   "block.aetherial.tamed_fire": "Tamed Fire",
   "enchantment.aetherial.tamed_flame": "Tamed Flame",
   "enchantment.aetherial.tamed_flame.desc": "Fire lit with this flint and steel never spreads or burns neighboring blocks. Fire still hurts and extinguishes normally. No backlash.",
