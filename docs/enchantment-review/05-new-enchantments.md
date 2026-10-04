@@ -96,3 +96,12 @@ Three-level Standard Book for boots; altar-only, no backlash or over-cap levels.
 Worn boots add 25/50/75 percentage points of knockback resistance. This uses vanilla's equipment
 attribute effect, stacking with netherite and other armor up to the native 1.0 cap. Removing the boots
 removes the contribution. Its ritual draws wide planted armored footprints.
+
+## Silent Step — 387a4ee1
+
+Single-level Standard Book for boots; altar-only, no backlash or over-cap levels.
+Wearer-origin vibrations reach ordinary sculk sensors within four blocks and calibrated sensors or
+Wardens within eight, half their native listener radius. The boundary remains audible. Movement,
+block use and other wearer actions share this limit; other listeners remain unchanged. Lightfoot
+independently silences sensor footsteps and landings, so both effects compose. Its ritual draws
+shrinking, damped vibration rings.

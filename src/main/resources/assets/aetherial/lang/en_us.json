@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.silent_step": "Silent Step",
+  "enchantment.aetherial.silent_step.desc": "Worn boots halve the range at which ordinary and calibrated sculk sensors and Wardens detect your vibrations. Applies to movement and other wearer actions. Combines with Lightfoot. No backlash.",
   "enchantment.aetherial.stable_footing": "Stable Footing",
   "enchantment.aetherial.stable_footing.desc": "Worn boots add 25/50/75 percentage points of knockback resistance. Stacks with armor up to full resistance. No backlash.",
   "enchantment.aetherial.insight": "Insight",

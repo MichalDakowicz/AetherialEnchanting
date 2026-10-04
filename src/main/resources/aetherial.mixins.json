@@ -4,6 +4,7 @@
   "package": "aetherial.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "VibrationListenerSilentStepMixin",
     "PlayerInsightAttackMixin",
     "LivingEntityInsightLootMixin",
     "LivingEntityFrostbiteMixin",

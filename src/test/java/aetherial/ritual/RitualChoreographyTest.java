@@ -133,7 +133,7 @@ class RitualChoreographyTest {
             assertNull(signatures.put(signature, motif), motif + " repeats another power's geometry");
             assertEquals(motif, RitualMotif.forEnchantment(motif.id()));
         }
-        assertEquals(93, signatures.size());
+        assertEquals(94, signatures.size());
     }
 
     @Test
