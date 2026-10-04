@@ -1,0 +1,239 @@
+package aetherial.gametest;
+
+import java.util.List;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeFrostbite;
+import aetherial.enchant.AePilferHandler;
+import aetherial.enchant.AeBacklash;
+import aetherial.enchant.AeEnchantmentProfile;
+import net.minecraft.tags.EnchantmentTags;
+
+/** In-world regression cases for the actual damage event and vanilla bolt spawn. */
+public final class LightningStrikeTests {
+    private LightningStrikeTests() {}
+
+    public static void register(RegisterGameTestsEvent event) {
+        AeGameTest.register(event, "lightning_strike_definition", LightningStrikeTests::definition);
+        AeGameTest.register(event, "lightning_strike_creates_vanilla_bolt_with_player_cause",
+            LightningStrikeTests::realBolt);
+        AeGameTest.register(event, "lightning_strike_requires_thunder_and_open_sky",
+            LightningStrikeTests::weatherAndSky);
+        AeGameTest.register(event, "lightning_strike_cooldown_survives_weapon_swap",
+            LightningStrikeTests::sharedCooldown);
+        AeGameTest.register(event, "lightning_strike_ignores_sweep_arcing_and_frostbite_damage",
+            LightningStrikeTests::secondaryDamage);
+    }
+
+    private static void definition(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var enchantment = access.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(AeEnchantments.LIGHTNING_STRIKE);
+        check(helper, enchantment.value().getMaxLevel() == 1 && AeEnchantmentProfile.isAetherial(enchantment)
+            && !AeEnchantmentProfile.isRune(enchantment) && !AeBacklash.canBacklash(access, enchantment, 1),
+            "Lightning Strike category, level or backlash changed");
+        check(helper, !enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE)
+            && !enchantment.is(EnchantmentTags.ON_RANDOM_LOOT), "Lightning Strike lost altar-only acquisition");
+        check(helper, enchantment.value().isSupportedItem(new ItemStack(Items.DIAMOND_SWORD))
+            && enchantment.value().isSupportedItem(new ItemStack(Items.DIAMOND_AXE))
+            && !enchantment.value().isSupportedItem(new ItemStack(Items.BOW)), "Lightning Strike tool support changed");
+        helper.succeed();
+    }
+
+    private static void realBolt(GameTestHelper helper) {
+        withWeather(helper, true, true, () -> {
+            ServerPlayer player = wielder(helper, Items.DIAMOND_SWORD, false);
+            Zombie victim = victim(helper);
+            victim.setInvulnerable(true);
+            check(helper, !victim.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(player),
+                3.0F), "invulnerable target unexpectedly took damage");
+            check(helper, bolts(helper).isEmpty(), "failed hit summoned lightning");
+            victim.setInvulnerable(false);
+            check(helper, hit(helper.getLevel(), victim, player), "direct hit did not land");
+            List<LightningBolt> bolts = bolts(helper);
+            check(helper, bolts.size() == 1, "successful hit did not summon exactly one vanilla bolt");
+            check(helper, bolts.getFirst().getCause() == player, "vanilla bolt lost player cause");
+            check(helper, bolts.getFirst().position().distanceTo(victim.position()) < 0.01,
+                "vanilla bolt was not placed on the struck target");
+        });
+        helper.succeed();
+    }
+
+    private static void weatherAndSky(GameTestHelper helper) {
+        withWeather(helper, false, false, () -> {
+            ServerPlayer player = wielder(helper, Items.DIAMOND_SWORD, false);
+            check(helper, hit(helper.getLevel(), victim(helper), player), "dry hit did not land");
+            check(helper, bolts(helper).isEmpty(), "lightning struck outside a thunderstorm");
+        });
+        withWeather(helper, true, false, () -> {
+            ServerPlayer player = wielder(helper, Items.DIAMOND_AXE, false);
+            check(helper, hit(helper.getLevel(), victim(helper), player), "dry-thunder hit did not land");
+            check(helper, bolts(helper).isEmpty(), "lightning struck while rain level was dry");
+        });
+        helper.setBlock(new BlockPos(0, 3, 0), Blocks.STONE);
+        helper.startSequence().thenWaitUntil(() -> {
+            if (helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(0, 1, 0)))) {
+                helper.fail("Roof skylight update is still pending");
+            }
+        }).thenExecute(() -> withWeather(helper, true, true, () -> {
+            ServerPlayer player = wielder(helper, Items.DIAMOND_SWORD, false);
+            Zombie sheltered = victim(helper);
+            check(helper, !helper.getLevel().canSeeSky(sheltered.blockPosition()), "roof did not block sky");
+            check(helper, hit(helper.getLevel(), sheltered, player), "sheltered hit did not land");
+            check(helper, bolts(helper).isEmpty(), "lightning struck through a roof");
+        })).thenSucceed();
+    }
+
+    private static void sharedCooldown(GameTestHelper helper) {
+        withWeather(helper, true, true, () -> {
+            ServerLevel level = helper.getLevel();
+            ServerLevelData time = (ServerLevelData) level.getLevelData();
+            long original = level.getGameTime();
+            try {
+                time.setGameTime(1000);
+                ServerPlayer player = wielder(helper, Items.DIAMOND_SWORD, false);
+                check(helper, hit(level, victim(helper), player), "first hit did not land");
+                check(helper, bolts(helper).size() == 1, "first hit did not strike");
+
+                time.setGameTime(1099);
+                player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, Items.DIAMOND_AXE, false));
+                check(helper, hit(level, victim(helper), player), "axe hit did not land");
+                check(helper, bolts(helper).size() == 1, "switching to an axe bypassed the shared cooldown");
+
+                time.setGameTime(1100);
+                player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, Items.NETHERITE_SWORD, false));
+                check(helper, hit(level, victim(helper), player), "boundary hit did not land");
+                check(helper, bolts(helper).size() == 2, "five-second boundary did not allow the next bolt");
+            } finally {
+                time.setGameTime(original);
+            }
+        });
+        helper.succeed();
+    }
+
+    private static void secondaryDamage(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(0, 3, 0), Blocks.STONE);
+        helper.startSequence().thenWaitUntil(() -> {
+            if (helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(0, 1, 0)))) {
+                helper.fail("Roof skylight update is still pending");
+            }
+        }).thenExecute(() -> withWeather(helper, true, true, () -> {
+            ServerLevel level = helper.getLevel();
+            ServerPlayer player = wielder(helper, Items.DIAMOND_SWORD, false);
+            Zombie swept = victim(helper);
+            check(helper, AePilferHandler.duringSweep(() -> hit(level, swept, player)), "sweep hit did not land");
+            check(helper, bolts(helper).isEmpty(), "sweep damage summoned lightning");
+            swept.discard();
+
+            // A sheltered primary hit cannot strike. Its Arcing neighbour is above the roof and can see
+            // the sky, so a missing own-damage guard would create a bolt despite the primary being blocked.
+            player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, Items.DIAMOND_SWORD, true));
+            Zombie primary = victim(helper);
+            Zombie aboveRoof = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 4, 0));
+            check(helper, !level.canSeeSky(primary.blockPosition()) && level.canSeeSky(aboveRoof.blockPosition()),
+                "roof geometry did not separate primary and arc sky access");
+            float before = aboveRoof.getHealth();
+            check(helper, hit(level, primary, player), "primary hit did not land");
+            check(helper, aboveRoof.getHealth() < before, "Arcing did not reach the exposed neighbour");
+            check(helper, bolts(helper).isEmpty(), "Arcing secondary damage summoned lightning");
+
+            primary.discard();
+            aboveRoof.discard();
+            double oldRoll = AeFrostbite.forceFreezeRollForTests(0.0);
+            try {
+                ItemStack freezing = enchanted(helper, Items.DIAMOND_SWORD, false);
+                freezing.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                    .getOrThrow(AeEnchantments.FROSTBITE), 3);
+                player.setItemInHand(InteractionHand.MAIN_HAND, freezing);
+                Zombie frozen = victim(helper);
+                Zombie shardTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 4, 0));
+                check(helper, hit(level, frozen, player) && AeFrostbite.isFrozen(frozen),
+                    "Frostbite did not prepare a shatter");
+                float shardBefore = shardTarget.getHealth();
+                check(helper, hit(level, frozen, player), "shatter hit did not land");
+                check(helper, shardTarget.getHealth() < shardBefore, "Frostbite shard did not hit exposed target");
+                check(helper, bolts(helper).isEmpty(), "Frostbite shard damage summoned lightning");
+            } finally {
+                AeFrostbite.forceFreezeRollForTests(oldRoll);
+            }
+        })).thenSucceed();
+    }
+
+    private static ServerPlayer wielder(GameTestHelper helper, Item item, boolean arcing) {
+        ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, item, arcing));
+        return player;
+    }
+
+    private static ItemStack enchanted(GameTestHelper helper, Item item, boolean arcing) {
+        ItemStack stack = new ItemStack(item);
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        stack.enchant(enchantments.getOrThrow(AeEnchantments.LIGHTNING_STRIKE), 1);
+        if (arcing) {
+            stack.enchant(enchantments.getOrThrow(AeEnchantments.ARCING), 1);
+        }
+        return stack;
+    }
+
+    private static Zombie victim(GameTestHelper helper) {
+        return helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 0));
+    }
+
+    private static boolean hit(ServerLevel level, Zombie victim, ServerPlayer player) {
+        victim.invulnerableTime = 0;
+        return victim.hurtServer(level, level.damageSources().playerAttack(player), 3.0F);
+    }
+
+    private static List<LightningBolt> bolts(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(LightningBolt.class,
+            new AABB(helper.absolutePos(new BlockPos(0, 1, 0))).inflate(3.0));
+    }
+
+    private static void withWeather(GameTestHelper helper, boolean thunder, boolean rain, Runnable test) {
+        ServerLevel level = helper.getLevel();
+        WeatherData weather = level.getWeatherData();
+        boolean oldThunder = weather.isThundering();
+        boolean oldRain = weather.isRaining();
+        float oldThunderLevel = level.getThunderLevel(1.0F);
+        float oldRainLevel = level.getRainLevel(1.0F);
+        try {
+            weather.setThundering(thunder);
+            weather.setRaining(rain);
+            level.setThunderLevel(thunder ? 1.0F : 0.0F);
+            level.setRainLevel(rain ? 1.0F : 0.0F);
+            test.run();
+        } finally {
+            // makeMockServerPlayer has no network connection. The bolt's later advancement trigger is
+            // unrelated to spawn attribution and must not tick against that incomplete player fixture.
+            bolts(helper).forEach(LightningBolt::discard);
+            weather.setThundering(oldThunder);
+            weather.setRaining(oldRain);
+            level.setThunderLevel(oldThunderLevel);
+            level.setRainLevel(oldRainLevel);
+        }
+    }
+
+    private static void check(GameTestHelper helper, boolean condition, String message) {
+        if (!condition) {
+            helper.fail(message);
+        }
+    }
+}

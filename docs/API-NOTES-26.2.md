@@ -1788,3 +1788,7 @@ ServerLevel.canSpreadFireAround reads GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER
 ## Frostbite combat intake (2026-10-04)
 
 LivingDamageEvent.Post exposes final health loss and the direct damage source. EntityTickEvent.Pre permits server expiry before movement. AttributeInstance.addOrUpdateTransientModifier, removeModifier and hasModifier use Identifier; movement modifiers sync to clients. LivingEntity.getJumpPower(float) includes Jump Boost, so the freeze return hook suppresses it too. NeoForge Tags.EntityTypes.BOSSES extends the explicit WitherBoss/EnderDragon check. Enchantment.Builder.exclusiveWith accepts the enchantment holder set from BootstrapContext lookup; Enchantment.areCompatible checks either side's exclusion.
+
+## Lightning Strike intake (2026-10-04)
+
+Level.isThundering multiplies thunder by rain, matching Channeling weather eligibility. canSeeSky uses skylight state: roof fixtures must await lighting propagation. ThreadedLevelLightEngine.runLightUpdates throws because server light updates run asynchronously. EntityTypes.LIGHTNING_BOLT.create with TRIGGERED, snapTo(Vec3), setCause(ServerPlayer), and ServerLevel.addFreshEntity retain vanilla bolt behavior.

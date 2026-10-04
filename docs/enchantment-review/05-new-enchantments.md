@@ -64,3 +64,11 @@ gravity remains active. Transient modifiers sync movement and expire without cha
 Nested Echo, Arcing and shard damage cannot proc Frostbite or generate secondary power/Pilfer procs.
 Fire Aspect and Flame are incompatible through a datapack enchantment tag, which packs may extend.
 Its ritual draws upright ice splinters, distinct from Frost Walker's ground crystal.
+
+## Lightning Strike — f399529e
+
+Single-level Aetherial Book for swords and axes; altar-only, no backlash or over-cap levels.
+A successful primary melee hit summons a real vanilla lightning bolt during thunderstorms when the
+victim can see the sky. The attacker owns a five-second cooldown shared across weapon swaps.
+Sweeps, Echo, Arcing and Frostbite follow-up damage cannot trigger it. The bolt keeps vanilla damage,
+fire, transformations and player attribution. Its ritual draws a downward forked bolt.

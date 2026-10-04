@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.lightning_strike": "Lightning Strike",
+  "enchantment.aetherial.lightning_strike.desc": "Successful sword and axe hits summon lightning during thunderstorms when the target can see the sky. Five-second cooldown shared across your weapons. Secondary power damage and sweeps cannot trigger it. No backlash.",
   "enchantment.aetherial.frostbite": "Frostbite",
   "enchantment.aetherial.frostbite.desc": "Sword and axe hits slow enemies by 15/25/35% for 3 seconds. Level III can freeze non-bosses for 2 seconds; the next hit shatters them for 4 extra damage and sends 2-damage shards to nearby enemies. Fire enchantments are incompatible. Server-configurable. No backlash.",
   "enchantment.aetherial.lightfoot": "Lightfoot",

@@ -128,6 +128,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> POWDERSTEP = key("powderstep");
     public static final ResourceKey<Enchantment> LIGHTFOOT = key("lightfoot");
     public static final ResourceKey<Enchantment> FROSTBITE = key("frostbite");
+    public static final ResourceKey<Enchantment> LIGHTNING_STRIKE = key("lightning_strike");
     public static final TagKey<Enchantment> FROSTBITE_EXCLUSIVE = TagKey.create(
         Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/frostbite"));
     public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
@@ -291,6 +292,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(LIGHTNING_STRIKE, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.MAINHAND))
+            .build(LIGHTNING_STRIKE.identifier()));
 
         context.register(FROSTBITE, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, MAX_LEVEL,

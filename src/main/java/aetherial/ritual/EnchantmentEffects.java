@@ -164,7 +164,8 @@ public final class EnchantmentEffects {
                 }
                 case LIGHTNING -> {
                     double kink = (i % 2 == 0 ? -.08 : .08) * Math.sin(spin * 3 + lane);
-                    if (v == 1) { x = (lane - 1.5) * .22 + kink; y = 1.1 - f * 1.65; z = .05; }
+                    if (v == 3) { x = kink + (lane - 1.5) * f * .30; y = 1.35 - f * 2.0; z = (lane % 2 == 0 ? -.12 : .12) * f; }
+                    else if (v == 1) { x = (lane - 1.5) * .22 + kink; y = 1.1 - f * 1.65; z = .05; }
                     else { a = lane * Math.PI / 2 + spin * .15;
                         x = Math.cos(a) * (.2 + f) + kink; z = Math.sin(a) * (.2 + f);
                         y = v == 0 ? -.3 + f * .65 : Math.sin(f * Math.PI * 3 + spin) * .4; }

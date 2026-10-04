@@ -121,6 +121,7 @@ public final class AeGameTests {
         PowderstepTests.register(event);
         LightfootTests.register(event);
         FrostbiteTests.register(event);
+        LightningStrikeTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
