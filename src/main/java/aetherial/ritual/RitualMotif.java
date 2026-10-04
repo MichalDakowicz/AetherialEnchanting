@@ -84,6 +84,7 @@ public enum RitualMotif {
     QUICKSTRIPPER("aetherial:quickstripper", Shape.STRIP, 0xC9915D, 0, Brush.SCRAPE),
     MAGNET("aetherial:magnet", Shape.MAGNET, 0xDB879D, 0, Brush.ENCHANT),
     PROSPECTOR("aetherial:prospector", Shape.CRYSTAL, 0xFFE38E, 2, Brush.SPARK),
+    SIFTING("aetherial:sifting", Shape.SIFT, 0xDECC98, 0, Brush.SCRAPE),
     TAMED_FLAME("aetherial:tamed_flame", Shape.FIRE, 0xFFD074, 3, Brush.FLAME),
     LONGREACH("aetherial:longreach", Shape.REACH, 0xD4BCFF, 0, Brush.GLYPH),
     CLIMBER("aetherial:climber", Shape.LADDER, 0x9FDAAE, 0, Brush.SPARK),

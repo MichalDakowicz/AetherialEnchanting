@@ -29,9 +29,9 @@ The project has moved well beyond the base mod layer. Major systems recorded as 
 - Seven single-level altar-only curses: Fragility, Slippery Hands, the Risen, Volatility, Burden, Overreach, and Dusk.
 - Ordinary and risky over-cap extraction, curse removal, and the Unbreaking seal that preserves wear and owed Mending.
 - Altar room surveys and menus, shelf-backed library storage, and the essence pool and display.
-- Reviewed effect-based categories: 28 Aetherial and 29 Standard; five core Rune carriers with a separate
+- Reviewed effect-based categories: 28 Aetherial and 30 Standard; five core Rune carriers with a separate
   Rune Inscriber, physical extraction/storage and preserved Phantom Mantle wing wear.
-- Sixteen Cellar additions, including Frostbite, Lightning Strike, Shepherd, Curator and Magnet; mounted
+- Seventeen Cellar additions, including Frostbite, Lightning Strike, Shepherd, Curator and Magnet; mounted
   Frost Walker support. Approved behavior and client checks live in `docs/enchantment-review/05-new-enchantments.md`.
 - Twenty findable artifacts, three special ingredients, six persistent world encounters, eight altar
   recipes and twenty-one first-entry artifact gates. Acquisition, carrier, category and origin filters are separate.

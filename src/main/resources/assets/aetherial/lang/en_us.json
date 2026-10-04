@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.sifting": "Sifting",
+  "enchantment.aetherial.sifting.desc": "Player shovel harvests of dirt, sand or gravel have a 15/30/45% chance to add one equally weighted bonus: clay ball, flint, bone or bone meal; II adds copper nuggets and III adds iron and gold nuggets. Ordinary drops are preserved. No backlash.",
   "enchantment.aetherial.prospector": "Prospector",
   "enchantment.aetherial.prospector.desc": "Mining stone or deepslate has a 5/10/15% chance to reveal ores within eight blocks for three seconds, with a five-second activation cooldown. Backlash spends integrity and adds one false ore outline while keeping real ores visible.",
   "gui.aetherial.lookup.action.ore_reveal": "Revealing nearby ores",

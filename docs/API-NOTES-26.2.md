@@ -1806,3 +1806,7 @@ AttachmentType.Builder.serialize takes a MapCodec; Codec.BOOL.fieldOf supplies i
 ### Prospector mining snapshots and depth-free lines
 
 Pinned ServerPlayerGameMode.destroyBlock copies the main-hand stack before mineBlock and passes that snapshot to Block.playerDestroy and BlockDropsEvent; mutations of event.getTool therefore do not debit the surviving held tool. Prospector reads eligibility from the snapshot and charges the surviving same-item pickaxe. RegisterRenderPipelinesEvent.registerPipeline(RenderPipeline) registers custom client pipelines. RenderPipeline.builder(RenderPipelines.LINES_SNIPPET).withDepthStencilState(Optional.empty()) produces the depth-free outline pipeline. PayloadRegistrar.playToClient(Type, StreamCodec) pairs with RegisterClientPayloadHandlersEvent.register(Type, IPayloadHandler) on the client mod bus; default handlers run on the main thread. Identifier and BlockPos expose STREAM_CODEC, and snapshots are immutable and size-bounded.
+
+### Sifting block-drop ownership
+
+Minecraft 26.2 gamerules live in net.minecraft.world.level.gamerules.GameRules; BLOCK_DROPS is a GameRule<Boolean> read through ServerLevel.getGameRules().get. Items.COPPER_NUGGET exists. NeoForge BlockDropsEvent.getDrops returns the mutable ItemEntity list spawned after event dispatch unless cancelled, so adding one bonus there preserves vanilla Silk Touch/Fortune results and cancellation semantics.

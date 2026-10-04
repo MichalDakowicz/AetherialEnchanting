@@ -2,13 +2,13 @@
 
 [Design reference](README.md) · [Core powers](01-core-powers.md) · [Power and utility](02-power-and-utility.md) · [Standard enchantments](03-standard-enchantments.md) · [Artifacts](04-artifacts.md)
 
-All **57 registered mod enchantments**: 50 beneficial powers and seven curses. Future ideas have an intake
+All **58 registered mod enchantments**: 51 beneficial powers and seven curses. Future ideas have an intake
 list below. **Minecraft enchantments above their cap are Aetherial-tier vanilla enchantments and are excluded.**
 
 All current categories are reviewed. Core powers, Power and utility, and the approved additions contain the Aetherial list;
 every other enchantment, including the seven curses, is Standard. Draft or pending labels apply only to
 unresolved tuning, severity, or other named parameters. Detailed section specs take precedence.
-Five core powers use Runes; the other 52 entries use Books. All 57 currently use the altar access
+Five core powers use Runes; the other 53 entries use Books. All 58 currently use the altar access
 route, with Rune application at the separate Rune Inscriber. None enters ordinary table or random-book
 generation. See [implementation choices](IMPLEMENTATION.md).
 
@@ -90,7 +90,7 @@ remaining tuning is separate. Their ordinary curse drawbacks do not become insta
 
 ## Approved additions — 2026-10-04
 
-All sixteen use altar-only Books. Standard additions have no backlash; Aetherial backlash follows the explicit row. Detailed values, exclusions and verification live in [Cellar additions](05-new-enchantments.md).
+All seventeen use altar-only Books. Standard additions have no backlash; Aetherial backlash follows the explicit row. Detailed values, exclusions and verification live in [Cellar additions](05-new-enchantments.md).
 
 | Enchantment | Equipment / levels | Category / carrier | Effect and limits |
 | --- | --- | --- | --- |
@@ -108,6 +108,7 @@ All sixteen use altar-only Books. Standard additions have no backlash; Aetherial
 | Curator | Brush / I–III | Standard / Book | 8/6/5-tick strokes and one 25/50/75 percent same-table rare reroll |
 | Clearstrike | Sword, axe / I | Standard / Book | Primary targeting through non-solid foliage at normal reach |
 | Quickstripper | Axe / I | Standard / Book | Three-second hold strips 16 connected same-wood logs with one wear each |
+| Sifting | Shovel / I–III | Standard / Book | 15/30/45 percent one-item bonus from tiered pools; preserves ordinary dirt/sand/gravel loot |
 | Prospector | Pickaxe / I–III | Aetherial / Book | 5/10/15 percent ore reveal within eight blocks for three seconds; backlash adds one fake ore |
 | Magnet | Leggings / I–III | Standard / Book | Items and both orb types navigate within 8/12/16 blocks; saved toggle from I |
 
@@ -128,7 +129,6 @@ Known descriptions here repeat the user's words, not proposed implementations.
 | `0097e56b` | Shatter Fall / boots          | Effect not defined by the name alone.                             | Intake       |
 | `edc4b8d1` | Sixth Sense / helmet          | Effect not defined by the name alone.                             | Intake       |
 | `3a4e3896` | Berserk / sword, axe          | Effect not defined by the name alone.                             | Intake       |
-| `b595f09a` | Sifting / shovel              | Effect not defined by the name alone.                             | Intake       |
 | `2407f5c1` | Last Stand / chestplate       | Effect not defined by the name alone.                             | Intake       |
 | `4e2ae2eb` | Tetherline / bow, crossbow    | Effect not defined by the name alone.                             | Intake       |
 | `979c5b29` | Relentless / sword, axe       | Effect not defined by the name alone.                             | Intake       |
@@ -144,7 +144,7 @@ Known descriptions here repeat the user's words, not proposed implementations.
 | `b7e6d8bd` | Glowing / chestplate          | Player emits dynamic light; integration details not reviewed.     | Intake       |
 
 Related support ideas: `6215623f` Thorns/Protection for shields, and `d2b4a50c` Frost Walker while on horseback.
-They extend existing enchantments rather than add a new named enchantment, so review separately from the original 36 new-enchantment ideas; sixteen are now implemented above. Mounted Frost Walker is implemented.
+They extend existing enchantments rather than add a new named enchantment, so review separately from the original 36 new-enchantment ideas; seventeen are now implemented above. Mounted Frost Walker is implemented.
 
 ## Artifact implementation
 
@@ -152,7 +152,7 @@ The [artifact reference](04-artifacts.md) lists 20 findable final artifacts and 
 ingredients. Eight artifacts also have optional altar recipes. Its strongest-first requirement matrix
 lists the original 24 Aetherial enchantments: 21 have selected gates; Suspend, Double Hook, and Recall remain
 artifact-free at every level. The three added Aetherial Books (Frostbite, Lightning Strike and Shepherd) are
-also ungated. All 29 Standard enchantments, including curses, remain ungated.
+also ungated. All 30 Standard enchantments, including curses, remain ungated.
 Encounter frequencies and balance remain open to tuning.
 
 Loot-entity claims, actual-death-only rare drops, Pilfer exclusions, and transfer rules are recorded beside

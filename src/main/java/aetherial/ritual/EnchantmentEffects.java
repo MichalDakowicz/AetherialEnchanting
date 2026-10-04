@@ -11,7 +11,7 @@ public final class EnchantmentEffects {
     public enum Shape { NONE, FIRE, SHIELD, SLASH, CROSS, WEB, WAVE, FEATHER, THORNS, CRYSTAL,
         WATER, BUBBLES, SPEED, GEAR, WEAVE, GEMS, COINS, SHELL, EIGHT, LIGHTNING, WINGS,
         CLOCK, ROOTS, EYE, STAIRS, LADDER, REACH, ARROW, RETURN, TRIDENT, TARGET, PORTAL,
-        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK, FOOTSTEPS, HAMMER, INSIGHT, SILENCE, BRUSH, SHEARS, STRIP, MAGNET }
+        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK, FOOTSTEPS, HAMMER, INSIGHT, SILENCE, BRUSH, SHEARS, STRIP, MAGNET, SIFT }
 
     private EnchantmentEffects() {}
 
@@ -119,6 +119,15 @@ public final class EnchantmentEffects {
                         y = .55 - (i % 4) * .12; vx = -Math.signum(x) * .03;
                     }
                     z = Math.sin(spin) * .08;
+                }
+                case SIFT -> {
+                    if (i < 24) {
+                        x = (i % 6 - 2.5) * .2; z = (i / 6 - 1.5) * .2;
+                        y = .18 + Math.sin(spin) * .05;
+                    } else {
+                        x = (i % 4 - 1.5) * .22; z = (i / 4 - 6.5) * .22;
+                        y = -.15 - pulse * .55; vy = -.018;
+                    }
                 }
                 case STRIP -> {
                     a = lane * Math.PI / 2;

@@ -140,3 +140,9 @@ Aetherial Book for pickaxes, I–III; altar-only, base backlash. Completed stone
 One backlash roll per activation spends the usual integrity point on the surviving real pickaxe and adds one uniformly selected solid non-ore false outline, visually matching real ores. Real outlines, native mining drops and wear remain intact. A derived ore-reveal action avoids cancelling mining or rolling Unbreaking twice. A pickaxe broken by the same mining action has no surviving pool to charge. The ritual traces four square ore pockets.
 
 Verification: real ServerPlayerGameMode mining of both substrates, native loot and wear, ore tags/radius, cooldown renewal, chance/tool/substrate gates, one fake addition and actual integrity spend, category, bounded payload round trip and expiry rules. The headless suite does not prove rendered through-wall appearance or owner-only network delivery; those remain client checks.
+
+## Sifting — b595f09a
+
+Standard Book for shovels, I–III; altar-only, no backlash. Direct player harvests of dirt, sand or gravel have a 15/30/45 percent chance to add exactly one bonus item. Level I equally rolls clay ball, flint, bone or bone meal; II adds copper nuggets; III adds iron and gold nuggets. The bonus joins the native drop list, preserving Silk Touch and Fortune loot and respecting block-drop cancellation and gamerules. Other blocks, tools and non-player breaks do not qualify. The ritual shakes a sieve grid and releases grains below it.
+
+Verification uses real ServerPlayerGameMode.destroyBlock for all substrates and levels, exact bonus counts, Silk Touch/Fortune preservation, failed chance and wrong tool/block, no-player mining, reviewed category/access and game-free chance/pool boundaries.
