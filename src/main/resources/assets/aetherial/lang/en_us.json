@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.frostbite": "Frostbite",
+  "enchantment.aetherial.frostbite.desc": "Sword and axe hits slow enemies by 15/25/35% for 3 seconds. Level III can freeze non-bosses for 2 seconds; the next hit shatters them for 4 extra damage and sends 2-damage shards to nearby enemies. Fire enchantments are incompatible. Server-configurable. No backlash.",
   "enchantment.aetherial.lightfoot": "Lightfoot",
   "enchantment.aetherial.lightfoot.desc": "Worn boots prevent pressure plates and tripwire from detecting you. Sculk sensors ignore your footsteps and landings, including direct steps on sensors; other actions remain audible. No backlash.",
   "enchantment.aetherial.powderstep": "Powderstep",

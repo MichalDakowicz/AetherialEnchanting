@@ -120,6 +120,7 @@ public final class AeGameTests {
         TamedFlameTests.register(event);
         PowderstepTests.register(event);
         LightfootTests.register(event);
+        FrostbiteTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);

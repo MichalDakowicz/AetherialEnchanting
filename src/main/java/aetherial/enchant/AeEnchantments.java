@@ -127,6 +127,9 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> EMBERWALK = key("emberwalk");
     public static final ResourceKey<Enchantment> POWDERSTEP = key("powderstep");
     public static final ResourceKey<Enchantment> LIGHTFOOT = key("lightfoot");
+    public static final ResourceKey<Enchantment> FROSTBITE = key("frostbite");
+    public static final TagKey<Enchantment> FROSTBITE_EXCLUSIVE = TagKey.create(
+        Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/frostbite"));
     public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
     public static final TagKey<Item> TAMED_FLAME_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/tamed_flame"));
@@ -288,6 +291,12 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(FROSTBITE, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .exclusiveWith(context.lookup(Registries.ENCHANTMENT).getOrThrow(FROSTBITE_EXCLUSIVE))
+            .build(FROSTBITE.identifier()));
 
         context.register(ROCKETEER, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,

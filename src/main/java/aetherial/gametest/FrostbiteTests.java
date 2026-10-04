@@ -1,0 +1,214 @@
+package aetherial.gametest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import aetherial.AeConfig;
+import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeFrostbite;
+import aetherial.enchant.AeBacklash;
+import aetherial.enchant.AeEnchantmentProfile;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+
+/** Real damage and movement checks for the Frostbite combat window. */
+public final class FrostbiteTests {
+    private FrostbiteTests() {}
+
+    public static void register(RegisterGameTestsEvent event) {
+        AeGameTest.register(event, "frostbite_definition_and_fire_exclusion", FrostbiteTests::definition);
+        AeGameTest.register(event, "frostbite_tiers_and_freeze_expire", FrostbiteTests::tiersAndExpiry);
+        AeGameTest.register(event, "frostbite_shatter_shards_and_allies", FrostbiteTests::shatterAndAllies);
+        AeGameTest.register(event, "frostbite_boss_only_slows", FrostbiteTests::bossOnlySlows);
+        AeGameTest.register(event, "frostbite_nested_damage_cannot_reproc", FrostbiteTests::nestedDamage);
+    }
+
+    private static void definition(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var registry = access.lookupOrThrow(Registries.ENCHANTMENT);
+        var frostbite = registry.getOrThrow(AeEnchantments.FROSTBITE);
+        check(helper, frostbite.value().getMaxLevel() == 3 && AeEnchantmentProfile.isAetherial(frostbite)
+            && !AeEnchantmentProfile.isRune(frostbite), "Frostbite category or tiers changed");
+        check(helper, !frostbite.is(EnchantmentTags.IN_ENCHANTING_TABLE)
+            && !frostbite.is(EnchantmentTags.ON_RANDOM_LOOT), "Frostbite lost altar-only acquisition");
+        for (int tier = 1; tier <= 3; tier++) {
+            check(helper, !AeBacklash.canBacklash(access, frostbite, tier), "Frostbite unexpectedly backlashes");
+        }
+        check(helper, frostbite.value().isSupportedItem(new ItemStack(Items.DIAMOND_SWORD))
+            && frostbite.value().isSupportedItem(new ItemStack(Items.DIAMOND_AXE))
+            && !frostbite.value().isSupportedItem(new ItemStack(Items.DIAMOND_PICKAXE)), "Frostbite tool support changed");
+        check(helper, !Enchantment.areCompatible(frostbite, registry.getOrThrow(Enchantments.FIRE_ASPECT))
+            && !Enchantment.areCompatible(frostbite, registry.getOrThrow(Enchantments.FLAME)), "Fire enchantments combined with Frostbite");
+        check(helper, Enchantment.areCompatible(frostbite, registry.getOrThrow(AeEnchantments.ECHO)),
+            "Frostbite rejected non-fire powers");
+        helper.succeed();
+    }
+
+    private static void tiersAndExpiry(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
+        long originalTime = level.getGameTime();
+        double oldRoll = AeFrostbite.forceFreezeRollForTests(1.0);
+        try {
+            for (int tier = 1; tier <= 3; tier++) {
+                Player player = wielder(helper, tier, false);
+                Zombie target = unarmoredZombie(helper, new BlockPos(tier - 1, 1, 0));
+                double ordinary = target.getAttributeValue(Attributes.MOVEMENT_SPEED);
+                hit(level, target, player, 1.0F);
+                double expectedSlow = switch (tier) {
+                    case 1 -> AeConfig.FROSTBITE_SLOW_I.get();
+                    case 2 -> AeConfig.FROSTBITE_SLOW_II.get();
+                    default -> AeConfig.FROSTBITE_SLOW_III.get();
+                };
+                near(helper, target.getAttributeValue(Attributes.MOVEMENT_SPEED), ordinary * (1.0 - expectedSlow),
+                    "tier " + tier + " movement slow");
+            }
+
+            AeFrostbite.forceFreezeRollForTests(0.0);
+            Player player = wielder(helper, 3, false);
+            Zombie frozen = unarmoredZombie(helper, new BlockPos(0, 1, 2));
+            double ordinary = frozen.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            hit(level, frozen, player, 1.0F);
+            check(helper, AeFrostbite.isFrozen(frozen), "forced level III roll did not freeze");
+            near(helper, frozen.getAttributeValue(Attributes.MOVEMENT_SPEED), 0.0, "frozen movement");
+            frozen.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 100, 2));
+            frozen.setDeltaMovement(0.0, 0.0, 0.0);
+            frozen.jumpFromGround();
+            near(helper, frozen.getDeltaMovement().y, 0.0, "frozen jump boost");
+
+            data.setGameTime(originalTime + AeConfig.FROSTBITE_FREEZE_TICKS.get());
+            NeoForge.EVENT_BUS.post(new EntityTickEvent.Pre(frozen));
+            check(helper, !AeFrostbite.isFrozen(frozen), "freeze lasted past its window");
+            near(helper, frozen.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                ordinary * (1.0 - AeConfig.FROSTBITE_SLOW_III.get()), "remaining slow after thaw");
+
+            data.setGameTime(originalTime + AeConfig.FROSTBITE_SLOW_TICKS.get());
+            NeoForge.EVENT_BUS.post(new EntityTickEvent.Pre(frozen));
+            near(helper, frozen.getAttributeValue(Attributes.MOVEMENT_SPEED), ordinary, "slow expiry");
+        } finally {
+            data.setGameTime(originalTime);
+            AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static void shatterAndAllies(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        double oldRoll = AeFrostbite.forceFreezeRollForTests(0.0);
+        try {
+            Player player = wielder(helper, 3, false);
+            Zombie target = unarmoredZombie(helper, new BlockPos(0, 1, 0));
+            Zombie nearEnemy = unarmoredZombie(helper, new BlockPos(2, 1, 0));
+            Zombie farEnemy = unarmoredZombie(helper, new BlockPos(4, 1, 0));
+            Wolf ally = helper.spawn(EntityTypes.WOLF, new BlockPos(1, 1, 0));
+            ally.tame(player);
+            check(helper, player.isAlliedTo(ally), "wolf did not become an ally");
+            float nearBefore = nearEnemy.getHealth();
+            float farBefore = farEnemy.getHealth();
+            float allyBefore = ally.getHealth();
+            hit(level, target, player, 1.0F);
+            check(helper, AeFrostbite.isFrozen(target), "shatter precondition did not freeze target");
+            float targetBefore = target.getHealth();
+            hit(level, target, player, 1.0F);
+            near(helper, targetBefore - target.getHealth(), 1.0F + AeConfig.FROSTBITE_SHATTER_DAMAGE.get(),
+                "next melee hit plus shatter");
+            near(helper, nearBefore - nearEnemy.getHealth(), AeConfig.FROSTBITE_SHARD_DAMAGE.get(),
+                "nearby enemy shard");
+            near(helper, farEnemy.getHealth(), farBefore, "out of range enemy");
+            near(helper, ally.getHealth(), allyBefore, "allied wolf");
+            check(helper, !AeFrostbite.isFrozen(target), "shatter did not consume freeze");
+        } finally {
+            AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static void bossOnlySlows(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        double oldRoll = AeFrostbite.forceFreezeRollForTests(0.0);
+        try {
+            Player player = wielder(helper, 3, false);
+            WitherBoss boss = helper.spawn(EntityTypes.WITHER, new BlockPos(0, 1, 0));
+            boss.setInvulnerableTicks(0);
+            double ordinary = boss.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            hit(level, boss, player, 1.0F);
+            near(helper, boss.getAttributeValue(Attributes.MOVEMENT_SPEED),
+                ordinary * (1.0 - AeConfig.FROSTBITE_SLOW_III.get()), "boss slow");
+            check(helper, !AeFrostbite.isFrozen(boss), "boss was fully frozen");
+        } finally {
+            AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static void nestedDamage(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        double oldRoll = AeFrostbite.forceFreezeRollForTests(0.0);
+        try {
+            Player player = wielder(helper, 3, true);
+            Zombie target = unarmoredZombie(helper, new BlockPos(0, 1, 0));
+            hit(level, target, player, 1.0F);
+            check(helper, AeFrostbite.isFrozen(target), "echo's nested blow consumed first freeze");
+            float before = target.getHealth();
+            hit(level, target, player, 1.0F);
+            // Echo adds fifteen percent of the landed one-damage blow. It must not echo the shatter's four,
+            // and the shatter must not itself count as a new Frostbite swing.
+            near(helper, before - target.getHealth(), 1.0F + 0.15F + AeConfig.FROSTBITE_SHATTER_DAMAGE.get(),
+                "one echo and one shatter without recursive power damage");
+            check(helper, !AeFrostbite.isFrozen(target), "nested damage refroze target");
+        } finally {
+            AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static Player wielder(GameTestHelper helper, int tier, boolean echo) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        sword.enchant(registry.getOrThrow(AeEnchantments.FROSTBITE), tier);
+        if (echo) sword.enchant(registry.getOrThrow(AeEnchantments.ECHO), 1);
+        player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        return player;
+    }
+
+    private static Zombie unarmoredZombie(GameTestHelper helper, BlockPos pos) {
+        Zombie target = helper.spawn(EntityTypes.ZOMBIE, pos);
+        target.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        return target;
+    }
+
+    private static void hit(ServerLevel level, LivingEntity victim, Player player, float amount) {
+        victim.invulnerableTime = 0;
+        victim.hurtServer(level, level.damageSources().playerAttack(player), amount);
+    }
+
+    private static void near(GameTestHelper helper, double actual, double expected, String label) {
+        check(helper, Math.abs(actual - expected) < 0.06, label + ": expected " + expected + ", got " + actual);
+    }
+
+    private static void check(GameTestHelper helper, boolean condition, String message) {
+        if (!condition) helper.fail(Component.literal(message));
+    }
+}

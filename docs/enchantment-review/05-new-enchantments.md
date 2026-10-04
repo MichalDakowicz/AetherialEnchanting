@@ -52,3 +52,15 @@ trigger them. Normal and calibrated sculk sensors ignore footsteps and landings,
 on directly. Item use, breaking and other vibrations remain detectable. Wardens and other listeners
 retain their ordinary behavior. The user's category correction from the initial proposal is Standard.
 Its ritual draws light, narrow tiptoe footprints.
+
+## Frostbite — a3b948aa
+
+Three-level Aetherial Book for swords and axes; altar-only, no backlash or over-cap levels.
+Hits slow targets by 15/25/35% for three seconds. Level III has a 10% chance to freeze for two seconds.
+The next Frostbite hit consumes the freeze, adds four damage, and sends two-damage shards to enemies
+within three blocks. Allies and bosses are excluded from shards; bosses can only be slowed.
+Server config controls all numbers. Freeze stops voluntary horizontal movement and jumping while
+gravity remains active. Transient modifiers sync movement and expire without changing ordinary effects.
+Nested Echo, Arcing and shard damage cannot proc Frostbite or generate secondary power/Pilfer procs.
+Fire Aspect and Flame are incompatible through a datapack enchantment tag, which packs may extend.
+Its ritual draws upright ice splinters, distinct from Frost Walker's ground crystal.

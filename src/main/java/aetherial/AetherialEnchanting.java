@@ -76,6 +76,7 @@ public class AetherialEnchanting {
         // Pilfer consumes the primary hit before Echo or Arcing can change the victim with nested damage.
         AePilferHandler.register(NeoForge.EVENT_BUS);
         AeNativePowerHandler.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeFrostbite.register(NeoForge.EVENT_BUS);
 
         // Renewal. Its own listener rather than a branch inside one of the others: it is the only thing in
         // the mod that acts on a clock rather than on something the player did, so it shares no event with

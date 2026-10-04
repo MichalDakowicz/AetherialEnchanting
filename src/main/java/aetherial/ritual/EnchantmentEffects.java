@@ -85,6 +85,12 @@ public final class EnchantmentEffects {
                     x = Math.cos(a) * r; z = Math.sin(a) * r;
                     y = motif.shape() == Shape.THORNS ? Math.abs(Math.sin(a * 2 + spin)) * .55 - .25 : -.45;
                     if (motif.shape() == Shape.WEB) y += Math.sin(r * 14) * .07;
+                    if (motif.shape() == Shape.CRYSTAL && v == 1) {
+                        // Upright splinters distinguish combat ice from Frost Walker's ground crystal.
+                        x *= .65; z *= .65;
+                        y = -.5 + (i / arms) * .24;
+                        vy = .025;
+                    }
                 }
                 case WAVE -> {
                     a = f * Math.PI * 2;

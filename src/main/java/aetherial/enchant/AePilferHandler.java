@@ -56,8 +56,12 @@ public final class AePilferHandler {
         }
     }
 
+    public static boolean isInsideSweep() {
+        return insideSweep;
+    }
+
     private static void beforeDamage(LivingDamageEvent.Pre event) {
-        if (insideLoot || AeNativePowerHandler.isInsideOwnDamage()
+        if (insideLoot || AeNativePowerHandler.isInsideOwnDamage() || AeFrostbite.isInsideOwnDamage()
                 || !(event.getEntity() instanceof Mob mob)
                 || !(mob.level() instanceof ServerLevel level)) {
             return;
@@ -92,7 +96,7 @@ public final class AePilferHandler {
     }
 
     private static void afterDamage(LivingDamageEvent.Post event) {
-        if (insideLoot || AeNativePowerHandler.isInsideOwnDamage()
+        if (insideLoot || AeNativePowerHandler.isInsideOwnDamage() || AeFrostbite.isInsideOwnDamage()
                 || !(event.getEntity().level() instanceof ServerLevel level)) {
             return;
         }

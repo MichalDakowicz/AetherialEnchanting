@@ -10,7 +10,7 @@ public final class EnchantmentProfile {
         "phantom_mantle", "stasis", "aim_assist", "soulbound", "ricochet", "renewal",
         "grounding", "vein_mining", "timber", "siphon", "arcing", "pilfer", "airborn",
         "pearlshot", "echo", "harvester", "longreach", "suspend", "autoloader",
-        "cinderline", "vision", "auto_smelt", "double_hook", "recall");
+        "cinderline", "vision", "auto_smelt", "double_hook", "recall", "frostbite");
     private static final Set<String> RUNES = Set.of(
         "phantom_mantle", "stasis", "aim_assist", "soulbound", "renewal");
 
