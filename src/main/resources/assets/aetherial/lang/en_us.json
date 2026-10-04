@@ -1,4 +1,7 @@
 {
+  "block.aetherial.tamed_fire": "Tamed Fire",
+  "enchantment.aetherial.tamed_flame": "Tamed Flame",
+  "enchantment.aetherial.tamed_flame.desc": "Fire lit with this flint and steel never spreads or burns neighboring blocks. Fire still hurts and extinguishes normally. No backlash.",
   "enchantment.aetherial.emberwalk": "Emberwalk",
   "enchantment.aetherial.emberwalk.desc": "Worn boots protect against magma, lit campfires and ordinary fire damage. Lava remains dangerous. No backlash.",
   "enchantment.aetherial.rocketeer": "Rocketeer",

@@ -38,9 +38,14 @@ public final class EnchantmentEffects {
                         double r = 1.15 - f * .8;
                         x = Math.cos(a) * r; z = Math.sin(a) * r; y = -.55 + Math.sin(t * Math.PI * 4 + spin) * .15;
                         vx = -x * .025; vz = -z * .025; vy = .012;
-                    } else { // Rocketeer: paired exhaust streams point down.
+                    } else if (v == 2) { // Rocketeer: paired exhaust streams point down.
                         x = (i < 16 ? -1 : 1) * (.25 + (i % 16) * .022);
                         y = .2 - (i % 16) * .075; z = Math.sin(spin + i) * .04; vy = -.045;
+                    } else { // Tamed Flame: a small contained flame above a closed hearth ring.
+                        double r = i < 16 ? .64 : .25 * (1 - (i % 16) / 16.0);
+                        x = Math.cos(a) * r; z = Math.sin(a) * r;
+                        y = i < 16 ? -.55 : -.45 + (i % 16) * .055;
+                        vy = i < 16 ? 0 : .015;
                     }
                 }
                 case SHIELD -> {

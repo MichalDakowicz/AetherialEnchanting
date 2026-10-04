@@ -125,6 +125,9 @@ public final class AeEnchantments {
     /** Adds enough step height to walk up a full block from a lowered path. */
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
     public static final ResourceKey<Enchantment> EMBERWALK = key("emberwalk");
+    public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
+    public static final TagKey<Item> TAMED_FLAME_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/tamed_flame"));
     public static final TagKey<DamageType> EMBERWALK_DAMAGE = TagKey.create(
         Registries.DAMAGE_TYPE, AetherialEnchanting.id("emberwalk_protected"));
 
@@ -466,6 +469,11 @@ public final class AeEnchantments {
 
         // The normal 0.6 step height needs another 0.6 to clear a full block from a dirt path.
         // The attribute effect is active only while the enchanted boots are worn.
+        context.register(TAMED_FLAME, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(TAMED_FLAME_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(15), Enchantment.constantCost(65),
+                4, EquipmentSlotGroup.MAINHAND)).build(TAMED_FLAME.identifier()));
+
         context.register(EMBERWALK, Enchantment.enchantment(
             Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
                 WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(20), Enchantment.constantCost(70),

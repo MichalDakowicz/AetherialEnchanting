@@ -37,3 +37,17 @@ Files: enchantment bootstrap/generated definition, localized lookup text, ritual
 Validate definition, allowed slots, altar-only access, immunity to the four approved damage types, lava and melee damage.
 Run server datagen, build and full gametests; falsify immunity regression by removing the definition's effect.
 Intended commit: `Add Emberwalk fire protection for enchanted boots`.
+
+## Tamed Flame — Cellar 7544b0b9
+
+Goal: approved single-level Standard flint-and-steel enchantment creates normal damaging fire that neither
+spreads nor destroys neighboring blocks; extinguishing and aging remain vanilla.
+Represent the tame state with a separate persistent fire block instead of a stale global position map.
+Intercept vanilla ignition state selection and stop the inherited fire tick just before neighboring-block
+burnout/spread; retain vanilla support, rain, aging, portals, extinguishing, damage and visuals.
+Files: block/enchantment registration, two targeted mixins, vanilla-model blockstate assets/datagen,
+fire tag/empty loot, lookup text, ritual motif, reviewed roster and gametests.
+Validation: real flint-and-steel use, neighboring wool survives repeated ticks, ordinary fire still burns,
+normal support/rain/extinguishing, single-level altar-only Book and inherited visual state variants.
+Run both datagens, build and gametests; disable spread guard to falsify neighbor regression.
+Intended commit: `Keep Tamed Flame ignition from spreading to neighboring blocks`.

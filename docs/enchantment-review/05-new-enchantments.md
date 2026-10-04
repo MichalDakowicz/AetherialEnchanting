@@ -24,3 +24,15 @@ The approved expansion from the original magma/campfire idea includes ordinary f
 Implementation uses vanilla's damage-immunity effect with the explicit
 `aetherial:emberwalk_protected` damage-type tag, excluding damage that bypasses invulnerability.
 It has its own warm flame/footprint ritual signature and lookup explanation.
+
+## Tamed Flame — 7544b0b9
+
+Single-level Standard Book for flint and steel; altar-only, no backlash or over-cap levels.
+New normal fire is saved as `aetherial:tamed_fire`: it hurts normally but cannot burn neighboring blocks
+or spread. Native support, rain, aging and extinguishing run before the spread guard. Neighbor updates
+retain the tame identity. Soul fire, candles, campfires and TNT retain their ordinary ignition branches.
+Portals remain native. The block has no item or loot and reuses vanilla fire models and animated textures.
+Its ritual draws a small flame contained inside a closed hearth ring.
+
+The headless fixture temporarily enables fire ticks outside player range and restores the shared rule;
+an ordinary-fire control must burn adjacent wool, proving the tame-fire assertion is meaningful.
