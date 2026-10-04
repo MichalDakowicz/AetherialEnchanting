@@ -80,3 +80,12 @@ Correct pickaxes mine blocks with hardness at least 20 at 2/3/4 times the curren
 This includes obsidian, crying obsidian and ancient debris. Vanilla efficiency, effects, underwater and
 airborne penalties are preserved; incorrect tools, ordinary stone, unbreakable blocks and creative
 mining are unchanged. Server config controls each multiplier. Its ritual draws a stone hammer.
+
+## Insight — 83d6a39a
+
+Three-level Standard Book for swords and axes; altar-only, no backlash or over-cap levels.
+A direct killing blow with at least 90% attack charge grants 25/50/75% extra mob XP, with unbiased
+fractional rounding. The existing essence source converts the increased XP total once, also rewarding
+the extra XP with essence. Server config controls the bonus fractions. Primary-hit weapon and charge
+are captured before inventory listeners can change them. Sweeps, secondary power damage, weak hits,
+nonfatal hits and zero-XP mobs gain nothing. Its ritual draws a rising green experience spiral.

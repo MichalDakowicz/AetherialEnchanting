@@ -155,6 +155,24 @@ public final class AeConfig {
         };
     }
 
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_I = BUILDER
+        .comment("Insight I extra mob XP fraction on a direct killing blow with at least 90% melee charge.")
+        .defineInRange("insight_bonus_i", 0.25, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_II = BUILDER
+        .comment("Insight II extra mob XP fraction.")
+        .defineInRange("insight_bonus_ii", 0.50, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_III = BUILDER
+        .comment("Insight III extra mob XP fraction.")
+        .defineInRange("insight_bonus_iii", 0.75, 0.0, 10.0);
+
+    public static double insightBonus(int level) {
+        return switch (level) {
+            case 1 -> INSIGHT_BONUS_I.get();
+            case 2 -> INSIGHT_BONUS_II.get();
+            default -> level >= 3 ? INSIGHT_BONUS_III.get() : 0.0;
+        };
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private AeConfig() {}
