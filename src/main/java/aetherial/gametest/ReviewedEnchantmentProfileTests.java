@@ -100,7 +100,7 @@ public final class ReviewedEnchantmentProfileTests {
                 }
             }
         }
-        if (standard != 25 || !aetherial.equals(EnchantmentProfile.aetherialPaths())
+        if (standard != 26 || !aetherial.equals(EnchantmentProfile.aetherialPaths())
                 || !runes.equals(EnchantmentProfile.runePaths())) {
             helper.fail("loaded classification differs from the reviewed category and Rune roster");
         }

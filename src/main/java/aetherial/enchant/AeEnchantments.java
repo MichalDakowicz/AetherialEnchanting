@@ -133,6 +133,9 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> INSIGHT = key("insight");
     public static final ResourceKey<Enchantment> STABLE_FOOTING = key("stable_footing");
     public static final ResourceKey<Enchantment> SILENT_STEP = key("silent_step");
+    public static final ResourceKey<Enchantment> CURATOR = key("curator");
+    public static final TagKey<Item> CURATOR_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/curator"));
     public static final TagKey<Enchantment> FROSTBITE_EXCLUSIVE = TagKey.create(
         Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/frostbite"));
     public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
@@ -296,6 +299,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(CURATOR, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(CURATOR_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(CURATOR.identifier()));
 
         context.register(SILENT_STEP, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,

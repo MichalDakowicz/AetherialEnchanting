@@ -105,3 +105,13 @@ Wardens within eight, half their native listener radius. The boundary remains au
 block use and other wearer actions share this limit; other listeners remain unchanged. Lightfoot
 independently silences sensor footsteps and landings, so both effects compose. Its ritual draws
 shrinking, damped vibration rings.
+
+## Curator — cf6ec881
+
+Three-level Standard Book for brushes; altar-only, no backlash or over-cap levels.
+Brush animation and suspicious-block cooldown both use 8/6/5 ticks per stroke. Common archaeology
+finds have a 25/50/75% chance for one fresh-seed draw from the same site table. A tagged rare result
+replaces the first result; already rare finds stay, and no additional item drops. The rare tag contains
+pottery sherds, sniffer eggs and four trail-ruins armor trims. Separate common-only site pools retain
+their pools, so this is a reroll opportunity rather than a guaranteed rare percentage. Its ritual draws
+a small archaeology brush.
