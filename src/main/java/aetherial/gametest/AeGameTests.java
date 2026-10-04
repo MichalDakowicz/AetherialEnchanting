@@ -130,6 +130,7 @@ public final class AeGameTests {
         ShepherdTests.register(event);
         ClearstrikeTests.register(event);
         QuickstripperTests.register(event);
+        MagnetTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);

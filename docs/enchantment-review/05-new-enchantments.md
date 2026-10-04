@@ -128,3 +128,7 @@ Single-level Standard Book for swords and axes; altar-only, no backlash. Primary
 ## Quickstripper — d41f7a88
 
 Single-level Standard Book for axes; altar-only, no backlash. Ordinary first right click strips one log immediately. Holding right click for three seconds while stationary and aiming at that stripped log processes up to fifteen more connected logs of the same wood, including all 26 adjacent directions. Logs and wood share their species family. Each additional log passes through native axe use and costs one durability. Release, movement, changed aim, changed held stack or replacement of the first log cancels the batch. Its ritual peels bark from a column. Rendered hold gesture still needs a client check.
+
+## Magnet — 3d89f4c2
+
+Three-level Standard Book for equipped leggings; altar-only, no backlash. Dropped items, experience orbs and essence orbs within 8/12/16 blocks follow gentle, collision-tested spatial routes toward the nearest enabled wearer. Routes can pass around or over obstacles and handle height differences, without teleportation or loading chunks. Sealed routes pause, cached for twenty ticks. Native entity movement and pickup remain in force; item ownership and pickup delay are respected. The rebindable Magnet key defaults to M and works from level I. Its per-player default-on setting survives reconnect and death; the server reports toggles. Ritual silhouette shows an attracting horseshoe magnet. Key input and presentation require a rendered client check.
