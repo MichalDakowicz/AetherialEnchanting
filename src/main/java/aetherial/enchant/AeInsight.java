@@ -63,6 +63,12 @@ public final class AeInsight {
         }
     }
 
+    /** Damage events alone cannot tell a primary melee blow from a sweep or another player-attributed hit. */
+    public static boolean isPrimaryHit(Player attacker, Entity target, DamageSource source) {
+        Attack attack = ATTACKS.get().peek();
+        return attack != null && attack.attacker == attacker && attack.target == target && attack.source == source;
+    }
+
     private static void onExperienceDrop(LivingExperienceDropEvent event) {
         Attack attack = ATTACKS.get().peek();
         DamageSource deathSource = DEATHS.get().peek();

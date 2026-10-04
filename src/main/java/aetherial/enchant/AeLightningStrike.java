@@ -42,6 +42,9 @@ public final class AeLightningStrike {
         }
 
         LivingEntity victim = event.getEntity();
+        if (!AeInsight.isPrimaryHit(player, victim, event.getSource())) {
+            return;
+        }
         ItemStack weapon = player.getMainHandItem();
         if (!weapon.is(ItemTags.SWORDS) && !weapon.is(ItemTags.AXES)) {
             return;
