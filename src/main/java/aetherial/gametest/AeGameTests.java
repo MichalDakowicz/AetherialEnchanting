@@ -119,6 +119,7 @@ public final class AeGameTests {
         EmberwalkTests.register(event);
         TamedFlameTests.register(event);
         PowderstepTests.register(event);
+        LightfootTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);

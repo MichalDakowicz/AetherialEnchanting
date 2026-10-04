@@ -126,6 +126,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
     public static final ResourceKey<Enchantment> EMBERWALK = key("emberwalk");
     public static final ResourceKey<Enchantment> POWDERSTEP = key("powderstep");
+    public static final ResourceKey<Enchantment> LIGHTFOOT = key("lightfoot");
     public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
     public static final TagKey<Item> TAMED_FLAME_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/tamed_flame"));
@@ -474,6 +475,11 @@ public final class AeEnchantments {
             Enchantment.definition(items.getOrThrow(TAMED_FLAME_ENCHANTABLE),
                 WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(15), Enchantment.constantCost(65),
                 4, EquipmentSlotGroup.MAINHAND)).build(TAMED_FLAME.identifier()));
+
+        context.register(LIGHTFOOT, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(20), Enchantment.constantCost(70),
+                4, EquipmentSlotGroup.FEET)).build(LIGHTFOOT.identifier()));
 
         context.register(POWDERSTEP, Enchantment.enchantment(
             Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),

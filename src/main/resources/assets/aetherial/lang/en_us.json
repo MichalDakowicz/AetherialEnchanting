@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.lightfoot": "Lightfoot",
+  "enchantment.aetherial.lightfoot.desc": "Worn boots prevent pressure plates and tripwire from detecting you. Sculk sensors ignore your footsteps and landings, including direct steps on sensors; other actions remain audible. No backlash.",
   "enchantment.aetherial.powderstep": "Powderstep",
   "enchantment.aetherial.powderstep.desc": "Worn boots walk on powder snow like leather boots. Crouch to descend. Adds no freezing immunity. No backlash.",
   "block.aetherial.tamed_fire": "Tamed Fire",

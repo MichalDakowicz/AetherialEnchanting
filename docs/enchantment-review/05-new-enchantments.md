@@ -43,3 +43,12 @@ Single-level Standard Book for boots; altar-only, no backlash or over-cap levels
 Worn enchanted boots receive the same powder-snow collision eligibility as leather boots.
 Standing above snow supports the wearer; crouching still permits descent. Falling and freezing rules
 remain vanilla, so this adds no freezing immunity. Its ritual draws wide snowy footprints.
+
+## Lightfoot — 7622f578
+
+Single-level Standard Book for boots; altar-only, no backlash or over-cap levels.
+Pressure plates (ordinary and weighted) and tripwire ignore the wearer; other nearby entities still
+trigger them. Normal and calibrated sculk sensors ignore footsteps and landings, even when stepped
+on directly. Item use, breaking and other vibrations remain detectable. Wardens and other listeners
+retain their ordinary behavior. The user's category correction from the initial proposal is Standard.
+Its ritual draws light, narrow tiptoe footprints.

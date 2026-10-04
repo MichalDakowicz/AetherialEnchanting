@@ -71,6 +71,7 @@ public enum RitualMotif {
     HIGHSTEP("aetherial:highstep", Shape.STAIRS, 0xEFDBAA, 0, Brush.SPARK),
     EMBERWALK("aetherial:emberwalk", Shape.FOOTSTEPS, 0xFFAE63, 0, Brush.FLAME),
     POWDERSTEP("aetherial:powderstep", Shape.FOOTSTEPS, 0xE2F4FF, 1, Brush.SNOW),
+    LIGHTFOOT("aetherial:lightfoot", Shape.FOOTSTEPS, 0xBAEAD6, 2, Brush.SPARK),
     TAMED_FLAME("aetherial:tamed_flame", Shape.FIRE, 0xFFD074, 3, Brush.FLAME),
     LONGREACH("aetherial:longreach", Shape.REACH, 0xD4BCFF, 0, Brush.GLYPH),
     CLIMBER("aetherial:climber", Shape.LADDER, 0x9FDAAE, 0, Brush.SPARK),
