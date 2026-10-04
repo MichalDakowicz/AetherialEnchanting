@@ -1774,3 +1774,7 @@ Verified against the pinned Minecraft 26.2 and NeoForge 26.2.0.63 sources while 
 - `CompoundTag.putDouble(String, double)` plus `ValueInput.read(String, Codec.DOUBLE)` carries the
   runtime lift/rotation through an update tag. Finale fields are deliberately excluded from
   `saveAdditional`; the live staged fixture checks late-viewer reconstruction and disk omission separately.
+
+## Mounted Frost Walker location effects
+
+Verified from pinned 26.2 sources: LivingEntity.onChangedBlock(ServerLevel, BlockPos) dispatches location effects on changed block positions and ground impact. Enchantment.runLocationChangedEffects(ServerLevel, int, EnchantedItemInUse, LivingEntity) preserves the enchantment's predicates and slot matching. EnchantedItemInUse(ItemStack, EquipmentSlot, LivingEntity) retains rider ownership while the mount supplies effect position. Horse classes live under net.minecraft.world.entity.animal.equine; entity constants live in EntityTypes. AbstractHorse.getControllingPassenger() requires a saddle for player control. Frost Walker's vanilla location predicate requires grounded state and no vehicle, so dispatching against the mount rather than its passenger keeps those checks meaningful.
