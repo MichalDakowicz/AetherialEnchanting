@@ -87,6 +87,7 @@ public class AetherialEnchantingClient {
             aetherial.artifact.client.AeRelicRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.ALTAR.get(), AltarItemRenderer::new);
+        event.registerBlockEntityRenderer(AeBlockEntities.RUNE_INSCRIBER.get(), RuneInscriberRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.RITUAL_STORAGE.get(), RitualStorageRenderer::new);
     }
 

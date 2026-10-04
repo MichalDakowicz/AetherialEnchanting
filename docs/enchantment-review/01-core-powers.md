@@ -32,6 +32,9 @@ The chestplate's Unbreaking and Mending govern both durability pools; phantom me
 
 The transported bond retains wing wear. Applying an already completed bond does not require another elytra.
 The separate Rune Inscriber applies its rune carrier to a chestplate.
+Prepared Rune application now starts a 12-second world ceremony at the Inscriber: the menu closes, the
+carrier orbits the raised item, its selected power infuses the result, and the item settles for collection.
+The same staged presentation applies to Stasis, Aim Assist, Soulbound and Renewal.
 
 ### Inventory presentation
 

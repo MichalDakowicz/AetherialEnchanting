@@ -45,6 +45,24 @@ public final class RitualParticles {
         }
     }
 
+    public static void drawRune(Level level, BlockPos pos, aetherial.block.RuneInscriberBlockEntity entity) {
+        var work = entity.showing();
+        if (work == null || entity.item().isEmpty()) return;
+        var ending = entity.ending();
+        var plan = ending == null
+            ? RitualChoreography.frame(RitualScene.RUNE_WEAVING, work.motif(),
+                level.getGameTime() - work.startedAt(), work.timing().workTicks())
+            : RitualChoreography.endingFrame(RitualScene.RUNE_WEAVING, work.motif(), ending.resolution(),
+                work.timing(), level.getGameTime() - ending.resolvedAt());
+        double height = entity.presentation(level.getGameTime()).height();
+        for (var emission : plan) {
+            var p = emission.position();
+            var v = emission.velocity();
+            level.addParticle(options(emission), pos.getX() + .5 + p.x(), pos.getY() + height + p.y(),
+                pos.getZ() + .5 + p.z(), v.x(), v.y(), v.z());
+        }
+    }
+
     private static ParticleOptions options(RitualChoreography.Emission emission) {
         return switch (emission.brush()) {
             case SPARK -> ColorParticleOption.create(AeParticles.RITUAL_SPARK.get(), 0xFF000000 | emission.color());

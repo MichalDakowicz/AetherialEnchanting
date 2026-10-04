@@ -174,6 +174,7 @@ public final class AeGameTests {
         SuspendTests.register(event);
         ReviewedEnchantmentProfileTests.register(event);
         RuneGameTests.register(event);
+        RuneRitualTests.register(event);
         RuneCarrierTests.register(event);
         aetherial.artifact.ArtifactGameTests.register(event);
     }

@@ -44,6 +44,10 @@ public final class AeBlockEntities {
             BLOCK_ENTITIES.register("pedestal",
                     () -> new BlockEntityType<>(PedestalBlockEntity::new, AeBlocks.PEDESTAL.get()));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<aetherial.block.RuneInscriberBlockEntity>> RUNE_INSCRIBER =
+            BLOCK_ENTITIES.register("rune_inscriber", () -> new BlockEntityType<>(
+                aetherial.block.RuneInscriberBlockEntity::new, AeBlocks.RUNE_INSCRIBER.get()));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BookStorageBlockEntity>> BOOK_STORAGE =
             BLOCK_ENTITIES.register("book_storage",
                     () -> new BlockEntityType<>(BookStorageBlockEntity::new, AeBlocks.BOOK_STORAGE.get()));

@@ -26,11 +26,21 @@ public final class AeRitualParty {
         return level -> Optional.ofNullable(level.getServer().getPlayerList().getPlayer(id)).map(AeRitualParty::party);
     }
 
+    public static RitualParty.Resolver forRune(ServerPlayer player) {
+        UUID id = player.getUUID();
+        return level -> Optional.ofNullable(level.getServer().getPlayerList().getPlayer(id))
+            .map(found -> party(found, false));
+    }
+
     private static RitualParty party(ServerPlayer player) {
+        return party(player, true);
+    }
+
+    private static RitualParty party(ServerPlayer player, boolean altar) {
         return new RitualParty() {
             @Override
             public Purse purse() {
-                return AePurse.forAltar(player);
+                return altar ? AePurse.forAltar(player) : AePurse.of(player);
             }
 
             @Override

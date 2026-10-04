@@ -46,6 +46,22 @@ public final class RitualChoreography {
         double gather = Math.clamp((p - .78) / .22, 0, 1);
         double radius = .85 * (1 - gather * .7);
         switch (scene) {
+            case RUNE_WEAVING -> {
+                var orbit = RunePresentation.orbit(actualElapsed, -1, RitualTiming.CORE, false);
+                for (int step = 0; step < 16; step++) {
+                    double a = step * Math.PI / 8 - spin * .35;
+                    emit(out, Brush.SPARK, Math.cos(a) * radius, -.7, Math.sin(a) * radius,
+                        -Math.sin(a) * .012, .008, Math.cos(a) * .012, tint);
+                }
+                for (int step = 0; step < 8; step++) {
+                    double t = step / 8.0;
+                    emit(out, Brush.SPARK, orbit.x() * (1 - t), orbit.y() * (1 - t) + Math.sin(t * Math.PI) * .25,
+                        orbit.z() * (1 - t), -orbit.x() * .025, 0, -orbit.z() * .025, tint);
+                }
+                if (actualElapsed % 3 == 0) {
+                    emit(out, Brush.GLYPH, orbit.x(), orbit.y(), orbit.z(), 0, .012, 0, tint);
+                }
+            }
             case GLYPH_LOOM -> {
                 for (int arm = 0; arm < 3; arm++) {
                     for (int step = 0; step < 6; step++) {

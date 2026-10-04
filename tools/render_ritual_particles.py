@@ -14,11 +14,12 @@ OUT = ROOT / "build/particle-preview"
 OUT.mkdir(parents=True, exist_ok=True)
 source = ROOT / "src/main/java/aetherial/ritual"
 subprocess.run(["javac", "-d", str(OUT), *[str(source / (n + ".java")) for n in
-    ("RitualKind", "RitualScene", "RitualMotif", "EnchantmentEffects", "RitualChoreography", "RitualPresentation", "RitualTiming")],
+    ("RitualKind", "RitualScene", "RitualMotif", "EnchantmentEffects", "RitualChoreography", "RitualPresentation", "RunePresentation", "RitualTiming")],
     str(source.parent / "enchant/EnchantmentProfile.java"), str(ROOT / "tools/RitualParticlePreview.java")], check=True)
 identities = "--enchantments" in sys.argv
+runes = "--runes" in sys.argv
 data = json.loads(subprocess.check_output(["java", "-cp", str(OUT), "RitualParticlePreview",
-    *(["enchantments"] if identities else [])]))
+    *(["runes"] if runes else ["enchantments"] if identities else [])]))
 sprites = {}
 vanilla = {"FLAME": "flame", "SOUL_FIRE": "soul_fire_flame", "SOUL": "sculk_soul_0", "SMOKE": "generic_0",
            "ELECTRIC": "glow", "SCULK_POP": "sculk_charge_pop_0", "WAX": "glow", "SCRAPE": "glow", "SNOW": "generic_0", "ENCHANT": "sga_a", "SPORE": "generic_0"}
@@ -36,6 +37,10 @@ with zipfile.ZipFile(ROOT / "build/moddev/artifacts/minecraft-patched-26.2.0.63.
             path = f"assets/minecraft/textures/particle/{filename}.png"
         sprites[brush] = Image.open(io.BytesIO(jar.read(path))).convert("RGBA")
     item = Image.open(io.BytesIO(jar.read("assets/minecraft/textures/item/iron_sword.png"))).convert("RGBA").resize((32, 32), Image.Resampling.NEAREST)
+    rune_targets = [Image.open(io.BytesIO(jar.read(f"assets/minecraft/textures/item/{name}.png")))
+        .convert("RGBA").resize((32, 32), Image.Resampling.NEAREST)
+        for name in ("diamond_chestplate", "diamond_chestplate", "bow", "diamond_chestplate", "diamond_chestplate")]
+rune_art = Image.open(ROOT / "src/main/resources/assets/aetherial/textures/item/rune_base.png").convert("RGBA")
 sprites["SPARK"] = Image.open(ROOT / "src/main/resources/assets/aetherial/textures/particle/ritual_spark.png").convert("RGBA")
 sprites["GLYPH"] = Image.open(ROOT / "src/main/resources/assets/aetherial/textures/particle/ritual_glyph_0.png").convert("RGBA")
 lifetimes = {"SPARK": 9, "GLYPH": 22, "ENCHANT": 28, "FLAME": 22, "SOUL_FIRE": 22,
@@ -50,6 +55,9 @@ if identities:
               "Sharpness: blade arcs", "Mending: repair stitches", "Frost Walker: ice spokes",
               "Channeling: falling charge", "Arcing: branching charge", "Phantom Mantle: wings",
               "Stasis: held clock", "Soulbound: soul knot", "Renewal: living roots"]
+if runes:
+    titles = ["Phantom Mantle: wing binding", "Stasis: time suspended", "Aim Assist: targeting lens",
+              "Soulbound: soul knot", "Renewal: living roots"]
 cache = {}
 CARD_HEIGHT = 360
 
@@ -84,7 +92,14 @@ def frame(tick, normalized=False):
         draw.polygon([(cx, cy + 133), (cx + 60, cy + 108), (cx + 60, cy + 135), (cx, cy + 159)], fill="#344657")
         height, _ = scene["poses"][min(now, len(scene["poses"]) - 1)]
         item_y = cy + (2.23 - height) * 73
-        tile.alpha_composite(item, (cx - 16, round(item_y - 16)))
+        tile.alpha_composite(rune_targets[i] if runes else item, (cx - 16, round(item_y - 16)))
+        if runes:
+            x, y, z, scale = scene["rune_orbits"][min(now, len(scene["rune_orbits"]) - 1)]
+            if scale > 0:
+                carrier = rune_art.copy()
+                carrier.putalpha(carrier.getchannel("A").point(lambda alpha: round(alpha * scale)))
+                px, py = cx + (x - z) * 57, item_y - y * 73 + (x + z) * 17
+                tile.alpha_composite(carrier, (round(px - carrier.width / 2), round(py - carrier.height / 2)))
         particles = []
         for birth in range(max(0, now - 32), min(now + 1, len(scene["frames"]))):
             age = now - birth
@@ -110,7 +125,7 @@ def frame(tick, normalized=False):
                   else "settled")
         draw.text((cx - 165, cy + 185), status, fill="#92b1ca")
         sheet.alpha_composite(tile, ((i % 3) * 360, (i // 3) * CARD_HEIGHT))
-    if not identities:
+    if not identities and not runes:
         bottom = sheet.height - 100
         draw = ImageDraw.Draw(sheet)
         draw.text((390, bottom), "Motion study from Java emission plans", fill="#edf4ff")
@@ -124,14 +139,14 @@ def frame(tick, normalized=False):
         sheet = footer
     return sheet.convert("RGB")
 
-prefix = "enchantment-effects" if identities else "particle-motion-study"
+prefix = "rune-rituals" if runes else "enchantment-effects" if identities else "particle-motion-study"
 frame(0, True).save(ART / f"{prefix}.png")
 frames = [frame(t) for t in range(0, max(len(scene["frames"]) for scene in data), 2)]
 frames[0].save(ART / f"{prefix}.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
-if identities:
+if identities or runes:
     frame(30).save(OUT / "enchantment-infusion.png")
     frame(44).save(OUT / "enchantment-return.png")
-    print(f"Rendered {len(data)} enchantment identities from actual Java plans; vanilla physics approximated")
+    print(f"Rendered {len(data)} {'rune ceremonies' if runes else 'enchantment identities'} from actual Java plans; vanilla physics approximated")
     sys.exit(0)
 highlights = []
 for full in frames:

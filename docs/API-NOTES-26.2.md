@@ -1,5 +1,26 @@
 # 26.2 API facts verified in this repo
 
+## Rune Inscriber state and render clocks
+
+Verified against pinned sources and the compiled headless fixtures:
+
+- A `ShapedComponentBlock` can implement `EntityBlock` without changing its collision/model assets.
+  `new BlockEntityType<>(factory, validBlock)` and a type-checked `getTicker` register the new workstation entity.
+- `SimpleContainer.setChanged()` can notify the owning block entity; physical input stacks serialize with
+  `ValueOutput.store(key, ItemStack.CODEC, stack)` and load through `ValueInput.read`.
+- Rich stack snapshots require `ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
+  stack)` in update tags, because enchantment holders need registry-aware ops. Disk saves need only real inputs.
+- `Slot.mayPickup(Player)` and `mayPlace(ItemStack)` plus the menu's `quickMoveStack` guard block input changes;
+  closing every `RuneMenu` at the chosen position after setting its busy state preserves workstation custody.
+- `AbstractContainerMenu.clearContainer` removes each input and refunds through `dropOrPlaceInInventory`.
+  For a living plain mock `Player`, that helper does not return the stack; its refund branch requires
+  `ServerPlayer`. Use `makeMockServerPlayerInLevel()` and remove it from the player list in `finally` when
+  testing inventory refunds. A menu whose original entity was removed/replaced must not refund dropped inputs.
+- `Block.getDrops` delegates to the overridden `getDrops(BlockState, LootParams.Builder)`; append the two actual
+  stacks from `LootContextParams.BLOCK_ENTITY`, never the presentation-only Rune copy.
+- The 26.2 renderer uses separate `extractRenderState` and `submit` calls. Two `ItemStackRenderState` objects
+  can display the target and physical carrier with independent transforms; both sample the same server clock.
+
 ## Phantom Mantle inventory underlay geometry
 
 Verified against pinned NeoForge 26.2.0.63 sources for the inventory alignment change:
