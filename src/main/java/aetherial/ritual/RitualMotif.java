@@ -80,6 +80,7 @@ public enum RitualMotif {
     SILENT_STEP("aetherial:silent_step", Shape.SILENCE, 0x869CBF, 0, Brush.SCULK_POP),
     CURATOR("aetherial:curator", Shape.BRUSH, 0xDBBD82, 0, Brush.SCRAPE),
     SHEPHERD("aetherial:shepherd", Shape.SHEARS, 0xE8DCC5, 0, Brush.SCRAPE),
+    CLEARSTRIKE("aetherial:clearstrike", Shape.SLASH, 0xA7E282, 2, Brush.SPARK),
     TAMED_FLAME("aetherial:tamed_flame", Shape.FIRE, 0xFFD074, 3, Brush.FLAME),
     LONGREACH("aetherial:longreach", Shape.REACH, 0xD4BCFF, 0, Brush.GLYPH),
     CLIMBER("aetherial:climber", Shape.LADDER, 0x9FDAAE, 0, Brush.SPARK),

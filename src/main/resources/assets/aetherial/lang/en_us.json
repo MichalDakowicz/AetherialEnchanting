@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.clearstrike": "Clearstrike",
+  "enchantment.aetherial.clearstrike.desc": "Primary melee targeting passes through non-solid grass, ferns, flowers, vines and dead bushes at normal weapon reach. Solid leaves and walls still block targets. No backlash.",
   "enchantment.aetherial.shepherd": "Shepherd",
   "enchantment.aetherial.shepherd.desc": "Sheared sheep have a 20/35/50% chance to yield one extra wool. II also shears sheep within 3 blocks; III within 5. Each sheep costs one durability. Backlash cancels the action and cuts you for four health over ten seconds, bypassing armor.",
   "gui.aetherial.lookup.action.shear": "Shearing sheep",

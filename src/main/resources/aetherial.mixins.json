@@ -67,6 +67,7 @@
     "PhantomMantleMendingMixin"
   ],
   "client": [
+    "LocalPlayerClearstrikeMixin",
     "ItemModelResolverMantleMixin",
     "ItemStackRenderStateAccessor",
     "LocalPlayerRocketeerMixin",

@@ -120,3 +120,7 @@ a small archaeology brush.
 ## Shepherd — 772e7b47
 
 Three-level Aetherial Book for shears; altar-only with base backlash. Each sheep has a 20/35/50% chance for one extra color-matched wool. Level II shears eligible sheep within three blocks of the clicked sheep; III within five. Native shears handling spends one durability per sheep and stops when shears break. One backlash roll covers the action, cancels all shearing, and applies ten 0.4-health bleeding pulses over ten seconds, bypassing armor, enchantment reduction and hit cooldown. The ritual draws scissors.
+
+## Clearstrike — bebb93ff
+
+Single-level Standard Book for swords and axes; altar-only, no backlash. Primary melee targeting ignores tagged non-solid foliage at the weapon's normal reach. Leaves and walls stay opaque, including walls behind foliage. Native attack damage and sweep handling remain in use. Its ritual parts foliage with a narrow rising cut. Headless tests cover targeting and real primary damage; client crosshair and mixin binding require a rendered client check.

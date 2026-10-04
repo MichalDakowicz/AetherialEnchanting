@@ -68,6 +68,14 @@ public final class EnchantmentEffects {
                     }
                 }
                 case SLASH -> {
+                    if (v == 2) {
+                        // A narrow rising cut parts two green arcs; neither existing weapon slash uses this plane.
+                        x = i < 16 ? -.65 + (i % 16) * .087 : Math.sin(a) * .75;
+                        y = i < 16 ? -.65 + (i % 16) * .087 : .15 + Math.cos(a) * .3;
+                        z = i < 16 ? 0 : (i < 24 ? -.22 : .22);
+                        vx = i < 16 ? .025 : Math.signum(x) * .015; vy = .015;
+                        break;
+                    }
                     a = -.9 + (i % 16) * .13 + spin;
                     double r = v == 0 ? .9 : 1.3;
                     x = Math.cos(a) * r; y = v == 0 ? (i < 16 ? 1 : -1) * Math.sin(a) * .6 : -.25;
