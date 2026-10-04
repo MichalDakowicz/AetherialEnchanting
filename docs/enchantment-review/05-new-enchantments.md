@@ -124,3 +124,7 @@ Three-level Aetherial Book for shears; altar-only with base backlash. Each sheep
 ## Clearstrike — bebb93ff
 
 Single-level Standard Book for swords and axes; altar-only, no backlash. Primary melee targeting ignores tagged non-solid foliage at the weapon's normal reach. Leaves and walls stay opaque, including walls behind foliage. Native attack damage and sweep handling remain in use. Its ritual parts foliage with a narrow rising cut. Headless tests cover targeting and real primary damage; client crosshair and mixin binding require a rendered client check.
+
+## Quickstripper — d41f7a88
+
+Single-level Standard Book for axes; altar-only, no backlash. Ordinary first right click strips one log immediately. Holding right click for three seconds while stationary and aiming at that stripped log processes up to fifteen more connected logs of the same wood, including all 26 adjacent directions. Logs and wood share their species family. Each additional log passes through native axe use and costs one durability. Release, movement, changed aim, changed held stack or replacement of the first log cancels the batch. Its ritual peels bark from a column. Rendered hold gesture still needs a client check.

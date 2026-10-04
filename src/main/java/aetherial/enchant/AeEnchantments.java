@@ -136,6 +136,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> CURATOR = key("curator");
     public static final ResourceKey<Enchantment> SHEPHERD = key("shepherd");
     public static final ResourceKey<Enchantment> CLEARSTRIKE = key("clearstrike");
+    public static final ResourceKey<Enchantment> QUICKSTRIPPER = key("quickstripper");
     public static final TagKey<Item> SHEPHERD_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/shepherd"));
     public static final TagKey<Item> CURATOR_ENCHANTABLE = ItemTags.create(
@@ -303,6 +304,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(QUICKSTRIPPER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.AXES), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.MAINHAND))
+            .build(QUICKSTRIPPER.identifier()));
 
         context.register(CLEARSTRIKE, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,

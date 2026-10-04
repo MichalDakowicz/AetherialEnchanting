@@ -129,6 +129,7 @@ public final class AeGameTests {
         CuratorTests.register(event);
         ShepherdTests.register(event);
         ClearstrikeTests.register(event);
+        QuickstripperTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
