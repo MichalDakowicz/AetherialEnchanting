@@ -11,7 +11,7 @@ public final class EnchantmentEffects {
     public enum Shape { NONE, FIRE, SHIELD, SLASH, CROSS, WEB, WAVE, FEATHER, THORNS, CRYSTAL,
         WATER, BUBBLES, SPEED, GEAR, WEAVE, GEMS, COINS, SHELL, EIGHT, LIGHTNING, WINGS,
         CLOCK, ROOTS, EYE, STAIRS, LADDER, REACH, ARROW, RETURN, TRIDENT, TARGET, PORTAL,
-        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK, FOOTSTEPS, HAMMER, INSIGHT, SILENCE, BRUSH }
+        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK, FOOTSTEPS, HAMMER, INSIGHT, SILENCE, BRUSH, SHEARS }
 
     private EnchantmentEffects() {}
 
@@ -101,6 +101,17 @@ public final class EnchantmentEffects {
                     if (i < 16) { x = .18; y = .85 - i * .062; }
                     else { x = (i - 23.5) * .065; y = -.20 - Math.abs(x) * .65; }
                     z = Math.sin(spin) * .08; vx = Math.sin(spin) * .015;
+                }
+                case SHEARS -> {
+                    if (i < 16) {
+                        double side = i < 8 ? -1 : 1;
+                        a = (i % 8) * Math.PI / 4;
+                        x = side * .3 + Math.cos(a) * .22; y = -.4 + Math.sin(a) * .22;
+                    } else {
+                        double side = i < 24 ? -1 : 1;
+                        x = side * (.1 + f * .45); y = -.12 + f * .95;
+                    }
+                    z = Math.sin(spin) * .06;
                 }
                 case WEB, CRYSTAL, THORNS -> {
                     int arms = motif.shape() == Shape.CRYSTAL ? 6 : motif.shape() == Shape.WEB ? 8 : 4;

@@ -139,6 +139,7 @@ public final class BacklashEffects {
     public static void apply(ServerLevel level, Player player, AeBacklashRoll.Firing firing,
                              ItemStack tool, LivingEntity victim) {
         switch (firing.flavour()) {
+            case BLEED_SELF -> AeShepherdBleeding.start(player, level);
             case STRIKE_SELF -> strikeSelf(level, player, firing);
             case IGNITE_SELF -> player.igniteForTicks(IGNITE_TICKS);
             case LAUNCH_SELF -> launchSelf(player, victim);
@@ -190,7 +191,7 @@ public final class BacklashEffects {
             case HOVER_LOST -> true;
             case RICOCHET_LOST -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
-                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT -> false;
+                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT, BLEED_SELF -> false;
         };
     }
 

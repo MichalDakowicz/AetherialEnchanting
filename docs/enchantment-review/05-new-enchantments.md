@@ -116,3 +116,7 @@ replaces the first result; already rare finds stay, and no additional item drops
 pottery sherds, sniffer eggs and four trail-ruins armor trims. Separate common-only site pools retain
 their pools, so this is a reroll opportunity rather than a guaranteed rare percentage. Its ritual draws
 a small archaeology brush.
+
+## Shepherd — 772e7b47
+
+Three-level Aetherial Book for shears; altar-only with base backlash. Each sheep has a 20/35/50% chance for one extra color-matched wool. Level II shears eligible sheep within three blocks of the clicked sheep; III within five. Native shears handling spends one durability per sheep and stops when shears break. One backlash roll covers the action, cancels all shearing, and applies ten 0.4-health bleeding pulses over ten seconds, bypassing armor, enchantment reduction and hit cooldown. The ritual draws scissors.

@@ -81,6 +81,7 @@ public class AetherialEnchanting {
         aetherial.enchant.AeStonecrusherHandler.register(NeoForge.EVENT_BUS);
         aetherial.enchant.AeInsight.setRateSource(AeConfig::insightBonus);
         aetherial.enchant.AeInsight.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeShepherdBleeding.register(NeoForge.EVENT_BUS);
 
         // Renewal. Its own listener rather than a branch inside one of the others: it is the only thing in
         // the mod that acts on a clock rather than on something the player did, so it shares no event with

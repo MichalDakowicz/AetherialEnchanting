@@ -1,4 +1,9 @@
 {
+  "enchantment.aetherial.shepherd": "Shepherd",
+  "enchantment.aetherial.shepherd.desc": "Sheared sheep have a 20/35/50% chance to yield one extra wool. II also shears sheep within 3 blocks; III within 5. Each sheep costs one durability. Backlash cancels the action and cuts you for four health over ten seconds, bypassing armor.",
+  "gui.aetherial.lookup.action.shear": "Shearing sheep",
+  "gui.aetherial.lookup.consequence.bleed_self": "Backlash: shearing fails and you bleed four health over ten seconds, bypassing armor.",
+  "death.attack.shepherd_bleed": "%1$s bled after a shearing mishap",
   "enchantment.aetherial.curator": "Curator",
   "enchantment.aetherial.curator.desc": "Brush strokes occur every 8/6/5 ticks. Common archaeology finds have a 25/50/75% chance for one extra draw from the same site; a rare tagged result replaces the original, never adds another drop. No backlash.",
   "enchantment.aetherial.silent_step": "Silent Step",

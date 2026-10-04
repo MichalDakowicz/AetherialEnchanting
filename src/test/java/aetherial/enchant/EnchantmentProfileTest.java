@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 class EnchantmentProfileTest {
     @Test
     void reviewedRosterHasExactAetherialAndRuneSets() {
-        assertEquals(26, EnchantmentProfile.aetherialPaths().size());
+        assertEquals(27, EnchantmentProfile.aetherialPaths().size());
         assertEquals(5, EnchantmentProfile.runePaths().size());
         assertTrue(EnchantmentProfile.aetherialPaths().containsAll(EnchantmentProfile.runePaths()));
         for (String standard : new String[]{"pullback", "windbreaker", "rocketeer", "bubblestream",

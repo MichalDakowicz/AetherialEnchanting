@@ -112,7 +112,10 @@ public enum BacklashFlavour {
     HOVER_LOST,
 
     /** First eligible Ricochet redirect fails and the impact proceeds normally. */
-    RICOCHET_LOST;
+    RICOCHET_LOST,
+
+    /** Shearing cuts the wielder for four health over ten seconds. Shepherd. */
+    BLEED_SELF;
 
     /** One enchantment's row of the table: what its backlash does, and which uses it can happen on. */
     public record Effect(BacklashFlavour flavour, Set<BacklashAction> actions) {
@@ -134,6 +137,7 @@ public enum BacklashFlavour {
      * vanilla Sharpness' consequence.
      */
     private static final Map<String, Effect> TABLE = Map.ofEntries(
+        Map.entry("aetherial:shepherd", new Effect(BLEED_SELF, Set.of(BacklashAction.SHEAR))),
         Map.entry("aetherial:airborn", new Effect(HOVER_LOST, Set.of(BacklashAction.HOVER))),
         Map.entry("minecraft:sharpness", MELEE_STRIKE),
         Map.entry("minecraft:smite", MELEE_STRIKE),
@@ -179,7 +183,7 @@ public enum BacklashFlavour {
         // An arrow impact is not another use of the bow: only Ricochet rolls at this new action.
         Map.entry("minecraft:unbreaking", new Effect(DOUBLE_DRAIN, Set.of(
             BacklashAction.MELEE_ATTACK, BacklashAction.PROJECTILE_LOOSE, BacklashAction.BLOCK_BREAK,
-            BacklashAction.INCOMING_DAMAGE, BacklashAction.ON_DEATH, BacklashAction.HOVER))));
+            BacklashAction.INCOMING_DAMAGE, BacklashAction.ON_DEATH, BacklashAction.HOVER, BacklashAction.SHEAR))));
 
     /** This enchantment's row, or empty when nothing in the table claims it. */
     public static Optional<Effect> forEnchantment(String enchantmentId) {

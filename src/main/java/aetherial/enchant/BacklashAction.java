@@ -58,5 +58,8 @@ public enum BacklashAction {
     HOVER,
 
     /** Ricochet's first impact with an eligible redirect target. */
-    PROJECTILE_REDIRECT
+    PROJECTILE_REDIRECT,
+
+    /** One deliberate shears interaction, including all sheep in Shepherd's group. */
+    SHEAR
 }
