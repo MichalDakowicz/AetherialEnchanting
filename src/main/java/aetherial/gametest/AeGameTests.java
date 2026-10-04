@@ -133,6 +133,7 @@ public final class AeGameTests {
         MagnetTests.register(event);
         ProspectorTests.register(event);
         SiftingTests.register(event);
+        FireAspectSpreadTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);

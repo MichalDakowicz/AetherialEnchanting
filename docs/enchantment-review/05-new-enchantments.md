@@ -146,3 +146,11 @@ Verification: real ServerPlayerGameMode mining of both substrates, native loot a
 Standard Book for shovels, I–III; altar-only, no backlash. Direct player harvests of dirt, sand or gravel have a 15/30/45 percent chance to add exactly one bonus item. Level I equally rolls clay ball, flint, bone or bone meal; II adds copper nuggets; III adds iron and gold nuggets. The bonus joins the native drop list, preserving Silk Touch and Fortune loot and respecting block-drop cancellation and gamerules. Other blocks, tools and non-player breaks do not qualify. The ritual shakes a sieve grid and releases grains below it.
 
 Verification uses real ServerPlayerGameMode.destroyBlock for all substrates and levels, exact bonus counts, Silk Touch/Fortune preservation, failed chance and wrong tool/block, no-player mining, reviewed category/access and game-free chance/pool boundaries.
+
+## Fire Aspect III spread — 10cb1d2c
+
+Existing vanilla enchantment, still capped at II with the mod's over-cap ceiling III and existing wielder-ignites backlash. Native III ignition keeps its twelve-second burn on the struck primary mob, then spreads four-second fire once to non-allied mobs within 1.5 blocks. A hostile primary spreads only to hostile neighbors; a passive primary permits both hostile and passive neighbors. Allies and fire-immune mobs are excluded, and the four-second secondary burns never propagate again.
+
+The native post-attack ignition is the anchor. Native sweep hits that dispatch Fire Aspect can spread; Echo/Arcing raw hurtServer calls do not synthesize twelve-second ignition or additional spread. Vanilla I/II remain unchanged. Axe application continues through the mod's existing altar widening, not a new vanilla support rule. Lookup text describes the approved perk.
+
+Verification drives actual Player.attack for twelve-second primary burn, four-second neighbors, hostile/passive targeting, allies, radius and no chain, vanilla II, raw secondary-damage exclusion, retained ceiling/support and an actual forced self-ignite backlash that cancels primary fire and spread.

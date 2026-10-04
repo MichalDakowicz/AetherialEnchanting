@@ -1810,3 +1810,7 @@ Pinned ServerPlayerGameMode.destroyBlock copies the main-hand stack before mineB
 ### Sifting block-drop ownership
 
 Minecraft 26.2 gamerules live in net.minecraft.world.level.gamerules.GameRules; BLOCK_DROPS is a GameRule<Boolean> read through ServerLevel.getGameRules().get. Items.COPPER_NUGGET exists. NeoForge BlockDropsEvent.getDrops returns the mutable ItemEntity list spawned after event dispatch unless cancelled, so adding one bonus there preserves vanilla Silk Touch/Fortune results and cancellation semantics.
+
+### Fire Aspect native ignition anchor
+
+Enchantment.doPostAttack(ServerLevel, int, EnchantedItemInUse, EnchantmentTarget, Entity, DamageSource) dispatches native Fire Aspect's direct-source Ignite effect. A TAIL hook observes the actual burning primary after that effect. Echo/Arcing raw hurtServer calls do not dispatch this path. Vanilla Fire Aspect's native supported_items still excludes axes; AeWidenings.canPlace admits the existing altar-only axe widening. Tests must assert that application route rather than Enchantment.isSupportedItem.

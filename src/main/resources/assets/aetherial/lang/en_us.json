@@ -405,7 +405,7 @@
   "enchantment.minecraft.smite.desc": "Adds attack damage against undead targets.",
   "enchantment.minecraft.bane_of_arthropods.desc": "Adds attack damage against arthropods and slows them.",
   "enchantment.minecraft.knockback.desc": "Pushes targets farther away when struck with this weapon.",
-  "enchantment.minecraft.fire_aspect.desc": "Sets targets on fire when struck. Higher levels extend the burn.",
+  "enchantment.minecraft.fire_aspect.desc": "Hits burn targets for four seconds per level. III spreads four-second fire within 1.5 blocks once: hostile primary targets spread only to hostile mobs, passive primary targets to all non-allied mobs. Existing wielder-ignites backlash remains.",
   "enchantment.minecraft.looting.desc": "Improves eligible mob drops. The exact bonus depends on the mob's loot table.",
   "enchantment.minecraft.sweeping_edge.desc": "Increases the damage dealt to additional targets by a sweeping attack.",
   "enchantment.minecraft.efficiency.desc": "Increases mining speed when the tool is effective on the block.",
