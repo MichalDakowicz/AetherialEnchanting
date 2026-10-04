@@ -152,7 +152,7 @@ public final class BacklashEffects {
             // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
             case RETURNED_SPENT -> returnSpent(tool);
             case MISFIRE, AIM_ASSIST_LOST, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
-                 VISION_BLACKOUT, HOVER_LOST, RICOCHET_LOST -> {
+                 VISION_BLACKOUT, HOVER_LOST, RICOCHET_LOST, FALSE_ORE -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
             }
@@ -168,6 +168,7 @@ public final class BacklashEffects {
      */
     public static boolean isAppliedElsewhere(BacklashFlavour flavour) {
         return switch (flavour) {
+            case FALSE_ORE -> true;
             // The cancelled swing is the lost drop: a mob that was never hit drops nothing, and a block that
             // never broke yields nothing. Section 7's row describes the outcome of the fizzle rather than an
             // extra punishment on top of it.

@@ -138,6 +138,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> CLEARSTRIKE = key("clearstrike");
     public static final ResourceKey<Enchantment> QUICKSTRIPPER = key("quickstripper");
     public static final ResourceKey<Enchantment> MAGNET = key("magnet");
+    public static final ResourceKey<Enchantment> PROSPECTOR = key("prospector");
     public static final TagKey<Item> SHEPHERD_ENCHANTABLE = ItemTags.create(
         AetherialEnchanting.id("enchantable/shepherd"));
     public static final TagKey<Item> CURATOR_ENCHANTABLE = ItemTags.create(
@@ -305,6 +306,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(PROSPECTOR, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.PICKAXES), WEIGHT, 3,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(PROSPECTOR.identifier()));
 
         context.register(MAGNET, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(ItemTags.LEG_ARMOR_ENCHANTABLE), WEIGHT, MAX_LEVEL,

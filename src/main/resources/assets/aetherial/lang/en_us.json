@@ -1,4 +1,8 @@
 {
+  "enchantment.aetherial.prospector": "Prospector",
+  "enchantment.aetherial.prospector.desc": "Mining stone or deepslate has a 5/10/15% chance to reveal ores within eight blocks for three seconds, with a five-second activation cooldown. Backlash spends integrity and adds one false ore outline while keeping real ores visible.",
+  "gui.aetherial.lookup.action.ore_reveal": "Revealing nearby ores",
+  "gui.aetherial.lookup.consequence.false_ore": "Backlash: one false ore outline appears alongside the real ores.",
   "enchantment.aetherial.magnet": "Magnet",
   "enchantment.aetherial.magnet.desc": "Equipped leggings attract dropped items, experience and essence within 8/12/16 blocks along collision-safe routes. Toggle from level I with the Magnet key (M by default); setting is saved. No backlash.",
   "key.aetherial.magnet": "Toggle Magnet",

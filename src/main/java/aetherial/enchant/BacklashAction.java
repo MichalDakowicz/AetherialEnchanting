@@ -61,5 +61,8 @@ public enum BacklashAction {
     PROJECTILE_REDIRECT,
 
     /** One deliberate shears interaction, including all sheep in Shepherd's group. */
-    SHEAR
+    SHEAR,
+
+    /** A successful Prospector activation after mining, rather than another use of its pickaxe. */
+    ORE_REVEAL
 }

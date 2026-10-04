@@ -115,10 +115,10 @@ class BacklashFlavourTest {
         }
 
         @Test
-        @DisplayName("lets Unbreaking backlash on item uses, but not Ricochet's later arrow impact")
+        @DisplayName("lets Unbreaking backlash on item uses, but not derived arrow impacts or ore reveals")
         void unbreakingCoversItemUses() {
             for (BacklashAction action : BacklashAction.values()) {
-                assertEquals(action != BacklashAction.PROJECTILE_REDIRECT,
+                assertEquals(action != BacklashAction.PROJECTILE_REDIRECT && action != BacklashAction.ORE_REVEAL,
                     BacklashFlavour.appliesTo("minecraft:unbreaking", action), action.toString());
             }
         }

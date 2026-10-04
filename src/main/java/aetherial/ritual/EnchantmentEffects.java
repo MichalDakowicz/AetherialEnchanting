@@ -140,6 +140,16 @@ public final class EnchantmentEffects {
                     z = Math.sin(spin) * .06;
                 }
                 case WEB, CRYSTAL, THORNS -> {
+                    if (motif.shape() == Shape.CRYSTAL && v == 2) {
+                        // Prospector traces four square ore pockets, while both ice motifs radiate splinters.
+                        double side = f * 4;
+                        x = (lane % 2 - .5) * .9 + (side < 1 ? -.23 + side * .46
+                            : side < 2 ? .23 : side < 3 ? .23 - (side - 2) * .46 : -.23);
+                        y = (lane / 2 - .5) * .9 + (side < 1 ? -.23
+                            : side < 2 ? -.23 + (side - 1) * .46 : side < 3 ? .23 : .23 - (side - 3) * .46);
+                        z = Math.sin(spin * .3) * .12;
+                        break;
+                    }
                     int arms = motif.shape() == Shape.CRYSTAL ? 6 : motif.shape() == Shape.WEB ? 8 : 4;
                     a = (i % arms) * Math.PI * 2 / arms + spin * .12;
                     double r = .25 + (i / arms) * .12;

@@ -132,3 +132,11 @@ Single-level Standard Book for axes; altar-only, no backlash. Ordinary first rig
 ## Magnet — 3d89f4c2
 
 Three-level Standard Book for equipped leggings; altar-only, no backlash. Dropped items, experience orbs and essence orbs within 8/12/16 blocks follow gentle, collision-tested spatial routes toward the nearest enabled wearer. Routes can pass around or over obstacles and handle height differences, without teleportation or loading chunks. Sealed routes pause, cached for twenty ticks. Native entity movement and pickup remain in force; item ownership and pickup delay are respected. The rebindable Magnet key defaults to M and works from level I. Its per-player default-on setting survives reconnect and death; the server reports toggles. Ritual silhouette shows an attracting horseshoe magnet. Key input and presentation require a rendered client check.
+
+## Prospector — 32702f1c
+
+Aetherial Book for pickaxes, I–III; altar-only, base backlash. Completed stone or deepslate mining has a 5/10/15 percent chance to reveal tagged ores within eight blocks of the miner for three seconds. Successful activations share a five-second cooldown. Only loaded chunks are scanned. The snapshot goes solely to the miner; depth-free gold cube outlines show through walls and expire or clear on world/dimension changes.
+
+One backlash roll per activation spends the usual integrity point on the surviving real pickaxe and adds one uniformly selected solid non-ore false outline, visually matching real ores. Real outlines, native mining drops and wear remain intact. A derived ore-reveal action avoids cancelling mining or rolling Unbreaking twice. A pickaxe broken by the same mining action has no surviving pool to charge. The ritual traces four square ore pockets.
+
+Verification: real ServerPlayerGameMode mining of both substrates, native loot and wear, ore tags/radius, cooldown renewal, chance/tool/substrate gates, one fake addition and actual integrity spend, category, bounded payload round trip and expiry rules. The headless suite does not prove rendered through-wall appearance or owner-only network delivery; those remain client checks.

@@ -22,7 +22,7 @@ Motion studies approximate vanilla physics; they do not verify Minecraft renderi
 
 ## Implemented behavior
 
-Every one of the **99 shipped enchantments** (43 vanilla and 56 mod powers) has an explicit identity.
+Every one of the **100 shipped enchantments** (43 vanilla and 56 mod powers) has an explicit identity.
 The original 84-power design now includes fifteen [Cellar additions](../enchantment-review/05-new-enchantments.md).
 Different powers use different
 positions and velocities, not just a different tint. Fire Aspect wraps the item in two rising flame

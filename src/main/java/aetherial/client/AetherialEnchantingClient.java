@@ -47,6 +47,7 @@ public class AetherialEnchantingClient {
         PhantomMantleTooltip.register(NeoForge.EVENT_BUS);
         EnchantmentLookupKey.register(modBus);
         MagnetKey.register(modBus);
+        ProspectorHighlights.register(modBus);
         GuidebookInput.register();
         VisionClientEffects.register(NeoForge.EVENT_BUS);
         AimAssistHighlights.register();

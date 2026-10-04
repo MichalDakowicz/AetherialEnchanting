@@ -115,7 +115,10 @@ public enum BacklashFlavour {
     RICOCHET_LOST,
 
     /** Shearing cuts the wielder for four health over ten seconds. Shepherd. */
-    BLEED_SELF;
+    BLEED_SELF,
+
+    /** Real ores remain visible, with one matching false outline on a solid non-ore block. */
+    FALSE_ORE;
 
     /** One enchantment's row of the table: what its backlash does, and which uses it can happen on. */
     public record Effect(BacklashFlavour flavour, Set<BacklashAction> actions) {
@@ -137,6 +140,7 @@ public enum BacklashFlavour {
      * vanilla Sharpness' consequence.
      */
     private static final Map<String, Effect> TABLE = Map.ofEntries(
+        Map.entry("aetherial:prospector", new Effect(FALSE_ORE, Set.of(BacklashAction.ORE_REVEAL))),
         Map.entry("aetherial:shepherd", new Effect(BLEED_SELF, Set.of(BacklashAction.SHEAR))),
         Map.entry("aetherial:airborn", new Effect(HOVER_LOST, Set.of(BacklashAction.HOVER))),
         Map.entry("minecraft:sharpness", MELEE_STRIKE),
