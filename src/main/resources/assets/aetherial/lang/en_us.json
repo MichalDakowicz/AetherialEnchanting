@@ -1,4 +1,6 @@
 {
+  "enchantment.aetherial.stonecrusher": "Stonecrusher",
+  "enchantment.aetherial.stonecrusher.desc": "Correct pickaxes mine blocks with hardness at least 20 at 2/3/4 times normal speed. Includes obsidian, crying obsidian and ancient debris. Does not make unbreakable blocks or incorrect tools work. Server-configurable. No backlash.",
   "enchantment.aetherial.lightning_strike": "Lightning Strike",
   "enchantment.aetherial.lightning_strike.desc": "Successful sword and axe hits summon lightning during thunderstorms when the target can see the sky. Five-second cooldown shared across your weapons. Secondary power damage and sweeps cannot trigger it. No backlash.",
   "enchantment.aetherial.frostbite": "Frostbite",

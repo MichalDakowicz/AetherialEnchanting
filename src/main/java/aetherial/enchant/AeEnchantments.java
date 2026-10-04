@@ -129,6 +129,7 @@ public final class AeEnchantments {
     public static final ResourceKey<Enchantment> LIGHTFOOT = key("lightfoot");
     public static final ResourceKey<Enchantment> FROSTBITE = key("frostbite");
     public static final ResourceKey<Enchantment> LIGHTNING_STRIKE = key("lightning_strike");
+    public static final ResourceKey<Enchantment> STONECRUSHER = key("stonecrusher");
     public static final TagKey<Enchantment> FROSTBITE_EXCLUSIVE = TagKey.create(
         Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/frostbite"));
     public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
@@ -292,6 +293,11 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(STONECRUSHER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.PICKAXES), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(STONECRUSHER.identifier()));
 
         context.register(LIGHTNING_STRIKE, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,

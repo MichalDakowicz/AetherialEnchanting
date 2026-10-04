@@ -74,6 +74,7 @@ public enum RitualMotif {
     LIGHTFOOT("aetherial:lightfoot", Shape.FOOTSTEPS, 0xBAEAD6, 2, Brush.SPARK),
     FROSTBITE("aetherial:frostbite", Shape.CRYSTAL, 0xA0E8FF, 1, Brush.SNOW),
     LIGHTNING_STRIKE("aetherial:lightning_strike", Shape.LIGHTNING, 0xDCEAFF, 3, Brush.ELECTRIC),
+    STONECRUSHER("aetherial:stonecrusher", Shape.HAMMER, 0xB6A6CC, 0, Brush.SCRAPE),
     TAMED_FLAME("aetherial:tamed_flame", Shape.FIRE, 0xFFD074, 3, Brush.FLAME),
     LONGREACH("aetherial:longreach", Shape.REACH, 0xD4BCFF, 0, Brush.GLYPH),
     CLIMBER("aetherial:climber", Shape.LADDER, 0x9FDAAE, 0, Brush.SPARK),

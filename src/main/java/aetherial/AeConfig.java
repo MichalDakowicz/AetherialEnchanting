@@ -137,6 +137,24 @@ public final class AeConfig {
         .comment("Distance in blocks from the shattered target reached by ice shards.")
         .defineInRange("frostbite_shard_radius", FrostbiteRules.DEFAULT_SHARD_RADIUS, 0.0, 32.0);
 
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_I = BUILDER
+        .comment("Stonecrusher I mining speed multiplier for correctly harvested blocks with hardness at least 20.")
+        .defineInRange("stonecrusher_speed_i", 2.0, 1.0, 16.0);
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_II = BUILDER
+        .comment("Stonecrusher II hard-block mining speed multiplier.")
+        .defineInRange("stonecrusher_speed_ii", 3.0, 1.0, 16.0);
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_III = BUILDER
+        .comment("Stonecrusher III hard-block mining speed multiplier.")
+        .defineInRange("stonecrusher_speed_iii", 4.0, 1.0, 16.0);
+
+    public static double stonecrusherMultiplier(int level) {
+        return switch (level) {
+            case 1 -> STONECRUSHER_SPEED_I.get();
+            case 2 -> STONECRUSHER_SPEED_II.get();
+            default -> level >= 3 ? STONECRUSHER_SPEED_III.get() : 1.0;
+        };
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private AeConfig() {}

@@ -72,3 +72,11 @@ A successful primary melee hit summons a real vanilla lightning bolt during thun
 victim can see the sky. The attacker owns a five-second cooldown shared across weapon swaps.
 Sweeps, Echo, Arcing and Frostbite follow-up damage cannot trigger it. The bolt keeps vanilla damage,
 fire, transformations and player attribution. Its ritual draws a downward forked bolt.
+
+## Stonecrusher — 81b17e8c
+
+Three-level Standard Book for pickaxes; altar-only, no backlash or over-cap levels.
+Correct pickaxes mine blocks with hardness at least 20 at 2/3/4 times the current mining speed.
+This includes obsidian, crying obsidian and ancient debris. Vanilla efficiency, effects, underwater and
+airborne penalties are preserved; incorrect tools, ordinary stone, unbreakable blocks and creative
+mining are unchanged. Server config controls each multiplier. Its ritual draws a stone hammer.

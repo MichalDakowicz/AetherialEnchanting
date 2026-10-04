@@ -1,0 +1,15 @@
+# Stonecrusher implementation plan
+
+Goal: implement Cellar `81b17e8c` as a Standard Book pickaxe enchantment at levels I–III. When the held pickaxe is correct for the block's drops, blocks with hardness at least 20 mine at configurable 2×/3×/4× speed. Ordinary stone, incorrect tools, unbreakable blocks, and creative mining retain their normal behavior. The enchantment is altar-only and has no backlash or over-cap ceiling.
+
+Branch base: `feat/cellar-enchantments` in the shared checkout. The Cellar answer approved the hardness threshold and tunable speeds. `docs/overview/09-new-enchantments.md`, `docs/enchantment-review/05-new-enchantments.md`, `docs/DEVELOPMENT.md`, and the pinned 26.2 Minecraft and NeoForge source jars govern integration and validation.
+
+Scoped files: staged Java under `build/intake-wip/stonecrusher/src/main/java/aetherial/enchant/` and `build/intake-wip/stonecrusher/src/main/java/aetherial/gametest/`, plus a staged unit test under `build/intake-wip/stonecrusher/src/test/java/aetherial/enchant/`, and this plan. The main agent owns `AeEnchantments`, `AeConfig`, `AeGameTests`, generated enchantment resources, language, ritual motifs, roster counts, shared lists, build, commit, and Cellar completion. Staging keeps unresolved shared constants out of the active build until integration.
+
+Implementation: use `PlayerEvent.BreakSpeed`, whose 26.2 source exposes `getEntity`, `getState`, `getPosition`, `getNewSpeed`, and `setNewSpeed`. Read the held pickaxe's gameplay enchantment level. Require the pickaxe tag and `ItemStack.isCorrectToolForDrops(BlockState)`, an actual block position, hardness at least 20, and a non-creative player. Scale the event's current speed to preserve vanilla and other speed effects. Keep the multiplier arithmetic in a game-free helper that accepts the configured factor.
+
+Validation: the main agent runs `build` and `runGameTestServer` after integration. Unit tests cover threshold, unbreakability, incorrect tool, level, and multiplier arithmetic. Gametests call real `Player.getDestroySpeed(BlockState, BlockPos)` for obsidian, crying obsidian, ancient debris, ordinary stone, an incorrect pickaxe, and bedrock; they check level, pickaxe support, Standard Book classification, altar-only access, and no backlash. Falsify the behavior test by temporarily returning from the event handler before `setNewSpeed`: the obsidian speed assertion must fail; restore before committing.
+
+Pinned source facts: `Player.getDestroySpeed(BlockState, @Nullable BlockPos)` computes tool, efficiency, effects, fluid and airborne penalties before `EventHooks.getBreakSpeed`. `BlockBehaviour.getDestroyProgress` uses `EventHooks.doPlayerHarvestCheck` separately and returns zero for hardness -1. NeoForge `PlayerEvent.BreakSpeed` is fired on the game event bus and its position is optional, so a missing position is skipped. `ItemStack.isCorrectToolForDrops(BlockState)` is the item-level correctness check.
+
+Intended commit after integration and validation: `Add Stonecrusher hard-block mining speed`.
