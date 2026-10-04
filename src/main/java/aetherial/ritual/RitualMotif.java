@@ -69,6 +69,7 @@ public enum RitualMotif {
     VEIN_MINING("aetherial:vein_mining", Shape.CRACK, 0x86EDD0, 1, Brush.SCRAPE),
     VISION("aetherial:vision", Shape.EYE, 0xB4F3DC, 0, Brush.GLYPH),
     HIGHSTEP("aetherial:highstep", Shape.STAIRS, 0xEFDBAA, 0, Brush.SPARK),
+    EMBERWALK("aetherial:emberwalk", Shape.FOOTSTEPS, 0xFFAE63, 0, Brush.FLAME),
     LONGREACH("aetherial:longreach", Shape.REACH, 0xD4BCFF, 0, Brush.GLYPH),
     CLIMBER("aetherial:climber", Shape.LADDER, 0x9FDAAE, 0, Brush.SPARK),
     PILFER("aetherial:pilfer", Shape.COINS, 0xF0C066, 1, Brush.WAX),

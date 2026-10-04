@@ -11,7 +11,7 @@ public final class EnchantmentEffects {
     public enum Shape { NONE, FIRE, SHIELD, SLASH, CROSS, WEB, WAVE, FEATHER, THORNS, CRYSTAL,
         WATER, BUBBLES, SPEED, GEAR, WEAVE, GEMS, COINS, SHELL, EIGHT, LIGHTNING, WINGS,
         CLOCK, ROOTS, EYE, STAIRS, LADDER, REACH, ARROW, RETURN, TRIDENT, TARGET, PORTAL,
-        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK }
+        BOUNCE, HOOK, FURROWS, TREE, SEEDS, WEIGHT, CRACK, CHAINS, DUSK, FOOTSTEPS }
 
     private EnchantmentEffects() {}
 
@@ -179,6 +179,14 @@ public final class EnchantmentEffects {
                 case EYE -> {
                     x = (t - .5) * 2.2; y = Math.sin(t * Math.PI) * (i % 2 == 0 ? .38 : -.38); z = Math.sin(spin) * .1;
                     if (i > 12 && i < 20) { x = Math.cos(a * 4 + spin) * .2; y = Math.sin(a * 4 + spin) * .2; }
+                }
+                case FOOTSTEPS -> {
+                    double side = i < 16 ? -1 : 1;
+                    double outline = (i % 16) / 16.0 * Math.PI * 2;
+                    x = side * .38 + Math.cos(outline) * (.18 + v * .035);
+                    z = Math.sin(outline) * (.42 - v * .06) + side * Math.sin(spin) * .12 * v;
+                    y = -.6 + v * .07;
+                    vy = v == 0 ? .025 : .008;
                 }
                 case STAIRS, LADDER -> {
                     if (motif.shape() == Shape.STAIRS) {

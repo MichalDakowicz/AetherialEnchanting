@@ -1,12 +1,16 @@
 package aetherial.enchant;
 
 import net.minecraft.core.HolderGetter;
+import net.minecraft.advancements.predicates.DamageSourcePredicate;
+import net.minecraft.advancements.predicates.TagPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -14,6 +18,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
+import net.minecraft.world.item.enchantment.effects.DamageImmunity;
+import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
 
 import aetherial.AetherialEnchanting;
 
@@ -118,6 +124,9 @@ public final class AeEnchantments {
 
     /** Adds enough step height to walk up a full block from a lowered path. */
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
+    public static final ResourceKey<Enchantment> EMBERWALK = key("emberwalk");
+    public static final TagKey<DamageType> EMBERWALK_DAMAGE = TagKey.create(
+        Registries.DAMAGE_TYPE, AetherialEnchanting.id("emberwalk_protected"));
 
     /** Extends every block interaction while this helmet is worn. */
     public static final ResourceKey<Enchantment> LONGREACH = key("longreach");
@@ -457,6 +466,16 @@ public final class AeEnchantments {
 
         // The normal 0.6 step height needs another 0.6 to clear a full block from a dirt path.
         // The attribute effect is active only while the enchanted boots are worn.
+        context.register(EMBERWALK, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(20), Enchantment.constantCost(70),
+                4, EquipmentSlotGroup.FEET))
+            .withEffect(EnchantmentEffectComponents.DAMAGE_IMMUNITY, DamageImmunity.INSTANCE,
+                DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType()
+                    .tag(TagPredicate.is(EMBERWALK_DAMAGE))
+                    .tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))))
+            .build(EMBERWALK.identifier()));
+
         context.register(HIGHSTEP, Enchantment.enchantment(
             Enchantment.definition(
                 items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),

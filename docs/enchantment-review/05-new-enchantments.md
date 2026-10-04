@@ -13,3 +13,14 @@ to horse armor, and unsupported vehicles gain nothing. The mod currently declare
 
 Implemented and verified with the full 410-test headless suite. Disabling the new location hook fails
 the mount regression. Rendered riding and melting behavior remain client checks.
+
+## Emberwalk — cce96352
+
+Single-level Standard Book enchantment for boots; altar-only, without backlash or over-cap levels.
+Worn boots block magma, lit campfire, in-fire and burning damage. Lava and other damage remain dangerous.
+This is damage immunity, so ordinary burning visuals and extinguishing rules remain vanilla.
+The approved expansion from the original magma/campfire idea includes ordinary fire.
+
+Implementation uses vanilla's damage-immunity effect with the explicit
+`aetherial:emberwalk_protected` damage-type tag, excluding damage that bypasses invulnerability.
+It has its own warm flame/footprint ritual signature and lookup explanation.

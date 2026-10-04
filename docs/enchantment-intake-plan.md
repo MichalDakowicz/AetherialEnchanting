@@ -28,3 +28,12 @@ Intended commit: `Let rider Frost Walker boots freeze water beneath horses`.
 
 Each queued entry receives its own detailed plan before changes and its own commit after validation.
 Lightning Strike timing still needs the user's decision through Cellar.
+
+## Emberwalk — Cellar cce96352
+
+Goal: approved single-level Standard boot enchantment protects magma, campfires and ordinary fire, excluding lava.
+Use vanilla data-driven damage immunity so clients, mobs and ordinary damage dispatch share the same rule.
+Files: enchantment bootstrap/generated definition, localized lookup text, ritual motif, reviewed roster and gametests.
+Validate definition, allowed slots, altar-only access, immunity to the four approved damage types, lava and melee damage.
+Run server datagen, build and full gametests; falsify immunity regression by removing the definition's effect.
+Intended commit: `Add Emberwalk fire protection for enchanted boots`.
