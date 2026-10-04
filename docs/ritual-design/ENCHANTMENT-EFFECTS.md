@@ -22,7 +22,9 @@ Motion studies approximate vanilla physics; they do not verify Minecraft renderi
 
 ## Implemented behavior
 
-Every one of the **84 shipped enchantments** has an explicit identity. Different powers use different
+Every one of the **99 shipped enchantments** (43 vanilla and 56 mod powers) has an explicit identity.
+The original 84-power design now includes fifteen [Cellar additions](../enchantment-review/05-new-enchantments.md).
+Different powers use different
 positions and velocities, not just a different tint. Fire Aspect wraps the item in two rising flame
 tongues; Protection builds a mint-colored shell. Fire Protection repels embers, Blast Protection expands
 four ward panels, and Projectile Protection catches incoming traces on four intercept lanes.

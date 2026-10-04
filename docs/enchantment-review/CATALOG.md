@@ -2,13 +2,13 @@
 
 [Design reference](README.md) · [Core powers](01-core-powers.md) · [Power and utility](02-power-and-utility.md) · [Standard enchantments](03-standard-enchantments.md) · [Artifacts](04-artifacts.md)
 
-All **41 registered mod enchantments**: 34 beneficial powers and seven curses. Future ideas have an intake
+All **56 registered mod enchantments**: 49 beneficial powers and seven curses. Future ideas have an intake
 list below. **Minecraft enchantments above their cap are Aetherial-tier vanilla enchantments and are excluded.**
 
-All current categories are reviewed. Core powers and Power and utility contain the Aetherial list;
+All current categories are reviewed. Core powers, Power and utility, and the approved additions contain the Aetherial list;
 every other enchantment, including the seven curses, is Standard. Draft or pending labels apply only to
 unresolved tuning, severity, or other named parameters. Detailed section specs take precedence.
-Five core powers use Runes; the other 36 entries use Books. All 41 currently use the altar access
+Five core powers use Runes; the other 51 entries use Books. All 56 currently use the altar access
 route, with Rune application at the separate Rune Inscriber. None enters ordinary table or random-book
 generation. See [implementation choices](IMPLEMENTATION.md).
 
@@ -88,6 +88,28 @@ remaining tuning is separate. Their ordinary curse drawbacks do not become insta
 | C06   | The Risen      | 10% eligible kills return specified mobs once, without copied gear.                      | Standard / Book    | None.    | Category reviewed; severity/tuning pending |
 | C07   | Overreach      | 10% successful cuts mine one block behind the clicked face, with normal drops/wear.      | Standard / Book    | None.    | Category reviewed; severity/tuning pending |
 
+## Approved additions — 2026-10-04
+
+All fifteen use altar-only Books. Standard additions have no backlash; Aetherial backlash follows the explicit row. Detailed values, exclusions and verification live in [Cellar additions](05-new-enchantments.md).
+
+| Enchantment | Equipment / levels | Category / carrier | Effect and limits |
+| --- | --- | --- | --- |
+| Frostbite | Sword, axe / I–III | Aetherial / Book | Slow, freeze and shatter; excludes fire powers; no backlash |
+| Lightning Strike | Sword, axe / I | Aetherial / Book | Primary hit summons native lightning under thunder and open sky; five-second cooldown; no backlash |
+| Shepherd | Shears / I–III | Aetherial / Book | Extra wool and group shearing; backlash cancels action and bleeds four health over ten seconds |
+| Emberwalk | Boots / I | Standard / Book | Ordinary fire, campfire and magma immunity; lava excluded |
+| Tamed Flame | Flint and steel / I | Standard / Book | Persistent damaging fire without neighbor burning or spread |
+| Powderstep | Boots / I | Standard / Book | Leather-style powder-snow walking, with native crouch descent |
+| Lightfoot | Boots / I | Standard / Book | Plates and tripwire ignore wearer; sculk sensors ignore walking and landing |
+| Stonecrusher | Pickaxe / I–III | Standard / Book | Correct-tool mining of hardness 20+ blocks at 2/3/4 times current speed |
+| Insight | Sword, axe / I–III | Standard / Book | Charged primary kills yield 25/50/75 percent more experience and matching essence |
+| Stable Footing | Boots / I–III | Standard / Book | Adds 25/50/75 percent knockback resistance, stacking up to native cap |
+| Silent Step | Boots / I | Standard / Book | Halves sculk and Warden vibration listening range |
+| Curator | Brush / I–III | Standard / Book | 8/6/5-tick strokes and one 25/50/75 percent same-table rare reroll |
+| Clearstrike | Sword, axe / I | Standard / Book | Primary targeting through non-solid foliage at normal reach |
+| Quickstripper | Axe / I | Standard / Book | Three-second hold strips 16 connected same-wood logs with one wear each |
+| Magnet | Leggings / I–III | Standard / Book | Items and both orb types navigate within 8/12/16 blocks; saved toggle from I |
+
 ## New-enchantment intake — preserve ideas, do not invent effects
 
 These open Cellar ideas are not registered enchantments. Their names and stated item support are retained
@@ -97,20 +119,11 @@ Known descriptions here repeat the user's words, not proposed implementations.
 
 | Cellar ID  | Idea / item                   | Behavior available from the listing                               | Review state |
 | ---------- | ----------------------------- | ----------------------------------------------------------------- | ------------ |
-| `a3b948aa` | Frostbite / sword, axe        | Effect not defined by the name alone.                             | Intake       |
-| `7544b0b9` | Tamed Flame / flint and steel | Effect not defined by the name alone.                             | Intake       |
-| `cce96352` | Emberwalk / boots             | Effect not defined by the name alone.                             | Intake       |
-| `7622f578` | Lightfoot / boots             | Effect not defined by the name alone.                             | Intake       |
 | `40693bff` | Upheaval / mace               | Effect not defined by the name alone.                             | Intake       |
 | `e46d48ed` | Undertow / trident            | Effect not defined by the name alone.                             | Intake       |
 | `0a356796` | Breakthrough / trident        | Effect not defined by the name alone.                             | Intake       |
 | `2e2d060f` | Stagger / sword, axe          | Effect not defined by the name alone.                             | Intake       |
-| `83d6a39a` | Insight / sword, axe          | Effect not defined by the name alone.                             | Intake       |
-| `cf6ec881` | Curator / brush               | Effect not defined by the name alone.                             | Intake       |
-| `772e7b47` | Shepherd / shears             | Effect not defined by the name alone.                             | Intake       |
-| `81b17e8c` | Stonecrusher / pickaxe        | Effect not defined by the name alone.                             | Intake       |
 | `4cc8c8fb` | Rebound / shield              | Effect not defined by the name alone.                             | Intake       |
-| `7f668624` | Powderstep / boots            | Effect not defined by the name alone.                             | Intake       |
 | `0097e56b` | Shatter Fall / boots          | Effect not defined by the name alone.                             | Intake       |
 | `edc4b8d1` | Sixth Sense / helmet          | Effect not defined by the name alone.                             | Intake       |
 | `3a4e3896` | Berserk / sword, axe          | Effect not defined by the name alone.                             | Intake       |
@@ -123,26 +136,22 @@ Known descriptions here repeat the user's words, not proposed implementations.
 | `480310bd` | Hunter's Mark / sword, axe    | Effect not defined by the name alone.                             | Intake       |
 | `7cce412a` | Shoring / pickaxe, shovel     | Effect not defined by the name alone.                             | Intake       |
 | `32702f1c` | Prospector / pickaxe          | Effect not defined by the name alone.                             | Intake       |
-| `597834ab` | Stable Footing / boots        | Effect not defined by the name alone.                             | Intake       |
-| `bebb93ff` | Clear Strike / sword, axe     | Effect not defined by the name alone.                             | Intake       |
 | `2a9a00ce` | Groundmaker / pickaxe, shovel | Effect not defined by the name alone.                             | Intake       |
 | `c3e5ff4b` | Bash / shield                 | Effect not defined by the name alone.                             | Intake       |
-| `d41f7a88` | Quick Stripper / axe          | Effect not defined by the name alone.                             | Intake       |
 | `cc131d67` | Boltslinger / bow             | Effect not defined by the name alone.                             | Intake       |
 | `ea153375` | Binoculars / helmet           | Effect not defined by the name alone.                             | Intake       |
-| `387a4ee1` | Silent Step / boots           | Sculk sensors and Wardens hear the wearer from less distance.     | Intake       |
-| `3d89f4c2` | Magnet / leggings             | Magnet effect with a toggle key; range and behavior not yet read. | Intake       |
 | `b7e6d8bd` | Glowing / chestplate          | Player emits dynamic light; integration details not reviewed.     | Intake       |
 
 Related support ideas: `6215623f` Thorns/Protection for shields, and `d2b4a50c` Frost Walker while on horseback.
-They extend existing enchantments rather than add a new named enchantment, so review separately from the 36 new-enchantment ideas.
+They extend existing enchantments rather than add a new named enchantment, so review separately from the original 36 new-enchantment ideas; fifteen are now implemented above. Mounted Frost Walker is implemented.
 
 ## Artifact implementation
 
 The [artifact reference](04-artifacts.md) lists 20 findable final artifacts and three findable special
 ingredients. Eight artifacts also have optional altar recipes. Its strongest-first requirement matrix
-lists all 24 Aetherial enchantments: 21 have selected gates; Suspend, Double Hook, and Recall remain
-artifact-free at every level. All 17 Standard enchantments, including curses, remain ungated.
+lists the original 24 Aetherial enchantments: 21 have selected gates; Suspend, Double Hook, and Recall remain
+artifact-free at every level. The three added Aetherial Books (Frostbite, Lightning Strike and Shepherd) are
+also ungated. All 29 Standard enchantments, including curses, remain ungated.
 Encounter frequencies and balance remain open to tuning.
 
 Loot-entity claims, actual-death-only rare drops, Pilfer exclusions, and transfer rules are recorded beside

@@ -15,9 +15,10 @@ Cellar line should stay one sentence and point to the relevant section.
 [Enchantment design reference](enchantment-review/README.md) separates Standard/Aetherial enchantments,
 book/rune carriers, backlash, and acquisition routes. [Core powers](enchantment-review/01-core-powers.md)
 records the reviewed designs; [Power and utility](enchantment-review/02-power-and-utility.md) contains all
-18 powers in that group. Those two sections define the reviewed Aetherial list. Every other enchantment is
-Standard, including the ten in [Standard enchantments](enchantment-review/03-standard-enchantments.md) and
-seven curses. All 41 current categories are settled: 24 Aetherial and 17 Standard. Remaining carrier and
+18 powers in that group. [Cellar additions](enchantment-review/05-new-enchantments.md) records fifteen further
+implemented powers, including Aetherial Frostbite, Lightning Strike and Shepherd. Other additions are Standard,
+as are the ten in [Standard enchantments](enchantment-review/03-standard-enchantments.md) and
+seven curses. All 56 current categories are settled: 27 Aetherial and 29 Standard. Remaining carrier and
 tuning choices are recorded separately.
 Renewal belongs to the core Rune group. The [roster](enchantment-review/CATALOG.md) preserves remaining powers
 and future additions. Safe Aetherial enchantments keep no backlash unless a tailored consequence is agreed.

@@ -1792,3 +1792,13 @@ LivingDamageEvent.Post exposes final health loss and the direct damage source. E
 ## Lightning Strike intake (2026-10-04)
 
 Level.isThundering multiplies thunder by rain, matching Channeling weather eligibility. canSeeSky uses skylight state: roof fixtures must await lighting propagation. ThreadedLevelLightEngine.runLightUpdates throws because server light updates run asynchronously. EntityTypes.LIGHTNING_BOLT.create with TRIGGERED, snapTo(Vec3), setCause(ServerPlayer), and ServerLevel.addFreshEntity retain vanilla bolt behavior.
+
+## Cellar intake integration — 2026-10-04
+
+Player.attack identifies its primary target through hurtOrSimulate; secondary damage sources cannot safely stand in for the attack frame. LivingEntity.die wraps dropAllDeathLoot, and LivingExperienceDropEvent is the experience adjustment point before the existing essence listener. Entity.thunderHit ignites lightning victims for eight seconds, so Frostbite's fire exclusion includes Lightning Strike.
+
+ProjectileUtil.getHitResultOnViewVector samples getViewVector(0). LivingEntity view yaw reads yHeadRot and yHeadRotO; synchronous test aim must initialize current and previous head yaw and pitch. Native AttackRange supplies effectiveMaxRange, hitboxMargin and isInRange; Clearstrike reuses those checks.
+
+BrushItem.onUseTick uses a ten-tick stroke interval, paired with BrushableBlockEntity's ten-tick cooldown. LootTable.getRandomItems(LootParams, long) supports a second draw with a fresh seed from the same table. ShearsItem.interactLivingEntity handles NeoForge IShearable, its captured drops and native per-sheep wear; Sheep's old direct shearing branch is disabled.
+
+AttachmentType.Builder.serialize takes a MapCodec; Codec.BOOL.fieldOf supplies it, and copyOnDeath must follow serialization. Entity.saveWithoutId(ValueOutput) and load(ValueInput) preserve attachments; AttachmentInternals.copyEntityAttachments applies the death-copy rule. RegisterPayloadHandlersEvent.registrar(String).playToServer binds a typed CustomPacketPayload.Type, StreamCodec and handler; IPayloadContext.enqueueWork uses the server task thread. ClientPacketDistributor.sendToServer is client-only. RegisterKeyMappingsEvent and ClientTickEvent.Post register and consume the rebindable shortcut. ServerPlayer.sendSystemMessage(Component, boolean) sends overlay feedback. Entity.getGravity is public and honors no-gravity state; velocity steering retains Entity.move collision.
