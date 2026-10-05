@@ -161,6 +161,7 @@ public final class AeGameTests {
         EssenceOrbTests.register(event);
         EssenceBottleTests.register(event);
         BacklashRollTests.register(event);
+        EfficiencyFeedbackTests.register(event);
         RenewalTests.register(event);
         GroundingTests.register(event);
         ExtractionTests.register(event);

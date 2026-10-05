@@ -10,6 +10,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import aetherial.AeConfig;
 import aetherial.integrity.AeIntegrity;
@@ -142,7 +143,7 @@ public final class AeBacklashRoll {
 
         forEachDangerous(access, stack, action, (enchantment, level, depth, flavour) -> {
             if (eligible.test(enchantment)
-                    && BacklashChance.fires(BacklashChance.chance(depth, depleted, grounding, cancelEnabled),
+                    && BacklashChance.fires(chance(enchantment, depth, depleted, grounding, cancelEnabled),
                     rolls.getAsDouble())) {
                 firings.add(new Firing(enchantment, level, depth, flavour));
             }
@@ -175,13 +176,19 @@ public final class AeBacklashRoll {
 
         forEachDangerous(access, stack, action,
             (enchantment, level, depth, flavour) ->
-                chances.add(BacklashChance.chance(depth, depleted, grounding, cancelEnabled)));
+                chances.add(chance(enchantment, depth, depleted, grounding, cancelEnabled)));
 
         double[] values = new double[chances.size()];
         for (int i = 0; i < values.length; i++) {
             values[i] = chances.get(i);
         }
         return BacklashChance.anyOf(values);
+    }
+
+    private static double chance(Holder<Enchantment> enchantment, int depth, boolean depleted,
+            int grounding, boolean cancelEnabled) {
+        double chance = BacklashChance.chance(depth, depleted, grounding, cancelEnabled);
+        return enchantment.is(Enchantments.EFFICIENCY) ? chance * 0.25 : chance;
     }
 
     /**
