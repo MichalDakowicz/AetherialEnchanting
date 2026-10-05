@@ -31,9 +31,9 @@ public final class FrostbiteTint {
                         .coverage(entity.level().getGameTime() + state.partialTick) : 0.0F));
     }
 
-    public static int color(int original, Object modelState) {
+    public static int overlay(int original, Object modelState) {
         if (!(modelState instanceof EntityRenderState state)) return original;
         Float coverage = state.getRenderData(COVERAGE);
-        return coverage == null ? original : FrostbiteColors.tint(original, coverage);
+        return coverage == null ? original : FrostbiteColors.coordinates(original, coverage);
     }
 }
