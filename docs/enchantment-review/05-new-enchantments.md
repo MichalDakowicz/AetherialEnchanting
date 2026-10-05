@@ -64,6 +64,9 @@ Owner, shattered target, allies and bosses are excluded from shards; bosses can 
 All affected mobs gradually gain a synchronized icy-blue color tint during slow, strongest during freeze.
 Their original texture, model geometry, animation and native transparency remain; no ice texture overlay
 or extra model layer is added. Native model collection also covers special renderers and translucent shells.
+Blue blends into the sampled texture color, so green/brown skins and dark mobs visibly turn blue rather
+than only darkening. Gradual slow tint retains texture detail; freeze is stronger. Native hurt and white-flash
+feedback compose with the frost color instead of hiding it during repeated strikes.
 Server config controls slow, freeze and shard tuning; the frozen target's shatter is always lethal.
 Absorbed blows count as successful hits; zero-damage and fully blocked blows do not.
 Freeze stops voluntary horizontal movement and jumping while

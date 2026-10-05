@@ -91,6 +91,7 @@
     "PhantomMantleMendingMixin"
   ],
   "client": [
+    "OverlayTextureFrostbiteMixin",
     "SubmitNodeFrostbiteTintMixin",
     "LocalPlayerClearstrikeMixin",
     "ItemModelResolverMantleMixin",

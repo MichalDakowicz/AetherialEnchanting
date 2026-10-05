@@ -9,6 +9,17 @@ can tint original bodies and layers once without replacing textures/geometry. `E
 modifiers cover special renderers including Ender Dragon; that renderer bypasses `LivingEntityRenderer`
 but submits the same entity render state with its models. Native ARGB alpha and existing dye tint must be retained.
 
+Visible-blue correction: pinned `entity.vsh` uses `texelFetch(Sampler1, UV1, 0)` for overlay integer
+coordinates, so extra atlas rows require no shader override. `entity.fsh` performs
+`color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a)` after texture/vertex tint and before lightmap;
+texture alpha is untouched. Vertex multiplication cannot turn green/brown/dark texels visibly blue.
+`OverlayTexture` allocates `DynamicTexture(String, int width, int height, boolean)` with 16x16 pixels,
+fills its original 16 rows and uploads once. `NativeImage.setPixel` accepts ARGB and converts to ABGR itself.
+Native red rows use `0xB2FF0000`; white alpha is `(int)((1 - u/15f * .75f) * 255)`.
+Frost extends height to 33 and initializes added rows before that upload: 16 normal, 17 hurt, 18–32 each
+white-flash level. Compose both overlay blends into one RGBA texel; keep rows 0–15 intact. Model submission's
+second int is overlay coordinates (argument ordinal 1), while native tinted color stays unchanged.
+
 Quickstripper hold follow-up: `Entity.pick(range, 1, false)` reads `getViewVector(1)`, and the living
 override of `getViewYRot(1)` reads `yHeadRot`. Movement packets update player `yRot`/`xRot` through
 `absSnapTo`, not head yaw. `Entity.getLookAngle()` uses current `getXRot()`/`getYRot()` directly, so a

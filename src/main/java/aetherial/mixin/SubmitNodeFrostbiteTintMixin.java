@@ -13,12 +13,13 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(SubmitNodeCollection.class)
 public class SubmitNodeFrostbiteTintMixin {
-    @ModifyVariable(method = "submitModel", at = @At("HEAD"), argsOnly = true, ordinal = 2)
-    private int aetherial$tintNativeModel(int color, Model<?> model, Object state, PoseStack poses,
-            RenderType type, int light, int overlay, int originalTint, TextureAtlasSprite sprite,
+    @ModifyVariable(method = "submitModel", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private int aetherial$tintNativeModel(int overlay, Model<?> model, Object state, PoseStack poses,
+            RenderType type, int light, int originalOverlay, int color, TextureAtlasSprite sprite,
             int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
         // All native model/layer submissions converge here, including special renderers and ordered
-        // translucent shells. Tint once at collection rather than adding an ice-textured second model.
-        return FrostbiteTint.color(color, state);
+        // translucent shells. Native RGB overlay blending reaches green/brown/dark texture pixels, unlike
+        // vertex multiplication. Keep the original model, texture, vertex tint and alpha in a single draw.
+        return FrostbiteTint.overlay(overlay, state);
     }
 }
