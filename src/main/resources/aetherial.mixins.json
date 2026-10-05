@@ -91,6 +91,7 @@
     "PhantomMantleMendingMixin"
   ],
   "client": [
+    "SubmitNodeFrostbiteTintMixin",
     "LocalPlayerClearstrikeMixin",
     "ItemModelResolverMantleMixin",
     "ItemStackRenderStateAccessor",

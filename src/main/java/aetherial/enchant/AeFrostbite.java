@@ -68,8 +68,7 @@ public final class AeFrostbite {
                 || !(event.getEntity().level() instanceof ServerLevel level)
                 || !(event.getSource().getEntity() instanceof Player player)
                 || event.getSource().getDirectEntity() != player
-                || !event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                || event.getHealthDamage() <= 0.0F) {
+                || !event.getSource().is(DamageTypes.PLAYER_ATTACK)) {
             return;
         }
 
@@ -84,6 +83,9 @@ public final class AeFrostbite {
         long now = level.getGameTime();
         State old = ACTIVE.get(target);
         boolean shatters = old != null && FrostbiteRules.active(now, old.freezeUntil);
+        // An absorbed blow still strikes a frozen target. Inflicted damage is captured before absorption;
+        // a fully blocked or failed attack stays zero and cannot shatter. Ordinary procs need health damage.
+        if (event.getHealthDamage() <= 0.0F && (!shatters || event.getInflictedDamage() <= 0.0F)) return;
         double slow = FrostbiteRules.slowFraction(rank, AeConfig.FROSTBITE_SLOW_I.get(),
             AeConfig.FROSTBITE_SLOW_II.get(), AeConfig.FROSTBITE_SLOW_III.get());
         State state = new State(now + AeConfig.FROSTBITE_SLOW_TICKS.get(), shatters ? 0L
@@ -97,19 +99,17 @@ public final class AeFrostbite {
         }
         ACTIVE.put(target, state);
         syncModifiers(target, state, now);
-        if (target instanceof net.minecraft.world.entity.monster.zombie.Zombie) {
-            long start = old != null && now < old.slowUntil && !shatters ? old.visualStart : now;
-            state.visualStart = start;
-            target.setData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL,
-                new FrostbiteVisual(start, state.slowUntil, state.freezeUntil));
-        }
+        long start = old != null && now < old.slowUntil && !shatters ? old.visualStart : now;
+        state.visualStart = start;
+        target.setData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL,
+            new FrostbiteVisual(start, state.slowUntil, state.freezeUntil));
 
         if (shatters) {
             level.sendParticles(ParticleTypes.SNOWFLAKE, target.getX(), target.getY() + target.getBbHeight() * 0.5,
                 target.getZ(), 24, 0.7, 0.7, 0.7, 0.08);
             insideOwnDamage = true;
             try {
-                strike(level, target, player, AeConfig.FROSTBITE_SHATTER_DAMAGE.get().floatValue());
+                shatterKill(level, target, player);
                 releaseShards(level, target, player);
             } finally {
                 insideOwnDamage = false;
@@ -147,12 +147,13 @@ public final class AeFrostbite {
         return emitted;
     }
 
-    private static void strike(ServerLevel level, LivingEntity target, Player player, float amount) {
-        if (amount <= 0.0F || !target.isAlive()) return;
-        // Fresh melee damage grants ten ticks of invulnerability. A smaller follow-up would be swallowed,
-        // so the shatter and each shard get their own genuine damage call after clearing that window.
+    private static void shatterKill(ServerLevel level, LivingEntity target, Player player) {
+        if (!target.isAlive() || isBoss(target)) return;
+        // Shatter is explicitly lethal, not a damage bonus. Native generic-kill damage remains lethal through
+        // armor, resistance and absorption while running death, loot and experience with player attribution.
         target.invulnerableTime = 0;
-        target.hurtServer(level, level.damageSources().playerAttack(player), amount);
+        var kill = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.GENERIC_KILL);
+        target.hurtServer(level, new net.minecraft.world.damagesource.DamageSource(kill, player), Float.MAX_VALUE);
     }
 
     private static void onEntityTick(EntityTickEvent.Pre event) {

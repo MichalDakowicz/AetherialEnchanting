@@ -58,11 +58,15 @@ Its ritual draws light, narrow tiptoe footprints.
 
 Three-level Aetherial Book for swords and axes; altar-only, no backlash or over-cap levels.
 Hits slow targets by 15/25/35% for three seconds. Level III has a 10% chance to freeze for two seconds.
-The next Frostbite hit consumes the freeze, adds four damage, and emits eight physical two-damage shards
+The next successful Frostbite hit consumes the freeze, instantly kills the frozen non-boss, and emits eight physical two-damage shards
 outward in randomized angular sectors. Gravity, swept collision, walls and finite range/lifetime govern hits.
 Owner, shattered target, allies and bosses are excluded from shards; bosses can only be slowed.
-Zombies gradually gain a synchronized vanilla-ice overlay during slow and become fully icy during freeze.
-Server config controls all numbers. Freeze stops voluntary horizontal movement and jumping while
+All affected mobs gradually gain a synchronized icy-blue color tint during slow, strongest during freeze.
+Their original texture, model geometry, animation and native transparency remain; no ice texture overlay
+or extra model layer is added. Native model collection also covers special renderers and translucent shells.
+Server config controls slow, freeze and shard tuning; the frozen target's shatter is always lethal.
+Absorbed blows count as successful hits; zero-damage and fully blocked blows do not.
+Freeze stops voluntary horizontal movement and jumping while
 gravity remains active. Transient modifiers sync movement and expire without changing ordinary effects.
 Nested Echo, Arcing and shard damage cannot proc Frostbite or generate secondary power/Pilfer procs.
 Fire Aspect, Flame and Lightning Strike are incompatible through a datapack enchantment tag, which packs may extend.

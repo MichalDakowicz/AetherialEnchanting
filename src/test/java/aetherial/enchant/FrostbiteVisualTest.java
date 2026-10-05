@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FrostbiteVisualTest {
     @Test
-    void slowBuildsGraduallyAndExpiresWhileFreezeIsOpaque() {
+    void slowBuildsGraduallyAndExpiresWhileFreezeIsFullyTinted() {
         var slow = new FrostbiteVisual(100, 160, 0);
         assertEquals(0.0F, slow.coverage(100));
         assertTrue(slow.coverage(110) > 0.0F && slow.coverage(110) < slow.coverage(120));

@@ -94,7 +94,7 @@ All eighteen use altar-only Books. Standard additions have no backlash; Aetheria
 
 | Enchantment | Equipment / levels | Category / carrier | Effect and limits |
 | --- | --- | --- | --- |
-| Frostbite | Sword, axe / I–III | Aetherial / Book | Gradually icy zombies, freeze and physical shard shatter; excludes fire powers; no backlash |
+| Frostbite | Sword, axe / I–III | Aetherial / Book | Gradual icy-blue mob tint; next hit kills frozen non-boss and emits physical shards; excludes fire powers; no backlash |
 | Lightning Strike | Sword, axe / I | Aetherial / Book | Native lightning under thunder/open sky; own caster takes 75% less damage without ignition; five-second cooldown |
 | Shepherd | Shears / I–III | Aetherial / Book | Extra wool/group shearing; backlash deals four knockback-free bleed pulses 2.5 seconds apart |
 | Emberwalk | Boots / I | Standard / Book | Safe floor-fire contact, campfire/magma immunity; wall fire, existing burns and lava hurt |

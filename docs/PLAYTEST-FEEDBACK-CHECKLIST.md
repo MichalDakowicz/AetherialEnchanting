@@ -22,7 +22,7 @@ Equip boots and leggings in their armor slots. Each command gives a separate ite
 
 | Change | Client check |
 |---|---|
-| Frostbite | Hit a durable zombie with I: ice gradually covers its original animated model during slow, then clears. III has a 10% freeze roll; frozen zombie is fully icy. Hit again while frozen: visible shards burst outward, arc under gravity, and damage enemies they physically hit. Near misses and walls block damage; caster, allies and shattered target are excluded. |
+| Frostbite | Hit zombies, skeletons, spiders, creepers and passive mobs with I: original mob color gradually turns icy blue during slow, then clears. Models/textures stay intact. III has a 10% freeze roll; frozen mobs receive full tint. Hit again while frozen: target dies instantly, including high-health armored mobs; visible shards burst outward, arc under gravity, and damage enemies they physically hit. Near misses and walls block damage; caster, allies and shattered target are excluded. Bosses only slow. |
 | Emberwalk | In Survival, walk across supported fire: no new ignition/contact damage. Wall flames and flames above feet hurt. Lava and existing burns still hurt. Magma/lit campfires remain protected. |
 | Tamed Flame | Ignite wool/wood next to netherrack-supported tame fire: fuel burns away, but no additional fire appears. Rain/water still extinguish it. |
 | Lightning Strike | Run `/weather thunder`, then hit an outdoor enemy. Own bolt deals 75% less raw caster damage and cannot ignite caster; other enemies/players retain normal damage/fire. Ordinary lightning still hurts and ignites normally. |

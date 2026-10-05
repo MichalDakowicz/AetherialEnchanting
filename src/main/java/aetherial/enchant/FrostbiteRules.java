@@ -8,7 +8,6 @@ public final class FrostbiteRules {
     public static final int DEFAULT_SLOW_TICKS = 60;
     public static final double DEFAULT_FREEZE_CHANCE = 0.10;
     public static final int DEFAULT_FREEZE_TICKS = 40;
-    public static final float DEFAULT_SHATTER_DAMAGE = 4.0F;
     public static final float DEFAULT_SHARD_DAMAGE = 2.0F;
     public static final double DEFAULT_SHARD_RADIUS = 3.0;
 
