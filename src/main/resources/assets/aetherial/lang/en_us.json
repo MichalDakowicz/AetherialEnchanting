@@ -1,6 +1,6 @@
 {
   "enchantment.aetherial.stagger": "Stagger",
-  "enchantment.aetherial.stagger.desc": "Successful primary sword or axe hits have a 15/25/35% chance to slow mob melee and ranged attack clocks by 25/40/55% for three seconds. Wither, Ender Dragon, Warden and players are immune. No backlash.",
+  "enchantment.aetherial.stagger.desc": "Successful primary sword or axe hits have a 15/25/35% chance to slow mob movement and melee/ranged attack clocks by 25/40/55% for three seconds. Wither, Ender Dragon, Warden and players are immune. No backlash.",
   "enchantment.aetherial.sifting": "Sifting",
   "enchantment.aetherial.sifting.desc": "Player shovel harvests of dirt, sand or gravel have a 15/30/45% chance to add one equally weighted bonus: clay ball, flint, bone or bone meal; II adds copper nuggets and III adds iron and gold nuggets. Ordinary drops are preserved. No backlash.",
   "enchantment.aetherial.prospector": "Prospector",

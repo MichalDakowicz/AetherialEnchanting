@@ -4,19 +4,25 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntToDoubleFunction;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-/** Slows the mob's attack timers after an eligible primary sword or axe hit. */
+/** Slows a mob's attack timers and movement after an eligible primary sword or axe hit. */
 public final class AeStagger {
+    public static final Identifier SLOW_ID = Identifier.fromNamespaceAndPath("aetherial", "stagger_slow");
     private static final Map<Mob, State> ACTIVE = new WeakHashMap<>();
     private static volatile IntToDoubleFunction chanceSource = StaggerRules::chance;
     private static volatile IntToDoubleFunction slowSource = StaggerRules::slow;
@@ -26,6 +32,7 @@ public final class AeStagger {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(AeStagger::onDamage);
+        gameBus.addListener(AeStagger::onEntityTick);
     }
 
     public static void setChanceSource(IntToDoubleFunction source) {
@@ -77,18 +84,18 @@ public final class AeStagger {
         if (!(mob.level() instanceof ServerLevel level) || !eligibleVictim(mob) || slow <= 0.0) {
             return;
         }
-        State previous = ACTIVE.get(mob);
+        State previous = state(mob);
         long now = level.getGameTime();
-        double strength = previous != null && now < previous.expiresAt()
-            ? Math.max(previous.slow(), slow) : slow;
+        double strength = previous == null ? slow : Math.max(previous.slow(), slow);
         ACTIVE.put(mob, new State(now, now + StaggerRules.DURATION_TICKS, strength));
+        syncMovement(mob, strength);
     }
 
     public static boolean active(Mob mob) {
         return state(mob) != null;
     }
 
-    /** Called by attack-goal mixins; navigation, aim, movement and damage still tick normally. */
+    /** Called by attack-goal mixins; navigation, aim and damage still tick normally. */
     public static boolean holdAttackTick(Mob mob) {
         return holdAttackTick(mob, 1);
     }
@@ -113,11 +120,36 @@ public final class AeStagger {
 
     private static State state(Mob mob) {
         State state = ACTIVE.get(mob);
-        if (state != null && mob.level().getGameTime() >= state.expiresAt()) {
+        if (state != null && (mob.level().getGameTime() >= state.expiresAt()
+                || mob.level().getGameTime() < state.appliedAt())) {
             ACTIVE.remove(mob);
+            removeMovement(mob);
             return null;
         }
         return state;
+    }
+
+    private static void onEntityTick(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel) {
+            State state = state(mob);
+            if (state != null) syncMovement(mob, state.slow());
+        }
+    }
+
+    private static void syncMovement(Mob mob, double slow) {
+        AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        var current = speed.getModifier(SLOW_ID);
+        // A separate id lets Frostbite add its own penalty and remove it without clearing Stagger.
+        if (current == null || current.amount() != -slow) {
+            speed.addOrUpdateTransientModifier(new AttributeModifier(SLOW_ID, -slow,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    private static void removeMovement(Mob mob) {
+        AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) speed.removeModifier(SLOW_ID);
     }
 
     private record State(long appliedAt, long expiresAt, double slow) {}

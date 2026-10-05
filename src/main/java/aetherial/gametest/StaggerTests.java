@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
@@ -39,6 +41,7 @@ import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeEnchantmentProfile;
 import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeFrostbite;
 import aetherial.enchant.AeStagger;
 import aetherial.enchant.AePilferHandler;
 import aetherial.enchant.StaggerRules;
@@ -54,6 +57,8 @@ public final class StaggerTests {
         AeGameTest.register(event, "stagger_definition_and_boss_immunity", StaggerTests::definition);
         AeGameTest.register(event, "stagger_only_successful_primary_melee_can_proc", StaggerTests::primaryHit);
         AeGameTest.register(event, "stagger_window_refreshes_and_expires", StaggerTests::expiry);
+        AeGameTest.register(event, "stagger_movement_expires_without_attack_poll", 80,
+            StaggerTests::movementExpiry);
         AeGameTest.register(event, "stagger_slows_real_melee_attempts", StaggerTests::meleeCadence);
         AeGameTest.register(event, "stagger_slows_real_ranged_launches", StaggerTests::rangedCadence);
         AeGameTest.register(event, "stagger_slows_blaze_fireball_bursts", StaggerTests::blazeCadence);
@@ -148,6 +153,9 @@ public final class StaggerTests {
         AeStagger.apply(warden, 0.55);
         check(helper, !AeStagger.active(wither) && !AeStagger.active(dragon)
                 && !AeStagger.active(warden), "Stagger state applied to a boss");
+        check(helper, !hasStaggerMovement(wither) && !hasStaggerMovement(dragon)
+                && !hasStaggerMovement(warden),
+            "Stagger movement modifier applied to an immune boss");
         check(helper, !AeStagger.eligibleVictim(new TestAttacker(helper.getLevel())),
             "another player was eligible for Stagger");
         helper.succeed();
@@ -160,6 +168,10 @@ public final class StaggerTests {
             Zombie primary = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 0));
             check(helper, hit(player, primary) && AeStagger.active(primary),
                 "successful primary sword hit did not apply Stagger");
+            var speed = primary.getAttribute(Attributes.MOVEMENT_SPEED);
+            check(helper, speed.hasModifier(AeStagger.SLOW_ID)
+                && speed.getModifier(AeStagger.SLOW_ID).amount() == -StaggerRules.slow(2),
+                "successful primary hit did not slow movement at its enchantment level");
 
             Zombie attributed = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 1));
             check(helper, attributed.hurtServer(helper.getLevel(),
@@ -194,10 +206,20 @@ public final class StaggerTests {
         try {
             data.setGameTime(1000);
             Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 0));
+            var speed = zombie.getAttribute(Attributes.MOVEMENT_SPEED);
+            double baseSpeed = speed.getValue();
             AeStagger.apply(zombie, 0.25);
             check(helper, AeStagger.active(zombie), "Stagger did not start");
+            check(helper, speed.hasModifier(AeStagger.SLOW_ID)
+                && Math.abs(speed.getValue() - baseSpeed * 0.75) < 1.0E-8,
+                "level I Stagger did not slow movement by 25%");
             data.setGameTime(1030);
+            speed.addOrUpdateTransientModifier(new AttributeModifier(AeFrostbite.SLOW_ID, -0.25,
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             AeStagger.apply(zombie, 0.55);
+            check(helper, speed.hasModifier(AeStagger.SLOW_ID) && speed.hasModifier(AeFrostbite.SLOW_ID)
+                && Math.abs(speed.getValue() - baseSpeed * 0.45 * 0.75) < 1.0E-8,
+                "stronger Stagger did not refresh movement or coexist with Frostbite");
             int held = 0;
             for (int tick = 1030; tick < 1090; tick++) {
                 data.setGameTime(tick);
@@ -212,12 +234,38 @@ public final class StaggerTests {
             data.setGameTime(1090);
             check(helper, !AeStagger.active(zombie) && !AeStagger.holdAttackTick(zombie),
                 "Stagger remained after its three-second window");
+            check(helper, !speed.hasModifier(AeStagger.SLOW_ID) && speed.hasModifier(AeFrostbite.SLOW_ID)
+                && Math.abs(speed.getValue() - baseSpeed * 0.75) < 1.0E-8,
+                "Stagger expiry removed Frostbite or retained its own movement penalty");
+            speed.removeModifier(AeFrostbite.SLOW_ID);
             check(helper, AeStagger.adjustedBrainCooldown(zombie, 20) == 20,
                 "brain melee cooldown remained slow after expiry");
         } finally {
             data.setGameTime(original);
         }
         helper.succeed();
+    }
+
+    private static void movementExpiry(GameTestHelper helper) {
+        Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 1, 0));
+        var speed = zombie.getAttribute(Attributes.MOVEMENT_SPEED);
+        AeStagger.apply(zombie, StaggerRules.slow(2));
+        check(helper, speed.hasModifier(AeStagger.SLOW_ID), "Stagger movement modifier was never applied");
+        AeStagger.apply(zombie, StaggerRules.slow(1));
+        check(helper, speed.getModifier(AeStagger.SLOW_ID).amount() == -StaggerRules.slow(2),
+            "a weaker reproc replaced the active movement slowdown");
+        helper.runAfterDelay(StaggerRules.DURATION_TICKS + 1, () -> {
+            // No attack-goal or active() query occurs between application and this check: the entity tick
+            // must clear movement on time even when a mob never attempts to attack again.
+            check(helper, !speed.hasModifier(AeStagger.SLOW_ID),
+                "Stagger movement penalty survived expiry without an attack poll");
+            helper.succeed();
+        });
+    }
+
+    private static boolean hasStaggerMovement(net.minecraft.world.entity.Mob mob) {
+        var speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
+        return speed != null && speed.hasModifier(AeStagger.SLOW_ID);
     }
 
     private static void meleeCadence(GameTestHelper helper) {
@@ -270,10 +318,13 @@ public final class StaggerTests {
             data.setGameTime(1000);
             SnowGolem ordinary = helper.spawn(EntityTypes.SNOW_GOLEM, new BlockPos(0, 1, 0));
             Zombie ordinaryTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 0));
-            SnowGolem slowed = helper.spawn(EntityTypes.SNOW_GOLEM, new BlockPos(0, 1, 5));
-            Zombie slowedTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 5));
+            SnowGolem slowed = helper.spawn(EntityTypes.SNOW_GOLEM, new BlockPos(0, 1, 3));
+            Zombie slowedTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(3, 1, 3));
             ordinary.setTarget(ordinaryTarget);
             slowed.setTarget(slowedTarget);
+            check(helper, ordinary.getSensing().hasLineOfSight(ordinaryTarget)
+                && slowed.getSensing().hasLineOfSight(slowedTarget),
+                "ranged fixture lane lost line of sight before attack timing began");
             RangedAttackGoal normalGoal = new RangedAttackGoal(ordinary, 1.0, 10, 16.0F);
             RangedAttackGoal slowGoal = new RangedAttackGoal(slowed, 1.0, 10, 16.0F);
             check(helper, normalGoal.canUse() && slowGoal.canUse(), "ranged goal fixture could not start");
@@ -306,11 +357,14 @@ public final class StaggerTests {
         try {
             data.setGameTime(1000);
             Blaze ordinary = helper.spawn(EntityTypes.BLAZE, new BlockPos(0, 2, 0));
-            IronGolem ordinaryTarget = helper.spawn(EntityTypes.IRON_GOLEM, new BlockPos(6, 2, 0));
-            Blaze slowed = helper.spawn(EntityTypes.BLAZE, new BlockPos(0, 2, 5));
-            IronGolem slowedTarget = helper.spawn(EntityTypes.IRON_GOLEM, new BlockPos(6, 2, 5));
+            IronGolem ordinaryTarget = helper.spawn(EntityTypes.IRON_GOLEM, new BlockPos(3, 2, 0));
+            Blaze slowed = helper.spawn(EntityTypes.BLAZE, new BlockPos(0, 2, 3));
+            IronGolem slowedTarget = helper.spawn(EntityTypes.IRON_GOLEM, new BlockPos(3, 2, 3));
             ordinary.setTarget(ordinaryTarget);
             slowed.setTarget(slowedTarget);
+            check(helper, ordinary.getSensing().hasLineOfSight(ordinaryTarget)
+                && slowed.getSensing().hasLineOfSight(slowedTarget),
+                "Blaze fixture lane lost line of sight before attack timing began");
             Goal normalGoal = blazeGoal(ordinary);
             Goal slowGoal = blazeGoal(slowed);
             check(helper, normalGoal.canUse() && slowGoal.canUse(), "blaze goals could not start");

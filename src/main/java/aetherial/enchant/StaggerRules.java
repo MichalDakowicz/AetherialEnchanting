@@ -1,6 +1,6 @@
 package aetherial.enchant;
 
-/** The chance and exact tick cadence for Stagger's three levels. */
+/** The chance and shared movement/attack slowdown for Stagger's three levels. */
 public final class StaggerRules {
     public static final int DURATION_TICKS = 60;
 
