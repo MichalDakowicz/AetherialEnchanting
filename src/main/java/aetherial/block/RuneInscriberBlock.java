@@ -15,11 +15,6 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import java.util.ArrayList;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /** A separate, standalone workstation: the altar prepares the power, this block transfers it. */
@@ -50,15 +45,5 @@ public final class RuneInscriberBlock extends ShapedComponentBlock implements En
         return type == AeBlockEntities.RUNE_INSCRIBER.get()
             ? (world, pos, blockState, entity) -> RuneInscriberBlockEntity.tick(world, pos, blockState,
                 (RuneInscriberBlockEntity) entity) : null;
-    }
-
-    @Override protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
-        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof RuneInscriberBlockEntity inscriber) {
-            for (int slot = 0; slot < 2; slot++) {
-                if (!inscriber.inputs().getItem(slot).isEmpty()) drops.add(inscriber.inputs().getItem(slot).copy());
-            }
-        }
-        return drops;
     }
 }

@@ -122,6 +122,7 @@ public final class AeGameTests {
         LightfootTests.register(event);
         FrostbiteTests.register(event);
         FrostShardTests.register(event);
+        StoredItemDropsTests.register(event);
         LightningStrikeTests.register(event);
         StonecrusherTests.register(event);
         InsightTests.register(event);

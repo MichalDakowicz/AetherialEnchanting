@@ -13,11 +13,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -45,19 +40,6 @@ public class AltarBlock extends ShapedComponentBlock implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AltarBlockEntity(pos, state);
-    }
-
-    @Override
-    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        List<ItemStack> drops = new ArrayList<>(super.getDrops(state, params));
-        BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (entity instanceof AltarBlockEntity altar && !altar.item().isEmpty()) {
-            drops.add(altar.item().copy());
-        }
-        if (entity instanceof AltarBlockEntity altar && !altar.lapisContainer().getItem(0).isEmpty()) {
-            drops.add(altar.lapisContainer().getItem(0).copy());
-        }
-        return drops;
     }
 
     /**

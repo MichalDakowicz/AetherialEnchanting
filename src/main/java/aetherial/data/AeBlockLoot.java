@@ -12,8 +12,8 @@ import aetherial.registry.AeBlocks;
 /**
  * Block loot.
  *
- * <p>Every block drops itself. The altar, pedestals and ritual storage add their held stacks in their own
- * {@code getDrops} overrides, so breaking one cannot silently erase a player's item or reagents.
+ * <p>Every block drops itself. Stored stacks leave through the owning block entity's removal hook,
+ * including creative break and direct block replacement where this loot table is never evaluated.
  */
 public class AeBlockLoot extends BlockLootSubProvider {
     private static final List<Block> BLOCKS = Stream
