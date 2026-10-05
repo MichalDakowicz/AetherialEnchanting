@@ -1814,3 +1814,7 @@ Minecraft 26.2 gamerules live in net.minecraft.world.level.gamerules.GameRules; 
 ### Fire Aspect native ignition anchor
 
 Enchantment.doPostAttack(ServerLevel, int, EnchantedItemInUse, EnchantmentTarget, Entity, DamageSource) dispatches native Fire Aspect's direct-source Ignite effect. A TAIL hook observes the actual burning primary after that effect. Echo/Arcing raw hurtServer calls do not dispatch this path. Vanilla Fire Aspect's native supported_items still excludes axes; AeWidenings.canPlace admits the existing altar-only axe widening. Tests must assert that application route rather than Enchantment.isSupportedItem.
+
+### Stagger attack clocks and goal rates
+
+MemoryAccessor<F extends K1, Value> has two generic parameters and setWithExpiry(Value,long). Brain MeleeAttack's lambda$create$3 writes ATTACK_COOLING_DOWN through that method. LivingEntity.updateUsingItem(ItemStack) advances actual bow/crossbow charge; pausing only ranged goal timers leaves draw progression unslowed. Goal.requiresUpdateEveryTick defaults false; PhantomAttackStrategyGoal and SpellcasterUseSpellGoal retain that half-rate default, while ordinary melee/ranged/bow and the tested special projectile goals update every world tick. Their slowdown must sample the goal's own clock. AbstractCubeMob lives in world.entity.monster.cubemob and deals contact damage through dealDamage(LivingEntity). Real special-mob construction and representative attack goals were verified on the dedicated game-test server.

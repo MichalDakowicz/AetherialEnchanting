@@ -42,7 +42,7 @@ public final class EnchantmentParticleTests {
             }
             checked++;
         }
-        if (checked != 101) { helper.fail("Particle catalogue drifted: " + checked + " registered powers"); return; }
+        if (checked != 102) { helper.fail("Particle catalogue drifted: " + checked + " registered powers"); return; }
         helper.succeed();
     }
 

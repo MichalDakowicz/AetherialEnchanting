@@ -154,3 +154,11 @@ Existing vanilla enchantment, still capped at II with the mod's over-cap ceiling
 The native post-attack ignition is the anchor. Native sweep hits that dispatch Fire Aspect can spread; Echo/Arcing raw hurtServer calls do not synthesize twelve-second ignition or additional spread. Vanilla I/II remain unchanged. Axe application continues through the mod's existing altar widening, not a new vanilla support rule. Lookup text describes the approved perk.
 
 Verification drives actual Player.attack for twelve-second primary burn, four-second neighbors, hostile/passive targeting, allies, radius and no chain, vanilla II, raw secondary-damage exclusion, retained ceiling/support and an actual forced self-ignite backlash that cancels primary fire and spread.
+
+## Stagger — 2e2d060f
+
+Standard Book for swords and axes, I–III; altar-only, no backlash. A successful primary melee hit has a 15/25/35 percent chance to slow a non-player mob's melee and ranged attack clocks by 25/40/55 percent for three seconds. Wither, Ender Dragon and Warden are immune. Nested power damage, sweeps and failed hits do not activate it. A stronger active slowdown wins; a later successful proc renews the window. Movement, aim, navigation and damage are preserved. The ritual pauses a weapon-shaped pendulum in an arc.
+
+Hooks cover ordinary melee and ranged goals, actual bow/crossbow charging and release, brain melee/crossbows, and Blaze, Ghast, Shulker, Guardian, Ocelot, Phantom, Vex, Slime/Magma Cube and spell warmup paths. Phantom and spell goals sample their native half-rate clock; world-tick sampling previously doubled Phantom I's slowdown. Brain cooldown expiry counts only future held ticks before the effect ends. Ravager roar and passive retaliation effects remain outside the attack-cadence hooks.
+
+Verification includes actual primary Player.attack, player/boss immunity, expiry and refresh, real melee health changes, snowball and Blaze fireball launches, Skeleton/Pillager charge counters, half-rate Phantom timer progression and construction of all additional private-goal owners on a dedicated server. Game-free rules verify tier values, exact held-tick fractions and brain expiry arithmetic. Disabling primary/clock behavior, weapon-charge holding, and the half-rate correction each fails its corresponding live regressions.

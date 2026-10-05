@@ -28,9 +28,9 @@ Intended commit: `Let rider Frost Walker boots freeze water beneath horses`.
 
 Each queued entry receives its own detailed plan before changes and its own commit after validation.
 Lightning Strike's approved primary-hit weather and cooldown rules are implemented.
-All fifteen completed additions and mounted Frost Walker support are recorded in
+All eighteen completed additions and mounted Frost Walker support are recorded in
 [the current intake reference](enchantment-review/05-new-enchantments.md).
-Prospector, Stagger, Sifting and Fire Aspect III spread are waiting for new Cellar decisions.
+Prospector, Stagger, Sifting and Fire Aspect III spread are implemented from the completed Cellar decisions. The user requested stopping after these four; no further intake is started.
 
 ## Emberwalk — Cellar cce96352
 
