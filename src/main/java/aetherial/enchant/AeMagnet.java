@@ -1,11 +1,7 @@
 package aetherial.enchant;
 
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -21,8 +17,8 @@ import aetherial.registry.AeAttachments;
 
 /** Server-authoritative Magnet attraction; the client only requests a toggle. */
 public final class AeMagnet {
-    private static final Map<Entity, Route> ROUTES = new WeakHashMap<>();
-    private static final int ROUTE_TICKS = 20;
+    private static final double ACCELERATION = 0.16;
+    private static final double MAX_SPEED = 0.55;
 
     private AeMagnet() {}
 
@@ -69,7 +65,6 @@ public final class AeMagnet {
             nearest = distance;
         }
         if (collector == null) {
-            ROUTES.remove(entity);
             return;
         }
 
@@ -82,44 +77,25 @@ public final class AeMagnet {
         if (!(entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof EssenceOrb)
                 || !entity.isAlive() || range == 0 || !collector.getData(AeAttachments.MAGNET_ENABLED)
                 || collector.isSpectator() || !collector.isAlive()
-                || entity.distanceToSqr(collector) > range * range || !canCollect(entity, collector)) {
+                || entity.distanceToSqr(collector) > range * range || !canCollect(entity, collector)
+                || !level.hasChunkAt(entity.blockPosition()) || !level.hasChunkAt(collector.blockPosition())) {
             return false;
         }
-        BlockPos goal = collector.blockPosition();
-        Route route = ROUTES.get(entity);
-        if (route == null || !route.collector().equals(collector.getUUID())
-                || !route.goal().equals(goal) || level.getGameTime() >= route.expiresAt()) {
-            route = new Route(collector.getUUID(), goal,
-                MagnetPath.route(level, entity, collector.position(), range), 1, level.getGameTime() + ROUTE_TICKS);
-            ROUTES.put(entity, route);
-        }
-        List<BlockPos> steps = route.steps();
-        if (steps.isEmpty()) {
-            return false;
-        }
-        int index = route.index();
-        while (index < steps.size() && entity.position().distanceToSqr(MagnetPath.waypoint(steps.get(index))) < 0.12) {
-            index++;
-        }
-        ROUTES.put(entity, new Route(route.collector(), goal, steps, index, route.expiresAt()));
-        Vec3 target = index < steps.size()
-            ? MagnetPath.waypoint(steps.get(index))
-            : collector.position().add(0.0, 0.35, 0.0);
-        Vec3 toward = target.subtract(entity.position());
+        Vec3 toward = collector.position().add(0.0, 0.35, 0.0).subtract(entity.position());
         double distance = toward.length();
         if (distance < 0.08) {
             return true;
         }
-        Vec3 movement = entity.getDeltaMovement();
-        double acceleration = 0.075;
-        double maxSpeed = 0.32;
-        double x = Math.clamp(movement.x * 0.75 + toward.x / distance * acceleration, -maxSpeed, maxSpeed);
-        double y = Math.clamp(movement.y * 0.75 + toward.y / distance * acceleration + entity.getGravity(),
-            -maxSpeed, maxSpeed);
-        double z = Math.clamp(movement.z * 0.75 + toward.z / distance * acceleration, -maxSpeed, maxSpeed);
-        // Native Entity.move on the next tick resolves the actual block collision. We never move the entity
-        // directly, change noPhysics, or call playerTouch; normal pickup hooks and throttles remain in force.
-        entity.setDeltaMovement(x, y, z);
+        double speed = Math.min(MAX_SPEED, Math.max(0.24,
+            entity.getDeltaMovement().length() * 0.65 + ACCELERATION));
+        Vec3 movement = toward.scale(speed / distance)
+            .add(0.0, entity.getGravity(), 0.0);
+        // Native Entity.move still resolves collision and pickup. We discard lateral momentum so the pull
+        // actually points at the wearer, while its gravity correction keeps items moving to higher floors.
+        if (movement.lengthSqr() > MAX_SPEED * MAX_SPEED) {
+            movement = movement.normalize().scale(MAX_SPEED);
+        }
+        entity.setDeltaMovement(movement);
         return true;
     }
 
@@ -147,6 +123,4 @@ public final class AeMagnet {
         }
         return true;
     }
-
-    private record Route(UUID collector, BlockPos goal, List<BlockPos> steps, int index, long expiresAt) {}
 }

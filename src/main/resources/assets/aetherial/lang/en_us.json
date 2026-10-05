@@ -8,7 +8,7 @@
   "gui.aetherial.lookup.action.ore_reveal": "Revealing nearby ores",
   "gui.aetherial.lookup.consequence.false_ore": "Backlash: one false ore outline appears alongside the real ores.",
   "enchantment.aetherial.magnet": "Magnet",
-  "enchantment.aetherial.magnet.desc": "Equipped leggings attract dropped items, experience and essence within 8/12/16 blocks along collision-safe routes. Toggle from level I with the Magnet key (M by default); setting is saved. No backlash.",
+  "enchantment.aetherial.magnet.desc": "Equipped leggings quickly pull dropped items, experience and essence straight toward you within 8/12/16 blocks. Walls stop the pull. Toggle from level I with the Magnet key (M by default); setting is saved. No backlash.",
   "key.aetherial.magnet": "Toggle Magnet",
   "message.aetherial.magnet.on": "Magnet enabled",
   "message.aetherial.magnet.off": "Magnet disabled",
