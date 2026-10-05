@@ -381,6 +381,7 @@
   "gui.aetherial.lookup.consequence.aim_assist_lost": "Backlash: arrows fire off course without guidance; ammunition costs stay ordinary.",
   "gui.aetherial.lookup.consequence.thorns_inward": "Backlash: the thorns hurt you, and this piece does not retaliate against the attacker.",
   "gui.aetherial.lookup.consequence.mining_slip": "Backlash: the block survives, mining progress is lost, and you dig poorly for a second. The tool takes a small durability chip that cannot break it.",
+  "gui.aetherial.lookup.consequence.efficiency_slip": "Backlash: the block survives and mining progress is lost. An Efficiency-only slip slows digging for half a second and chips the tool without breaking it. Its backlash chance is one quarter of the usual curve.",
   "gui.aetherial.lookup.consequence.consume_drop": "Backlash: the strike fizzles, so it deals no damage and earns no drops.",
   "gui.aetherial.lookup.consequence.unreduced_hit": "Backlash: the incoming hit bypasses the enchantment's protection.",
   "gui.aetherial.lookup.consequence.returned_spent": "Backlash: the kept item returns with 10% integrity and about 75% durability wear.",
@@ -573,5 +574,4 @@
   "gui.aetherial.altar.creative_free": "Free in Creative",
   "gui.aetherial.guide.artifact_finds.body": "Explore new terrain for relics. Outer End islands: Drifting Reliquary, Skybound Heart. Ancient Cities: Silent Reliquary, Still Hourglass. Deep caves: Quiet Monolith, Nullstone. Mineshafts: Buried Reliquary, Deepcore Geode. Old-growth forests: Ancient Root, Heartwood Resin. Amethyst geodes: Resonant Chime, Echo Bell. Rare player-credited mob rewards: Shulker, Hunter's Prism or Seeker's Eye; Evoker, Soul Anchor; Breeze, Rebound Core or Forked Stormstone; Ravager, Usurper's Coin; Phantom, Stormglass or Storm Plume; Enderman, Rift Pearl; large Magma Cube, Emberheart; Guardian, Abyssal Iris; Blaze, Furnace Ember. Chest finds: buried treasure, Essence Vessel; woodland mansion, Verdant Spindle or Crimson Chalice; stronghold library, Horizon Dial; Trial Chambers, Clockwork Scarab. Returned Risen mobs and Pilfer's extra loot rolls cannot award these rare death rewards.",
   "message.aetherial.rune.infused": "Rune infused. Collect your item after it settles."
-  "gui.aetherial.lookup.consequence.efficiency_slip": "Backlash: the block survives and mining progress is lost. An Efficiency-only slip slows digging for half a second and chips the tool without breaking it. Its backlash chance is one quarter of the usual curve.",
 }

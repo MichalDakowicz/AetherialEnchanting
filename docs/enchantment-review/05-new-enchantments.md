@@ -17,19 +17,20 @@ the mount regression. Rendered riding and melting behavior remain client checks.
 ## Emberwalk — cce96352
 
 Single-level Standard Book enchantment for boots; altar-only, without backlash or over-cap levels.
-Worn boots block magma, lit campfire, in-fire and burning damage. Lava and other damage remain dangerous.
-This is damage immunity, so ordinary burning visuals and extinguishing rules remain vanilla.
-The approved expansion from the original magma/campfire idea includes ordinary fire.
+Worn boots block magma and lit campfire damage. Supported fire at the feet cannot ignite or contact-damage
+the wearer. Unsupported wall fire, fire above the feet, existing burns and lava remain dangerous.
+The 2026-10-05 Cellar answer retains magma/campfire protection and narrows ordinary fire protection to walking.
 
 Implementation uses vanilla's damage-immunity effect with the explicit
-`aetherial:emberwalk_protected` damage-type tag, excluding damage that bypasses invulnerability.
+`aetherial:emberwalk_protected` damage-type tag for magma/campfires, excluding bypassing damage. A native
+BaseFireBlock contact hook suppresses floor ignition while preserving freeze clearing and existing burns.
 It has its own warm flame/footprint ritual signature and lookup explanation.
 
 ## Tamed Flame — 7544b0b9
 
 Single-level Standard Book for flint and steel; altar-only, no backlash or over-cap levels.
-New normal fire is saved as `aetherial:tamed_fire`: it hurts normally but cannot burn neighboring blocks
-or spread. Native support, rain, aging and extinguishing run before the spread guard. Neighbor updates
+New normal fire is saved as `aetherial:tamed_fire`: it hurts normally and consumes neighboring fuel,
+but never creates new fire blocks. Native support, rain, aging and extinguishing remain. Neighbor updates
 retain the tame identity. Soul fire, candles, campfires and TNT retain their ordinary ignition branches.
 Portals remain native. The block has no item or loot and reuses vanilla fire models and animated textures.
 Its ritual draws a small flame contained inside a closed hearth ring.
@@ -57,8 +58,10 @@ Its ritual draws light, narrow tiptoe footprints.
 
 Three-level Aetherial Book for swords and axes; altar-only, no backlash or over-cap levels.
 Hits slow targets by 15/25/35% for three seconds. Level III has a 10% chance to freeze for two seconds.
-The next Frostbite hit consumes the freeze, adds four damage, and sends two-damage shards to enemies
-within three blocks. Allies and bosses are excluded from shards; bosses can only be slowed.
+The next Frostbite hit consumes the freeze, adds four damage, and emits eight physical two-damage shards
+outward in randomized angular sectors. Gravity, swept collision, walls and finite range/lifetime govern hits.
+Owner, shattered target, allies and bosses are excluded from shards; bosses can only be slowed.
+Zombies gradually gain a synchronized vanilla-ice overlay during slow and become fully icy during freeze.
 Server config controls all numbers. Freeze stops voluntary horizontal movement and jumping while
 gravity remains active. Transient modifiers sync movement and expire without changing ordinary effects.
 Nested Echo, Arcing and shard damage cannot proc Frostbite or generate secondary power/Pilfer procs.
@@ -72,7 +75,9 @@ Single-level Aetherial Book for swords and axes; altar-only, no backlash or over
 A successful primary melee hit summons a real vanilla lightning bolt during thunderstorms when the
 victim can see the sky. The attacker owns a five-second cooldown shared across weapon swaps.
 Sweeps, Echo, Arcing and Frostbite follow-up damage cannot trigger it. The bolt keeps vanilla damage,
-fire, transformations and player attribution. Its ritual draws a downward forked bolt.
+fire, transformations and player attribution for other entities. Its caster takes 75% less damage from that
+specific enchanted bolt and is not ignited by it; fire placement avoids cells intersecting the caster.
+Ordinary and Channeling lightning retain native behavior. Its ritual draws a downward forked bolt.
 
 ## Stonecrusher — 81b17e8c
 
@@ -119,7 +124,7 @@ a small archaeology brush.
 
 ## Shepherd — 772e7b47
 
-Three-level Aetherial Book for shears; altar-only with base backlash. Each sheep has a 20/35/50% chance for one extra color-matched wool. Level II shears eligible sheep within three blocks of the clicked sheep; III within five. Native shears handling spends one durability per sheep and stops when shears break. One backlash roll covers the action, cancels all shearing, and applies ten 0.4-health bleeding pulses over ten seconds, bypassing armor, enchantment reduction and hit cooldown. The ritual draws scissors.
+Three-level Aetherial Book for shears; altar-only with base backlash. Each sheep has a 20/35/50% chance for one extra color-matched wool. Level II shears eligible sheep within three blocks of the clicked sheep; III within five. Native shears handling spends one durability per sheep and stops when shears break. One backlash roll covers the action, cancels all shearing, and applies four one-health bleeding pulses 2.5 seconds apart, bypassing armor, enchantment reduction and hit cooldown without knockback. The ritual draws scissors.
 
 ## Clearstrike — bebb93ff
 
@@ -131,11 +136,11 @@ Single-level Standard Book for axes; altar-only, no backlash. Ordinary first rig
 
 ## Magnet — 3d89f4c2
 
-Three-level Standard Book for equipped leggings; altar-only, no backlash. Dropped items, experience orbs and essence orbs within 8/12/16 blocks follow gentle, collision-tested spatial routes toward the nearest enabled wearer. Routes can pass around or over obstacles and handle height differences, without teleportation or loading chunks. Sealed routes pause, cached for twenty ticks. Native entity movement and pickup remain in force; item ownership and pickup delay are respected. The rebindable Magnet key defaults to M and works from level I. Its per-player default-on setting survives reconnect and death; the server reports toggles. Ritual silhouette shows an attracting horseshoe magnet. Key input and presentation require a rendered client check.
+Three-level Standard Book for equipped leggings; altar-only, no backlash. Dropped items, experience orbs and essence orbs within 8/12/16 blocks accelerate directly toward the nearest enabled wearer, without route planning, teleportation or chunk loading. Native collision stops items at walls; movement and pickup remain in force, respecting item ownership and pickup delay. The rebindable Magnet key defaults to M and works from level I. Its per-player default-on setting survives reconnect and death; the server reports toggles. Ritual silhouette shows an attracting horseshoe magnet. Key input and presentation require a rendered client check.
 
 ## Prospector — 32702f1c
 
-Aetherial Book for pickaxes, I–III; altar-only, base backlash. Completed stone or deepslate mining has a 5/10/15 percent chance to reveal tagged ores within eight blocks of the miner for three seconds. Successful activations share a five-second cooldown. Only loaded chunks are scanned. The snapshot goes solely to the miner; depth-free gold cube outlines show through walls and expire or clear on world/dimension changes.
+Aetherial Book for pickaxes, I–III; altar-only, base backlash. Completed stone or deepslate mining has a 2/4/6 percent chance to reveal tagged ores within eight blocks of the miner for three seconds. Successful activations share a ten-second cooldown. Only loaded chunks are scanned. The snapshot goes solely to the miner; depth-free ore-colored cube outlines show through walls and expire or clear on world/dimension changes. A local chime signals each reveal even when the ores are behind the miner. Modded ore identifiers use a deterministic material-name palette fallback.
 
 One backlash roll per activation spends the usual integrity point on the surviving real pickaxe and adds one uniformly selected solid non-ore false outline, visually matching real ores. Real outlines, native mining drops and wear remain intact. A derived ore-reveal action avoids cancelling mining or rolling Unbreaking twice. A pickaxe broken by the same mining action has no surviving pool to charge. The ritual traces four square ore pockets.
 
@@ -157,7 +162,7 @@ Verification drives actual Player.attack for twelve-second primary burn, four-se
 
 ## Stagger — 2e2d060f
 
-Standard Book for swords and axes, I–III; altar-only, no backlash. A successful primary melee hit has a 15/25/35 percent chance to slow a non-player mob's melee and ranged attack clocks by 25/40/55 percent for three seconds. Wither, Ender Dragon and Warden are immune. Nested power damage, sweeps and failed hits do not activate it. A stronger active slowdown wins; a later successful proc renews the window. Movement, aim, navigation and damage are preserved. The ritual pauses a weapon-shaped pendulum in an arc.
+Standard Book for swords and axes, I–III; altar-only, no backlash. A successful primary melee hit has a 15/25/35 percent chance to slow a non-player mob's movement and melee/ranged attack clocks by 25/40/55 percent for three seconds. Wither, Ender Dragon and Warden are immune. Nested power damage, sweeps and failed hits do not activate it. A stronger active slowdown wins; a later successful proc renews the window. Aim, navigation and damage remain native. A separate transient movement modifier composes with Frostbite and expires even without an attack poll. The ritual pauses a weapon-shaped pendulum in an arc.
 
 Hooks cover ordinary melee and ranged goals, actual bow/crossbow charging and release, brain melee/crossbows, and Blaze, Ghast, Shulker, Guardian, Ocelot, Phantom, Vex, Slime/Magma Cube and spell warmup paths. Phantom and spell goals sample their native half-rate clock; world-tick sampling previously doubled Phantom I's slowdown. Brain cooldown expiry counts only future held ticks before the effect ends. Ravager roar and passive retaliation effects remain outside the attack-cadence hooks.
 

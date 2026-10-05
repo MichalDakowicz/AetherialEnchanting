@@ -94,11 +94,11 @@ All eighteen use altar-only Books. Standard additions have no backlash; Aetheria
 
 | Enchantment | Equipment / levels | Category / carrier | Effect and limits |
 | --- | --- | --- | --- |
-| Frostbite | Sword, axe / I–III | Aetherial / Book | Slow, freeze and shatter; excludes fire powers; no backlash |
-| Lightning Strike | Sword, axe / I | Aetherial / Book | Primary hit summons native lightning under thunder and open sky; five-second cooldown; no backlash |
-| Shepherd | Shears / I–III | Aetherial / Book | Extra wool and group shearing; backlash cancels action and bleeds four health over ten seconds |
-| Emberwalk | Boots / I | Standard / Book | Ordinary fire, campfire and magma immunity; lava excluded |
-| Tamed Flame | Flint and steel / I | Standard / Book | Persistent damaging fire without neighbor burning or spread |
+| Frostbite | Sword, axe / I–III | Aetherial / Book | Gradually icy zombies, freeze and physical shard shatter; excludes fire powers; no backlash |
+| Lightning Strike | Sword, axe / I | Aetherial / Book | Native lightning under thunder/open sky; own caster takes 75% less damage without ignition; five-second cooldown |
+| Shepherd | Shears / I–III | Aetherial / Book | Extra wool/group shearing; backlash deals four knockback-free bleed pulses 2.5 seconds apart |
+| Emberwalk | Boots / I | Standard / Book | Safe floor-fire contact, campfire/magma immunity; wall fire, existing burns and lava hurt |
+| Tamed Flame | Flint and steel / I | Standard / Book | Damaging fire burns fuel without creating new fire blocks |
 | Powderstep | Boots / I | Standard / Book | Leather-style powder-snow walking, with native crouch descent |
 | Lightfoot | Boots / I | Standard / Book | Plates and tripwire ignore wearer; sculk sensors ignore walking and landing |
 | Stonecrusher | Pickaxe / I–III | Standard / Book | Correct-tool mining of hardness 20+ blocks at 2/3/4 times current speed |
@@ -108,10 +108,10 @@ All eighteen use altar-only Books. Standard additions have no backlash; Aetheria
 | Curator | Brush / I–III | Standard / Book | 8/6/5-tick strokes and one 25/50/75 percent same-table rare reroll |
 | Clearstrike | Sword, axe / I | Standard / Book | Primary targeting through non-solid foliage at normal reach |
 | Quickstripper | Axe / I | Standard / Book | Three-second hold strips 16 connected same-wood logs with one wear each |
-| Stagger | Sword, axe / I–III | Standard / Book | 15/25/35 percent primary-hit proc; melee/ranged attack clocks slowed 25/40/55 percent for three seconds |
+| Stagger | Sword, axe / I–III | Standard / Book | 15/25/35 percent primary-hit proc; movement and melee/ranged clocks slowed 25/40/55 percent for three seconds |
 | Sifting | Shovel / I–III | Standard / Book | 15/30/45 percent one-item bonus from tiered pools; preserves ordinary dirt/sand/gravel loot |
-| Prospector | Pickaxe / I–III | Aetherial / Book | 5/10/15 percent ore reveal within eight blocks for three seconds; backlash adds one fake ore |
-| Magnet | Leggings / I–III | Standard / Book | Items and both orb types navigate within 8/12/16 blocks; saved toggle from I |
+| Prospector | Pickaxe / I–III | Aetherial / Book | 2/4/6 percent colored ore reveal with chime; eight-block range, three-second reveal, ten-second cooldown; backlash adds fake ore |
+| Magnet | Leggings / I–III | Standard / Book | Faster direct pull of items and both orb types within 8/12/16 blocks; native collision and saved toggle |
 
 ## New-enchantment intake — preserve ideas, do not invent effects
 
