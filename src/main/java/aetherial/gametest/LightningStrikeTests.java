@@ -37,6 +37,7 @@ public final class LightningStrikeTests {
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "lightning_strike_definition", LightningStrikeTests::definition);
+        AeGameTest.register(event, "lightning_strike_protects_only_own_caster", LightningStrikeTests::casterSafety);
         AeGameTest.register(event, "lightning_strike_creates_vanilla_bolt_with_player_cause",
             LightningStrikeTests::realBolt);
         AeGameTest.register(event, "lightning_strike_rejects_player_attack_damage_outside_primary_melee",
@@ -47,6 +48,64 @@ public final class LightningStrikeTests {
             LightningStrikeTests::sharedCooldown);
         AeGameTest.register(event, "lightning_strike_ignores_sweep_arcing_and_frostbite_damage",
             LightningStrikeTests::secondaryDamage);
+    }
+
+    private static void casterSafety(GameTestHelper helper) {
+        withWeather(helper, true, true, () -> {
+            // Plain mock Player exercises native incoming damage without ServerPlayer's absent connection.
+            var player = helper.makeMockPlayer(GameType.SURVIVAL);
+            ItemStack sword = enchanted(helper, Items.DIAMOND_SWORD, false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            Zombie target = victim(helper);
+            var source = helper.getLevel().damageSources().playerAttack(player);
+            check(helper, aetherial.enchant.AeInsight.duringPrimaryHit(player, target, source, sword,
+                () -> target.hurtServer(helper.getLevel(), source, 3.0F)), "Caster safety fixture failed primary hit");
+            LightningBolt own = bolts(helper).getFirst();
+            player.setRemainingFireTicks(-1);
+            float before = player.getHealth();
+            player.thunderHit(helper.getLevel(), own);
+            check(helper, Math.abs(before - player.getHealth() - own.getDamage() * 0.25F) < 0.001,
+                "Own bolt did not reduce caster damage by 75 percent");
+            check(helper, player.getRemainingFireTicks() == -1, "Own bolt ignited caster");
+            var other = helper.makeMockPlayer(GameType.SURVIVAL);
+            other.setRemainingFireTicks(-1);
+            before = other.getHealth();
+            other.thunderHit(helper.getLevel(), own);
+            check(helper, before - other.getHealth() == own.getDamage() && other.getRemainingFireTicks() > 0,
+                "Own bolt protected another player");
+            var natural = EntityTypes.LIGHTNING_BOLT.create(helper.getLevel(),
+                net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            var attributedPlayer = new TestAttacker(helper.getLevel());
+            attributedPlayer.setUUID(player.getUUID());
+            natural.setCause(attributedPlayer); // Attribution alone must not grant Channeling protection.
+            player.invulnerableTime = 0;
+            player.setRemainingFireTicks(-1);
+            before = player.getHealth();
+            player.thunderHit(helper.getLevel(), natural);
+            check(helper, before - player.getHealth() == natural.getDamage() && player.getRemainingFireTicks() > 0,
+                "Unmarked lightning was protected");
+            BlockPos cell = helper.absolutePos(new BlockPos(2, 1, 2));
+            helper.getLevel().setBlockAndUpdate(cell.below(), Blocks.STONE.defaultBlockState());
+            helper.getLevel().setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState());
+            player.setPos(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5);
+            var rules = helper.getLevel().getGameRules();
+            int previousRadius = rules.get(net.minecraft.world.level.gamerules.GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+            rules.set(net.minecraft.world.level.gamerules.GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1,
+                helper.getLevel().getServer());
+            try {
+                own.snapTo(player.position());
+                ((aetherial.mixin.LightningBoltCasterFireInvoker) own).aetherial$spawnFire(0);
+                check(helper, helper.getLevel().getBlockState(cell).isAir(), "Own bolt placed fire inside caster");
+                natural.snapTo(player.position());
+                ((aetherial.mixin.LightningBoltCasterFireInvoker) natural).aetherial$spawnFire(0);
+                check(helper, helper.getLevel().getBlockState(cell).is(Blocks.FIRE),
+                    "Ordinary lightning lost native fire placement");
+            } finally {
+                rules.set(net.minecraft.world.level.gamerules.GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER,
+                    previousRadius, helper.getLevel().getServer());
+            }
+        });
+        helper.succeed();
     }
 
     private static void definition(GameTestHelper helper) {

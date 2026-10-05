@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "BaseFireBlockEmberwalkMixin",
+    "EntityLightningStrikeMixin",
+    "LightningBoltCasterFireMixin",
+    "LightningBoltCasterFireInvoker",
     "LivingEntityStaggerItemUseMixin",
     "LivingEntityStaggerItemUseInvoker",
     "CubeMobAttackStaggerMixin",
