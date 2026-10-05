@@ -38,6 +38,10 @@ public final class QuickstripperTests {
             QuickstripperTests::realUseTicks);
         AeGameTest.register(event, "quickstripper_click_before_rotation_sync_keeps_hold",
             QuickstripperTests::rotationPacketRace);
+        AeGameTest.register(event, "quickstripper_equal_id_player_holds_do_not_overwrite_each_other",
+            QuickstripperTests::mirroredHolds);
+        AeGameTest.register(event, "quickstripper_equal_id_mirror_tick_cannot_cancel_server_hold",
+            QuickstripperTests::mirrorTick);
         AeGameTest.register(event, "quickstripper_tap_and_release_do_not_batch", QuickstripperTests::releaseCancels);
         AeGameTest.register(event, "quickstripper_moving_cancels_batch", QuickstripperTests::moveCancels);
         AeGameTest.register(event, "quickstripper_changed_axe_cancels_batch", QuickstripperTests::stackChangeCancels);
@@ -159,6 +163,86 @@ public final class QuickstripperTests {
         helper.succeed();
     }
 
+    private static void mirroredHolds(GameTestHelper helper) {
+        preparePair(helper);
+        BlockPos mirrorRoot = ROOT.offset(3, 0, 0);
+        BlockPos mirrorNeighbor = DIAGONAL.offset(3, 0, 0);
+        helper.setBlock(mirrorRoot, Blocks.OAK_LOG);
+        helper.setBlock(mirrorNeighbor, Blocks.OAK_LOG);
+        Player server = aimedPlayer(helper);
+        Player mirror = aimedPlayer(helper, mirrorRoot);
+        int mirrorOriginalId = mirror.getId();
+        mirror.setId(server.getId());
+        try {
+            // Headless fixtures cannot load LocalPlayer. Distinct native players with its exact equal-ID
+            // relation reproduce the shared-JVM map collision without replacing Entity's equals/hashCode.
+            if (server == mirror || !server.equals(mirror) || server.hashCode() != mirror.hashCode()) {
+                helper.fail("Mirrored-player fixture did not reproduce native entity equality");
+            }
+            server.setNoGravity(true);
+            mirror.setNoGravity(true);
+            ItemStack serverAxe = enchantedAxe(helper);
+            ItemStack mirrorAxe = enchantedAxe(helper);
+            server.setItemInHand(InteractionHand.MAIN_HAND, serverAxe);
+            mirror.setItemInHand(InteractionHand.MAIN_HAND, mirrorAxe);
+            clickRoot(helper, server, serverAxe);
+            clickRoot(helper, mirror, mirrorAxe, mirrorRoot);
+            for (int tick = 0; tick < 19; tick++) {
+                server.tick();
+                mirror.tick();
+            }
+            assertOnlyFirst(helper, serverAxe);
+            if (!helper.getBlockState(mirrorNeighbor).is(Blocks.OAK_LOG) || mirrorAxe.getDamageValue() != 1) {
+                helper.fail("Mirror hold stripped before one second");
+            }
+            server.tick();
+            mirror.tick();
+            if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG)
+                    || !helper.getBlockState(mirrorNeighbor).is(Blocks.STRIPPED_OAK_LOG)
+                    || serverAxe.getDamageValue() != 2 || mirrorAxe.getDamageValue() != 2) {
+                helper.fail("Equal-ID player instances overwrote each other's held strip or wear");
+            }
+        } finally {
+            server.releaseUsingItem();
+            mirror.releaseUsingItem();
+            mirror.setId(mirrorOriginalId);
+        }
+        helper.succeed();
+    }
+
+    private static void mirrorTick(GameTestHelper helper) {
+        preparePair(helper);
+        Player server = aimedPlayer(helper);
+        Player mirror = aimedPlayer(helper);
+        int mirrorOriginalId = mirror.getId();
+        mirror.setId(server.getId());
+        try {
+            if (server == mirror || !server.equals(mirror)) helper.fail("Mirror ID equality was not established");
+            server.setNoGravity(true);
+            mirror.setNoGravity(true);
+            ItemStack serverAxe = enchantedAxe(helper);
+            ItemStack mirrorAxe = enchantedAxe(helper);
+            server.setItemInHand(InteractionHand.MAIN_HAND, serverAxe);
+            mirror.setItemInHand(InteractionHand.MAIN_HAND, mirrorAxe);
+            clickRoot(helper, server, serverAxe);
+            // A mirror can start its native use from a synced server flag without having its own pending
+            // strip. Its different stack must not remove the server player's pending record on tick.
+            mirror.startUsingItem(InteractionHand.MAIN_HAND);
+            mirror.tick();
+            mirror.releaseUsingItem();
+            for (int tick = 0; tick < 20; tick++) server.tick();
+            if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG)
+                    || serverAxe.getDamageValue() != 2 || mirrorAxe.getDamageValue() != 0) {
+                helper.fail("A mirror's use tick or release erased the server hold");
+            }
+        } finally {
+            server.releaseUsingItem();
+            mirror.releaseUsingItem();
+            mirror.setId(mirrorOriginalId);
+        }
+        helper.succeed();
+    }
+
     private static void moveCancels(GameTestHelper helper) {
         preparePair(helper);
         Player player = aimedPlayer(helper);
@@ -231,8 +315,12 @@ public final class QuickstripperTests {
     }
 
     private static Player aimedPlayer(GameTestHelper helper) {
+        return aimedPlayer(helper, ROOT);
+    }
+
+    private static Player aimedPlayer(GameTestHelper helper, BlockPos relativeRoot) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos root = helper.absolutePos(ROOT);
+        BlockPos root = helper.absolutePos(relativeRoot);
         player.setPos(root.getX() + 0.5, root.getY() - 1.0, root.getZ() + 3.5);
         face(player, 180.0F, 3.0F);
         HitResult hit = ProjectileUtil.getHitResultOnViewVector(player, EntitySelector.CAN_BE_PICKED,
@@ -262,10 +350,14 @@ public final class QuickstripperTests {
     }
 
     private static void clickRoot(GameTestHelper helper, Player player, ItemStack axe) {
-        BlockPos root = helper.absolutePos(ROOT);
+        clickRoot(helper, player, axe, ROOT);
+    }
+
+    private static void clickRoot(GameTestHelper helper, Player player, ItemStack axe, BlockPos relativeRoot) {
+        BlockPos root = helper.absolutePos(relativeRoot);
         var hit = new BlockHitResult(Vec3.atCenterOf(root), Direction.UP, root, false);
         axe.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, axe, hit));
-        if (!helper.getBlockState(ROOT).is(Blocks.STRIPPED_OAK_LOG)) {
+        if (!helper.getBlockState(relativeRoot).is(Blocks.STRIPPED_OAK_LOG)) {
             helper.fail("Vanilla axe click did not strip root immediately");
         }
     }

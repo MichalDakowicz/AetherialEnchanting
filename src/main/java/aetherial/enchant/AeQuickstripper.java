@@ -1,8 +1,7 @@
 package aetherial.enchant;
 
-import java.util.Collections;
+import com.google.common.collect.MapMaker;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,7 +27,10 @@ public final class AeQuickstripper {
     public static final int MAX_LOGS = 16;
     public static final int USE_DURATION = 72000;
 
-    private static final Map<Player, Pending> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
+    // Entity equality uses numeric ID, shared by the integrated server player and its client mirror.
+    // WeakHashMap merged those different stacks into one hold; the other side's tick then canceled it.
+    // Weak identity keys isolate both logical sides while still releasing unloaded/disconnected players.
+    private static final Map<Player, Pending> PENDING = new MapMaker().weakKeys().makeMap();
     private static final ThreadLocal<Boolean> BATCHING = ThreadLocal.withInitial(() -> false);
 
     private record Pending(BlockPos root, BlockState strippedRoot, String family, Vec3 playerPosition,
