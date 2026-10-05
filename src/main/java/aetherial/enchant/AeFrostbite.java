@@ -19,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.ItemTags;
 import net.neoforged.neoforge.common.Tags;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -98,6 +97,12 @@ public final class AeFrostbite {
         }
         ACTIVE.put(target, state);
         syncModifiers(target, state, now);
+        if (target instanceof net.minecraft.world.entity.monster.zombie.Zombie) {
+            long start = old != null && now < old.slowUntil && !shatters ? old.visualStart : now;
+            state.visualStart = start;
+            target.setData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL,
+                new FrostbiteVisual(start, state.slowUntil, state.freezeUntil));
+        }
 
         if (shatters) {
             level.sendParticles(ParticleTypes.SNOWFLAKE, target.getX(), target.getY() + target.getBbHeight() * 0.5,
@@ -105,14 +110,7 @@ public final class AeFrostbite {
             insideOwnDamage = true;
             try {
                 strike(level, target, player, AeConfig.FROSTBITE_SHATTER_DAMAGE.get().floatValue());
-                double radius = AeConfig.FROSTBITE_SHARD_RADIUS.get();
-                AABB reach = target.getBoundingBox().inflate(radius);
-                for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, reach,
-                        other -> other != target && other != player && other.isAlive() && !other.isSpectator()
-                            && !player.isAlliedTo(other) && !isBoss(other)
-                            && FrostbiteRules.inShardRange(other.distanceToSqr(target), radius))) {
-                    strike(level, nearby, player, AeConfig.FROSTBITE_SHARD_DAMAGE.get().floatValue());
-                }
+                releaseShards(level, target, player);
             } finally {
                 insideOwnDamage = false;
             }
@@ -124,8 +122,29 @@ public final class AeFrostbite {
         return held == null ? level.getRandom().nextDouble() : held;
     }
 
-    private static boolean isBoss(LivingEntity entity) {
+    public static boolean isBoss(LivingEntity entity) {
         return entity instanceof WitherBoss || entity instanceof EnderDragon || entity.is(Tags.EntityTypes.BOSSES);
+    }
+
+    public static int releaseShards(ServerLevel level, LivingEntity target, Player player) {
+        double radius = AeConfig.FROSTBITE_SHARD_RADIUS.get();
+        if (radius <= 0.0) return 0;
+        int emitted = 0;
+        double rotation = level.getRandom().nextDouble() * Math.PI * 2.0;
+        for (int i = 0; i < 8; i++) {
+            // Randomize within eight angular sectors so every shatter reads as an outward circle while
+            // trajectories still differ. No target seeking: enemies have to intersect a real splinter.
+            double angle = rotation + (i + level.getRandom().nextDouble()) * Math.PI / 4.0;
+            double speed = 0.4 + level.getRandom().nextDouble() * 0.2;
+            FrostShard shard = aetherial.registry.AeEntities.FROST_SHARD.get().create(level,
+                net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            if (shard == null) continue;
+            shard.launch(player, target, new Vec3(Math.cos(angle) * speed,
+                0.08 + level.getRandom().nextDouble() * 0.18, Math.sin(angle) * speed),
+                AeConfig.FROSTBITE_SHARD_DAMAGE.get().floatValue(), radius);
+            if (level.addFreshEntity(shard)) emitted++;
+        }
+        return emitted;
     }
 
     private static void strike(ServerLevel level, LivingEntity target, Player player, float amount) {
@@ -146,6 +165,9 @@ public final class AeFrostbite {
         if (!FrostbiteRules.active(now, state.slowUntil)
                 && !FrostbiteRules.active(now, state.freezeUntil)) {
             ACTIVE.remove(living);
+            if (living.hasData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)) {
+                living.setData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL, FrostbiteVisual.EMPTY);
+            }
         } else if (FrostbiteRules.active(now, state.freezeUntil)) {
             // Attribute zero blocks voluntary motion; clearing the old horizontal impulse also keeps a mob
             // from sliding away for the first tick of a freeze. Gravity remains active and fall damage normal.
@@ -178,6 +200,7 @@ public final class AeFrostbite {
         private final long slowUntil;
         private long freezeUntil;
         private final double slow;
+        private long visualStart;
 
         private State(long slowUntil, long freezeUntil, double slow) {
             this.slowUntil = slowUntil;

@@ -78,6 +78,11 @@ public final class FrostbiteTests {
                 Zombie target = unarmoredZombie(helper, new BlockPos(tier - 1, 1, 0));
                 double ordinary = target.getAttributeValue(Attributes.MOVEMENT_SPEED);
                 hit(level, target, player, 1.0F);
+                var visual = target.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL);
+                check(helper, visual.coverage(originalTime) == 0.0F
+                    && visual.coverage(originalTime + 10) > 0.0F
+                    && visual.coverage(originalTime + 25) > visual.coverage(originalTime + 10),
+                    "Zombie ice clock did not grow during slow");
                 double expectedSlow = switch (tier) {
                     case 1 -> AeConfig.FROSTBITE_SLOW_I.get();
                     case 2 -> AeConfig.FROSTBITE_SLOW_II.get();
@@ -93,6 +98,8 @@ public final class FrostbiteTests {
             double ordinary = frozen.getAttributeValue(Attributes.MOVEMENT_SPEED);
             hit(level, frozen, player, 1.0F);
             check(helper, AeFrostbite.isFrozen(frozen), "forced level III roll did not freeze");
+            check(helper, frozen.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)
+                .coverage(originalTime) == 1.0F, "Frozen zombie was not fully icy");
             near(helper, frozen.getAttributeValue(Attributes.MOVEMENT_SPEED), 0.0, "frozen movement");
             frozen.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 100, 2));
             frozen.setDeltaMovement(0.0, 0.0, 0.0);
@@ -108,6 +115,8 @@ public final class FrostbiteTests {
             data.setGameTime(originalTime + AeConfig.FROSTBITE_SLOW_TICKS.get());
             NeoForge.EVENT_BUS.post(new EntityTickEvent.Pre(frozen));
             near(helper, frozen.getAttributeValue(Attributes.MOVEMENT_SPEED), ordinary, "slow expiry");
+            check(helper, frozen.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)
+                .equals(aetherial.enchant.FrostbiteVisual.EMPTY), "Expired zombie kept ice snapshot");
         } finally {
             data.setGameTime(originalTime);
             AeFrostbite.forceFreezeRollForTests(oldRoll);
@@ -135,8 +144,9 @@ public final class FrostbiteTests {
             hit(level, target, player, 1.0F);
             near(helper, targetBefore - target.getHealth(), 1.0F + AeConfig.FROSTBITE_SHATTER_DAMAGE.get(),
                 "next melee hit plus shatter");
-            near(helper, nearBefore - nearEnemy.getHealth(), AeConfig.FROSTBITE_SHARD_DAMAGE.get(),
-                "nearby enemy shard");
+            near(helper, nearEnemy.getHealth(), nearBefore, "shards dealt instant radius damage before flight");
+            check(helper, level.getEntitiesOfClass(aetherial.enchant.FrostShard.class,
+                target.getBoundingBox().inflate(4.0)).size() == 8, "shatter did not release eight physical shards");
             near(helper, farEnemy.getHealth(), farBefore, "out of range enemy");
             near(helper, ally.getHealth(), allyBefore, "allied wolf");
             check(helper, !AeFrostbite.isFrozen(target), "shatter did not consume freeze");

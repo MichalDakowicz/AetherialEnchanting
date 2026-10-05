@@ -48,6 +48,7 @@ public class AetherialEnchantingClient {
         EnchantmentLookupKey.register(modBus);
         MagnetKey.register(modBus);
         ProspectorHighlights.register(modBus);
+        FrostbiteLayer.register(modBus);
         GuidebookInput.register();
         VisionClientEffects.register(NeoForge.EVENT_BUS);
         AimAssistHighlights.register();
@@ -85,6 +86,7 @@ public class AetherialEnchantingClient {
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(AeEntities.ESSENCE_ORB.get(), EssenceOrbRenderer::new);
         event.registerEntityRenderer(AeEntities.THROWN_ESSENCE_BOTTLE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(AeEntities.FROST_SHARD.get(), FrostShardRenderer::new);
         event.registerEntityRenderer(aetherial.artifact.AeArtifactEncounters.RELIC.get(),
             aetherial.artifact.client.AeRelicRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);

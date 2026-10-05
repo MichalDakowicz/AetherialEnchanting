@@ -183,12 +183,28 @@ public final class LightningStrikeTests {
                     .getOrThrow(AeEnchantments.FROSTBITE), 3);
                 player.setItemInHand(InteractionHand.MAIN_HAND, freezing);
                 Zombie frozen = victim(helper);
-                Zombie shardTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(0, 4, 0));
+                Zombie shardTarget = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 0));
+                shardTarget.setNoAi(true);
+                helper.setBlock(new BlockPos(1, 1, 0), Blocks.AIR);
+                helper.setBlock(new BlockPos(1, 2, 0), Blocks.AIR);
                 check(helper, hit(frozen, player) && AeFrostbite.isFrozen(frozen),
                     "Frostbite did not prepare a shatter");
                 float shardBefore = shardTarget.getHealth();
                 check(helper, hit(frozen, player), "shatter hit did not land");
-                check(helper, shardTarget.getHealth() < shardBefore, "Frostbite shard did not hit exposed target");
+                check(helper, shardTarget.getHealth() == shardBefore, "Frostbite retained instant radius damage");
+                var shards = level.getEntitiesOfClass(aetherial.enchant.FrostShard.class,
+                    frozen.getBoundingBox().inflate(4.0));
+                check(helper, shards.size() == 8, "Frostbite did not release physical shards");
+                var shard = shards.getFirst();
+                shards.stream().skip(1).forEach(aetherial.enchant.FrostShard::discard);
+                // The burst angles are deliberately random. Aim one real emitted shard at an exposed mob
+                // to verify its collision damage cannot synthesize a primary melee lightning activation.
+                shard.setDeltaMovement(shardTarget.position().add(0.0, shardTarget.getBbHeight() * 0.55, 0.0)
+                    .subtract(shard.position()).normalize().scale(0.6));
+                for (int i = 0; i < 8 && shard.isAlive(); i++) shard.tick();
+                check(helper, shardTarget.getHealth() < shardBefore, "physical Frostbite shard missed exposed target"
+                    + " at " + shardTarget.position() + " shard=" + shard.position() + " alive=" + shard.isAlive()
+                    + " velocity=" + shard.getDeltaMovement() + " health=" + shardTarget.getHealth());
                 check(helper, bolts(helper).isEmpty(), "Frostbite shard damage summoned lightning");
             } finally {
                 AeFrostbite.forceFreezeRollForTests(oldRoll);

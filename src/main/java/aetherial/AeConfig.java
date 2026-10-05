@@ -131,7 +131,7 @@ public final class AeConfig {
         .comment("Additional raw damage dealt to the frozen target by the next successful melee hit.")
         .defineInRange("frostbite_shatter_damage", (double) FrostbiteRules.DEFAULT_SHATTER_DAMAGE, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue FROSTBITE_SHARD_DAMAGE = BUILDER
-        .comment("Raw damage dealt to each nearby enemy by a Frostbite shatter.")
+        .comment("Raw damage dealt when a physical Frostbite ice shard hits an enemy.")
         .defineInRange("frostbite_shard_damage", (double) FrostbiteRules.DEFAULT_SHARD_DAMAGE, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue FROSTBITE_SHARD_RADIUS = BUILDER
         .comment("Distance in blocks from the shattered target reached by ice shards.")
