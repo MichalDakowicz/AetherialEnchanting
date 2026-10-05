@@ -15,6 +15,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.SimpleContainer;
@@ -54,6 +55,14 @@ public final class RuneInscriberBlockEntity extends BlockEntity {
     public @Nullable Showing showing() { return this.showing; }
     public @Nullable Ending ending() { return this.ending; }
     public boolean busy() { return this.showing != null; }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level instanceof ServerLevel server) {
+            Containers.dropContents(server, pos, this.inputs);
+        }
+    }
 
     public AeRuneApplication.Verdict begin(ServerLevel world, RitualParty.Resolver resolver) {
         if (this.busy()) return AeRuneApplication.Verdict.ALREADY_PRESENT;

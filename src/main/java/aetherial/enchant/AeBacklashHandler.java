@@ -95,7 +95,10 @@ public final class AeBacklashHandler {
         }
 
         event.setCanceled(true);
-        BacklashEffects.slip(level, player, tool);
+        boolean efficiencyOnly = outcome.firings().stream()
+            .allMatch(firing -> firing.flavour() == BacklashFlavour.MINING_FATIGUE);
+        BacklashEffects.slip(level, player, tool,
+            efficiencyOnly ? BacklashEffects.FATIGUE_TICKS : BacklashEffects.SLIP_FATIGUE_TICKS);
         for (AeBacklashRoll.Firing firing : outcome.firings()) {
             BacklashEffects.apply(level, player, firing, tool, null);
         }

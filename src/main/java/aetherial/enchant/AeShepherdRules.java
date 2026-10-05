@@ -2,9 +2,9 @@ package aetherial.enchant;
 
 /** Game-free chance, reach, and bleeding cadence for Shepherd. */
 public final class AeShepherdRules {
-    public static final int BLEED_PULSES = 10;
-    public static final int BLEED_INTERVAL_TICKS = 20;
-    public static final float BLEED_DAMAGE_PER_PULSE = 0.4F;
+    public static final int BLEED_PULSES = 4;
+    public static final int BLEED_INTERVAL_TICKS = 50;
+    public static final float BLEED_DAMAGE_PER_PULSE = 1.0F;
 
     private AeShepherdRules() {}
 

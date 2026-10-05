@@ -23,6 +23,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 import aetherial.enchant.AeBacklash;
@@ -142,16 +143,26 @@ public final class ShepherdTests {
             var bleedSource = player.damageSources().source(AeShepherdBleeding.DAMAGE);
             check(helper, bleedSource.is(DamageTypeTags.BYPASSES_ARMOR)
                 && bleedSource.is(DamageTypeTags.BYPASSES_ENCHANTMENTS)
-                && bleedSource.is(DamageTypeTags.BYPASSES_COOLDOWN),
-                "Shepherd bleeding damage lost its armor, enchantment, or hit-cooldown bypass");
+                && bleedSource.is(DamageTypeTags.BYPASSES_COOLDOWN)
+                && bleedSource.is(DamageTypeTags.NO_KNOCKBACK),
+                "Shepherd bleeding damage lost an armor, enchantment, cooldown, or knockback rule");
 
             float startHealth = player.getHealth();
             long startTime = helper.getLevel().getGameTime();
-            for (int pulse = 1; pulse <= 10; pulse++) {
-                AeShepherdBleeding.tick(player, helper.getLevel(), startTime + pulse * 20L);
+            player.setDeltaMovement(Vec3.ZERO);
+            for (int pulse = 1; pulse <= 4; pulse++) {
+                AeShepherdBleeding.tick(player, helper.getLevel(), startTime + pulse * 50L - 1);
+                check(helper, Math.abs(player.getHealth() - (startHealth - pulse + 1.0F)) < 0.01F,
+                    "Shepherd bleed arrived before its 2.5-second boundary");
+                AeShepherdBleeding.tick(player, helper.getLevel(), startTime + pulse * 50L);
+                check(helper, Math.abs(player.getHealth() - (startHealth - pulse)) < 0.01F,
+                    "Shepherd bleed missed a 2.5-second pulse");
+                check(helper, player.getDeltaMovement().equals(Vec3.ZERO),
+                    "Shepherd bleed knocked the player back");
             }
+            AeShepherdBleeding.tick(player, helper.getLevel(), startTime + 250L);
             check(helper, Math.abs(player.getHealth() - (startHealth - 4.0F)) < 0.01F,
-                "Shepherd bleed did not bypass netherite armor for four health over ten pulses");
+                "Shepherd bleed did not stop after four health over ten seconds");
         } finally {
             AeBacklashDice.hold(previous);
         }

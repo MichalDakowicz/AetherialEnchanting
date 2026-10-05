@@ -52,6 +52,12 @@ public final class AeEntities {
             .updateInterval(10)
             .build(ResourceKey.create(Registries.ENTITY_TYPE, AetherialEnchanting.id("thrown_essence_bottle"))));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<aetherial.enchant.FrostShard>> FROST_SHARD =
+        ENTITIES.register("frost_shard", () -> EntityType.Builder
+            .<aetherial.enchant.FrostShard>of(aetherial.enchant.FrostShard::new, MobCategory.MISC)
+            .noLootTable().sized(0.15F, 0.15F).clientTrackingRange(4).updateInterval(1)
+            .build(ResourceKey.create(Registries.ENTITY_TYPE, AetherialEnchanting.id("frost_shard"))));
+
     private AeEntities() {}
 
     public static void register(IEventBus modBus) {

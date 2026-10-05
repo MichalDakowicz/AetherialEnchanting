@@ -39,6 +39,16 @@ public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
 
+    /** Every tracking viewer needs the same frost clock; unsaved combat state cannot survive unloading. */
+    public static final Supplier<AttachmentType<aetherial.enchant.FrostbiteVisual>> FROSTBITE_VISUAL =
+        ATTACHMENTS.register("frostbite_visual", () -> AttachmentType.builder(() ->
+            aetherial.enchant.FrostbiteVisual.EMPTY)
+            .sync((holder, viewer) -> viewer.connection != null, StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, aetherial.enchant.FrostbiteVisual::startedAt,
+                ByteBufCodecs.VAR_LONG, aetherial.enchant.FrostbiteVisual::slowUntil,
+                ByteBufCodecs.VAR_LONG, aetherial.enchant.FrostbiteVisual::freezeUntil,
+                aetherial.enchant.FrostbiteVisual::new)).build());
+
     /** A player's input preference survives reconnect and death, even when the leggings are replaced. */
     public static final Supplier<AttachmentType<Boolean>> MAGNET_ENABLED = ATTACHMENTS.register(
         "magnet_enabled", () -> AttachmentType.builder(() -> true)

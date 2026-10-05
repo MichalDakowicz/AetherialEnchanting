@@ -29,7 +29,7 @@ public final class TamedFlameTests {
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "tamed_flame_ignition_and_neighbor_updates_preserve_identity", TamedFlameTests::ignition);
-        AeGameTest.register(event, "tamed_flame_never_burns_neighbors_but_ordinary_fire_does", TamedFlameTests::neighbors);
+        AeGameTest.register(event, "tamed_flame_burns_fuel_without_spreading_but_ordinary_fire_spreads", TamedFlameTests::neighbors);
         AeGameTest.register(event, "tamed_flame_keeps_normal_damage_and_extinguishing", TamedFlameTests::normalRules);
     }
 
@@ -64,12 +64,28 @@ public final class TamedFlameTests {
         BlockPos absolute = helper.absolutePos(FIRE);
         var level = helper.getLevel();
         helper.setBlock(FIRE.below(), Blocks.NETHERRACK);
+        helper.setBlock(FIRE.east().below(), Blocks.NETHERRACK);
         helper.setBlock(FIRE.east(), Blocks.WOOL.white());
         helper.setBlock(FIRE, AeBlocks.TAMED_FIRE.get());
         RandomSource random = RandomSource.create(9237);
-        for (int i = 0; i < 400; i++) level.getBlockState(absolute).tick(level, absolute, random);
-        if (!helper.getBlockState(FIRE.east()).is(Blocks.WOOL.white())) helper.fail("Tamed fire burned neighboring wool");
+        boolean burnedFuel = false;
+        // Fresh low-age flames exercise the burnout branch that may replace consumed fuel with fire.
+        // One ageing flame and one wool block gave that branch only one chance and missed a mutation.
+        for (int i = 0; i < 64; i++) {
+            helper.setBlock(FIRE, AeBlocks.TAMED_FIRE.get());
+            helper.setBlock(FIRE.east(), Blocks.WOOL.white());
+            level.getBlockState(absolute).tick(level, absolute, random);
+            burnedFuel |= helper.getBlockState(FIRE.east()).isAir();
+            for (BlockPos candidate : BlockPos.betweenClosed(FIRE.offset(-1, -1, -1), FIRE.offset(1, 4, 1))) {
+                if (!candidate.equals(FIRE) && (helper.getBlockState(candidate).is(Blocks.FIRE)
+                        || helper.getBlockState(candidate).is(AeBlocks.TAMED_FIRE.get()))) {
+                    helper.fail("Tamed fire created a second fire block at " + candidate);
+                }
+            }
+        }
+        if (!burnedFuel) helper.fail("Tamed fire never consumed neighboring wool");
         helper.setBlock(FIRE, Blocks.FIRE);
+        helper.setBlock(FIRE.east(), Blocks.WOOL.white());
         for (int i = 0; i < 400 && helper.getBlockState(FIRE.east()).is(Blocks.WOOL.white()); i++) {
             level.getBlockState(absolute).tick(level, absolute, random);
         }

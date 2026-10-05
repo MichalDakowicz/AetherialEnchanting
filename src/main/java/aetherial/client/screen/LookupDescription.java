@@ -78,6 +78,7 @@ final class LookupDescription {
                     || effect.get().flavour() == BacklashFlavour.MINING_FATIGUE)) {
             consequence = "mining_slip";
         }
+        if (effect.get().flavour() == BacklashFlavour.MINING_FATIGUE) consequence = "efficiency_slip";
         lines.add(tr("consequence." + consequence));
         if (dangerous) {
             boolean itemContext = !item.isEmpty() && !item.has(DataComponents.STORED_ENCHANTMENTS)

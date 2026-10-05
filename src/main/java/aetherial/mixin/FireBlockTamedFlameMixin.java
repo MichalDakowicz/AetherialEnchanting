@@ -1,14 +1,13 @@
 package aetherial.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
@@ -18,13 +17,19 @@ import aetherial.registry.AeBlocks;
 
 @Mixin(FireBlock.class)
 public class FireBlockTamedFlameMixin {
-    @Inject(method = "tick", at = @At(value = "INVOKE", target =
-        "Lnet/minecraft/world/level/block/FireBlock;checkBurnOut(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;ILnet/minecraft/util/RandomSource;ILnet/minecraft/core/Direction;)V", ordinal = 0), cancellable = true)
-    private void aetherial$skipNeighborBurning(BlockState state, ServerLevel level, BlockPos pos,
-                                               RandomSource random, CallbackInfo ci) {
-        // Native rain, support checks and aging run first. Cancelling at tick HEAD would accidentally turn
-        // a safe flame into an eternal flame; cancelling individual neighbor calls would leave air spread.
-        if ((Object) this == AeBlocks.TAMED_FIRE.get()) ci.cancel();
+    @ModifyArg(method = "checkBurnOut", at = @At(value = "INVOKE", target =
+        "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"), index = 1)
+    private BlockState aetherial$burnWithoutPlacingFire(BlockState fire) {
+        // A successful native burnout still consumes nearby fuel (and invokes onCaughtFire, including TNT).
+        // Its lucky branch would replace that fuel with fire; tame fire leaves the spot empty instead.
+        return (Object) this == AeBlocks.TAMED_FIRE.get() ? Blocks.AIR.defaultBlockState() : fire;
+    }
+
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target =
+        "Lnet/minecraft/world/level/block/FireBlock;getIgniteOdds(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)I"))
+    private int aetherial$preventAirSpread(int odds) {
+        // The separate air loop never calls checkBurnOut, so retaining burnout alone would still spread fire.
+        return (Object) this == AeBlocks.TAMED_FIRE.get() ? 0 : odds;
     }
 
     @Inject(method = "getStateWithAge", at = @At("RETURN"), cancellable = true)

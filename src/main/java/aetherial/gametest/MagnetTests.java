@@ -29,7 +29,6 @@ import aetherial.enchant.AeEnchantments;
 import aetherial.enchant.AeBacklash;
 import aetherial.enchant.AeEnchantmentProfile;
 import aetherial.enchant.AeMagnet;
-import aetherial.enchant.MagnetPath;
 import aetherial.essence.EssenceOrb;
 import aetherial.registry.AeAttachments;
 import aetherial.registry.AeEntities;
@@ -39,10 +38,11 @@ public final class MagnetTests {
 
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "magnet_three_ranges_and_leggings_only", MagnetTests::ranges);
-        AeGameTest.register(event, "magnet_moves_item_to_wearer_on_higher_floor", MagnetTests::verticalRoute);
+        AeGameTest.register(event, "magnet_moves_item_directly_to_wearer_on_higher_floor", MagnetTests::verticalRoute);
         AeGameTest.register(event, "magnet_toggle_survives_save_and_death_copy", MagnetTests::savedToggle);
         AeGameTest.register(event, "magnet_toggle_owner_and_pickup_delay", MagnetTests::permissions);
-        AeGameTest.register(event, "magnet_attracts_items_xp_and_essence_around_wall", MagnetTests::wallRoute);
+        AeGameTest.register(event, "magnet_direct_pull_obeys_wall_collision", MagnetTests::wallCollision);
+        AeGameTest.register(event, "magnet_direct_pull_is_faster_for_all_orbs", MagnetTests::directSpeed);
         AeGameTest.register(event, "magnet_entity_tick_listener_selects_wearer", MagnetTests::eventListener);
     }
 
@@ -127,7 +127,7 @@ public final class MagnetTests {
         helper.succeed();
     }
 
-    private static void wallRoute(GameTestHelper helper) {
+    private static void wallCollision(GameTestHelper helper) {
         Holder<Enchantment> magnet = magnet(helper);
         ServerPlayer player = wearer(helper, new BlockPos(4, 2, 0));
         equip(player, magnet, 1);
@@ -136,7 +136,7 @@ public final class MagnetTests {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
-        for (int z = -1; z <= 1; z++) {
+        for (int z = -4; z <= 4; z++) {
             helper.setBlock(new BlockPos(2, 2, z), Blocks.STONE);
             helper.setBlock(new BlockPos(2, 3, z), Blocks.STONE);
         }
@@ -146,31 +146,51 @@ public final class MagnetTests {
         ExperienceOrb xp = new ExperienceOrb(helper.getLevel(), start.x, start.y, start.z, 3);
         EssenceOrb essence = new EssenceOrb(AeEntities.ESSENCE_ORB.get(), helper.getLevel());
         essence.setPos(start.x, start.y, start.z);
-        travelAroundWall(helper, item, player, "item");
-        travelAroundWall(helper, xp, player, "experience orb");
-        travelAroundWall(helper, essence, player, "essence orb");
+        staysAtWall(helper, item, player, "item");
+        staysAtWall(helper, xp, player, "experience orb");
+        staysAtWall(helper, essence, player, "essence orb");
         helper.succeed();
     }
 
-    private static void travelAroundWall(GameTestHelper helper, Entity entity,
+    private static void staysAtWall(GameTestHelper helper, Entity entity,
                                          ServerPlayer player, String label) {
         entity.setDeltaMovement(Vec3.ZERO);
-        var path = MagnetPath.route(helper.getLevel(), entity, player.position(), 8);
-        check(helper, !path.isEmpty() && path.stream().anyMatch(step -> Math.abs(step.getZ()
-                - entity.blockPosition().getZ()) >= 2 || step.getY() >= entity.blockPosition().getY() + 2),
-            label + " route did not go around the wall");
-        for (int tick = 0; tick < 160; tick++) {
+        double wallX = helper.absolutePos(new BlockPos(2, 2, 0)).getX();
+        for (int tick = 0; tick < 40; tick++) {
             check(helper, AeMagnet.attractTo(helper.getLevel(), entity, player),
-                label + " attraction stopped during wall navigation");
+                label + " attraction stopped against wall");
             entity.tick();
             check(helper, helper.getLevel().noBlockCollision(entity, entity.getBoundingBox(), false),
                 label + " entered a solid block");
-            if (entity.getX() > player.getX() - 1.0) {
-                break;
-            }
         }
-        check(helper, entity.getX() > player.getX() - 1.0,
-            label + " never navigated around the wall");
+        check(helper, entity.getX() < wallX && Math.abs(entity.getZ() - player.getZ()) < 0.1,
+            label + " routed around or passed through wall instead of pulling directly");
+    }
+
+    private static void directSpeed(GameTestHelper helper) {
+        ServerPlayer player = wearer(helper, new BlockPos(0, 2, 0));
+        equip(player, magnet(helper), 1);
+        Vec3 start = player.position().add(5.0, 0.0, 0.0);
+        ItemEntity item = new ItemEntity(helper.getLevel(), start.x, start.y, start.z,
+            new ItemStack(Items.DIAMOND));
+        ExperienceOrb xp = new ExperienceOrb(helper.getLevel(), start.x, start.y, start.z, 3);
+        EssenceOrb essence = new EssenceOrb(AeEntities.ESSENCE_ORB.get(), helper.getLevel());
+        essence.setPos(start);
+        for (Entity entity : new Entity[]{item, xp, essence}) {
+            entity.setDeltaMovement(0.0, 0.0, 0.3);
+            for (int tick = 0; tick < 8; tick++) {
+                check(helper, AeMagnet.attractTo(helper.getLevel(), entity, player),
+                    "direct pull stopped before reaching the wearer");
+                check(helper, Math.abs(entity.getDeltaMovement().z) < 0.0001,
+                    "direct pull retained sideways momentum");
+                entity.tick();
+            }
+            check(helper, entity.getX() < start.x - 1.7,
+                "direct pull did not exceed the old gentle travel speed");
+            check(helper, Math.abs(entity.getZ() - start.z) < 0.1,
+                "direct pull strayed sideways without an obstacle");
+        }
+        helper.succeed();
     }
 
     private static void eventListener(GameTestHelper helper) {

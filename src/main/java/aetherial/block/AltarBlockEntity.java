@@ -421,6 +421,12 @@ public class AltarBlockEntity extends BlockEntity implements MenuProvider {
         if (this.ritual != null && this.level instanceof ServerLevel server) {
             this.conclude(server, new ActiveRitual.Conclusion.Interrupted(RitualInterruption.ALTAR_BROKEN));
         }
+        if (this.level instanceof ServerLevel server) {
+            // Loot evaluation is skipped by creative break and plain replacement. Custody ends when the
+            // block entity is removed, as it does for native Container block entities in 26.2.
+            Containers.dropContents(server, pos, this.item);
+            Containers.dropContents(server, pos, this.lapis);
+        }
     }
 
     private void conclude(ServerLevel level, ActiveRitual.Conclusion conclusion) {

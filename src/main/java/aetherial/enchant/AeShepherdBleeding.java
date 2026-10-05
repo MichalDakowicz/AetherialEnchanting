@@ -15,7 +15,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import aetherial.AetherialEnchanting;
 
-/** Applies each Shepherd self-cut as ten small server-side damage pulses. */
+/** Applies each Shepherd self-cut as four server-side damage pulses across ten seconds. */
 public final class AeShepherdBleeding {
     public static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(
         Registries.DAMAGE_TYPE, AetherialEnchanting.id("shepherd_bleed"));

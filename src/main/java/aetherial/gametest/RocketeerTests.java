@@ -69,8 +69,10 @@ public final class RocketeerTests {
     }
 
     private static List<FireworkRocketEntity> rockets(GameTestHelper helper, Player player) {
+        // These rockets attach at the wearer's position. The old 16-block scan crossed into the
+        // neighboring empty-structure fixtures, whose centers can be only 14 blocks apart.
         return helper.getLevel().getEntitiesOfClass(FireworkRocketEntity.class,
-            player.getBoundingBox().inflate(16), rocket -> rocket.getOwner() == player);
+            player.getBoundingBox().inflate(3), rocket -> rocket.getOwner() == player);
     }
 
     private static void boost(GameTestHelper helper) {

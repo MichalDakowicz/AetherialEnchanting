@@ -34,8 +34,13 @@ public final class QuickstripperTests {
         AeGameTest.register(event, "quickstripper_single_level_altar_axe", QuickstripperTests::definition);
         AeGameTest.register(event, "quickstripper_hold_strips_diagonal_logs_with_sixteen_cap_and_wear",
             QuickstripperTests::holdCluster);
+        AeGameTest.register(event, "quickstripper_real_use_ticks_trigger_batch",
+            QuickstripperTests::realUseTicks);
+        AeGameTest.register(event, "quickstripper_click_before_rotation_sync_keeps_hold",
+            QuickstripperTests::rotationPacketRace);
         AeGameTest.register(event, "quickstripper_tap_and_release_do_not_batch", QuickstripperTests::releaseCancels);
         AeGameTest.register(event, "quickstripper_moving_cancels_batch", QuickstripperTests::moveCancels);
+        AeGameTest.register(event, "quickstripper_changed_axe_cancels_batch", QuickstripperTests::stackChangeCancels);
         AeGameTest.register(event, "quickstripper_aim_change_cancels_batch", QuickstripperTests::aimCancels);
         AeGameTest.register(event, "quickstripper_replaced_root_cancels_batch", QuickstripperTests::replacementCancels);
     }
@@ -108,6 +113,44 @@ public final class QuickstripperTests {
         helper.succeed();
     }
 
+    private static void realUseTicks(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        player.setNoGravity(true);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        // The older test called onUseTick by hand, so it proved the batch only after bypassing
+        // LivingEntity's real use timer and ItemStack's dispatch to Item.onUseTick.
+        for (int tick = 0; tick < AeQuickstripper.HOLD_TICKS - 1; tick++) {
+            player.tick();
+        }
+        assertOnlyFirst(helper, axe);
+        checkUsing(helper, player, "The real item-use lifecycle stopped before the hold completed");
+        player.tick();
+        if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG) || axe.getDamageValue() != 2) {
+            helper.fail("Sixty real item-use ticks did not strip the connected log with native axe wear");
+        }
+        helper.succeed();
+    }
+
+    private static void rotationPacketRace(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        player.yRotO = 0.0F;
+        player.xRotO = 0.0F;
+        for (int tick = 0; tick < AeQuickstripper.HOLD_TICKS; tick++) {
+            axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - tick);
+        }
+        if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG) || axe.getDamageValue() != 2) {
+            helper.fail("A stale previous view rotation canceled an otherwise valid held click");
+        }
+        helper.succeed();
+    }
+
     private static void moveCancels(GameTestHelper helper) {
         preparePair(helper);
         Player player = aimedPlayer(helper);
@@ -115,6 +158,20 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         clickRoot(helper, player, axe);
         player.setPos(player.getX() + 0.25, player.getY(), player.getZ());
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        assertOnlyFirst(helper, axe);
+        helper.succeed();
+    }
+
+    private static void stackChangeCancels(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        player.setItemInHand(InteractionHand.MAIN_HAND, enchantedAxe(helper));
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
         assertOnlyFirst(helper, axe);
         helper.succeed();
@@ -159,6 +216,10 @@ public final class QuickstripperTests {
                 || axe.getDamageValue() != 1) {
             helper.fail("A released, moved, or re-aimed hold stripped another log");
         }
+    }
+
+    private static void checkUsing(GameTestHelper helper, Player player, String message) {
+        if (!player.isUsingItem()) helper.fail(message);
     }
 
     private static Player aimedPlayer(GameTestHelper helper) {

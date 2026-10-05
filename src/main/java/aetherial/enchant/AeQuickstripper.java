@@ -9,16 +9,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ItemAbilities;
 
@@ -71,17 +70,22 @@ public final class AeQuickstripper {
         if (!player.isUsingItem() || player.getUsedItemHand() != pending.hand || pending.stack != axe
                 || player.getItemInHand(pending.hand) != axe || axe.isEmpty()
                 || !world.getBlockState(pending.root).equals(pending.strippedRoot)
-                || player.position().distanceToSqr(pending.playerPosition) > 0.0001) {
+                || player.position().distanceToSqr(pending.playerPosition) > 0.01) {
             PENDING.remove(player);
             return;
         }
-        var hit = ProjectileUtil.getHitResultOnViewVector(player, EntitySelector.CAN_BE_PICKED,
-            player.blockInteractionRange());
-        if (!(hit instanceof BlockHitResult blockHit) || !blockHit.getBlockPos().equals(pending.root)) {
-            PENDING.remove(player);
-            return;
+        int elapsed = USE_DURATION - ticksRemaining + 1;
+        if (elapsed > 2) {
+            // ProjectileUtil samples the previous rotation (partial tick zero). The click packet can arrive
+            // before the matching rotation packet, so that ray canceled a valid hold on its first server tick.
+            // Current block aim after two ticks follows the actual held gesture without that packet-order race.
+            HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
+            if (!(hit instanceof BlockHitResult blockHit) || !blockHit.getBlockPos().equals(pending.root)) {
+                PENDING.remove(player);
+                return;
+            }
         }
-        if (USE_DURATION - ticksRemaining + 1 < HOLD_TICKS) return;
+        if (elapsed < HOLD_TICKS) return;
         PENDING.remove(player); // Reentrant axe uses in the batch must never create another pending hold.
         if (!world.isClientSide()) stripConnected(world, player, axe, pending);
     }

@@ -1,5 +1,31 @@
 # 26.2 API facts verified in this repo
 
+## Playtest correction hooks (2026-10-05)
+
+Verified against the pinned 26.2.0.63 sources and live game tests:
+
+- `BaseFireBlock.entityInside(BlockState, Level, BlockPos, Entity, InsideBlockEffectApplier, boolean)`
+  queues CLEAR_FREEZE, FIRE_IGNITE and contact damage after ignition. `InsideBlockEffectApplier.StepBasedCollector`
+  applies that real path headlessly. `BlockState.isFaceSturdy(..., Direction.UP)` distinguishes supported floor fire.
+- `Entity.thunderHit(ServerLevel, LightningBolt)` increments fire ticks before lightning damage; that damage
+  source carries no direct bolt entity. Caster protection therefore requires identifying the actual bolt at
+  thunderHit. `LightningBolt.spawnFire(int)` tests `BlockState.canSurvive(LevelReader, BlockPos)` for both
+  primary and random fire cells; excluding caster cells there preserves native fire counts and other cells.
+- `ThrowableProjectile` supplies gravity, drag and swept block/entity collision. Native near-camera throwable
+  rendering hides its first two ticks; a melee shatter projectile must override that distance check.
+- `RenderTypes.entityCutout(Identifier)` is the uncullable entity type; `entityCutoutNoCull` does not exist.
+  `RegisterRenderStateModifiersEvent` lives in `neoforge.client.renderstate`. The documented generic
+  `TypeToken<LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?>>` supports all living renderers.
+  `EntityRenderState.partialTick` is public; `EntityRenderersEvent.AddLayers` supplies registered entity renderers.
+- `ProjectileUtil.getHitResultOnViewVector` samples previous rotation (partial tick zero); `Player.pick(range,
+  1.0F, false)` samples current block aim. Real held-use ticks verified the Quickstripper fix.
+- `DamageTypeTags.NO_KNOCKBACK` prevents the native hurt knockback path; Shepherd's custom damage type joins it.
+- `LevelChunk.setBlockState` invokes `BlockEntity.preRemoveSideEffects` for server block-type replacement,
+  including creative removal and explosions. Default removal drops Container custody. Non-Container owned
+  stacks need their own removal override; loot appenders must not also drop those same stacks.
+- Multiple ADD_MULTIPLIED_TOTAL attribute modifiers multiply independently: Stagger III and 25% Frostbite
+  produce base speed × 0.45 × 0.75. Separate IDs allow independent expiry.
+
 ## Rune Inscriber state and render clocks
 
 Verified against pinned sources and the compiled headless fixtures:

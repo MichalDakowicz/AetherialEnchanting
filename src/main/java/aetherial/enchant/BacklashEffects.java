@@ -39,7 +39,7 @@ public final class BacklashEffects {
     public static final double LAUNCH_POWER = 0.5;
 
     /** Duration of Efficiency's mining fatigue, in ticks. Long enough to be felt, short enough to shrug off. */
-    public static final int FATIGUE_TICKS = 5 * 20;
+    public static final int FATIGUE_TICKS = 10;
 
     /** Amplifier of that fatigue. Level I — the backlash is a stumble, not a curse. */
     public static final int FATIGUE_AMPLIFIER = 0;
@@ -104,9 +104,7 @@ public final class BacklashEffects {
      * you do not dig slowly, you fumble and start again.
      *
      * <p><b>Its own constant rather than {@link #FATIGUE_AMPLIFIER}.</b> That one belongs to Efficiency's row,
-     * which is five seconds and visible; five seconds at this strength would be a different and much harsher
-     * punishment than section 7 describes, and sharing the number would have made this change make that one
-     * silently.
+     * which now lasts half a second. An Efficiency-only slip uses that shorter duration for both instances.
      */
     public static final int SLIP_FATIGUE_AMPLIFIER = 2;
 
@@ -296,13 +294,15 @@ public final class BacklashEffects {
      * without consulting either flag, so a player who opens their inventory inside the one second will see it.
      * That is as hidden as a mob effect gets without being something other than a mob effect.
      *
-     * <p><b>Efficiency keeps its own louder version.</b> Its row in section 7 is a five-second visible fatigue,
-     * which simply wins over this one while both are running — a longer, stronger instance replaces a shorter,
-     * weaker one. So the enchantment whose backlash <i>is</i> fatigue still reads differently from every other
-     * block-break backlash, which is what section 7 wants.
+     * <p>Efficiency-only slips shorten both fatigue instances to half a second. Other simultaneous mining
+     * backlashes keep their existing one-second cost.
      */
     public static void slip(ServerLevel level, Player player, ItemStack tool) {
-        slipCost(level, player, tool);
+        slip(level, player, tool, SLIP_FATIGUE_TICKS);
+    }
+
+    public static void slip(ServerLevel level, Player player, ItemStack tool, int fatigueTicks) {
+        slipCost(level, player, tool, fatigueTicks);
 
         // The tell, and separated from the cost above rather than inlined because the two are different kinds
         // of thing -- and because this line is the only part of a slip that cannot be exercised headlessly:
@@ -321,9 +321,13 @@ public final class BacklashEffects {
      * why the cooldown cannot be. Everything a player loses to a slip is here.
      */
     public static void slipCost(ServerLevel level, Player player, ItemStack tool) {
+        slipCost(level, player, tool, SLIP_FATIGUE_TICKS);
+    }
+
+    public static void slipCost(ServerLevel level, Player player, ItemStack tool, int fatigueTicks) {
         // Hidden: ambient false, no particles, no HUD icon. See the javadoc for the one place it still shows.
         player.addEffect(new MobEffectInstance(
-            MobEffects.MINING_FATIGUE, SLIP_FATIGUE_TICKS, SLIP_FATIGUE_AMPLIFIER, false, false, false),
+            MobEffects.MINING_FATIGUE, fatigueTicks, SLIP_FATIGUE_AMPLIFIER, false, false, false),
             player);
 
         if (!tool.isEmpty()) {

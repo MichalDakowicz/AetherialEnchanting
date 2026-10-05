@@ -31,6 +31,9 @@ class AeShepherdRulesTest {
 
     @Test
     void bleedSpansTenSecondsAndTotalsFourHealth() {
+        assertEquals(4, AeShepherdRules.BLEED_PULSES);
+        assertEquals(50, AeShepherdRules.BLEED_INTERVAL_TICKS);
+        assertEquals(1.0F, AeShepherdRules.BLEED_DAMAGE_PER_PULSE);
         assertEquals(200, AeShepherdRules.BLEED_PULSES * AeShepherdRules.BLEED_INTERVAL_TICKS);
         assertEquals(4.0F, AeShepherdRules.BLEED_PULSES * AeShepherdRules.BLEED_DAMAGE_PER_PULSE);
     }

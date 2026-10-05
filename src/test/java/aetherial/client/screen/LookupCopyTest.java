@@ -22,6 +22,7 @@ class LookupCopyTest {
                         || effect.flavour() == BacklashFlavour.MINING_FATIGUE)) {
                 consequence = "mining_slip";
             }
+            if (effect.flavour() == BacklashFlavour.MINING_FATIGUE) consequence = "efficiency_slip";
             assertTrue(language.contains("\"gui.aetherial.lookup.consequence." + consequence + "\""), id);
         }
         for (BacklashAction action : BacklashAction.values()) {
