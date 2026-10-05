@@ -139,6 +139,7 @@ public final class BacklashEffects {
     public static void apply(ServerLevel level, Player player, AeBacklashRoll.Firing firing,
                              ItemStack tool, LivingEntity victim) {
         switch (firing.flavour()) {
+            case BLEED_SELF -> AeShepherdBleeding.start(player, level);
             case STRIKE_SELF -> strikeSelf(level, player, firing);
             case IGNITE_SELF -> player.igniteForTicks(IGNITE_TICKS);
             case LAUNCH_SELF -> launchSelf(player, victim);
@@ -151,7 +152,7 @@ public final class BacklashEffects {
             // Soulbound. The item is kept either way; what a firing changes is the state it is kept in.
             case RETURNED_SPENT -> returnSpent(tool);
             case MISFIRE, AIM_ASSIST_LOST, CONSUME_DROP, UNREDUCED_HIT, DOUBLE_DRAIN, THORNS_INWARD, STASIS_FAILED,
-                 VISION_BLACKOUT, HOVER_LOST, RICOCHET_LOST -> {
+                 VISION_BLACKOUT, HOVER_LOST, RICOCHET_LOST, FALSE_ORE -> {
                 // Deliberately nothing. See isAppliedElsewhere -- each of these is the cancellation itself, the
                 // arithmetic in the roll, or a suppression the handler performs on the event.
             }
@@ -167,6 +168,7 @@ public final class BacklashEffects {
      */
     public static boolean isAppliedElsewhere(BacklashFlavour flavour) {
         return switch (flavour) {
+            case FALSE_ORE -> true;
             // The cancelled swing is the lost drop: a mob that was never hit drops nothing, and a block that
             // never broke yields nothing. Section 7's row describes the outcome of the fizzle rather than an
             // extra punishment on top of it.
@@ -190,7 +192,7 @@ public final class BacklashEffects {
             case HOVER_LOST -> true;
             case RICOCHET_LOST -> true;
             case STRIKE_SELF, IGNITE_SELF, LAUNCH_SELF, MINING_FATIGUE,
-                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT -> false;
+                 SIPHON_REVERSED, ECHO_INWARD, ARC_EARTHED, RETURNED_SPENT, BLEED_SELF -> false;
         };
     }
 

@@ -46,6 +46,29 @@ public interface Purse {
      */
     boolean take(int essence, int experiencePoints);
 
+    /** Altar resource exemption; a large balance alone must never waive physical ingredients. */
+    default boolean isFree() {
+        return false;
+    }
+
+    static Purse free() {
+        return new Purse() {
+            @Override
+            public int essence() { return Integer.MAX_VALUE; }
+
+            @Override
+            public int experiencePoints() { return Integer.MAX_VALUE; }
+
+            @Override
+            public boolean isFree() { return true; }
+
+            @Override
+            public boolean take(int essence, int experiencePoints) {
+                return essence >= 0 && experiencePoints >= 0;
+            }
+        };
+    }
+
     /**
      * A purse that can be read and never spent — what a screen drawing a price has.
      *

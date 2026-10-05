@@ -15,9 +15,10 @@ Cellar line should stay one sentence and point to the relevant section.
 [Enchantment design reference](enchantment-review/README.md) separates Standard/Aetherial enchantments,
 book/rune carriers, backlash, and acquisition routes. [Core powers](enchantment-review/01-core-powers.md)
 records the reviewed designs; [Power and utility](enchantment-review/02-power-and-utility.md) contains all
-18 powers in that group. Those two sections define the reviewed Aetherial list. Every other enchantment is
-Standard, including the ten in [Standard enchantments](enchantment-review/03-standard-enchantments.md) and
-seven curses. All 41 current categories are settled: 24 Aetherial and 17 Standard. Remaining carrier and
+18 powers in that group. [Cellar additions](enchantment-review/05-new-enchantments.md) records eighteen further
+implemented powers, including Aetherial Frostbite, Lightning Strike, Shepherd and Prospector. Other additions are Standard,
+as are the ten in [Standard enchantments](enchantment-review/03-standard-enchantments.md) and
+seven curses. All 59 current categories are settled: 28 Aetherial and 31 Standard. Remaining carrier and
 tuning choices are recorded separately.
 Renewal belongs to the core Rune group. The [roster](enchantment-review/CATALOG.md) preserves remaining powers
 and future additions. Safe Aetherial enchantments keep no backlash unless a tailored consequence is agreed.
@@ -28,7 +29,25 @@ the reference supersede older design prose for their subjects; implementation di
 separately. The [artifact reference](enchantment-review/04-artifacts.md) is the current design review:
 20 directly findable relics, eight optional crafting recipes, world loot entities, rare mob drops, chest
 finds, and selected enchantment/rune gates.
-Its sources, recipes, rarity, and consumption are proposals; gameplay is unchanged.
+Its direct find routes, acquisition rates, eight existing recipes and one-use gates are implemented.
+Further optional recipe revisions remain separate proposals.
+
+## Ritual design candidates
+
+[Ritual identities and magical spectacle](ritual-design/README.md) explores distinct tasks, material roles,
+artifact ceremonies, flames and power surges for Cellar `318b8fc3`. It is a docs-only candidate catalogue,
+separate from the confirmed numbered specification. Scene choices and any later gameplay changes remain open.
+
+[Recipe identities](ritual-design/RECIPES.md) proposes distinct thematic offerings for all 41 mod and 43
+vanilla enchantments, optional artifact-recipe revisions, and supporting-item directions. Known recipes
+replace the generic gem mix in this candidate design; current implemented recipes remain unchanged.
+
+[Core preparations](ritual-design/CORE-RECIPES.md) gives the six powers complete carrier/artifact bills,
+moderate working materials and credited upgrades. Five powers retain Runes; Ricochet retains its Book.
+[Loadout balance](ritual-design/LOADOUT-BALANCE.md) scales costs by expected equipment copies, including a
+nine-item Renewal III budget and acquisition balance for all 20 artifacts. The acquisition rates are
+implemented in the artifact reference; enchantment costs and optional crafting-recipe revisions remain
+docs-only proposals. Their broad maintenance/protection budgets avoid repeated late-adventure material costs.
 
 ---
 

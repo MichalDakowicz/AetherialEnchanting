@@ -120,8 +120,8 @@ public final class AeOverCapExtraction {
     /** What this selection stakes against what the purse holds. Shared with the screen, for the same reason. */
     public static OverCapVerdict.Price priceOf(Purse purse, List<AeExtraction.Candidate> chosen) {
         return new OverCapVerdict.Price(
-            purse.essence(), essenceFor(chosen),
-            purse.experiencePoints(), experienceFor(chosen));
+            purse.essence(), purse.isFree() ? 0 : essenceFor(chosen),
+            purse.experiencePoints(), purse.isFree() ? 0 : experienceFor(chosen));
     }
 
     /**
@@ -139,7 +139,7 @@ public final class AeOverCapExtraction {
             choiceOf(AeExtraction.candidates(stack), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            altar.blankCarriers(level, chosen),
+            purse.isFree() ? chosen.size() : altar.blankCarriers(level, chosen),
             priceOf(purse, chosen));
     }
 
@@ -159,7 +159,7 @@ public final class AeOverCapExtraction {
         // One, by OverCapVerdict.ONE_AT_A_TIME. Read as the first rather than asserted on, because a verdict
         // that let two through would be a bug in the verdict and failing here would report it as a crash.
         AeExtraction.Candidate candidate = chosen.getFirst();
-        if (altar.blankCarriers(level, chosen) <= 0) {
+        if (!purse.isFree() && altar.blankCarriers(level, chosen) <= 0) {
             return Result.refused(OverCapVerdict.NEEDS_BLANK_BOOK);
         }
 
@@ -167,7 +167,7 @@ public final class AeOverCapExtraction {
             return Result.refused(OverCapVerdict.NOT_ENOUGH_ESSENCE);
         }
 
-        return complete(level, altar, stack, candidate, failureChance(altar.survey(level), chosen));
+        return complete(level, altar, stack, candidate, failureChance(altar.survey(level), chosen), purse.isFree());
     }
 
     /**
@@ -179,6 +179,11 @@ public final class AeOverCapExtraction {
      */
     public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
                                   AeExtraction.Candidate candidate, double chance) {
+        return complete(level, altar, stack, candidate, chance, false);
+    }
+
+    public static Result complete(ServerLevel level, AltarBlockEntity altar, ItemStack stack,
+                                  AeExtraction.Candidate candidate, double chance, boolean free) {
         // And only now the dice. See the class javadoc for why this cannot move above the payment: a roll taken
         // first, followed by a purse that refuses, is a failed ritual that cost nothing -- a free retry, and
         // therefore no gamble at all.
@@ -186,7 +191,7 @@ public final class AeOverCapExtraction {
             return new Result(OverCapVerdict.ALLOWED, true, false, chance);
         }
 
-        if (!altar.consumeBlankCarriers(level, List.of(candidate))) {
+        if (!free && !altar.consumeBlankCarriers(level, List.of(candidate))) {
             throw new IllegalStateException("blank book disappeared during one over-cap extraction");
         }
 

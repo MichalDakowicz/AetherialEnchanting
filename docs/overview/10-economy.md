@@ -2,6 +2,11 @@
 
 ## 10. Economy
 
+**Creative altar exemption** (2026-10-03): every altar action waives currency and material costs when
+the acting player has infinite materials. This includes blank carriers, artifacts and elytra, and
+retains shelf carriers used for inscription. Survival prices and explicit storage transfers keep
+their existing behavior. [Implementation and verification](../CREATIVE-ALTAR.md).
+
 Two different needs, and conflating them is the mistake to avoid: **tomes are a one-time cost that gates
 progression; essence is recurring upkeep and must therefore never dead-end.**
 

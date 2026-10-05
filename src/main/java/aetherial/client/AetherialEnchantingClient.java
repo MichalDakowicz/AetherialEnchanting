@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import aetherial.AetherialEnchanting;
 import aetherial.client.screen.AltarScreen;
@@ -39,13 +40,15 @@ public class AetherialEnchantingClient {
         modBus.addListener(AetherialEnchantingClient::onRegisterScreens);
         modBus.addListener(AetherialEnchantingClient::onRegisterRenderers);
         modBus.addListener(AetherialEnchantingClient::onRegisterGuiLayers);
+        modBus.addListener(AetherialEnchantingClient::onRegisterParticles);
 
         // The game bus, not the mod bus: a tooltip is built while the game is running, not while it is loading.
         IntegrityTooltip.register(NeoForge.EVENT_BUS);
         PhantomMantleTooltip.register(NeoForge.EVENT_BUS);
         EnchantmentLookupKey.register(modBus);
+        MagnetKey.register(modBus);
+        ProspectorHighlights.register(modBus);
         GuidebookInput.register();
-        StructureTethers.register();
         VisionClientEffects.register(NeoForge.EVENT_BUS);
         AimAssistHighlights.register();
         LandmarkPreview.register();
@@ -56,6 +59,13 @@ public class AetherialEnchantingClient {
         // folder" is how a feature ends up in a bug report instead. Registered here rather than in the main
         // class because ConfigurationScreen is a client class, and merely naming one crashes a server.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+    }
+
+    private static void onRegisterParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(aetherial.registry.AeParticles.RITUAL_SPARK.get(),
+            sprites -> new RitualMoteParticle.Provider(sprites, false));
+        event.registerSpriteSet(aetherial.registry.AeParticles.RITUAL_GLYPH.get(),
+            sprites -> new RitualMoteParticle.Provider(sprites, true));
     }
 
     /**
@@ -79,6 +89,7 @@ public class AetherialEnchantingClient {
             aetherial.artifact.client.AeRelicRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.PEDESTAL.get(), PedestalRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.ALTAR.get(), AltarItemRenderer::new);
+        event.registerBlockEntityRenderer(AeBlockEntities.RUNE_INSCRIBER.get(), RuneInscriberRenderer::new);
         event.registerBlockEntityRenderer(AeBlockEntities.RITUAL_STORAGE.get(), RitualStorageRenderer::new);
     }
 

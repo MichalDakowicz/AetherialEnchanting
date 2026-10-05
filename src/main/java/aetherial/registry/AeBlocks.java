@@ -40,6 +40,9 @@ import aetherial.structure.ComponentRole;
  */
 public final class AeBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(AetherialEnchanting.MOD_ID);
+    public static final DeferredBlock<net.minecraft.world.level.block.FireBlock> TAMED_FIRE = BLOCKS.registerBlock(
+        "tamed_fire", net.minecraft.world.level.block.FireBlock::new,
+        properties -> BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.FIRE));
 
     public static final DeferredBlock<aetherial.block.RuneInscriberBlock> RUNE_INSCRIBER = registerWithItem(
         "rune_inscriber", aetherial.block.RuneInscriberBlock::new,

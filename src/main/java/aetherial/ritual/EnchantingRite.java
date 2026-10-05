@@ -50,6 +50,18 @@ public final class EnchantingRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return this.offer.stream().map(instance -> AeRitualTiming.of(instance.enchantment(), instance.level()))
+            .reduce(RitualTiming.STANDARD, RitualTiming::longer);
+    }
+
+    @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.offer.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }

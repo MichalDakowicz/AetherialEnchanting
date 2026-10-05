@@ -5,6 +5,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import aetherial.curse.CurseRemoval;
+import aetherial.enchant.FrostbiteRules;
 
 /**
  * The mod's configuration — the first of it, and deliberately small.
@@ -105,6 +106,72 @@ public final class AeConfig {
             "Set permanent_curse_lock to false to turn the outcome off entirely rather than setting this to 0."
         )
         .defineInRange("curse_lock_chance", CurseRemoval.BASE_LOCK, 0.0, 1.0);
+
+    // These world-owned values are read on each Frostbite hit. The defaults mirror the approved tier curve,
+    // while servers can tune the combat window without changing enchantment data or touching existing items.
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SLOW_I = BUILDER
+        .comment("Frostbite I movement slow as a fraction.")
+        .defineInRange("frostbite_slow_i", FrostbiteRules.DEFAULT_SLOW_I, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SLOW_II = BUILDER
+        .comment("Frostbite II movement slow as a fraction.")
+        .defineInRange("frostbite_slow_ii", FrostbiteRules.DEFAULT_SLOW_II, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SLOW_III = BUILDER
+        .comment("Frostbite III movement slow as a fraction.")
+        .defineInRange("frostbite_slow_iii", FrostbiteRules.DEFAULT_SLOW_III, 0.0, 1.0);
+    public static final ModConfigSpec.IntValue FROSTBITE_SLOW_TICKS = BUILDER
+        .comment("How many ticks Frostbite slows a struck target.")
+        .defineInRange("frostbite_slow_ticks", FrostbiteRules.DEFAULT_SLOW_TICKS, 1, 1200);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_FREEZE_CHANCE = BUILDER
+        .comment("Chance per successful Frostbite III melee hit to freeze a non-boss target.")
+        .defineInRange("frostbite_freeze_chance", FrostbiteRules.DEFAULT_FREEZE_CHANCE, 0.0, 1.0);
+    public static final ModConfigSpec.IntValue FROSTBITE_FREEZE_TICKS = BUILDER
+        .comment("How many ticks a Frostbite III freeze lasts without a shatter.")
+        .defineInRange("frostbite_freeze_ticks", FrostbiteRules.DEFAULT_FREEZE_TICKS, 1, 1200);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SHATTER_DAMAGE = BUILDER
+        .comment("Additional raw damage dealt to the frozen target by the next successful melee hit.")
+        .defineInRange("frostbite_shatter_damage", (double) FrostbiteRules.DEFAULT_SHATTER_DAMAGE, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SHARD_DAMAGE = BUILDER
+        .comment("Raw damage dealt to each nearby enemy by a Frostbite shatter.")
+        .defineInRange("frostbite_shard_damage", (double) FrostbiteRules.DEFAULT_SHARD_DAMAGE, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue FROSTBITE_SHARD_RADIUS = BUILDER
+        .comment("Distance in blocks from the shattered target reached by ice shards.")
+        .defineInRange("frostbite_shard_radius", FrostbiteRules.DEFAULT_SHARD_RADIUS, 0.0, 32.0);
+
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_I = BUILDER
+        .comment("Stonecrusher I mining speed multiplier for correctly harvested blocks with hardness at least 20.")
+        .defineInRange("stonecrusher_speed_i", 2.0, 1.0, 16.0);
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_II = BUILDER
+        .comment("Stonecrusher II hard-block mining speed multiplier.")
+        .defineInRange("stonecrusher_speed_ii", 3.0, 1.0, 16.0);
+    public static final ModConfigSpec.DoubleValue STONECRUSHER_SPEED_III = BUILDER
+        .comment("Stonecrusher III hard-block mining speed multiplier.")
+        .defineInRange("stonecrusher_speed_iii", 4.0, 1.0, 16.0);
+
+    public static double stonecrusherMultiplier(int level) {
+        return switch (level) {
+            case 1 -> STONECRUSHER_SPEED_I.get();
+            case 2 -> STONECRUSHER_SPEED_II.get();
+            default -> level >= 3 ? STONECRUSHER_SPEED_III.get() : 1.0;
+        };
+    }
+
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_I = BUILDER
+        .comment("Insight I extra mob XP fraction on a direct killing blow with at least 90% melee charge.")
+        .defineInRange("insight_bonus_i", 0.25, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_II = BUILDER
+        .comment("Insight II extra mob XP fraction.")
+        .defineInRange("insight_bonus_ii", 0.50, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue INSIGHT_BONUS_III = BUILDER
+        .comment("Insight III extra mob XP fraction.")
+        .defineInRange("insight_bonus_iii", 0.75, 0.0, 10.0);
+
+    public static double insightBonus(int level) {
+        return switch (level) {
+            case 1 -> INSIGHT_BONUS_I.get();
+            case 2 -> INSIGHT_BONUS_II.get();
+            default -> level >= 3 ? INSIGHT_BONUS_III.get() : 0.0;
+        };
+    }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

@@ -1,12 +1,16 @@
 package aetherial.enchant;
 
 import net.minecraft.core.HolderGetter;
+import net.minecraft.advancements.predicates.DamageSourcePredicate;
+import net.minecraft.advancements.predicates.TagPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -14,6 +18,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.LevelBasedValue;
 import net.minecraft.world.item.enchantment.effects.EnchantmentAttributeEffect;
+import net.minecraft.world.item.enchantment.effects.DamageImmunity;
+import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
 
 import aetherial.AetherialEnchanting;
 
@@ -118,6 +124,34 @@ public final class AeEnchantments {
 
     /** Adds enough step height to walk up a full block from a lowered path. */
     public static final ResourceKey<Enchantment> HIGHSTEP = key("highstep");
+    public static final ResourceKey<Enchantment> EMBERWALK = key("emberwalk");
+    public static final ResourceKey<Enchantment> POWDERSTEP = key("powderstep");
+    public static final ResourceKey<Enchantment> LIGHTFOOT = key("lightfoot");
+    public static final ResourceKey<Enchantment> FROSTBITE = key("frostbite");
+    public static final ResourceKey<Enchantment> LIGHTNING_STRIKE = key("lightning_strike");
+    public static final ResourceKey<Enchantment> STONECRUSHER = key("stonecrusher");
+    public static final ResourceKey<Enchantment> INSIGHT = key("insight");
+    public static final ResourceKey<Enchantment> STABLE_FOOTING = key("stable_footing");
+    public static final ResourceKey<Enchantment> SILENT_STEP = key("silent_step");
+    public static final ResourceKey<Enchantment> CURATOR = key("curator");
+    public static final ResourceKey<Enchantment> SHEPHERD = key("shepherd");
+    public static final ResourceKey<Enchantment> CLEARSTRIKE = key("clearstrike");
+    public static final ResourceKey<Enchantment> QUICKSTRIPPER = key("quickstripper");
+    public static final ResourceKey<Enchantment> MAGNET = key("magnet");
+    public static final ResourceKey<Enchantment> PROSPECTOR = key("prospector");
+    public static final ResourceKey<Enchantment> SIFTING = key("sifting");
+    public static final ResourceKey<Enchantment> STAGGER = key("stagger");
+    public static final TagKey<Item> SHEPHERD_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/shepherd"));
+    public static final TagKey<Item> CURATOR_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/curator"));
+    public static final TagKey<Enchantment> FROSTBITE_EXCLUSIVE = TagKey.create(
+        Registries.ENCHANTMENT, AetherialEnchanting.id("exclusive_set/frostbite"));
+    public static final ResourceKey<Enchantment> TAMED_FLAME = key("tamed_flame");
+    public static final TagKey<Item> TAMED_FLAME_ENCHANTABLE = ItemTags.create(
+        AetherialEnchanting.id("enchantable/tamed_flame"));
+    public static final TagKey<DamageType> EMBERWALK_DAMAGE = TagKey.create(
+        Registries.DAMAGE_TYPE, AetherialEnchanting.id("emberwalk_protected"));
 
     /** Extends every block interaction while this helmet is worn. */
     public static final ResourceKey<Enchantment> LONGREACH = key("longreach");
@@ -274,6 +308,80 @@ public final class AeEnchantments {
      */
     public static void bootstrap(BootstrapContext<Enchantment> context) {
         HolderGetter<Item> items = context.lookup(Registries.ITEM);
+
+        context.register(PROSPECTOR, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.PICKAXES), WEIGHT, 3,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(PROSPECTOR.identifier()));
+
+        context.register(SIFTING, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.SHOVELS), WEIGHT, 3,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(SIFTING.identifier()));
+
+        context.register(STAGGER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, 3,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(STAGGER.identifier()));
+
+        context.register(MAGNET, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.LEG_ARMOR_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.LEGS))
+            .build(MAGNET.identifier()));
+
+        context.register(QUICKSTRIPPER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.AXES), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.MAINHAND))
+            .build(QUICKSTRIPPER.identifier()));
+
+        context.register(CLEARSTRIKE, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.MAINHAND))
+            .build(CLEARSTRIKE.identifier()));
+
+        context.register(SHEPHERD, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(SHEPHERD_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(SHEPHERD.identifier()));
+
+        context.register(CURATOR, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(CURATOR_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(CURATOR.identifier()));
+
+        context.register(SILENT_STEP, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.FEET))
+            .build(SILENT_STEP.identifier()));
+
+        context.register(STABLE_FOOTING, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.FEET))
+            .withEffect(EnchantmentEffectComponents.ATTRIBUTES, new EnchantmentAttributeEffect(
+                AetherialEnchanting.id("enchantment.stable_footing"), Attributes.KNOCKBACK_RESISTANCE,
+                LevelBasedValue.perLevel(0.25F, 0.25F), AttributeModifier.Operation.ADD_VALUE))
+            .build(STABLE_FOOTING.identifier()));
+
+        context.register(INSIGHT, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(INSIGHT.identifier()));
+
+        context.register(STONECRUSHER, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(ItemTags.PICKAXES), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .build(STONECRUSHER.identifier()));
+
+        context.register(LIGHTNING_STRIKE, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
+            Enchantment.constantCost(25), Enchantment.constantCost(75), 4, EquipmentSlotGroup.MAINHAND))
+            .build(LIGHTNING_STRIKE.identifier()));
+
+        context.register(FROSTBITE, Enchantment.enchantment(Enchantment.definition(
+            items.getOrThrow(PILFER_ENCHANTABLE), WEIGHT, MAX_LEVEL,
+            Enchantment.dynamicCost(25, 15), Enchantment.dynamicCost(75, 15), 4, EquipmentSlotGroup.MAINHAND))
+            .exclusiveWith(context.lookup(Registries.ENCHANTMENT).getOrThrow(FROSTBITE_EXCLUSIVE))
+            .build(FROSTBITE.identifier()));
 
         context.register(ROCKETEER, Enchantment.enchantment(Enchantment.definition(
             items.getOrThrow(FLIGHT_CHEST_ENCHANTABLE), WEIGHT, SINGLE_LEVEL,
@@ -457,6 +565,31 @@ public final class AeEnchantments {
 
         // The normal 0.6 step height needs another 0.6 to clear a full block from a dirt path.
         // The attribute effect is active only while the enchanted boots are worn.
+        context.register(TAMED_FLAME, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(TAMED_FLAME_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(15), Enchantment.constantCost(65),
+                4, EquipmentSlotGroup.MAINHAND)).build(TAMED_FLAME.identifier()));
+
+        context.register(LIGHTFOOT, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(20), Enchantment.constantCost(70),
+                4, EquipmentSlotGroup.FEET)).build(LIGHTFOOT.identifier()));
+
+        context.register(POWDERSTEP, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(15), Enchantment.constantCost(65),
+                4, EquipmentSlotGroup.FEET)).build(POWDERSTEP.identifier()));
+
+        context.register(EMBERWALK, Enchantment.enchantment(
+            Enchantment.definition(items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),
+                WEIGHT, SINGLE_LEVEL, Enchantment.constantCost(20), Enchantment.constantCost(70),
+                4, EquipmentSlotGroup.FEET))
+            .withEffect(EnchantmentEffectComponents.DAMAGE_IMMUNITY, DamageImmunity.INSTANCE,
+                DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType()
+                    .tag(TagPredicate.is(EMBERWALK_DAMAGE))
+                    .tag(TagPredicate.isNot(DamageTypeTags.BYPASSES_INVULNERABILITY))))
+            .build(EMBERWALK.identifier()));
+
         context.register(HIGHSTEP, Enchantment.enchantment(
             Enchantment.definition(
                 items.getOrThrow(ItemTags.FOOT_ARMOR_ENCHANTABLE),

@@ -12,30 +12,42 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import aetherial.extract.AePurse;
 import aetherial.registry.AeBlocks;
 import aetherial.registry.AeMenus;
 import aetherial.rune.AeRuneApplication;
 import aetherial.rune.AeRunes;
+import aetherial.block.RuneInscriberBlockEntity;
+import aetherial.ritual.AeRitualParty;
+import net.minecraft.server.level.ServerLevel;
+import org.jspecify.annotations.Nullable;
 
-/** Inputs stay physical until the server accepts an application; closing always returns both stacks. */
+/** Idle inputs return on close; starting gives the workstation custody until the ceremony finishes. */
 public final class RuneMenu extends AbstractContainerMenu {
-    private final SimpleContainer inputs = new SimpleContainer(2);
+    private final SimpleContainer inputs;
     private final ContainerLevelAccess access;
+    private final BlockPos pos;
+    private final @Nullable RuneInscriberBlockEntity inscriber;
 
     public RuneMenu(int id, Inventory inventory, BlockPos pos) {
         super(AeMenus.RUNE_INSCRIBER.get(), id);
+        this.pos = pos.immutable();
+        this.inscriber = !inventory.player.level().isClientSide()
+            && inventory.player.level().getBlockEntity(pos) instanceof RuneInscriberBlockEntity entity ? entity : null;
+        this.inputs = this.inscriber == null ? new SimpleContainer(2) : this.inscriber.inputs();
         this.access = ContainerLevelAccess.create(inventory.player.level(), pos);
         this.addSlot(new Slot(this.inputs, 0, RuneLayout.ITEM_X, RuneLayout.INPUT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {
-                return !AeRunes.isRune(stack) && !stack.is(Items.BOOK) && !stack.is(Items.ENCHANTED_BOOK);
+                return !RuneMenu.this.busy() && !AeRunes.isRune(stack)
+                    && !stack.is(Items.BOOK) && !stack.is(Items.ENCHANTED_BOOK);
             }
+            @Override public boolean mayPickup(Player player) { return !RuneMenu.this.busy(); }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
         this.addSlot(new Slot(this.inputs, 1, RuneLayout.RUNE_X, RuneLayout.INPUT_Y) {
             @Override public boolean mayPlace(ItemStack stack) {
-                return AeRunes.isPrepared(stack);
+                return !RuneMenu.this.busy() && AeRunes.isPrepared(stack);
             }
+            @Override public boolean mayPickup(Player player) { return !RuneMenu.this.busy(); }
             @Override public int getMaxStackSize(ItemStack stack) { return 1; }
         });
         this.addStandardInventorySlots(inventory, RuneLayout.INVENTORY_X, RuneLayout.INVENTORY_Y);
@@ -47,29 +59,34 @@ public final class RuneMenu extends AbstractContainerMenu {
 
     public ItemStack target() { return this.inputs.getItem(0); }
     public ItemStack rune() { return this.inputs.getItem(1); }
+    public boolean isAt(BlockPos position) { return this.pos.equals(position); }
+    private boolean busy() {
+        // A removed workstation already dropped its contents. Its old menu must not hand those same
+        // inputs over again, including when another Inscriber has since replaced it at the same position.
+        return this.inscriber != null && (this.inscriber.busy() || this.inscriber.getLevel() == null
+            || this.inscriber.getLevel().getBlockEntity(this.pos) != this.inscriber);
+    }
 
     @Override public boolean stillValid(Player player) {
-        return stillValid(this.access, player, AeBlocks.RUNE_INSCRIBER.get());
+        return (this.inscriber == null || this.inscriber.getLevel() != null
+            && this.inscriber.getLevel().getBlockEntity(this.pos) == this.inscriber)
+            && stillValid(this.access, player, AeBlocks.RUNE_INSCRIBER.get());
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
         if (button != 0 || !this.stillValid(player) || !(player instanceof ServerPlayer serverPlayer)) return false;
-        ItemStack actual = this.rune();
-        AeRuneApplication.Result result = AeRuneApplication.apply(player.registryAccess(), this.target(), actual,
-            AePurse.of(serverPlayer));
-        if (!result.succeeded()) {
-            player.sendSystemMessage(Component.translatable("message.aetherial.rune." + result.verdict().name().toLowerCase(java.util.Locale.ROOT)));
+        if (this.inscriber == null || this.busy() || !(player.level() instanceof ServerLevel world)) return false;
+        AeRuneApplication.Verdict verdict = this.inscriber.begin(world, AeRitualParty.forRune(serverPlayer));
+        if (verdict != AeRuneApplication.Verdict.ALLOWED) {
+            player.sendSystemMessage(Component.translatable("message.aetherial.rune."
+                + verdict.name().toLowerCase(java.util.Locale.ROOT)));
             return false;
         }
-        this.inputs.setItem(0, result.output());
-        if (actual.isEmpty()) this.inputs.setItem(1, ItemStack.EMPTY);
-        this.inputs.setChanged();
-        this.broadcastChanges();
         return true;
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {
-        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
+        if (this.busy() || index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
@@ -84,6 +101,6 @@ public final class RuneMenu extends AbstractContainerMenu {
 
     @Override public void removed(Player player) {
         super.removed(player);
-        if (!player.level().isClientSide()) this.clearContainer(player, this.inputs);
+        if (!player.level().isClientSide() && !this.busy()) this.clearContainer(player, this.inputs);
     }
 }

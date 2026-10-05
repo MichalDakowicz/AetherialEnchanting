@@ -36,6 +36,8 @@ public final class RepairRite implements AltarRite {
     @Override
     public Optional<RitualInterruption> revalidate(ServerLevel level, AltarBlockEntity altar, Purse credited,
                                                    RitualCost paid) {
+        if (credited.isFree()) return altar.survey(level).has(ComponentRole.PEDESTAL) ? Optional.empty()
+            : Optional.of(RitualInterruption.ROOM_CHANGED);
         if (credited.essence() < this.cost.essence()) return Optional.of(RitualInterruption.CANNOT_PAY);
         if (!AeAltarRepair.materialsStillPresent(level, altar.getBlockPos(), this.quote)) {
             return Optional.of(RitualInterruption.ROOM_CHANGED);
@@ -45,7 +47,7 @@ public final class RepairRite implements AltarRite {
 
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
-        AeAltarRepair.consume(level, this.quote);
+        if (!party.purse().isFree()) AeAltarRepair.consume(level, this.quote);
         ItemStack repaired = altar.item();
         if (this.quote.pool() == AeAltarRepair.Pool.WINGS) {
             AePhantomMantle.repair(repaired, this.quote.restored());

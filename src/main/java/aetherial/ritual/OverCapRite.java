@@ -43,6 +43,22 @@ public final class OverCapRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return RitualTiming.OVER_LEVEL.longer(AeRitualTiming.selection(this.chosen));
+    }
+
+    @Override
+    public RitualMotif motif() {
+        return this.motifs().stream().findFirst().orElse(RitualMotif.NONE);
+    }
+
+    @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.chosen.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }
@@ -63,7 +79,7 @@ public final class OverCapRite implements AltarRite {
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeExtraction.Candidate candidate = this.chosen.getFirst();
         AeOverCapExtraction.Result result =
-            AeOverCapExtraction.complete(level, altar, altar.item(), candidate, this.failureChance);
+            AeOverCapExtraction.complete(level, altar, altar.item(), candidate, this.failureChance, party.purse().isFree());
         if (!result.succeeded()) {
             return RiteOutcome.failed("message.aetherial.ritual.failed");
         }

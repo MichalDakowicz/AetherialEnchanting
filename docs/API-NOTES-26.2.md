@@ -1,12 +1,50 @@
 # 26.2 API facts verified in this repo
 
+## Rune Inscriber state and render clocks
+
+Verified against pinned sources and the compiled headless fixtures:
+
+- A `ShapedComponentBlock` can implement `EntityBlock` without changing its collision/model assets.
+  `new BlockEntityType<>(factory, validBlock)` and a type-checked `getTicker` register the new workstation entity.
+- `SimpleContainer.setChanged()` can notify the owning block entity; physical input stacks serialize with
+  `ValueOutput.store(key, ItemStack.CODEC, stack)` and load through `ValueInput.read`.
+- Rich stack snapshots require `ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
+  stack)` in update tags, because enchantment holders need registry-aware ops. Disk saves need only real inputs.
+- `Slot.mayPickup(Player)` and `mayPlace(ItemStack)` plus the menu's `quickMoveStack` guard block input changes;
+  closing every `RuneMenu` at the chosen position after setting its busy state preserves workstation custody.
+- `AbstractContainerMenu.clearContainer` removes each input and refunds through `dropOrPlaceInInventory`.
+  For a living plain mock `Player`, that helper does not return the stack; its refund branch requires
+  `ServerPlayer`. Use `makeMockServerPlayerInLevel()` and remove it from the player list in `finally` when
+  testing inventory refunds. A menu whose original entity was removed/replaced must not refund dropped inputs.
+- `Block.getDrops` delegates to the overridden `getDrops(BlockState, LootParams.Builder)`; append the two actual
+  stacks from `LootContextParams.BLOCK_ENTITY`, never the presentation-only Rune copy.
+- The 26.2 renderer uses separate `extractRenderState` and `submit` calls. Two `ItemStackRenderState` objects
+  can display the target and physical carrier with independent transforms; both sample the same server clock.
+
+## Phantom Mantle inventory underlay geometry
+
+Verified against pinned NeoForge 26.2.0.63 sources for the inventory alignment change:
+
+- `ItemStackRenderState` owns private `activeLayerCount` and `LayerRenderState[] layers`; a client-only
+  accessor can select precisely the layers appended by the Elytra resolver before the chestplate resolves.
+- `LayerRenderState.prepareQuadList()` returns its mutable per-render list; `setExtents(Supplier<Vector3fc[]>)`
+  updates bounds. Baked quad records and their vertex vectors are shared model data and must be copied.
+- `BakedQuad` stores four `Vector3fc` positions, four packed UVs, direction, material, baked normals and
+  baked colors. `UVPair.pack`, `unpackU` and `unpackV` use two packed float bit patterns.
+- `ItemModelGenerator` extrudes sprites between model Z 7.5/16 and 8.5/16 with axis-aligned faces. Front
+  faces span Y 0..1 and full sprite UVs; source texture rows increase while model Y decreases.
+- `SpriteContents.getUniqueFrames()` and `isTransparent(frame, x, y)` expose alpha occupancy; find the first
+  visible row over all frames. Both pinned Elytra sprites are 16x16 and start at row 2.
+- GUI generated items have no GUI transform override in the pinned parent. Subtracting 1/16 from copied
+  model Y moves the wing art down one native inventory pixel without moving the foreground chestplate.
+
 **The workspace notebook is `../VanillaStorage/docs/API-NOTES-26.2.md`, and it stays the place to _read_.**
 This file is the other half of the rule in the workspace `CLAUDE.md`: a session works in one repo, so a fact
 verified while building this mod is written down _here_ rather than committed into a sibling. Fold anything
 below into the shared notebook when you are actually working in VanillaStorage — until then it lives where it
 was found.
 
-Everything here was read out of the decompiled sources or the NeoForge sources jar in the shared Gradle cache,
+Everything here was read out of the decompiled sources, NeoForge sources jar or cited third-party source,
 and then confirmed by compiling against it. None of it is remembered.
 
 ## Static custom block models and shapes
@@ -734,6 +772,9 @@ raw keys.
   Vanilla gets away with one slot only because its client uses the seed for the galactic text alone.
 - **`Player.onEnchantmentPerformed(stack, levels)` is the only way to move the enchantment seed** from outside
   `Player` (the field is protected). With `levels = 0` it is a pure reseed, which is what a reroll wants.
+- **`onEnchantmentPerformed` always calls `giveExperienceLevels(-levels)`, including Creative** (verified
+  2026-10-03 against pinned `Player.java`). It does not test `hasInfiniteMaterials()`. Altar offers must
+  pass zero for Creative while still calling it to reseed; skipping the lapis/level preflight alone is insufficient.
 - **`Player.hasInfiniteMaterials()` is `abilities.instabuild`.** `makeMockServerPlayerInLevel` overrides
   `gameMode()` to creative but its abilities come from the server's default mode, so a test that needs a paying
   player sets `getAbilities().instabuild = false` to be sure.
@@ -1618,3 +1659,162 @@ installed `jei-26.2-neoforge-30.25.0.177.jar` public signatures with `javap`:
   The isolated regression fixture constructs the shipped `SubtypeRegistration`, `SubtypeManager`, and
   `StackHelper`, calls the actual plugin, and checks the real creative catalogue. Reflection keeps private
   JEI library classes out of the main compile dependency. The normal gameplay suite contains no JEI jar.
+
+## Artifact acquisition regression fixtures
+
+Verified against the cached Minecraft 26.2 sources, NeoForge 26.2.0.63 sources and bus 8.0.5 sources:
+
+- Vanilla entity constants live on `EntityTypes`; `EntityType<T>.create(Level, EntitySpawnReason)`
+  constructs the typed fixture. `MagmaCube.setSize(int, boolean)` configures its large/split phases.
+- `LivingEntity.die(DamageSource)` captures death loot and fires `LivingDropsEvent` even when vanilla
+  drops are empty. `LivingDropsEvent(LivingEntity, DamageSource, Collection<ItemEntity>, boolean)`
+  supplies the mutable drops. `setLastHurtByMob(LivingEntity)` establishes remembered kill credit;
+  `getKillCredit()` returns the remembered player/mob separately from the killing damage source.
+- `IEventBus.addListener(EventPriority, Consumer<T>)` and `unregister(Object)` permit scoped fixture
+  listeners. A HIGHEST listener can seed only the active victim's final artifact draw; LOWEST observes
+  the actual reward and cancels fixture item spawning. Both listeners are removed in `finally`.
+- `LivingEntity.captureDrops(Collection<ItemEntity>)` captures ordinary pre-death
+  `dropFromLootTable(ServerLevel, DamageSource, boolean, ResourceKey<LootTable>)` rolls. This is the same
+  vanilla table path used by Pilfer and does not fire the actual-death reward event.
+- `RandomizableContainer.setLootTable(ResourceKey<LootTable>, long)` sets pending chest loot.
+  `RandomizableContainerBlockEntity.createMenu(int, Inventory, Player)` unpacks it, and
+  `RandomizableContainer.unpackLootTable(Player)` clears the table before filling the inventory.
+  `BlockEntity.saveWithoutMetadata(HolderLookup.Provider)` and `loadWithComponents(ValueInput)`
+  round-trip an emptied chest without restoring that pending table. `ChestBlockEntity(BlockPos,
+  BlockState)` plus `setLevel(Level)` supplies the live server fixture without placing a world block.
+
+## GeckoLib 5 ritual trace objects
+
+Historical experiment, removed from runtime by the user's 2026-10-03 particle replacement request.
+
+Verified against [official GeckoLib 26.2 sources](https://github.com/bernie-g/geckolib/tree/26.2),
+compilation with the NeoForge 5.5.6 jar and the running headless server:
+
+- The namespace is `com.geckolib`. Modrinth release `IEGPh4CJ` contains
+  `geckolib-neoforge-26.2-5.5.6.jar`; the Maven version label `5.5.6` alone selected a Forge artifact.
+- `GeckoLibResources` loads `geckolib/models` and `geckolib/animations`, strips those prefixes and the
+  supported file suffixes for cache identifiers. `GeoModel.getModelResource(GeoRenderState)` and
+  `getAnimationResource(T)` therefore return truncated identifiers such as `aetherial:ritual/glyph_loom`.
+  `getTextureResource(GeoRenderState)` still returns the full `textures/...png` identifier.
+- `GeoObjectRenderer<T, O, R>` accepts a `GeoModel<T>` and supports ordinary render-only `GeoAnimatable`
+  instances. `GeoAnimatable` requires `registerControllers(AnimatableManager.ControllerRegistrar)` and
+  `getAnimatableInstanceCache()`. `GeckoLibUtil.createInstanceCache(animatable, false)` creates an
+  `InstancedAnimatableInstanceCache`; independent objects can each use instance ID zero without mixing work.
+- `fillRenderState(T, O, R, float)` calls `addRenderData` before extracting animation controller state.
+  Override `addRenderData` for custom `DataTicket` values and `DataTickets.TICK`. Call
+  `performRenderPass(R, PoseStack, SubmitNodeCollector, CameraRenderState)` with the captured state during
+  block-entity submission. `GeoObjectRenderer.adjustRenderPose(RenderPassInfo<R>)` normally adds
+  `(0.5, 0.51, 0.5)`; the altar already supplies its working origin and overrides that translation.
+- `AnimationController(String, int, AnimationStateHandler<T>)` accepts zero transition ticks.
+  `RawAnimation.begin().thenPlayAndHold(String)` selects a named holding clip. The protected
+  `initializeNewAnimation(T, GeoRenderState, GeoModel<T>, double, int)` creates `timeline`, `timelineTime`
+  and `animationPoint`. The initial ritual seek sets timeline time from the server-derived normalized clock
+  and recreates the point with `timeline.createAnimationPoint(...)`. Later controller progression uses
+  differences in render-state age divided by twenty. `GeoRenderState.getAnimatableAge()` returns
+  `DataTickets.TICK` directly; `AnimationProcessor.extractControllerStates(...)` does not rewrite that age.
+  This initialization hook is internal API and must be rechecked before upgrading GeckoLib.
+- `BlockPos.CODEC.listOf()` encodes and decodes a capped source-position snapshot through `NbtOps.INSTANCE`
+  and `ValueInput.read`. `getUpdateTag(HolderLookup.Provider)` can include those render-only fields while
+  `saveAdditional(ValueOutput)` omits them. The staging gametest verifies both paths separately.
+
+Compilation verifies renderer signatures; the headless server verifies snapshot behavior and dependency
+loading. Native Blockbench checks verify the authored rigs. None of these verifies Minecraft rendering.
+
+## Native colored ritual particles
+
+Verified against the pinned Minecraft 26.2 source jar, NeoForge 26.2.0.63 source jar, compilation and live
+headless registry/codec fixture:
+
+- `DeferredRegister<ParticleType<?>>` attaches to `Registries.PARTICLE_TYPE`. A `ParticleType<T>(false)`
+  implements `codec(): MapCodec<T>` and `streamCodec(): StreamCodec<? super RegistryFriendlyByteBuf, T>`.
+  `ColorParticleOption.codec(type)` and `streamCodec(type)` provide vanilla color serialization.
+  `ColorParticleOption.create(type, int)` accepts packed ARGB; getters expose RGBA as floats.
+  `ParticleTypes.CODEC` dispatches by registered type; the live fixture round-trips both custom types.
+- `RegisterParticleProvidersEvent.registerSpriteSet(ParticleType<T>, ParticleResources.SpriteParticleRegistration<T>)`
+  is a client mod-bus hook. The corresponding `assets/<namespace>/particles/<id>.json` must exist.
+  Texture identifiers such as `aetherial:ritual_spark` resolve under `textures/particle/`; they do not
+  include the old `particle/` prefix inside the JSON identifier.
+- `ParticleProvider<T>.createParticle(T, ClientLevel, double, double, double, double, double, double,
+  RandomSource)` has the new explicit random-source argument. `SingleQuadParticle` takes a
+  `TextureAtlasSprite`; `SpriteSet.get(RandomSource)` selects one. Override `getLayer()` with
+  `SingleQuadParticle.Layer.TRANSLUCENT`, not the older `getRenderType()` path.
+- `SingleQuadParticle` exposes `quadSize`, `alpha`, `roll`, `oRoll`, color setters and normal `Particle`
+  age/lifetime/velocity/friction fields. Its superclass tick moves and interpolates through `xo/yo/zo`.
+  A full-bright particle returns packed light `0xF000F0` from `getLightCoords(float)`.
+- `Level.addParticle(ParticleOptions, x, y, z, vx, vy, vz)` uses the normal local engine. For
+  `ServerLevel.sendParticles(options, x, y, z, 0, vx, vy, vz, 1)`, count zero preserves the supplied
+  velocity; a positive count instead samples a cloud. This lets server outcomes keep planned directions.
+
+The fixture was falsified by changing the custom type's limiter override from false to true; the exact
+new test failed at tick zero before source restore. These checks do not verify Minecraft rendering.
+
+Additional enchantment-signature accents, checked against the pinned 26.2 source and compiled bridge:
+`ParticleTypes.CRIT`, `HEART`, `COMPOSTER`, `SPLASH`, `NAUTILUS` and `ASH` are simple particle types.
+`ParticleResources` registers Crit, Heart, SuspendedTown/ComposterFill, Splash, FlyTowardsPosition/Nautilus
+and Ash providers respectively. Nautilus auxiliary values are target offsets, not ordinary velocities;
+water splash uses its own falling motion. These are sparse material accents; custom sparks own precise
+paths and inward infusion. The preview approximates native lifetimes and motion.
+
+`HolderLookup.RegistryLookup.listElements()` exposes registered enchantment holders and
+`Holder.Reference.key().identifier()` supplies the ID; the live coverage fixture finds 43 vanilla and
+41 mod powers. `Codec.STRING.listOf()` carries committed motif names through update tags using the same
+`NbtOps`/`ValueInput.read` path as source positions. Disk saves omit the list, and legacy single-motif
+updates remain readable. Headless fixtures verify reconstruction, not actual client packet delivery.
+
+## Raised altar item visibility and finale snapshots
+
+Verified against the pinned Minecraft 26.2 and NeoForge 26.2.0.63 sources while adding the infusion finale:
+
+- `BlockEntityRenderer<T, S>` extends NeoForge's `IBlockEntityRendererExtension<T>`.
+  `getRenderBoundingBox(T)` defaults to the unit cube at the block position. The patched
+  `BlockEntityRenderDispatcher.tryExtractRenderState(..., Frustum)` checks that box before extracting
+  render state. Override it to include the raised item; `shouldRenderOffScreen()` is not necessary.
+- `AABB(BlockPos)`, `expandTowards(double, double, double)` and `inflate(double, double, double)` supply
+  the finite expanded bound. Particles retain their own engine bounds.
+- `CompoundTag.putDouble(String, double)` plus `ValueInput.read(String, Codec.DOUBLE)` carries the
+  runtime lift/rotation through an update tag. Finale fields are deliberately excluded from
+  `saveAdditional`; the live staged fixture checks late-viewer reconstruction and disk omission separately.
+
+## Mounted Frost Walker location effects
+
+Verified from pinned 26.2 sources: LivingEntity.onChangedBlock(ServerLevel, BlockPos) dispatches location effects on changed block positions and ground impact. Enchantment.runLocationChangedEffects(ServerLevel, int, EnchantedItemInUse, LivingEntity) preserves the enchantment's predicates and slot matching. EnchantedItemInUse(ItemStack, EquipmentSlot, LivingEntity) retains rider ownership while the mount supplies effect position. Horse classes live under net.minecraft.world.entity.animal.equine; entity constants live in EntityTypes. AbstractHorse.getControllingPassenger() requires a saddle for player control. Frost Walker's vanilla location predicate requires grounded state and no vehicle, so dispatching against the mount rather than its passenger keeps those checks meaningful.
+
+## Tamed fire lifecycle and native visuals
+
+Verified from pinned 26.2 sources: FireBlock.tick performs support, rain and age checks before its first checkBurnOut(Level, BlockPos, int, RandomSource, int, Direction) call. Cancelling there prevents both neighbor burnout and air spread without removing normal extinguishing. Its private getStateWithAge(LevelReader, BlockPos, int) reconstructs vanilla fire through BaseFireBlock.getState(BlockGetter, BlockPos); a separate fire block must preserve identity at that return. Block.withPropertiesOf(BlockState) copies shared state properties.
+
+ServerLevel.canSpreadFireAround reads GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER; -1 enables lifecycle away from tracked players, which headless fixtures require. Restore the prior rule after each fixture. BlockModelGenerators.variants(Variant...) and MultiPartGenerator reference existing vanilla models without generating or overriding Minecraft assets. MultiVariant lives in net.minecraft.client.data.models. Colored block collections use accessors such as Blocks.WOOL.white(). Run datagen separately from build and gametests: processResources in a combined invocation can run before newly generated files exist.
+
+## Frostbite combat intake (2026-10-04)
+
+LivingDamageEvent.Post exposes final health loss and the direct damage source. EntityTickEvent.Pre permits server expiry before movement. AttributeInstance.addOrUpdateTransientModifier, removeModifier and hasModifier use Identifier; movement modifiers sync to clients. LivingEntity.getJumpPower(float) includes Jump Boost, so the freeze return hook suppresses it too. NeoForge Tags.EntityTypes.BOSSES extends the explicit WitherBoss/EnderDragon check. Enchantment.Builder.exclusiveWith accepts the enchantment holder set from BootstrapContext lookup; Enchantment.areCompatible checks either side's exclusion.
+
+## Lightning Strike intake (2026-10-04)
+
+Level.isThundering multiplies thunder by rain, matching Channeling weather eligibility. canSeeSky uses skylight state: roof fixtures must await lighting propagation. ThreadedLevelLightEngine.runLightUpdates throws because server light updates run asynchronously. EntityTypes.LIGHTNING_BOLT.create with TRIGGERED, snapTo(Vec3), setCause(ServerPlayer), and ServerLevel.addFreshEntity retain vanilla bolt behavior.
+
+## Cellar intake integration — 2026-10-04
+
+Player.attack identifies its primary target through hurtOrSimulate; secondary damage sources cannot safely stand in for the attack frame. LivingEntity.die wraps dropAllDeathLoot, and LivingExperienceDropEvent is the experience adjustment point before the existing essence listener. Entity.thunderHit ignites lightning victims for eight seconds, so Frostbite's fire exclusion includes Lightning Strike.
+
+ProjectileUtil.getHitResultOnViewVector samples getViewVector(0). LivingEntity view yaw reads yHeadRot and yHeadRotO; synchronous test aim must initialize current and previous head yaw and pitch. Native AttackRange supplies effectiveMaxRange, hitboxMargin and isInRange; Clearstrike reuses those checks.
+
+BrushItem.onUseTick uses a ten-tick stroke interval, paired with BrushableBlockEntity's ten-tick cooldown. LootTable.getRandomItems(LootParams, long) supports a second draw with a fresh seed from the same table. ShearsItem.interactLivingEntity handles NeoForge IShearable, its captured drops and native per-sheep wear; Sheep's old direct shearing branch is disabled.
+
+AttachmentType.Builder.serialize takes a MapCodec; Codec.BOOL.fieldOf supplies it, and copyOnDeath must follow serialization. Entity.saveWithoutId(ValueOutput) and load(ValueInput) preserve attachments; AttachmentInternals.copyEntityAttachments applies the death-copy rule. RegisterPayloadHandlersEvent.registrar(String).playToServer binds a typed CustomPacketPayload.Type, StreamCodec and handler; IPayloadContext.enqueueWork uses the server task thread. ClientPacketDistributor.sendToServer is client-only. RegisterKeyMappingsEvent and ClientTickEvent.Post register and consume the rebindable shortcut. ServerPlayer.sendSystemMessage(Component, boolean) sends overlay feedback. Entity.getGravity is public and honors no-gravity state; velocity steering retains Entity.move collision.
+
+### Prospector mining snapshots and depth-free lines
+
+Pinned ServerPlayerGameMode.destroyBlock copies the main-hand stack before mineBlock and passes that snapshot to Block.playerDestroy and BlockDropsEvent; mutations of event.getTool therefore do not debit the surviving held tool. Prospector reads eligibility from the snapshot and charges the surviving same-item pickaxe. RegisterRenderPipelinesEvent.registerPipeline(RenderPipeline) registers custom client pipelines. RenderPipeline.builder(RenderPipelines.LINES_SNIPPET).withDepthStencilState(Optional.empty()) produces the depth-free outline pipeline. PayloadRegistrar.playToClient(Type, StreamCodec) pairs with RegisterClientPayloadHandlersEvent.register(Type, IPayloadHandler) on the client mod bus; default handlers run on the main thread. Identifier and BlockPos expose STREAM_CODEC, and snapshots are immutable and size-bounded.
+
+### Sifting block-drop ownership
+
+Minecraft 26.2 gamerules live in net.minecraft.world.level.gamerules.GameRules; BLOCK_DROPS is a GameRule<Boolean> read through ServerLevel.getGameRules().get. Items.COPPER_NUGGET exists. NeoForge BlockDropsEvent.getDrops returns the mutable ItemEntity list spawned after event dispatch unless cancelled, so adding one bonus there preserves vanilla Silk Touch/Fortune results and cancellation semantics.
+
+### Fire Aspect native ignition anchor
+
+Enchantment.doPostAttack(ServerLevel, int, EnchantedItemInUse, EnchantmentTarget, Entity, DamageSource) dispatches native Fire Aspect's direct-source Ignite effect. A TAIL hook observes the actual burning primary after that effect. Echo/Arcing raw hurtServer calls do not dispatch this path. Vanilla Fire Aspect's native supported_items still excludes axes; AeWidenings.canPlace admits the existing altar-only axe widening. Tests must assert that application route rather than Enchantment.isSupportedItem.
+
+### Stagger attack clocks and goal rates
+
+MemoryAccessor<F extends K1, Value> has two generic parameters and setWithExpiry(Value,long). Brain MeleeAttack's lambda$create$3 writes ATTACK_COOLING_DOWN through that method. LivingEntity.updateUsingItem(ItemStack) advances actual bow/crossbow charge; pausing only ranged goal timers leaves draw progression unslowed. Goal.requiresUpdateEveryTick defaults false; PhantomAttackStrategyGoal and SpellcasterUseSpellGoal retain that half-rate default, while ordinary melee/ranged/bow and the tested special projectile goals update every world tick. Their slowdown must sample the goal's own clock. AbstractCubeMob lives in world.entity.monster.cubemob and deals contact damage through dealDamage(LivingEntity). Real special-mob construction and representative attack goals were verified on the dedicated game-test server.

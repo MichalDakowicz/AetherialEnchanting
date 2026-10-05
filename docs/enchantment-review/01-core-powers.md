@@ -32,12 +32,17 @@ The chestplate's Unbreaking and Mending govern both durability pools; phantom me
 
 The transported bond retains wing wear. Applying an already completed bond does not require another elytra.
 The separate Rune Inscriber applies its rune carrier to a chestplate.
+Prepared Rune application now starts a 12-second world ceremony at the Inscriber: the menu closes, the
+carrier orbits the raised item, its selected power infuses the result, and the item settles for collection.
+The same staged presentation applies to Stasis, Aim Assist, Soulbound and Renewal.
 
 ### Inventory presentation
 
 Chestplates carrying Phantom Mantle automatically receive a combined inventory icon generated from the
 chestplate's inventory texture with an elytra layer **underneath**. The visible wing layer makes the
 enchantment easier to identify without replacing the chestplate's own appearance.
+The wing underlay omits its first visible horizontal pixel row and sits one native 16x16 pixel lower.
+Both healthy and exhausted wings use this alignment; the chestplate remains in its normal position.
 
 ### Implementation
 

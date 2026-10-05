@@ -2,10 +2,22 @@
 
 ## 3. Rituals: the GUI decides, the world performs
 
+[Ritual identities and magical spectacle](../ritual-design/README.md) contains the visual catalogue for
+distinct operation sequences, material behavior and artifact/power motifs. Its
+[particle implementation](../ritual-design/PARTICLE-IMPLEMENTATION.md) adds eight task scenes and
+[distinct identities for all 102 shipped enchantments](../ritual-design/ENCHANTMENT-EFFECTS.md)
+to existing staged operations. Proposed recipes and additional staged routes remain candidates; the
+transaction rules below still govern the implementation.
+
 **The GUI is for the decision. The world is for the drama.** The player opens the altar, chooses what to
 extract or inject, and commits — then **the GUI closes and the ritual runs in the world over several seconds**:
 the item floating and turning, light travelling between pedestals, the enchantment visibly leaving one object
 and entering another.
+
+**Creative altar actions are free** (2026-10-03): essence, XP, materials, artifacts, elytra and blank
+carriers are waived. Item/room restrictions, normal ritual timing and outcome rules still apply.
+Creative shelf inscription keeps its stored carrier; item and wing repair fully restore the chosen
+pool without material stock. See [Creative behavior and verification](../CREATIVE-ALTAR.md).
 
 This is a structural decision, not a cosmetic one, and it constrains the implementation:
 
@@ -45,12 +57,21 @@ charged. A ritual is **never saved**; one cut short by a restart ends as an inte
 risk and the Obelisk count are fixed when the ritual begins. Removing decoration mid-ritual does not stop it,
 because ambience unlocks nothing, and does not change a roll already promised.
 
-Checkpoints are every ten ticks. Durations are provisional, in `RitualKind`: three seconds for an extraction, four
-for an inscription, five for the two gambles so the roll can be watched. **Ambience does not shorten them yet** —
+Checkpoints are every ten ticks and on the exact selected deadline, even when it is between checkpoints.
+`RitualTiming` freezes the chosen enchantment's profile: 1.2s of Standard work, 3.6s of Aetherial work,
+5s above the ordinary maximum, and 8s for the six reviewed core powers. Mixed selections choose their
+longest profile; unrelated enchantments on the item do not extend it. Repair keeps 3s of work.
+**Ambience does not shorten them yet** —
 "faster" is one of its three jobs in section 14, but whether those are one number or three is still-open 15.
-In the world: the item rises and spins up, light streams from the working components at each checkpoint, and the
-end is a burst — light for a success, smoke for a failure, souls and the elder guardian's curse for a lock. The
-action-bar lines stay alongside, because nothing of this has been seen in a client yet.
+In the world: the item rises 1.05 blocks above its idle pose and spins through distinct particle scenes.
+After the server resolves success, energy visibly enters the item, seals, then
+the item eases down with a fading wake. The full work/infusion/return sequence lasts 2.6s for Standard,
+6.4s for Aetherial, 8.3s for over-level work and 12s for core powers. Failed or interrupted work dissipates and lowers
+without a successful infusion; a lock retains souls and the elder guardian's curse. The worked item and
+particles share one pose clock, including for late viewers. Purple component-to-altar paths remain removed.
+The [finale implementation](../ritual-design/PARTICLE-FINALE.md) and [tier timing](../ritual-design/TIER-TIMING.md)
+share the server's selected clock: the original total price is paid across its work, results and menu
+access resolve at its deadline, and the remaining tail is presentation only.
 
 **Repair is a separate altar page.** It accepts any damaged item, plus the distinct wing wear on a Phantom
 Mantle chestplate. The player selects the item or wing pool, puts ordinary repair materials on nearby pedestals

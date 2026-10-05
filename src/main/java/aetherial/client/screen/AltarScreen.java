@@ -560,7 +560,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
     /** The free removal's verdict, from the same inputs the server reads. */
     private aetherial.enchant.MendingFiling owedVerdict() {
         return aetherial.enchant.MendingFiling.removal(this.isOwedFiling(),
-            AeExtraction.allowance(this.menu.room()), this.menu.blankBooks(), this.libraryRoom());
+            AeExtraction.allowance(this.menu.room()), this.player.hasInfiniteMaterials() ? 1 : this.menu.blankBooks(),
+            this.libraryRoom());
     }
 
     /** Whether the ticked rows describe section 6's forced curse removal. */
@@ -628,8 +629,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             this.curseFate,
             room.steps(ComponentRole.WARDING_OBELISK),
             Math.max(0, capacity - this.menu.librarySize()),
-            this.menu.blankBooks(),
-            AeCurseRemoval.priceOf(AePurse.reading(this.player), chosen));
+            this.player.hasInfiniteMaterials() ? chosen.size() : this.menu.blankBooks(),
+            AeCurseRemoval.priceOf(AePurse.readingAltar(this.player), chosen));
     }
 
     /**
@@ -648,8 +649,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             !this.menu.input().isEmpty(),
             AeExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
-            this.menu.blankCarriers(chosen),
-            AeExtraction.priceOf(AePurse.reading(this.player), chosen));
+            this.player.hasInfiniteMaterials() ? chosen.size() : this.menu.blankCarriers(chosen),
+            AeExtraction.priceOf(AePurse.readingAltar(this.player), chosen));
     }
 
     /**
@@ -669,8 +670,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             AeOverCapExtraction.choiceOf(this.menu.candidates(), chosen),
             AeExtraction.allowance(room),
             room.steps(ComponentRole.BRAZIER),
-            this.menu.blankCarriers(chosen),
-            AeOverCapExtraction.priceOf(AePurse.reading(this.player), chosen));
+            this.player.hasInfiniteMaterials() ? chosen.size() : this.menu.blankCarriers(chosen),
+            AeOverCapExtraction.priceOf(AePurse.readingAltar(this.player), chosen));
     }
 
     /**
@@ -989,7 +990,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 graphics.setTooltipForNextFrame(stack.getHoverName(), mouseX, mouseY);
             }
         }
-        graphics.text(this.font, this.fitText(Component.translatable("gui.aetherial.artifact.offerings").getString(),
+        graphics.text(this.font, this.fitText(Component.translatable(this.player.hasInfiniteMaterials()
+                ? "gui.aetherial.altar.creative_free" : "gui.aetherial.artifact.offerings").getString(),
             FIGURE_RIGHT - 28), 28, 121, TEXT_ABSENT);
     }
 
@@ -1024,7 +1026,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                     && mouseY >= this.topPos + 98 && mouseY < this.topPos + 123) {
                 graphics.setComponentTooltipForNextFrame(this.font, materialLines, mouseX, mouseY);
             }
-            Component price = Component.translatable("gui.aetherial.altar.repair.price",
+            Component price = this.player.hasInfiniteMaterials() ? this.creativePrice()
+                : Component.translatable("gui.aetherial.altar.repair.price",
                 quote.essence(), this.essencePrice(quote.essence()));
             this.extractActionText(graphics, price, AltarLayout.actionY(),
                 quote.allowed() ? TEXT : TEXT_ABSENT);
@@ -1074,7 +1077,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         // The lapis line: what the well holds, and what the room's storage will make up when it runs out.
         int textX = AltarLayout.lapisSlotX() + AltarLayout.SLOT + AltarLayout.SEPARATOR_GAP;
-        Component lapisLine = Component.translatable("gui.aetherial.altar.enchanting.lapis",
+        Component lapisLine = this.player.hasInfiniteMaterials() ? this.creativePrice()
+            : Component.translatable("gui.aetherial.altar.enchanting.lapis",
             this.menu.lapisInWell(), this.menu.lapisAvailable() - this.menu.lapisInWell());
         graphics.text(this.font, this.fitText(lapisLine.getString(), AltarLayout.buttonX() - textX
                 - AltarLayout.SEPARATOR_GAP),
@@ -1104,7 +1108,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
 
         int levels = EnchantingTab.levelPrice(slot, cost, this.player.experienceLevel);
         int lapisCost = EnchantingTab.lapisPrice(slot);
-        boolean premium = levels > slot + 1;
+        boolean premium = !this.player.hasInfiniteMaterials() && levels > slot + 1;
         boolean affordable = this.player.hasInfiniteMaterials()
             || (this.player.experienceLevel >= levels && this.menu.lapisAvailable() >= lapisCost
                 && (!fourth || AePurse.reading(this.player).essence() >= EnchantingTab.FOURTH_ESSENCE));
@@ -1112,7 +1116,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             graphics.fill(CANDIDATE_X, y, FIGURE_RIGHT, y + AltarLayout.OFFER_HEIGHT - 2, 0xFF2C203E);
         }
 
-        Component price = fourth
+        Component price = this.player.hasInfiniteMaterials() ? this.creativePrice() : fourth
             ? Component.translatable("gui.aetherial.altar.enchanting.rite_price", levels, lapisCost,
                 this.essencePrice(EnchantingTab.FOURTH_ESSENCE))
             : Component.translatable("gui.aetherial.altar.enchanting.price", levels, lapisCost);
@@ -1315,7 +1319,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         } catch (IllegalArgumentException ignored) {
             // A selected level can become invalid when the item in the well changes.
         }
-        if (price != null && this.inscriptionSource == AeInscription.Source.CRAFT) {
+        if (price != null && this.inscriptionSource == AeInscription.Source.CRAFT && !this.player.hasInfiniteMaterials()) {
             var need = price.ingredients();
             var have = this.menu.offerings();
             this.extractIngredient(graphics, new ItemStack(Items.LAPIS_LAZULI), need.lapis(), have.lapis(),
@@ -1342,13 +1346,15 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
                 }
             }
         } else {
-            graphics.text(this.font, Component.translatable("gui.aetherial.altar.inscription.library_hint"),
+            graphics.text(this.font, this.player.hasInfiniteMaterials() ? this.creativePrice()
+                    : Component.translatable("gui.aetherial.altar.inscription.library_hint"),
                 inscriptionX(181), 94, TEXT_ABSENT);
         }
 
         String status = price == null
             ? Component.translatable("gui.aetherial.altar.inscription.refused."
                 + verdict.name().toLowerCase(Locale.ROOT)).getString()
+            : this.player.hasInfiniteMaterials() ? this.creativePrice().getString()
             : Component.translatable("gui.aetherial.altar.inscription.price",
                 this.essencePrice(price.essence()), this.levelPrice(price.experience())).getString();
         this.extractActionText(graphics, Component.literal(status), AltarLayout.actionY() + 4,
@@ -1364,7 +1370,8 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             // use, because an enchantment leaving the item is exactly the kind of thing a player must not find
             // out about afterwards -- and which of the two outcomes it is depends on the shelves.
             String note = Component.translatable(
-                aetherial.enchant.MendingFiling.atSeal(this.menu.blankBooks(), this.libraryRoom()).files()
+                aetherial.enchant.MendingFiling.atSeal(this.player.hasInfiniteMaterials() ? 1 : this.menu.blankBooks(),
+                    this.libraryRoom()).files()
                     ? "gui.aetherial.altar.inscription.seal_files_mending"
                     : "gui.aetherial.altar.inscription.seal_owes_mending").getString();
             graphics.text(this.font, this.fitText(note, FIGURE_RIGHT - AltarLayout.LEFT_MARGIN),
@@ -1622,6 +1629,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         int y = AltarLayout.actionY() + (AltarLayout.BUTTON_HEIGHT - 8) / 2;
         List<AeExtraction.Candidate> chosen = this.menu.chosen(this.selection);
 
+        if (this.player.hasInfiniteMaterials() && this.allowed()) {
+            this.extractActionText(graphics, this.creativePrice(), y, TEXT);
+            return;
+        }
         if (this.isOwedFiling()) {
             var owed = this.owedVerdict();
             this.extractActionText(graphics, Component.translatable(owed.files()
@@ -1778,6 +1789,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * a figure that rounds a real cost away teaches players to stop reading figures.
      */
     private Component levelPrice(int pointCost) {
+        if (this.player.hasInfiniteMaterials()) return Component.literal("0");
         int have = AePurse.reading(this.player).experiencePoints();
         int levels = have >= pointCost
             ? ExperiencePoints.levelsToSpend(have, pointCost)
@@ -1794,6 +1806,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
      * case it was copied from.
      */
     private Component essencePrice(int pointCost) {
+        if (this.player.hasInfiniteMaterials()) return Component.literal("0");
         int have = AePurse.reading(this.player).essence();
         int levels = have >= pointCost
             ? EssenceLevels.levelsToSpend(have, pointCost)
@@ -1812,6 +1825,10 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
         return levels > 0
             ? Component.literal(String.valueOf(levels))
             : Component.translatable("gui.aetherial.altar.under_a_level");
+    }
+
+    private Component creativePrice() {
+        return Component.translatable("gui.aetherial.altar.creative_free");
     }
 
     /** Draws one figure with its right edge on {@link #FIGURE_RIGHT}, whatever its width. */

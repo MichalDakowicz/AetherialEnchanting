@@ -1,0 +1,212 @@
+package aetherial.gametest;
+
+import aetherial.enchant.AeEnchantments;
+import aetherial.enchant.AeQuickstripper;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.EnchantmentTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** Runs the actual axe use-on and item-tick hooks against connected world blocks. */
+public final class QuickstripperTests {
+    private static final BlockPos ROOT = new BlockPos(0, 2, 1);
+    private static final BlockPos DIAGONAL = new BlockPos(1, 3, 0);
+
+    private QuickstripperTests() {}
+
+    public static void register(RegisterGameTestsEvent event) {
+        AeGameTest.register(event, "quickstripper_single_level_altar_axe", QuickstripperTests::definition);
+        AeGameTest.register(event, "quickstripper_hold_strips_diagonal_logs_with_sixteen_cap_and_wear",
+            QuickstripperTests::holdCluster);
+        AeGameTest.register(event, "quickstripper_tap_and_release_do_not_batch", QuickstripperTests::releaseCancels);
+        AeGameTest.register(event, "quickstripper_moving_cancels_batch", QuickstripperTests::moveCancels);
+        AeGameTest.register(event, "quickstripper_aim_change_cancels_batch", QuickstripperTests::aimCancels);
+        AeGameTest.register(event, "quickstripper_replaced_root_cancels_batch", QuickstripperTests::replacementCancels);
+    }
+
+    private static void definition(GameTestHelper helper) {
+        var enchantment = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getOrThrow(AeEnchantments.QUICKSTRIPPER);
+        if (aetherial.enchant.AeEnchantmentProfile.isAetherial(enchantment)
+                || aetherial.enchant.AeEnchantmentProfile.isRune(enchantment)
+                || aetherial.enchant.AeBacklash.canBacklash(helper.getLevel().registryAccess(), enchantment, 1)
+                || !enchantment.value().matchingSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)) {
+            helper.fail("Quickstripper lost its Standard Book, main-hand or no-backlash classification");
+        }
+        if (enchantment.value().getMaxLevel() != 1
+                || enchantment.is(EnchantmentTags.IN_ENCHANTING_TABLE)
+                || enchantment.is(EnchantmentTags.ON_RANDOM_LOOT)
+                || !enchantment.value().isSupportedItem(new ItemStack(Items.IRON_AXE))
+                || enchantment.value().isSupportedItem(new ItemStack(Items.IRON_PICKAXE))) {
+            helper.fail("Quickstripper definition lost single-level axe-only altar access");
+        }
+        helper.succeed();
+    }
+
+    private static void holdCluster(GameTestHelper helper) {
+        List<BlockPos> logs = new ArrayList<>();
+        helper.setBlock(ROOT, Blocks.OAK_LOG);
+        logs.add(ROOT);
+        for (int y = 2; y <= 3; y++) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -2; z <= 0; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    helper.setBlock(pos, (x + y + z) % 2 == 0 ? Blocks.OAK_LOG : Blocks.OAK_WOOD);
+                    logs.add(pos);
+                }
+            }
+        }
+        // Connected spruce must not be crossed or stripped, even when the first 16 nodes are exhausted.
+        BlockPos spruce = new BlockPos(2, 3, 0);
+        helper.setBlock(spruce, Blocks.SPRUCE_LOG);
+
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        if (axe.getDamageValue() != 1 || !player.isUsingItem()
+                || axe.getUseDuration(player) != AeQuickstripper.USE_DURATION) {
+            helper.fail("Initial normal strip, durability, or hold start failed");
+        }
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 58);
+        if (strippedCount(helper, logs) != 1) helper.fail("Batch happened before three seconds");
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        if (strippedCount(helper, logs) != 16 || axe.getDamageValue() != 16) {
+            helper.fail("Hold did not strip exactly 16 matching logs with one durability each");
+        }
+        if (!helper.getBlockState(spruce).is(Blocks.SPRUCE_LOG)) helper.fail("Different wood was stripped");
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 60);
+        if (strippedCount(helper, logs) != 16) helper.fail("Holding repeated the batch");
+        helper.succeed();
+    }
+
+    private static void releaseCancels(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        player.releaseUsingItem();
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        assertOnlyFirst(helper, axe);
+        helper.succeed();
+    }
+
+    private static void moveCancels(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        player.setPos(player.getX() + 0.25, player.getY(), player.getZ());
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        assertOnlyFirst(helper, axe);
+        helper.succeed();
+    }
+
+    private static void aimCancels(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        face(player, 90.0F, 3.0F);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        assertOnlyFirst(helper, axe);
+        helper.succeed();
+    }
+
+    private static void replacementCancels(GameTestHelper helper) {
+        preparePair(helper);
+        Player player = aimedPlayer(helper);
+        ItemStack axe = enchantedAxe(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, axe);
+        clickRoot(helper, player, axe);
+        helper.setBlock(ROOT, Blocks.DIRT);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        if (!helper.getBlockState(ROOT).is(Blocks.DIRT)
+                || !helper.getBlockState(DIAGONAL).is(Blocks.OAK_LOG)
+                || axe.getDamageValue() != 1) {
+            helper.fail("Replacing the clicked log did not cancel the pending batch");
+        }
+        helper.succeed();
+    }
+
+    private static void preparePair(GameTestHelper helper) {
+        helper.setBlock(ROOT, Blocks.OAK_LOG);
+        helper.setBlock(DIAGONAL, Blocks.OAK_LOG);
+    }
+
+    private static void assertOnlyFirst(GameTestHelper helper, ItemStack axe) {
+        if (!helper.getBlockState(ROOT).is(Blocks.STRIPPED_OAK_LOG)
+                || !helper.getBlockState(DIAGONAL).is(Blocks.OAK_LOG)
+                || axe.getDamageValue() != 1) {
+            helper.fail("A released, moved, or re-aimed hold stripped another log");
+        }
+    }
+
+    private static Player aimedPlayer(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos root = helper.absolutePos(ROOT);
+        player.setPos(root.getX() + 0.5, root.getY() - 1.0, root.getZ() + 3.5);
+        face(player, 180.0F, 3.0F);
+        HitResult hit = ProjectileUtil.getHitResultOnViewVector(player, EntitySelector.CAN_BE_PICKED,
+            player.blockInteractionRange());
+        if (!(hit instanceof BlockHitResult blockHit) || !blockHit.getBlockPos().equals(root)) {
+            helper.fail("Quickstripper hold ray missed the root fixture: " + hit);
+        }
+        return player;
+    }
+
+    private static void face(Player player, float yaw, float pitch) {
+        // ProjectileUtil samples getViewVector(0), which reads the previous pitch and head yaw.
+        // A body-yaw-only mock player can silently raycast in the opposite direction.
+        player.setYRot(yaw);
+        player.yRotO = yaw;
+        player.setYHeadRot(yaw);
+        player.yHeadRotO = yaw;
+        player.setXRot(pitch);
+        player.xRotO = pitch;
+    }
+
+    private static ItemStack enchantedAxe(GameTestHelper helper) {
+        ItemStack axe = new ItemStack(Items.IRON_AXE);
+        axe.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+            .getOrThrow(AeEnchantments.QUICKSTRIPPER), 1);
+        return axe;
+    }
+
+    private static void clickRoot(GameTestHelper helper, Player player, ItemStack axe) {
+        BlockPos root = helper.absolutePos(ROOT);
+        var hit = new BlockHitResult(Vec3.atCenterOf(root), Direction.UP, root, false);
+        axe.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, axe, hit));
+        if (!helper.getBlockState(ROOT).is(Blocks.STRIPPED_OAK_LOG)) {
+            helper.fail("Vanilla axe click did not strip root immediately");
+        }
+    }
+
+    private static int strippedCount(GameTestHelper helper, List<BlockPos> positions) {
+        int count = 0;
+        for (BlockPos pos : positions) {
+            if (helper.getBlockState(pos).is(Blocks.STRIPPED_OAK_LOG)
+                    || helper.getBlockState(pos).is(Blocks.STRIPPED_OAK_WOOD)) count++;
+        }
+        return count;
+    }
+}

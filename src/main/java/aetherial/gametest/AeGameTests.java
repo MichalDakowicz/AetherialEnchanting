@@ -115,6 +115,26 @@ public final class AeGameTests {
         ClimberTests.register(event);
         AirbornTests.register(event);
         WindbreakerTests.register(event);
+        MountedFrostWalkerTests.register(event);
+        EmberwalkTests.register(event);
+        TamedFlameTests.register(event);
+        PowderstepTests.register(event);
+        LightfootTests.register(event);
+        FrostbiteTests.register(event);
+        LightningStrikeTests.register(event);
+        StonecrusherTests.register(event);
+        InsightTests.register(event);
+        StableFootingTests.register(event);
+        SilentStepTests.register(event);
+        CuratorTests.register(event);
+        ShepherdTests.register(event);
+        ClearstrikeTests.register(event);
+        QuickstripperTests.register(event);
+        MagnetTests.register(event);
+        ProspectorTests.register(event);
+        SiftingTests.register(event);
+        FireAspectSpreadTests.register(event);
+        StaggerTests.register(event);
         RocketeerTests.register(event);
         FragilityTests.register(event);
         SlipperyHandsTests.register(event);
@@ -159,6 +179,8 @@ public final class AeGameTests {
         StorageCapabilityTests.register(event);
         LushCaveEssenceTests.register(event);
         RitualStagingTests.register(event);
+        EnchantmentParticleTests.register(event);
+        CreativeAltarTests.register(event);
         SealStripTests.register(event);
         EnchantingTabTests.register(event);
         RecallTests.register(event);
@@ -172,6 +194,7 @@ public final class AeGameTests {
         SuspendTests.register(event);
         ReviewedEnchantmentProfileTests.register(event);
         RuneGameTests.register(event);
+        RuneRitualTests.register(event);
         RuneCarrierTests.register(event);
         aetherial.artifact.ArtifactGameTests.register(event);
     }

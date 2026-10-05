@@ -31,6 +31,14 @@ public final class AeOfferingPreparation {
 
     public static Result prepare(ServerLevel level, AltarBlockEntity altar, ItemStack target,
                                  Holder<Enchantment> enchantment, int requestedLevel) {
+        return prepare(level, altar, target, enchantment, requestedLevel, false);
+    }
+
+    public static Result prepare(ServerLevel level, AltarBlockEntity altar, ItemStack target,
+                                 Holder<Enchantment> enchantment, int requestedLevel, boolean free) {
+        // Creative can commit directly: moving stock to satisfy a waived recipe would still spend materials.
+        if (free) return AeInscription.verdict(level, altar, Purse.free(), target, enchantment, requestedLevel,
+            AeInscription.Source.CRAFT).allowed() ? Result.ALREADY_READY : Result.INVALID_RECIPE;
         InscriptionCost.Price price;
         try {
             price = AeInscription.price(target, enchantment, requestedLevel, AeInscription.Source.CRAFT);

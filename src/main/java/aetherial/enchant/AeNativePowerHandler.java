@@ -74,7 +74,7 @@ public final class AeNativePowerHandler {
      * says where an enchantment works should be the thing deciding where it works.
      */
     private static void onDamageDealt(LivingDamageEvent.Post event) {
-        if (insideOwnDamage) {
+        if (insideOwnDamage || AeFrostbite.isInsideOwnDamage()) {
             return;
         }
         if (!(event.getEntity().level() instanceof ServerLevel level)) {

@@ -63,6 +63,10 @@ public final class AeArtifactCrafting {
     }
 
     public static Result craft(ServerLevel level, AltarBlockEntity altar, String recipeId) {
+        return craft(level, altar, recipeId, false);
+    }
+
+    public static Result craft(ServerLevel level, AltarBlockEntity altar, String recipeId, boolean free) {
         Recipe recipe = RECIPES.get(recipeId);
         if (recipe == null || level.getBlockEntity(altar.getBlockPos()) != altar) {
             return new Result(false, ItemStack.EMPTY);
@@ -71,6 +75,8 @@ public final class AeArtifactCrafting {
         for (BlockPos pos : AltarScan.componentsOf(level, altar.getBlockPos(), ComponentRole.PEDESTAL)) {
             if (level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestal) pedestals.add(pedestal);
         }
+        if (free) return new Result(!pedestals.isEmpty(),
+            pedestals.isEmpty() ? ItemStack.EMPTY : new ItemStack(AeArtifacts.item(recipeId)));
         Map<PedestalBlockEntity, Integer> payment = new LinkedHashMap<>();
         for (Ingredient ingredient : recipe.ingredients()) {
             int remaining = ingredient.count();

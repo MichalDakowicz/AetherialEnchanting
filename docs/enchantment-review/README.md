@@ -8,7 +8,7 @@ Implementation differences are recorded beside the relevant entry.
 
 ## Scope
 
-- **Included:** all 41 registered Aetherial Enchanting enchantments, including seven curses, and an intake
+- **Included:** all 59 registered Aetherial Enchanting enchantments, including seven curses, and an intake
   list for future enchantments.
 - **Excluded:** Minecraft enchantments above their vanilla cap. Those are vanilla enchantments at
   **Aetherial tier**, not Aetherial enchantments. Their ceilings, balance, and backlash are outside this review.
@@ -31,12 +31,13 @@ Implementation differences are recorded beside the relevant entry.
 | Origin                | Registry namespace/mod. Does not determine category, carrier, or access.                                                                                              |
 
 **Classification is settled for the current roster:** entries in [Core powers](01-core-powers.md) and
-[Power and utility](02-power-and-utility.md) are Aetherial; every other enchantment is Standard, including
-the seven curses. This gives **24 Aetherial and 17 Standard** registered enchantments. Future entries start
+[Power and utility](02-power-and-utility.md) are Aetherial, alongside Frostbite, Lightning Strike and Shepherd
+from [Cellar additions](05-new-enchantments.md). Every other enchantment is Standard, including
+the seven curses. This gives **28 Aetherial and 31 Standard** registered enchantments. Future entries start
 as Standard unless reviewed into one of the Aetherial groups.
 
 **Pullback is Standard. Ricochet is Aetherial.** Phantom Mantle, Stasis, Aim Assist, Soulbound, and Renewal
-use runes; the other 36 registered enchantments use books.
+use runes; the other 54 registered enchantments use books.
 Recall, Double Hook, Auto-Smelt, Vision, Suspend, and Longreach are Aetherial enchantments.
 Classification follows the effect, rather than namespace, altar access, or tooltip color.
 These labels introduce no separate per-item tier axis.
@@ -49,7 +50,7 @@ The existing vanilla-tier system is preserved outside this review.
 
 - Runes can be prepared at the altar or found through exploration. A blank rune uses calcite and amethyst.
 - The separate Rune Inscriber applies a prepared rune; no multiblock requirement is imposed.
-- Books carry the other 36 enchantments. All 41 registered mod enchantments currently use the altar
+- Books carry the other 54 enchantments. All 59 registered mod enchantments currently use the altar
   access route; the five Rune powers are prepared there and applied at the Rune Inscriber. None is offered
   by the ordinary enchanting table or random-book generation.
 - Rune extraction consumes a blank rune; books use an ordinary book. The library stores both carriers.
@@ -85,7 +86,7 @@ Minecraft upgrade-specific consequences are outside this document.
 | [Power and utility](02-power-and-utility.md)         | Grounding, Vein Mining, Timber, Siphon, Arcing, Pilfer, Airborn, Pearlshot, Echo, Harvester, Longreach, Suspend, Autoloader, Cinderline, Vision, Auto-Smelt, Double Hook, Recall | All categories and Book carriers implemented; tuning marked per entry           |
 | [Standard enchantments](03-standard-enchantments.md) | Windbreaker, Pullback, Rocketeer, Bubblestream, Replanter, Wrangler, Landmark, Highstep, Climber, Furrow                                                                         | Standard categories and Book carriers implemented; no backlash                 |
 | Curses                                               | Seven curses, ordered by drawback severity                                                                                                                                       | Standard categories reviewed; severity/tuning review pending                   |
-| New-enchantment intake                               | 36 named ideas and two support extensions                                                                                                                                        | Behavior review pending                                                        |
+| New-enchantment intake                               | 15 implemented additions, 21 pending named ideas and two support extensions                                                                                                                                        | Completed additions documented; remaining behavior review pending                                                        |
 | Access and rune application                          | Altar-only registered powers, blank/prepared carriers, separate Rune Inscriber                                                                                                  | Implemented; further routes are not specified                                  |
 | [Artifacts](04-artifacts.md) | 20 findable final artifacts (eight also craftable), three findable ingredients, selected gates, optional vanilla-tier reuse, and code-drawn sprites | Base discovery and selected gates implemented; optional vanilla-tier gates unapplied |
 
@@ -93,6 +94,8 @@ Order reflects overall gameplay impact at the strongest available mechanic, not 
 Each registered mod enchantment appears once; level-specific effects are described within its entry.
 Ranks can be revised without changing category or strength. Keep each agreed group in one reference file;
 small review batches do not create separate categories or documents.
+
+[Cellar additions](05-new-enchantments.md) records the eighteen implemented intake powers and mounted Frost Walker support.
 
 ## Entry structure
 
@@ -119,9 +122,9 @@ reference keeps its standard structure and development does not interrupt the us
 | Entry    | Design area                                                   | State                                                                                            |
 | -------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | 8f3ee8d7 | Follow up on the reviewed enchantment categorization | Reviewed roster, backlash eligibility, carriers and artifact requirements implemented |
-| 72d3d0f7 | Standard/Aetherial classification and backlash eligibility    | 24 Aetherial and 17 Standard implemented; Standard entries have no self-backlash |
+| 72d3d0f7 | Standard/Aetherial classification and backlash eligibility    | 28 Aetherial and 31 Standard implemented; Standard entries have no self-backlash |
 | c86a7331 | Rune subset, exploration/crafting, separate application block | Five rune powers and the separate Rune Inscriber implemented |
-| 53919e96 | Ordinary enchanting access versus altar-only lookup access    | Lookup uses registry table access; all 41 mod entries currently altar-only |
+| 53919e96 | Ordinary enchanting access versus altar-only lookup access    | Lookup uses registry table access; all 59 mod entries currently altar-only |
 | 37ced4b4 | Artifacts for selected enchantments/runes | Findable artifacts, optional recipes, and selected gates implemented; tuning remains open |
 
 ## Sources and authority

@@ -53,6 +53,8 @@ public class AetherialEnchanting {
     public AetherialEnchanting(IEventBus modBus, ModContainer container) {
         AeRegistries.register(modBus);
         AeDataGeneration.register(modBus);
+        modBus.addListener(aetherial.network.MagnetTogglePayload::register);
+        modBus.addListener(aetherial.network.ProspectorRevealPayload::register);
 
         // Before the listeners, because a spec has to exist before the file on disk is read, and that read
         // happens during loading rather than on any bus this mod subscribes to. It is also the first use this
@@ -76,6 +78,16 @@ public class AetherialEnchanting {
         // Pilfer consumes the primary hit before Echo or Arcing can change the victim with nested damage.
         AePilferHandler.register(NeoForge.EVENT_BUS);
         AeNativePowerHandler.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeFrostbite.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeLightningStrike.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeStonecrusherHandler.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeInsight.setRateSource(AeConfig::insightBonus);
+        aetherial.enchant.AeInsight.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeShepherdBleeding.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeMagnet.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeProspector.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeSifting.register(NeoForge.EVENT_BUS);
+        aetherial.enchant.AeStagger.register(NeoForge.EVENT_BUS);
 
         // Renewal. Its own listener rather than a branch inside one of the others: it is the only thing in
         // the mod that acts on a clock rather than on something the player did, so it shares no event with

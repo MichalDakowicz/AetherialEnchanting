@@ -1,16 +1,12 @@
 package aetherial.ritual;
 
-import java.util.List;
 import java.util.Optional;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
 import aetherial.block.AltarBlockEntity;
 import aetherial.extract.Purse;
-import aetherial.structure.AltarScan;
 
 /**
  * A ritual in progress at one altar: section 3's <i>staged over ticks with server-authoritative progress</i>.
@@ -52,16 +48,17 @@ public final class ActiveRitual {
 
     private final long startedAt;
 
-    private RitualCost paid = RitualCost.FREE;
+    private final RitualTiming timing;
 
-    /** Where the light streams from, found once. A component removed later stops the ritual anyway. */
-    private List<BlockPos> sources;
+    private RitualCost paid = RitualCost.FREE;
 
     public ActiveRitual(AltarRite rite, RitualParty.Resolver payer, ItemStack worked, long startedAt) {
         this.rite = rite;
         this.payer = payer;
         this.snapshot = worked.copy();
         this.startedAt = startedAt;
+        // A registry reload cannot retime a paid operation or disagree with the presentation sent at commit.
+        this.timing = rite.timing();
     }
 
     public AltarRite rite() {
@@ -74,6 +71,10 @@ public final class ActiveRitual {
 
     public long startedAt() {
         return this.startedAt;
+    }
+
+    public RitualTiming timing() {
+        return this.timing;
     }
 
     /** What has been taken so far. */
@@ -89,8 +90,7 @@ public final class ActiveRitual {
     /** Advances one tick. Empty while it is still running. */
     public Optional<Conclusion> tick(ServerLevel level, AltarBlockEntity altar) {
         long elapsed = level.getGameTime() - this.startedAt;
-        RitualKind kind = this.rite.kind();
-        if (!kind.isCheckpoint(elapsed)) {
+        if (!this.timing.isCheckpoint(elapsed)) {
             return Optional.empty();
         }
 
@@ -113,20 +113,20 @@ public final class ActiveRitual {
             return interrupted(broken.get());
         }
 
-        RitualCost instalment = this.rite.cost().owedBy(elapsed, kind.durationTicks()).minus(this.paid);
+        RitualCost instalment = pockets.isFree() ? RitualCost.FREE
+            : this.rite.cost().owedBy(elapsed, this.timing.workTicks()).minus(this.paid);
         // Skipped when nothing is owed this checkpoint rather than asking for zero: a zero spend on a real player
         // still writes and re-syncs the attachment, once per checkpoint, for nothing.
         boolean owesPurse = instalment.essence() > 0 || instalment.experience() > 0;
         if (owesPurse && !pockets.take(instalment.essence(), instalment.experience())) {
             return interrupted(RitualInterruption.CANNOT_PAY);
         }
-        this.rite.consume(level, altar, instalment);
+        if (!pockets.isFree()) this.rite.consume(level, altar, instalment);
         this.paid = this.paid.plus(instalment);
 
-        if (kind.isFinished(elapsed)) {
+        if (this.timing.isFinished(elapsed)) {
             return Optional.of(new Conclusion.Completed(this.rite.complete(level, altar, party.get())));
         }
-        this.stream(level, altar.getBlockPos());
         return Optional.empty();
     }
 
@@ -137,35 +137,11 @@ public final class ActiveRitual {
      * afford the rest of it</i> without the verdict learning that rituals are paid in parts.
      */
     private Purse credited(Purse pockets) {
+        // Keep the resource waiver through revalidation; a large read-only balance only covers currencies.
+        if (pockets.isFree()) return Purse.free();
         return Purse.readOnly(
             saturatingAdd(pockets.essence(), this.paid.essence()),
             saturatingAdd(pockets.experiencePoints(), this.paid.experience()));
-    }
-
-    /**
-     * Light travelling from the working components to the item, at every checkpoint.
-     *
-     * <p>{@code ENCHANT} sent with a count of zero is one particle whose offsets are its velocity, and vanilla's
-     * enchant particle flies from its origin plus that velocity <i>to</i> its origin — the same trick the
-     * enchanting table uses to pull glyphs off its bookshelves. So each is spawned at the item, aimed back at the
-     * component it is meant to have come from.
-     */
-    private void stream(ServerLevel level, BlockPos altar) {
-        if (this.sources == null) {
-            this.sources = AltarScan.componentsOf(level, altar, this.rite.focus());
-        }
-        double x = altar.getX() + 0.5;
-        double y = altar.getY() + 1.4;
-        double z = altar.getZ() + 0.5;
-        for (BlockPos source : this.sources) {
-            for (int i = 0; i < 4; i++) {
-                level.sendParticles(ParticleTypes.ENCHANT, x, y, z, 0,
-                    source.getX() + 0.5 - x + level.getRandom().nextFloat() - 0.5,
-                    source.getY() + 1.0 - y,
-                    source.getZ() + 0.5 - z + level.getRandom().nextFloat() - 0.5,
-                    1.0);
-            }
-        }
     }
 
     private static Optional<Conclusion> interrupted(RitualInterruption why) {

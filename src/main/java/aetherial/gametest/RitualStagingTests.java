@@ -31,7 +31,7 @@ import aetherial.registry.AeBlocks;
 import aetherial.ritual.ExtractionRite;
 import aetherial.ritual.InscriptionRite;
 import aetherial.ritual.RitualCost;
-import aetherial.ritual.RitualKind;
+import aetherial.ritual.RitualTiming;
 
 /**
  * Section 3 in a running world: the GUI decides, the world performs.
@@ -42,14 +42,14 @@ import aetherial.ritual.RitualKind;
  * unpaid rest in the player's pockets and the item as it was, and that the result lands only at the end.
  *
  * <p><b>Every case drives a real ritual on the altar's own ticker</b>, and nothing is stepped by hand; the
- * delays are chosen against {@link RitualKind}'s durations with a checkpoint's slack either side, so a retune of
+ * delays are chosen against the selected {@link RitualTiming} with checkpoint slack either side, so a retune of
  * those numbers shows up here as a failure rather than as a case that quietly checks the wrong moment.
  */
 public final class RitualStagingTests {
     private static final int RICH = 5000;
 
     /** Long enough for the slowest ritual here to finish and be looked at. */
-    private static final int BUDGET = 200;
+    private static final int BUDGET = 320;
 
     private static final BlockPos ALTAR = new BlockPos(1, 1, 1);
 
@@ -77,6 +77,233 @@ public final class RitualStagingTests {
             RitualStagingTests::altarBroken);
         AeGameTest.register(event, "staged_inscription_draws_offerings_as_it_goes", BUDGET,
             RitualStagingTests::drawsOfferings);
+        AeGameTest.register(event, "staged_ritual_visual_snapshot_syncs_but_is_never_saved", BUDGET,
+            RitualStagingTests::visualSnapshot);
+        AeGameTest.register(event, "ritual_colored_particles_have_live_registry_codecs", BUDGET,
+            RitualStagingTests::particleCodecs);
+        AeGameTest.register(event, "ritual_finale_syncs_actual_result_and_returns_without_repeating_work", BUDGET,
+            RitualStagingTests::finaleSnapshot);
+        AeGameTest.register(event, "interrupted_ritual_returns_from_current_height_without_successful_infusion", BUDGET,
+            RitualStagingTests::interruptedFinale);
+        AeGameTest.register(event, "enchantment_bearing_rites_share_registered_timing_precedence", BUDGET,
+            RitualStagingTests::timingInputs);
+        AeGameTest.register(event, "selected_standard_then_core_ritual_syncs_its_own_deadline_and_price", BUDGET,
+            RitualStagingTests::selectedTiming);
+    }
+
+    private static void timingInputs(GameTestHelper helper) {
+        var sharpness = holder(helper, Enchantments.SHARPNESS);
+        var arcing = holder(helper, aetherial.enchant.AeEnchantments.ARCING);
+        var ricochet = holder(helper, aetherial.enchant.AeEnchantments.RICOCHET);
+        var ordinary = new AeExtraction.Candidate(sharpness, 3, false, 0);
+        var borrowed = new AeExtraction.Candidate(sharpness, 6, false, 1);
+        var core = new AeExtraction.Candidate(ricochet, 1, false, 0);
+        var curse = new AeExtraction.Candidate(holder(helper, Enchantments.VANISHING_CURSE), 1, true, 0);
+        var price = InscriptionCost.transfer(1, 1);
+        if (new ExtractionRite(List.of(ordinary)).timing() != RitualTiming.STANDARD
+                || new ExtractionRite(List.of(ordinary, core)).timing() != RitualTiming.CORE
+                || new InscriptionRite(arcing, 1, AeInscription.Source.CRAFT, price).timing() != RitualTiming.AETHERIAL
+                || new InscriptionRite(sharpness, 6, AeInscription.Source.CRAFT, price).timing() != RitualTiming.OVER_LEVEL
+                || new InscriptionRite(ricochet, 1, AeInscription.Source.LIBRARY, price).timing() != RitualTiming.CORE
+                || new aetherial.ritual.OverCapRite(List.of(borrowed), 0).timing() != RitualTiming.OVER_LEVEL
+                || new aetherial.ritual.CurseRite(List.of(curse), aetherial.curse.CurseFate.DESTROYED, 1).timing()
+                    != RitualTiming.STANDARD
+                || new aetherial.ritual.EnchantingRite(List.of(
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(sharpness, 3),
+                    new net.minecraft.world.item.enchantment.EnchantmentInstance(ricochet, 1)), RitualCost.FREE).timing()
+                    != RitualTiming.CORE) {
+            helper.fail(Component.literal("registered rite inputs lost selected-level or core timing precedence"));
+            return;
+        }
+        helper.succeed();
+    }
+
+    private static void selectedTiming(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        var power = holder(helper, Enchantments.POWER);
+        var ricochet = holder(helper, aetherial.enchant.AeEnchantments.RICOCHET);
+        ItemStack bow = new ItemStack(Items.BOW);
+        bow.enchant(power, 3);
+        bow.enchant(ricochet, 1);
+        altar.itemContainer().setItem(0, bow);
+        var candidates = AeExtraction.candidates(bow);
+        var standardRite = new ExtractionRite(candidates.stream().filter(c -> c.enchantment().equals(power)).toList());
+        var coreRite = new ExtractionRite(candidates.stream().filter(c -> c.enchantment().equals(ricochet)).toList());
+        var ordinaryParty = new TestParty(new TestPurse(standardRite.cost().essence(), standardRite.cost().experience()));
+        var coreParty = new TestParty(new TestPurse(coreRite.cost().essence(), coreRite.cost().experience()));
+        altar.beginRitual(level, standardRite, ordinaryParty.resolver());
+        if (altar.showing().timing() != RitualTiming.STANDARD) {
+            helper.fail(Component.literal("an unselected core power made the Standard ritual slow"));
+            return;
+        }
+        int coreStart = RitualTiming.STANDARD.workTicks() + 2;
+        helper.runAfterDelay(RitualTiming.STANDARD.workTicks() - 1, () -> {
+            if (!altar.ritualRunning() || !ordinaryParty.received().isEmpty()) {
+                helper.fail(Component.literal("Standard result landed before its selected deadline"));
+            }
+        });
+        helper.runAfterDelay(coreStart, () -> {
+            if (altar.ritualRunning() || ordinaryParty.received().size() != 1
+                    || altar.item().getEnchantments().getLevel(power) != 0
+                    || altar.item().getEnchantments().getLevel(ricochet) != 1
+                    || ordinaryParty.wallet().essenceSpent() != standardRite.cost().essence()) {
+                helper.fail(Component.literal("short Standard deadline lost exact price or selected item custody"));
+                return;
+            }
+            if (!altar.beginRitual(level, coreRite, coreParty.resolver()) || altar.showing().timing() != RitualTiming.CORE
+                    || altar.ritual().timing() != RitualTiming.CORE) {
+                helper.fail(Component.literal("core ritual did not freeze its longer timing at commit"));
+                return;
+            }
+            var loaded = new AltarBlockEntity(altar.getBlockPos(), altar.getBlockState());
+            loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), altar.getUpdateTag(level.registryAccess())));
+            if (!altar.showing().equals(loaded.showing())) {
+                helper.fail(Component.literal("late viewer lost the selected core work timing"));
+            }
+        });
+        helper.runAfterDelay(coreStart + RitualTiming.CORE.workTicks() - 1, () -> {
+            if (!altar.ritualRunning() || !coreParty.received().isEmpty()
+                    || altar.item().getEnchantments().getLevel(ricochet) != 1) {
+                helper.fail(Component.literal("core work ended on a shorter tier's deadline"));
+            }
+        });
+        helper.runAfterDelay(coreStart + RitualTiming.CORE.workTicks() + 2, () -> {
+            var ending = altar.ending();
+            if (ending == null || ending.showing().timing() != RitualTiming.CORE || altar.ritualRunning()
+                    || ending.resolvedAt() - ending.showing().startedAt() != RitualTiming.CORE.workTicks()
+                    || coreParty.received().size() != 1 || coreParty.wallet().essenceSpent() != coreRite.cost().essence()
+                    || coreParty.wallet().experienceSpent() != coreRite.cost().experience()) {
+                helper.fail(Component.literal("core result lost its own deadline, exact price or scaled finale"));
+            }
+        });
+        helper.runAfterDelay(coreStart + RitualTiming.CORE.totalTicks() + 3, () -> {
+            if (altar.ending() != null || ordinaryParty.received().size() != 1 || coreParty.received().size() != 1) {
+                helper.fail(Component.literal("core return did not settle or repeated an earlier result"));
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void finaleSnapshot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        var work = altar.showing();
+        int duration = aetherial.ritual.RitualTiming.STANDARD.workTicks();
+        helper.runAfterDelay(duration + 2, () -> {
+            var ending = altar.ending();
+            if (ending == null || ending.resolution() != aetherial.ritual.RitualChoreography.Resolution.SUCCESS
+                    || !ending.showing().equals(work) || ending.resolvedAt() != work.startedAt() + duration
+                    || altar.ritualRunning() || altar.ritual() != null || party.received().size() != 1) {
+                helper.fail(Component.literal("successful ritual lost its actual-result finale or repeated live work"));
+                return;
+            }
+            var loaded = new AltarBlockEntity(altar.getBlockPos(), altar.getBlockState());
+            loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), altar.getUpdateTag(level.registryAccess())));
+            double now = level.getGameTime() + .5;
+            if (!ending.equals(loaded.ending()) || loaded.ritualRunning()
+                    || !altar.presentation(now).equals(loaded.presentation(now)) || loaded.presentation(now).height() < 2.15) {
+                helper.fail(Component.literal("late viewer lost infusion pose or reconstructed finale as running work"));
+                return;
+            }
+            var saved = altar.saveCustomOnly(level.registryAccess());
+            loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+            if (loaded.ending() != null || saved.contains("ritual_resolution") || saved.contains("ritual_rotation")) {
+                helper.fail(Component.literal("a restart replayed the unsaved infusion finale"));
+            }
+        });
+        helper.runAfterDelay(duration + aetherial.ritual.RitualTiming.STANDARD.endingTicks() + 3, () -> {
+            if (altar.ending() != null || altar.ritualRunning() || party.received().size() != 1
+                    || sharpnessOn(helper, altar.item()) != 0 || altar.presentation(level.getGameTime()).height() > 1.23) {
+                helper.fail(Component.literal("finale did not settle or changed completed item custody"));
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void interruptedFinale(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        helper.runAfterDelay(12, () -> helper.setBlock(STONE, Blocks.AIR));
+        helper.runAfterDelay(25, () -> {
+            var ending = altar.ending();
+            if (ending == null || ending.resolution() != aetherial.ritual.RitualChoreography.Resolution.INTERRUPTED
+                    || altar.ritualRunning() || sharpnessOn(helper, altar.item()) != 3 || !party.received().isEmpty()) {
+                helper.fail(Component.literal("interrupted ritual played a successful infusion or changed its item"));
+                return;
+            }
+            var work = ending.showing();
+            double now = level.getGameTime();
+            double elapsed = now - ending.resolvedAt();
+            double expectedLift = aetherial.ritual.RitualPresentation.endingLift(elapsed,
+                ending.resolvedAt() - work.startedAt(), work.timing().workTicks(), work.initialLift(), false, work.timing());
+            double expectedHeight = aetherial.ritual.RitualPresentation.REST_HEIGHT
+                + aetherial.ritual.RitualPresentation.LIFT * expectedLift + Math.sin(now * .08) * (.045 - .02 * expectedLift);
+            if (Math.abs(altar.presentation(now).height() - expectedHeight) > 1e-9) {
+                helper.fail(Component.literal("interruption snapped to idle instead of returning from its current height"));
+                return;
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void particleCodecs(GameTestHelper helper) {
+        for (var type : List.of(aetherial.registry.AeParticles.RITUAL_SPARK.get(),
+                aetherial.registry.AeParticles.RITUAL_GLYPH.get())) {
+            var original = net.minecraft.core.particles.ColorParticleOption.create(type, 0xFF86CDFF);
+            var json = net.minecraft.core.particles.ParticleTypes.CODEC.encodeStart(
+                com.mojang.serialization.JsonOps.INSTANCE, original).getOrThrow();
+            var decoded = net.minecraft.core.particles.ParticleTypes.CODEC.parse(
+                com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+            if (!(decoded instanceof net.minecraft.core.particles.ColorParticleOption color)
+                    || color.getType() != type || color.getAlpha() != 1 || color.getBlue() != 1
+                    || Math.abs(color.getRed() - 134 / 255.0F) > .001 || type.getOverrideLimiter()) {
+                helper.fail(Component.literal("ritual particle lost its registered type, tint or normal particle limiter"));
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    private static void visualSnapshot(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AltarBlockEntity altar = extractionRoom(helper);
+        ItemStack sword = worked(helper, altar, Enchantments.SHARPNESS, 3);
+        var party = new TestParty(new TestPurse(RICH, RICH));
+        altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(sword)), party.resolver());
+        var showing = altar.showing();
+        if (showing == null || showing.scene() != aetherial.ritual.RitualScene.UNBINDING_THREAD
+                || !showing.sources().contains(helper.absolutePos(STONE))) {
+            helper.fail(Component.literal("extraction presentation lost its real source or outward scene"));
+            return;
+        }
+        var loaded = new AltarBlockEntity(altar.getBlockPos(), altar.getBlockState());
+        loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), altar.getUpdateTag(level.registryAccess())));
+        if (!showing.equals(loaded.showing())) {
+            helper.fail(Component.literal("a late viewer cannot reconstruct the current ritual from its update tag"));
+            return;
+        }
+        var saved = altar.saveCustomOnly(level.registryAccess());
+        loaded.loadCustomOnly(net.minecraft.world.level.storage.TagValueInput.create(
+            net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        if (loaded.ritualRunning() || saved.contains("ritual_scene") || saved.contains("ritual_sources")
+            || saved.contains("ritual_timing")) {
+            helper.fail(Component.literal("a restart replayed visual state or resumed an unsaved ritual"));
+            return;
+        }
+        helper.succeed();
     }
 
     /** Halfway through, part of the price is gone and the item is untouched; at the end, all of it and the book. */
@@ -93,7 +320,7 @@ public final class RitualStagingTests {
             helper.fail(Component.literal("an idle altar refused to begin"));
         }
 
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() / 2 + 5, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() / 2 + 5, () -> {
             int spent = party.wallet().essenceSpent();
             if (spent <= 0 || spent >= price.essence()) {
                 helper.fail(Component.literal("halfway through, " + spent + " of " + price.essence()
@@ -103,7 +330,7 @@ public final class RitualStagingTests {
                 helper.fail(Component.literal("the result landed before the ritual ended"));
             }
         });
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (altar.ritualRunning()) {
                 helper.fail(Component.literal("the ritual never ended"));
             }
@@ -141,8 +368,8 @@ public final class RitualStagingTests {
         int booksBefore = altar.blankBooks(level);
         altar.beginRitual(level, rite, party.resolver());
 
-        helper.runAfterDelay(25, () -> helper.setBlock(STONE, Blocks.AIR));
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(12, () -> helper.setBlock(STONE, Blocks.AIR));
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (altar.ritualRunning()) {
                 helper.fail(Component.literal("pulling the stone out did not stop the ritual"));
             }
@@ -151,7 +378,7 @@ public final class RitualStagingTests {
             }
             int spent = party.wallet().essenceSpent();
             if (spent <= 0 || spent >= rite.cost().essence()) {
-                helper.fail(Component.literal("an interruption after two checkpoints spent " + spent + " of "
+                helper.fail(Component.literal("an interrupted ritual spent " + spent + " of "
                     + rite.cost().essence() + " -- either nothing was ever taken, or the rest was taken too"));
             }
             if (!party.received().isEmpty() || altar.blankBooks(level) != booksBefore) {
@@ -179,7 +406,7 @@ public final class RitualStagingTests {
         TestParty party = new TestParty(new TestPurse(rite.cost().essence(), rite.cost().experience()));
         altar.beginRitual(level, rite, party.resolver());
 
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (sharpnessOn(helper, altar.item()) != 0 || party.received().size() != 1) {
                 helper.fail(Component.literal("a player with exactly the price was stopped: " + party.told()));
             }
@@ -195,8 +422,8 @@ public final class RitualStagingTests {
         TestParty party = new TestParty(new TestPurse(RICH, RICH));
         altar.beginRitual(level, new ExtractionRite(AeExtraction.candidates(altar.item())), party.resolver());
 
-        helper.runAfterDelay(25, () -> party.wallet().loseEverything());
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(12, () -> party.wallet().loseEverything());
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (sharpnessOn(helper, altar.item()) != 3 || !party.received().isEmpty()) {
                 helper.fail(Component.literal("a player who could not pay the rest got the result anyway"));
             }
@@ -243,7 +470,7 @@ public final class RitualStagingTests {
         // Looked for on the tick it drops rather than at the end. An item entity left for fifty ticks is at the
         // mercy of its own pop velocity and of the runner clearing a neighbouring case's bounds, and this case
         // once failed that way with the mechanism working.
-        helper.runAfterDelay(25, () -> {
+        helper.runAfterDelay(12, () -> {
             level.destroyBlock(helper.absolutePos(FORCED), true);
             boolean dropped = helper.getEntities(EntityTypes.ITEM, FORCED, 1.5).stream()
                 .map(ItemEntity::getItem)
@@ -252,7 +479,7 @@ public final class RitualStagingTests {
                 helper.fail(Component.literal("the worked sword did not drop, unchanged, with the altar"));
             }
         });
-        helper.runAfterDelay(RitualKind.EXTRACTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (!party.wasTold("message.aetherial.ritual.interrupted.altar_broken")) {
                 helper.fail(Component.literal("breaking the altar did not interrupt the ritual: " + party.told()));
             }
@@ -296,7 +523,7 @@ public final class RitualStagingTests {
         altar.beginRitual(level, new InscriptionRite(sharpness, 3, AeInscription.Source.CRAFT, price),
             party.resolver());
 
-        helper.runAfterDelay(RitualKind.INSCRIPTION.durationTicks() / 2 + 5, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() / 2 + 5, () -> {
             int left = helper.getBlockEntity(lapisAt, PedestalBlockEntity.class).offering().getCount();
             if (left <= 0 || left >= needed.lapis()) {
                 helper.fail(Component.literal("halfway through, " + left + " of " + needed.lapis()
@@ -306,7 +533,7 @@ public final class RitualStagingTests {
                 helper.fail(Component.literal("the glyph was written before the ritual ended"));
             }
         });
-        helper.runAfterDelay(RitualKind.INSCRIPTION.durationTicks() + 15, () -> {
+        helper.runAfterDelay(aetherial.ritual.RitualTiming.STANDARD.workTicks() + 15, () -> {
             if (sharpnessOn(helper, altar.item()) != 3) {
                 helper.fail(Component.literal("the finished inscription left no Sharpness III: " + party.told()));
             }

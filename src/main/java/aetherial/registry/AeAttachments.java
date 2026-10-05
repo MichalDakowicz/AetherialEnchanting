@@ -39,6 +39,11 @@ public final class AeAttachments {
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
         DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, AetherialEnchanting.MOD_ID);
 
+    /** A player's input preference survives reconnect and death, even when the leggings are replaced. */
+    public static final Supplier<AttachmentType<Boolean>> MAGNET_ENABLED = ATTACHMENTS.register(
+        "magnet_enabled", () -> AttachmentType.builder(() -> true)
+            .serialize(Codec.BOOL.fieldOf("enabled")).copyOnDeath().build());
+
     /** Both sides predict takeoff; only the server retains the reserved physical rocket. Never saved or synced. */
     public static final Supplier<AttachmentType<AeRocketeer.Takeoff>> ROCKETEER_TAKEOFF =
         ATTACHMENTS.register("rocketeer_takeoff", () -> AttachmentType.builder(() ->

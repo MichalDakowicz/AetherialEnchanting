@@ -36,6 +36,22 @@ public final class ExtractionRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.selection(this.chosen);
+    }
+
+    @Override
+    public RitualMotif motif() {
+        return this.motifs().stream().findFirst().orElse(RitualMotif.NONE);
+    }
+
+    @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.chosen.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }
@@ -55,7 +71,7 @@ public final class ExtractionRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         int bondedWear = AePhantomMantle.wear(altar.item());
-        AeExtraction.complete(level, altar, altar.item(), this.chosen);
+        AeExtraction.complete(level, altar, altar.item(), this.chosen, party.purse().isFree());
         altar.itemContainer().setChanged();
         List<ItemStack> books = this.chosen.stream()
             .map(candidate -> {

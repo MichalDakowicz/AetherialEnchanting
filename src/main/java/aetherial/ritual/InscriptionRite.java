@@ -48,6 +48,11 @@ public final class InscriptionRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.of(this.enchantment, this.level);
+    }
+
+    @Override
     public RitualCost cost() {
         return this.cost;
     }
@@ -80,7 +85,7 @@ public final class InscriptionRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeInscription.Result result =
-            AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source);
+            AeInscription.complete(level, altar, altar.item(), this.enchantment, this.level, this.source, party.purse().isFree());
         altar.itemContainer().setItem(0, result.output());
         return RiteOutcome.succeeded(switch (result.mending()) {
             case NONE -> "message.aetherial.inscription.succeeded";
@@ -91,6 +96,26 @@ public final class InscriptionRite implements AltarRite {
 
     @Override
     public ComponentRole focus() {
-        return ComponentRole.PEDESTAL;
+        return this.source == AeInscription.Source.LIBRARY ? ComponentRole.SHELF : ComponentRole.PEDESTAL;
+    }
+
+    @Override
+    public RitualScene scene() {
+        if (this.source == AeInscription.Source.LIBRARY) return RitualScene.LIVING_FOLIO;
+        return this.level > this.enchantment.value().getMaxLevel()
+            ? RitualScene.BORROWED_CROWN : RitualScene.GLYPH_LOOM;
+    }
+
+    @Override
+    public RitualMotif motif() {
+        return RitualMotif.forEnchantment(this.enchantment.unwrapKey().orElseThrow().identifier().toString());
+    }
+
+    @Override
+    public java.util.List<net.minecraft.core.BlockPos> visualSources(ServerLevel level, AltarBlockEntity altar) {
+        if (this.source != AeInscription.Source.LIBRARY) return AltarRite.super.visualSources(level, altar);
+        var entry = aetherial.library.AeLibrary.entryOf(this.enchantment, this.level);
+        return altar.shelves(level).stream().filter(shelf -> shelf.library().count(entry) > 0)
+            .limit(1).map(aetherial.block.ShelfBlockEntity::getBlockPos).toList();
     }
 }

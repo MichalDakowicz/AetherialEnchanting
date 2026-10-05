@@ -11,7 +11,7 @@ import aetherial.menu.RuneMenu;
 import aetherial.rune.AeRuneApplication;
 import aetherial.rune.AeRunes;
 
-/** Two visible inputs and one explicit commit; a refusal never removes a physical carrier. */
+/** Two visible inputs and one explicit ritual start; a refusal never removes a physical carrier. */
 public final class RuneScreen extends net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<RuneMenu> {
     private final Player player;
     private ArcaneButton apply;

@@ -40,6 +40,17 @@ public final class CurseRite implements AltarRite {
     }
 
     @Override
+    public RitualTiming timing() {
+        return AeRitualTiming.selection(this.chosen);
+    }
+
+    @Override
+    public List<RitualMotif> motifs() {
+        return RitualMotif.selection(this.chosen.stream()
+            .map(c -> c.enchantment().unwrapKey().orElseThrow().identifier().toString()).toList());
+    }
+
+    @Override
     public RitualCost cost() {
         return RitualCost.of(CurseRemoval.ESSENCE, CurseRemoval.EXPERIENCE);
     }
@@ -60,7 +71,7 @@ public final class CurseRite implements AltarRite {
     @Override
     public RiteOutcome complete(ServerLevel level, AltarBlockEntity altar, RitualParty party) {
         AeCurseRemoval.Result result = AeCurseRemoval.complete(level, altar, altar.item(),
-            this.chosen.getFirst(), this.fate, this.obeliskSteps);
+            this.chosen.getFirst(), this.fate, this.obeliskSteps, party.purse().isFree());
 
         // A lock dirties the item as surely as a success does: nothing came off, but something was written.
         if (result.succeeded() || result.locked()) {

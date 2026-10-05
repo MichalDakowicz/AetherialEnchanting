@@ -100,9 +100,9 @@ public final class ReviewedEnchantmentProfileTests {
                 }
             }
         }
-        if (standard != 17 || !aetherial.equals(EnchantmentProfile.aetherialPaths())
+        if (standard != 31 || !aetherial.equals(EnchantmentProfile.aetherialPaths())
                 || !runes.equals(EnchantmentProfile.runePaths())) {
-            helper.fail("loaded classification differs from the reviewed 24/5 roster");
+            helper.fail("loaded classification differs from the reviewed category and Rune roster");
         }
         var stasis = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
             .getOrThrow(AeEnchantments.STASIS);
