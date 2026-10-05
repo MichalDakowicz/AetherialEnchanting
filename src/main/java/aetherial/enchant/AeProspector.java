@@ -7,6 +7,7 @@ import java.util.WeakHashMap;
 import java.util.function.DoubleSupplier;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Blocks;
@@ -64,7 +65,7 @@ public final class AeProspector {
         var outcome = AeBacklashRoll.roll(event.getLevel().registryAccess(), chargedTool,
             BacklashAction.ORE_REVEAL, AeBacklashDice.of(event.getLevel()));
         boolean fake = outcome.firings().stream().anyMatch(firing -> firing.flavour() == BacklashFlavour.FALSE_ORE);
-        List<BlockPos> outlines = new ArrayList<>();
+        List<ProspectorRevealPayload.Outline> outlines = new ArrayList<>();
         BlockPos center = player.blockPosition();
         BlockPos falseOre = null;
         int nonOres = 0;
@@ -77,7 +78,8 @@ public final class AeProspector {
                     if (!event.getLevel().hasChunkAt(pos)) continue;
                     var state = event.getLevel().getBlockState(pos);
                     if (state.is(Tags.Blocks.ORES)) {
-                        outlines.add(pos);
+                        int color = ProspectorRules.oreColor(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+                        outlines.add(new ProspectorRevealPayload.Outline(pos, color));
                     } else if (fake && !state.getCollisionShape(event.getLevel(), pos).isEmpty()) {
                         // Reservoir sampling chooses uniformly among solid non-ore candidates without
                         // allocating another large list. The fake uses exactly the real ore's visual treatment.
@@ -86,7 +88,11 @@ public final class AeProspector {
                 }
             }
         }
-        if (falseOre != null) outlines.add(falseOre);
+        if (falseOre != null) {
+            int color = outlines.isEmpty() ? ProspectorRules.oreColor("diamond_ore")
+                : outlines.get(event.getLevel().getRandom().nextInt(outlines.size())).color();
+            outlines.add(new ProspectorRevealPayload.Outline(falseOre, color));
+        }
         var reveal = new ProspectorRevealPayload(event.getLevel().dimension().identifier(), outlines,
             now + ProspectorRules.REVEAL_TICKS);
         STATES.put(player, new State(reveal, now + ProspectorRules.COOLDOWN_TICKS));

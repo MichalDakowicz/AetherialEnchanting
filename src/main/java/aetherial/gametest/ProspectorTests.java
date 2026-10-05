@@ -38,7 +38,7 @@ public final class ProspectorTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "prospector_real_stone_and_deepslate_mining", ProspectorTests::mining);
         AeGameTest.register(event, "prospector_backlash_keeps_real_ores_and_spends_real_tool", ProspectorTests::backlash);
-        AeGameTest.register(event, "prospector_cooldown_expires_and_does_not_refresh", 140, ProspectorTests::cooldown);
+        AeGameTest.register(event, "prospector_cooldown_expires_and_does_not_refresh", 240, ProspectorTests::cooldown);
         AeGameTest.register(event, "prospector_tool_substrate_and_proc_gates", ProspectorTests::gates);
         AeGameTest.register(event, "prospector_category_and_bounded_snapshot_codec", ProspectorTests::definitionAndCodec);
     }
@@ -47,6 +47,8 @@ public final class ProspectorTests {
         DoubleSupplier previous = AeProspector.holdProcRollForTests(() -> 0.0);
         try {
             helper.setBlock(ORE, Blocks.DIAMOND_ORE);
+            BlockPos gold = new BlockPos(4, 2, 0);
+            helper.setBlock(gold, Blocks.DEEPSLATE_GOLD_ORE);
             helper.setBlock(FAR, Blocks.DEEPSLATE_GOLD_ORE);
             for (var substrate : List.of(Blocks.STONE, Blocks.DEEPSLATE)) {
                 ServerPlayer player = miner(helper, Items.IRON_PICKAXE, 1);
@@ -55,6 +57,10 @@ public final class ProspectorTests {
                 var reveal = AeProspector.lastReveal(player);
                 check(helper, reveal != null && reveal.positions().contains(helper.absolutePos(ORE)),
                     "successful mining did not reveal actual tagged ore");
+                check(helper, reveal.outlines().stream().anyMatch(outline -> outline.position().equals(helper.absolutePos(ORE))
+                    && outline.color() == ProspectorRules.oreColor("diamond_ore")), "diamond outline lost its hue");
+                check(helper, reveal.outlines().stream().anyMatch(outline -> outline.position().equals(helper.absolutePos(gold))
+                    && outline.color() == ProspectorRules.oreColor("gold_ore")), "gold outline lost its hue");
                 check(helper, !reveal.positions().contains(helper.absolutePos(FAR)), "ore beyond eight blocks was revealed");
                 check(helper, reveal.until() == helper.getLevel().getGameTime() + 60
                     && reveal.dimension().equals(helper.getLevel().dimension().identifier()), "wrong reveal time or dimension");
@@ -89,6 +95,9 @@ public final class ProspectorTests {
                 .filter(pos -> !helper.getLevel().getBlockState(pos).is(Tags.Blocks.ORES)).toList();
             check(helper, falseOutlines.size() == 1 && !helper.getLevel().getBlockState(falseOutlines.getFirst())
                 .getCollisionShape(helper.getLevel(), falseOutlines.getFirst()).isEmpty(), "backlash did not add exactly one solid fake");
+            check(helper, reveal.outlines().stream().anyMatch(outline -> outline.position().equals(falseOutlines.getFirst())
+                && outline.color() == ProspectorRules.oreColor("iron_ore")),
+                "false outline should borrow a plausible nearby ore color");
             check(helper, rolls.get() == 1 && AeIntegrity.on(tool).orElseThrow().current() == 99,
                 "reveal did not make one roll and spend one point on surviving real pickaxe");
             check(helper, helper.getBlockState(ORE).is(Blocks.IRON_ORE), "outlining mutated ore block");
@@ -103,11 +112,16 @@ public final class ProspectorTests {
         check(helper, first != null, "initial reveal failed");
         mineHeld(helper, player);
         check(helper, AeProspector.lastReveal(player) == first, "cooldown mining refreshed or replaced reveal");
-        helper.runAfterDelay(100, () -> {
+        helper.runAfterDelay(199, () -> {
+            mineHeld(helper, player);
+            check(helper, AeProspector.lastReveal(player) == first,
+                "Prospector activated one tick before its ten-second cooldown ended");
+        });
+        helper.runAfterDelay(200, () -> {
             mineHeld(helper, player);
             var second = AeProspector.lastReveal(player);
-            check(helper, second != null && second != first && second.until() >= first.until() + 100,
-                "five-second activation cooldown never ended");
+            check(helper, second != null && second != first && second.until() >= first.until() + 200,
+                "ten-second activation cooldown never ended");
             helper.succeed();
         });
     }
@@ -152,7 +166,8 @@ public final class ProspectorTests {
             && AeBacklash.canBacklash(helper.getLevel().registryAccess(), power, 1)
             && !power.is(EnchantmentTags.IN_ENCHANTING_TABLE) && !power.is(EnchantmentTags.ON_RANDOM_LOOT),
             "wrong Aetherial Book, base backlash or altar-only classification");
-        var source = new ProspectorRevealPayload(helper.getLevel().dimension().identifier(), List.of(helper.absolutePos(ORE)), 60);
+        var source = new ProspectorRevealPayload(helper.getLevel().dimension().identifier(),
+            List.of(new ProspectorRevealPayload.Outline(helper.absolutePos(ORE), 0xFF5DD9D2)), 60);
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         try {
             ProspectorRevealPayload.CODEC.encode(buffer, source);
