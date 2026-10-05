@@ -14,6 +14,12 @@ override of `getViewYRot(1)` reads `yHeadRot`. Movement packets update player `y
 `absSnapTo`, not head yaw. `Entity.getLookAngle()` uses current `getXRot()`/`getYRot()` directly, so a
 block ray built from that vector follows the actual camera rather than a stale server head orientation.
 
+Quickstripper integrated-client follow-up: pinned `Entity.equals(Object)` compares `getId()` and
+`hashCode()` returns that same numeric ID. Integrated server and client player instances share the ID
+and JVM, so static equality-keyed player maps can merge their distinct stacks/state. Pinned Guava 33.6.0-jre
+`MapMaker.weakKeys().makeMap()` is concurrent and uses `==` for keys, retaining weak lifetime with identity
+isolation. A synchronized `WeakHashMap` only adds thread safety; it retains the incorrect equality relation.
+
 Verified against the pinned 26.2.0.63 sources and live game tests:
 
 - `BaseFireBlock.entityInside(BlockState, Level, BlockPos, Entity, InsideBlockEffectApplier, boolean)`
