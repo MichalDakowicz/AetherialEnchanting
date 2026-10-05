@@ -107,7 +107,7 @@ All eighteen use altar-only Books. Standard additions have no backlash; Aetheria
 | Silent Step | Boots / I | Standard / Book | Halves sculk and Warden vibration listening range |
 | Curator | Brush / I–III | Standard / Book | 8/6/5-tick strokes and one 25/50/75 percent same-table rare reroll |
 | Clearstrike | Sword, axe / I | Standard / Book | Primary targeting through non-solid foliage at normal reach |
-| Quickstripper | Axe / I | Standard / Book | Three-second hold strips 16 connected same-wood logs with one wear each |
+| Quickstripper | Axe / I | Standard / Book | One-second hold strips 16 connected same-wood logs with one wear each |
 | Stagger | Sword, axe / I–III | Standard / Book | 15/25/35 percent primary-hit proc; movement and melee/ranged clocks slowed 25/40/55 percent for three seconds |
 | Sifting | Shovel / I–III | Standard / Book | 15/30/45 percent one-item bonus from tiered pools; preserves ordinary dirt/sand/gravel loot |
 | Prospector | Pickaxe / I–III | Aetherial / Book | 2/4/6 percent colored ore reveal with chime; eight-block range, three-second reveal, ten-second cooldown; backlash adds fake ore |

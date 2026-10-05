@@ -65,6 +65,7 @@ public final class QuickstripperTests {
     }
 
     private static void holdCluster(GameTestHelper helper) {
+        if (AeQuickstripper.HOLD_TICKS != 20) helper.fail("Quickstripper hold must complete in one second");
         List<BlockPos> logs = new ArrayList<>();
         helper.setBlock(ROOT, Blocks.OAK_LOG);
         logs.add(ROOT);
@@ -89,14 +90,14 @@ public final class QuickstripperTests {
                 || axe.getUseDuration(player) != AeQuickstripper.USE_DURATION) {
             helper.fail("Initial normal strip, durability, or hold start failed");
         }
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 58);
-        if (strippedCount(helper, logs) != 1) helper.fail("Batch happened before three seconds");
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 18);
+        if (strippedCount(helper, logs) != 1) helper.fail("Batch happened before one second");
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         if (strippedCount(helper, logs) != 16 || axe.getDamageValue() != 16) {
             helper.fail("Hold did not strip exactly 16 matching logs with one durability each");
         }
         if (!helper.getBlockState(spruce).is(Blocks.SPRUCE_LOG)) helper.fail("Different wood was stripped");
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 60);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 20);
         if (strippedCount(helper, logs) != 16) helper.fail("Holding repeated the batch");
         helper.succeed();
     }
@@ -108,7 +109,7 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         clickRoot(helper, player, axe);
         player.releaseUsingItem();
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         assertOnlyFirst(helper, axe);
         helper.succeed();
     }
@@ -129,7 +130,7 @@ public final class QuickstripperTests {
         checkUsing(helper, player, "The real item-use lifecycle stopped before the hold completed");
         player.tick();
         if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG) || axe.getDamageValue() != 2) {
-            helper.fail("Sixty real item-use ticks did not strip the connected log with native axe wear");
+            helper.fail("Twenty real item-use ticks did not strip the connected log with native axe wear");
         }
         helper.succeed();
     }
@@ -142,11 +143,18 @@ public final class QuickstripperTests {
         clickRoot(helper, player, axe);
         player.yRotO = 0.0F;
         player.xRotO = 0.0F;
+        player.setYHeadRot(0.0F);
+        player.yHeadRotO = 0.0F;
+        HitResult staleHeadHit = player.pick(player.blockInteractionRange(), 1.0F, false);
+        if (staleHeadHit instanceof BlockHitResult blockHit
+                && blockHit.getBlockPos().equals(helper.absolutePos(ROOT))) {
+            helper.fail("Stale-head-yaw fixture no longer falsifies Player.pick");
+        }
         for (int tick = 0; tick < AeQuickstripper.HOLD_TICKS; tick++) {
             axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - tick);
         }
         if (!helper.getBlockState(DIAGONAL).is(Blocks.STRIPPED_OAK_LOG) || axe.getDamageValue() != 2) {
-            helper.fail("A stale previous view rotation canceled an otherwise valid held click");
+            helper.fail("Stale server head yaw canceled an otherwise valid held click");
         }
         helper.succeed();
     }
@@ -158,7 +166,7 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         clickRoot(helper, player, axe);
         player.setPos(player.getX() + 0.25, player.getY(), player.getZ());
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         assertOnlyFirst(helper, axe);
         helper.succeed();
     }
@@ -172,7 +180,7 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, enchantedAxe(helper));
         axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         assertOnlyFirst(helper, axe);
         helper.succeed();
     }
@@ -184,7 +192,7 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         clickRoot(helper, player, axe);
         face(player, 90.0F, 3.0F);
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         assertOnlyFirst(helper, axe);
         helper.succeed();
     }
@@ -196,7 +204,7 @@ public final class QuickstripperTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, axe);
         clickRoot(helper, player, axe);
         helper.setBlock(ROOT, Blocks.DIRT);
-        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 59);
+        axe.onUseTick(helper.getLevel(), player, AeQuickstripper.USE_DURATION - 19);
         if (!helper.getBlockState(ROOT).is(Blocks.DIRT)
                 || !helper.getBlockState(DIAGONAL).is(Blocks.OAK_LOG)
                 || axe.getDamageValue() != 1) {

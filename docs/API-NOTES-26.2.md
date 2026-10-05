@@ -9,6 +9,11 @@ can tint original bodies and layers once without replacing textures/geometry. `E
 modifiers cover special renderers including Ender Dragon; that renderer bypasses `LivingEntityRenderer`
 but submits the same entity render state with its models. Native ARGB alpha and existing dye tint must be retained.
 
+Quickstripper hold follow-up: `Entity.pick(range, 1, false)` reads `getViewVector(1)`, and the living
+override of `getViewYRot(1)` reads `yHeadRot`. Movement packets update player `yRot`/`xRot` through
+`absSnapTo`, not head yaw. `Entity.getLookAngle()` uses current `getXRot()`/`getYRot()` directly, so a
+block ray built from that vector follows the actual camera rather than a stale server head orientation.
+
 Verified against the pinned 26.2.0.63 sources and live game tests:
 
 - `BaseFireBlock.entityInside(BlockState, Level, BlockPos, Entity, InsideBlockEffectApplier, boolean)`

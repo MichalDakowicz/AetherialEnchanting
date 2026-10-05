@@ -136,7 +136,7 @@ Single-level Standard Book for swords and axes; altar-only, no backlash. Primary
 
 ## Quickstripper — d41f7a88
 
-Single-level Standard Book for axes; altar-only, no backlash. Ordinary first right click strips one log immediately. Holding right click for three seconds while stationary and aiming at that stripped log processes up to fifteen more connected logs of the same wood, including all 26 adjacent directions. Logs and wood share their species family. Each additional log passes through native axe use and costs one durability. Release, movement, changed aim, changed held stack or replacement of the first log cancels the batch. Its ritual peels bark from a column. Rendered hold gesture still needs a client check.
+Single-level Standard Book for axes; altar-only, no backlash. Ordinary first right click strips one log immediately. Holding right click for one second while stationary and aiming at that stripped log processes up to fifteen more connected logs of the same wood, including all 26 adjacent directions. Logs and wood share their species family. Each additional log passes through native axe use and costs one durability. Release, movement, changed aim, changed held stack or replacement of the first log cancels the batch. Its ritual peels bark from a column. Rendered hold gesture still needs a client check.
 
 ## Magnet — 3d89f4c2
 

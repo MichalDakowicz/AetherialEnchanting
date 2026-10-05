@@ -28,7 +28,7 @@ Equip boots and leggings in their armor slots. Each command gives a separate ite
 | Lightning Strike | Run `/weather thunder`, then hit an outdoor enemy. Own bolt deals 75% less raw caster damage and cannot ignite caster; other enemies/players retain normal damage/fire. Ordinary lightning still hurts and ignites normally. |
 | Efficiency | Compare VI against the previous build while mining correct blocks: slips occur at one quarter of the old chance. Efficiency-only fatigue lasts 0.5 seconds. Other mining backlashes keep their own penalties. |
 | Shepherd | Shear sheep until backlash: no knockback; four one-health pulses at 2.5, 5, 7.5 and 10 seconds. Total two hearts. |
-| Quickstripper | Hold right click on a log for three seconds while keeping aim and position: connected same-wood logs strip, up to 16. Release or move away cancels. Initial click still strips one normally. |
+| Quickstripper | Hold right click on a log for one second while keeping aim and position: connected same-wood logs strip, up to 16. Release or move away cancels. Initial click still strips one normally. |
 | Magnet | Drop items and XP/essence orbs at various heights: quick straight pull toward wearer, no detour around walls. M toggle, pickup delay and owner restrictions still work. |
 | Prospector | Mine stone/deepslate near several ore types, including ores behind you: colored outlines and a chime on reveal. III chance is 6%, so several dozen blocks may be needed. Reveals last three seconds and cannot recur within ten seconds. |
 | Stagger | Repeatedly hit a durable mob: on proc, movement and attack cadence slow by 55% at III for three seconds, then recover. Frostbite slow can coexist. |

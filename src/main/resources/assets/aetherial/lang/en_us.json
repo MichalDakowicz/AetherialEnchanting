@@ -13,7 +13,7 @@
   "message.aetherial.magnet.on": "Magnet enabled",
   "message.aetherial.magnet.off": "Magnet disabled",
   "enchantment.aetherial.quickstripper": "Quickstripper",
-  "enchantment.aetherial.quickstripper.desc": "Right click strips one log normally. Hold for three seconds while stationary and aiming at that log to strip up to 16 connected logs of the same wood, including diagonals. Release, movement or changed aim cancels. One durability per log; no backlash.",
+  "enchantment.aetherial.quickstripper.desc": "Right click strips one log normally. Hold for one second while stationary and aiming at that log to strip up to 16 connected logs of the same wood, including diagonals. Release, movement or changed aim cancels. One durability per log; no backlash.",
   "enchantment.aetherial.clearstrike": "Clearstrike",
   "enchantment.aetherial.clearstrike.desc": "Primary melee targeting passes through non-solid grass, ferns, flowers, vines and dead bushes at normal weapon reach. Solid leaves and walls still block targets. No backlash.",
   "enchantment.aetherial.shepherd": "Shepherd",
