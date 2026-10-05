@@ -2,6 +2,18 @@
 
 ## Playtest correction hooks (2026-10-05)
 
+Frostbite tint follow-up: `SubmitNodeCollection.submitModel(Model, Object, PoseStack, RenderType, int,
+int, int, TextureAtlasSprite, int, ModelFeatureRenderer.CrumblingOverlay)` receives native color as its
+third int argument. Normal and ordered model submissions converge there. A client-only argument modifier
+can tint original bodies and layers once without replacing textures/geometry. `EntityRenderer` render-state
+modifiers cover special renderers including Ender Dragon; that renderer bypasses `LivingEntityRenderer`
+but submits the same entity render state with its models. Native ARGB alpha and existing dye tint must be retained.
+
+Quickstripper hold follow-up: `Entity.pick(range, 1, false)` reads `getViewVector(1)`, and the living
+override of `getViewYRot(1)` reads `yHeadRot`. Movement packets update player `yRot`/`xRot` through
+`absSnapTo`, not head yaw. `Entity.getLookAngle()` uses current `getXRot()`/`getYRot()` directly, so a
+block ray built from that vector follows the actual camera rather than a stale server head orientation.
+
 Verified against the pinned 26.2.0.63 sources and live game tests:
 
 - `BaseFireBlock.entityInside(BlockState, Level, BlockPos, Entity, InsideBlockEffectApplier, boolean)`
@@ -1814,6 +1826,12 @@ ServerLevel.canSpreadFireAround reads GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER
 ## Frostbite combat intake (2026-10-04)
 
 LivingDamageEvent.Post exposes final health loss and the direct damage source. EntityTickEvent.Pre permits server expiry before movement. AttributeInstance.addOrUpdateTransientModifier, removeModifier and hasModifier use Identifier; movement modifiers sync to clients. LivingEntity.getJumpPower(float) includes Jump Boost, so the freeze return hook suppresses it too. NeoForge Tags.EntityTypes.BOSSES extends the explicit WitherBoss/EnderDragon check. Enchantment.Builder.exclusiveWith accepts the enchantment holder set from BootstrapContext lookup; Enchantment.areCompatible checks either side's exclusion.
+
+Lethal shatter follow-up (2026-10-05): `LivingEntity.kill(ServerLevel)` uses generic-kill damage at
+`Float.MAX_VALUE`. `DamageSource(Holder<DamageType>, Entity)` retains the player as direct and causing entity
+when reproducing that native death/loot path. `LivingDamageEvent.Post.getInflictedDamage()` is captured after
+armor/magic/pre-event changes but before absorption; `getHealthDamage()` excludes absorbed damage. A frozen
+target can therefore shatter on an absorbed hit without accepting zero-damage or fully blocked attacks.
 
 ## Lightning Strike intake (2026-10-04)
 

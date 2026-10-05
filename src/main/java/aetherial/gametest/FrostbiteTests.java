@@ -39,7 +39,10 @@ public final class FrostbiteTests {
     public static void register(RegisterGameTestsEvent event) {
         AeGameTest.register(event, "frostbite_definition_and_fire_exclusion", FrostbiteTests::definition);
         AeGameTest.register(event, "frostbite_tiers_and_freeze_expire", FrostbiteTests::tiersAndExpiry);
+        AeGameTest.register(event, "frostbite_non_zombie_mobs_share_tint_clock_and_expiry", FrostbiteTests::allMobVisuals);
         AeGameTest.register(event, "frostbite_shatter_shards_and_allies", FrostbiteTests::shatterAndAllies);
+        AeGameTest.register(event, "frostbite_shatter_kills_durable_armored_target_only_while_frozen",
+            FrostbiteTests::lethalShatter);
         AeGameTest.register(event, "frostbite_boss_only_slows", FrostbiteTests::bossOnlySlows);
         AeGameTest.register(event, "frostbite_nested_damage_cannot_reproc", FrostbiteTests::nestedDamage);
     }
@@ -140,10 +143,9 @@ public final class FrostbiteTests {
             float allyBefore = ally.getHealth();
             hit(level, target, player, 1.0F);
             check(helper, AeFrostbite.isFrozen(target), "shatter precondition did not freeze target");
-            float targetBefore = target.getHealth();
             hit(level, target, player, 1.0F);
-            near(helper, targetBefore - target.getHealth(), 1.0F + AeConfig.FROSTBITE_SHATTER_DAMAGE.get(),
-                "next melee hit plus shatter");
+            check(helper, !target.isAlive() && target.getHealth() == 0.0F,
+                "Next Frostbite hit did not shatter-kill frozen target");
             near(helper, nearEnemy.getHealth(), nearBefore, "shards dealt instant radius damage before flight");
             check(helper, level.getEntitiesOfClass(aetherial.enchant.FrostShard.class,
                 target.getBoundingBox().inflate(4.0)).size() == 8, "shatter did not release eight physical shards");
@@ -168,8 +170,41 @@ public final class FrostbiteTests {
             near(helper, boss.getAttributeValue(Attributes.MOVEMENT_SPEED),
                 ordinary * (1.0 - AeConfig.FROSTBITE_SLOW_III.get()), "boss slow");
             check(helper, !AeFrostbite.isFrozen(boss), "boss was fully frozen");
+            check(helper, boss.hasData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)
+                && boss.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)
+                    .coverage(level.getGameTime() + 10) > 0.0F, "Slow-only boss lost frost tint clock");
         } finally {
             AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static void allMobVisuals(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
+        long now = level.getGameTime();
+        Player player = wielder(helper, 1, false);
+        java.util.List<net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.Mob>> types =
+            java.util.List.of(EntityTypes.SKELETON, EntityTypes.SPIDER, EntityTypes.CREEPER, EntityTypes.COW);
+        try {
+            for (var type : types) {
+                data.setGameTime(now);
+                var mob = helper.spawn(type, new BlockPos(2, 1, 2));
+                mob.setNoAi(true);
+                hit(level, mob, player, 1.0F);
+                check(helper, mob.hasData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL),
+                    type + " did not receive Frostbite visual snapshot");
+                var visual = mob.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL);
+                check(helper, visual.coverage(now) == 0.0F && visual.coverage(now + 15) > 0.0F,
+                    type + " tint did not build gradually");
+                data.setGameTime(now + AeConfig.FROSTBITE_SLOW_TICKS.get());
+                NeoForge.EVENT_BUS.post(new EntityTickEvent.Pre(mob));
+                check(helper, mob.getData(aetherial.registry.AeAttachments.FROSTBITE_VISUAL)
+                    .equals(aetherial.enchant.FrostbiteVisual.EMPTY), type + " retained expired tint");
+                mob.discard();
+            }
+        } finally {
+            data.setGameTime(now);
         }
         helper.succeed();
     }
@@ -182,14 +217,48 @@ public final class FrostbiteTests {
             Zombie target = unarmoredZombie(helper, new BlockPos(0, 1, 0));
             hit(level, target, player, 1.0F);
             check(helper, AeFrostbite.isFrozen(target), "echo's nested blow consumed first freeze");
-            float before = target.getHealth();
             hit(level, target, player, 1.0F);
-            // Echo adds fifteen percent of the landed one-damage blow. It must not echo the shatter's four,
-            // and the shatter must not itself count as a new Frostbite swing.
-            near(helper, before - target.getHealth(), 1.0F + 0.15F + AeConfig.FROSTBITE_SHATTER_DAMAGE.get(),
-                "one echo and one shatter without recursive power damage");
+            check(helper, !target.isAlive(), "Frozen target survived shatter with Echo equipped");
             check(helper, !AeFrostbite.isFrozen(target), "nested damage refroze target");
         } finally {
+            AeFrostbite.forceFreezeRollForTests(oldRoll);
+        }
+        helper.succeed();
+    }
+
+    private static void lethalShatter(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerLevelData data = (ServerLevelData) level.getLevelData();
+        long now = level.getGameTime();
+        double oldRoll = AeFrostbite.forceFreezeRollForTests(0.0);
+        try {
+            Player player = wielder(helper, 3, false);
+            Zombie target = unarmoredZombie(helper, new BlockPos(2, 1, 2));
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            target.setHealth(200.0F);
+            hit(level, target, player, 1.0F);
+            check(helper, target.isAlive() && AeFrostbite.isFrozen(target), "First blow did not prepare live frozen target");
+            target.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 3));
+            target.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(100.0);
+            target.setAbsorptionAmount(100.0F);
+            check(helper, target.getAbsorptionAmount() == 100.0F, "Durable fixture did not gain absorption");
+            hit(level, target, player, 0.0F);
+            check(helper, target.isAlive() && AeFrostbite.isFrozen(target), "A zero-damage blow shattered target");
+            hit(level, target, player, 1.0F);
+            check(helper, !target.isAlive() && target.getHealth() == 0.0F,
+                "Armor, resistance, absorption or high health prevented instant shatter");
+            check(helper, target.getLastHurtByPlayer() == player, "Shatter lost player kill credit");
+            Zombie thawed = unarmoredZombie(helper, new BlockPos(0, 1, 2));
+            thawed.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+            thawed.setHealth(200.0F);
+            hit(level, thawed, player, 1.0F);
+            data.setGameTime(now + AeConfig.FROSTBITE_FREEZE_TICKS.get());
+            AeFrostbite.forceFreezeRollForTests(1.0);
+            hit(level, thawed, player, 1.0F);
+            check(helper, thawed.isAlive(), "A blow after freeze expiry still killed instantly");
+        } finally {
+            data.setGameTime(now);
             AeFrostbite.forceFreezeRollForTests(oldRoll);
         }
         helper.succeed();

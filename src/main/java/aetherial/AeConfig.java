@@ -127,9 +127,6 @@ public final class AeConfig {
     public static final ModConfigSpec.IntValue FROSTBITE_FREEZE_TICKS = BUILDER
         .comment("How many ticks a Frostbite III freeze lasts without a shatter.")
         .defineInRange("frostbite_freeze_ticks", FrostbiteRules.DEFAULT_FREEZE_TICKS, 1, 1200);
-    public static final ModConfigSpec.DoubleValue FROSTBITE_SHATTER_DAMAGE = BUILDER
-        .comment("Additional raw damage dealt to the frozen target by the next successful melee hit.")
-        .defineInRange("frostbite_shatter_damage", (double) FrostbiteRules.DEFAULT_SHATTER_DAMAGE, 0.0, 100.0);
     public static final ModConfigSpec.DoubleValue FROSTBITE_SHARD_DAMAGE = BUILDER
         .comment("Raw damage dealt when a physical Frostbite ice shard hits an enemy.")
         .defineInRange("frostbite_shard_damage", (double) FrostbiteRules.DEFAULT_SHARD_DAMAGE, 0.0, 100.0);

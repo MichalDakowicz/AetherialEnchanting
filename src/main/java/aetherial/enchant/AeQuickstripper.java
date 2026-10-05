@@ -15,6 +15,7 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.common.ItemAbilities;
 
 /** Keeps the pending hold scoped to its player, hand, axe stack, starting point, and aimed log. */
 public final class AeQuickstripper {
-    public static final int HOLD_TICKS = 60;
+    public static final int HOLD_TICKS = 20;
     public static final int MAX_LOGS = 16;
     public static final int USE_DURATION = 72000;
 
@@ -76,10 +77,14 @@ public final class AeQuickstripper {
         }
         int elapsed = USE_DURATION - ticksRemaining + 1;
         if (elapsed > 2) {
-            // ProjectileUtil samples the previous rotation (partial tick zero). The click packet can arrive
-            // before the matching rotation packet, so that ray canceled a valid hold on its first server tick.
-            // Current block aim after two ticks follows the actual held gesture without that packet-order race.
-            HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
+            // LivingEntity.getViewYRot(1) reads head yaw, which the server's movement packet does not
+            // update with the camera yaw. A normal server player can therefore keep looking at the log
+            // while Player.pick traces from stale head yaw and cancels the hold. Trace from the packet-driven
+            // body yaw and pitch instead, after the same two-tick rotation grace.
+            Vec3 from = player.getEyePosition();
+            Vec3 to = from.add(player.getLookAngle().scale(player.blockInteractionRange()));
+            HitResult hit = world.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.NONE, player));
             if (!(hit instanceof BlockHitResult blockHit) || !blockHit.getBlockPos().equals(pending.root)) {
                 PENDING.remove(player);
                 return;

@@ -48,7 +48,7 @@ public class AetherialEnchantingClient {
         EnchantmentLookupKey.register(modBus);
         MagnetKey.register(modBus);
         ProspectorHighlights.register(modBus);
-        FrostbiteLayer.register(modBus);
+        FrostbiteTint.register(modBus);
         GuidebookInput.register();
         VisionClientEffects.register(NeoForge.EVENT_BUS);
         AimAssistHighlights.register();
